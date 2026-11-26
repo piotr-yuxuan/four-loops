@@ -1,0 +1,87 @@
+# Freeze the store while plans are executed
+
+This guide freezes the concept store before plans are executed, so that the meaning of the
+project's words cannot move while code is written against them, says what may still be recorded
+while it is frozen, and has the owner open it again afterwards.
+
+You need a store whose changes are all adopted: `four-loops check` reports no `integrity` error.
+Settle first the questions that the plans' outlines raised, since a frozen store records no
+ruling.
+
+## Freeze it
+
+```console
+$ four-loops freeze
+the store is frozen
+```
+
+A store with changes not adopted cannot be frozen:
+
+```console
+$ four-loops freeze
+four-loops: the store has changes not adopted: adopt or restore them before freezing it
+```
+
+Commit `.concepts/concepts.lock`, which holds the state, so that every clone and CI see the store
+frozen.
+
+## What may still be recorded
+
+Agents and people may go on recording these while the plans are executed:
+
+| Change | Command | While frozen |
+|---|---|---|
+| A new open question | `four-loops decision new --kind open-question ...` | recorded, pending |
+| A new difference | `four-loops difference new ...` | recorded, pending |
+| A home, an operation or a path | `four-loops home add`, or `code.toml` edited and adopted | recorded |
+| A stale entry of the baseline removed | `four-loops sweep --prune` | recorded |
+
+A question that comes up during a plan is recorded, not answered:
+
+```console
+$ four-loops decision new --id Q2 --kind open-question --title "Can a member reserve a book on loan?"
+adopted decisions/Q2.toml
+```
+
+Everything else waits until the store is open: the specification, the English entries, rulings,
+settling a decision, closing a difference, the settings, and additions to the baseline. The
+refusal says so:
+
+```console
+$ four-loops decision new --id L5 --title "Members may reserve books on loan"
+four-loops: the store is frozen: only a new open question, pending, can be recorded
+```
+
+Pending records show as warnings, and the check still passes:
+
+```console
+$ four-loops check
+warning: records: Q2 awaits the owner's acknowledgement
+...
+passed: the store is frozen
+```
+
+`four-loops diff` lists the homes and the records that a plan added while the store was frozen,
+for its review ([Review a plan with the kernel diff](review-with-the-diff.md)).
+
+## Open it again
+
+When the plans are executed and reviewed, the owner opens the store, in their own shell:
+
+```console
+$ four-loops open
+the store is open
+```
+
+The hook refuses `four-loops open` to agents, and tells them to ask the owner. Commit the lock.
+Then, as the owner:
+
+1. Acknowledge each pending record, `four-loops ack Q2`; this works in either state.
+2. Settle the questions, `four-loops decision settle Q2 --by <ruling>`, changing the
+   specification where a ruling says so
+   ([Change the specification](change-the-specification.md)).
+3. Close the differences that the plans removed, and keep the others
+   ([Record a difference](record-a-difference.md)).
+
+See [what each state allows](../reference/store.md) for every artefact, and
+[integrity](../explanation/integrity.md) for why the store has two states.

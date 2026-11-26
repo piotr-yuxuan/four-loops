@@ -1,0 +1,87 @@
+# Retire a name
+
+This guide retires a name for good: a ruling records the old name and its replacement, after
+which the hook refuses any new item named with it and the sweep fails on every occurrence left.
+You then clear that residue, and accept into the baseline, for now, what cannot go yet.
+
+You need an open store. If the name is also a concept of the specification, renaming it there
+needs a JDK 17 or later and the Alloy 6.2 jar named by `FOUR_LOOPS_ALLOY_JAR`.
+
+## Record the ruling
+
+```console
+$ four-loops decision new --id L4 --title "Member replaces patron" --retire Patron=Member
+adopted decisions/L4.toml
+```
+
+- Repeat `--retire` for several names; `--retire Patron` alone retires a name with no
+  replacement.
+- A retired name matches whole words of a name, whatever its case and separators, its last word
+  also in the plural: `Patron` catches `PatronCard`, `find_patrons` and `PATRON_LIMIT`, but not
+  `patronage`.
+
+## What is refused from now on
+
+- The hook refuses an edit that adds an item named with the retired name, and names the
+  replacement and the ruling:
+
+  ```text
+  four-loops: src/book.rs:2: `find_patron` uses `Patron`, which L4 retired for `Member`: name it with `Member`.
+  ```
+
+- It refuses bringing the name into a file that `code.toml` lists under `[words] paths`.
+- The sweep fails on every occurrence already there:
+
+  ```console
+  $ four-loops sweep
+  error: docs/guide.md:3: `Patron` was retired for `Member` by L4: use the current name.
+  error: src/loan.rs:20: `patron_of` uses `Patron`, which L4 retired for `Member`: name it with `Member`.
+  failed: 2 violations, 0 in the baseline
+  ```
+
+To have documents checked as well as the names of Rust items, set `paths` in the table
+`[words]` of `.concepts/code.toml`, which may change in either state, then run
+`four-loops adopt .concepts/code.toml`:
+
+```toml
+[words]
+paths = ["docs/**/*.md", "README.md"]
+```
+
+## Rename the concept in the specification
+
+If the retired name is a declaration of the specification or the concept of an English entry,
+change the specification under the same ruling, as
+[Change the specification](change-the-specification.md) shows: rename the declaration, redraft
+its entries, and rename the concept's table in `code.toml`, here `[concept.Patron]` to
+`[concept.Member]`.
+
+## Clear the residue
+
+Rename what the sweep lists, and run it again until it passes.
+
+- In Rust files the sweep judges the names of items only. Search comments and strings yourself,
+  with `git grep -n -i patron` for instance.
+- Where a home in `code.toml` names a type that you renamed, rename it there too.
+
+## Accept what must stay for now
+
+Some residue cannot go yet, such as a public function that callers outside the project still
+use. Once the sweep lists nothing else, the owner accepts what is left into the baseline, on an
+open store, and reads the change to `.concepts/baseline.toml` before committing it:
+
+```console
+$ four-loops sweep --write-baseline
+adopted baseline.toml
+passed: 0 violations, ... in the baseline
+```
+
+`--write-baseline` accepts every current violation, which is why it comes last, and the hook
+refuses it to agents. When the residue finally goes, the sweep reports its entry as stale, and
+`four-loops sweep --prune` removes it.
+
+The ruling stays: a retired name is refused for good, so that it cannot come back from an old
+branch, a document or an agent's habits.
+
+See [the hook](../reference/hook.md) for how names split into words, and
+[words and names](../explanation/words-and-names.md) for why retirements refuse for good.

@@ -1,0 +1,118 @@
+# Speed up Alloy
+
+This guide makes an uncached `four-loops check` faster: optimised native solvers first, then
+settings that keep the derived checks small, a longer deadline for heavy assertions, and smaller
+scopes in the specification's own commands. A check of an unchanged store reads the cache and
+needs none of this.
+
+You need a store that `four-loops check` can run, with a JDK 17 or later and the Alloy 6.2 jar
+named by `FOUR_LOOPS_ALLOY_JAR`. Building the solvers needs a clone of four-loops, Linux, nix
+and network access.
+
+## Measure where you stand
+
+Run Alloy again, past the cache:
+
+```console
+$ four-loops check --fresh
+...
+alloy: ... checks passed in ... ms, minisat, ...
+...
+```
+
+The line `alloy:` gives the milliseconds that Alloy took and the solver that ran. `sat4j` there
+means that the native solver did not load and Alloy fell back to SAT4J, its solver written in
+Java: see the last step of the next section.
+[Running Alloy fast](../explanation/running-alloy-fast.md#where-the-time-goes-on-a-real-model)
+gives the times measured on the example store of static-sql-lineage, with each solver.
+
+## Build the optimised native solvers
+
+The jar's MiniSat, Glucose and MiniSat prover are compiled without optimisation.
+
+1. In a clone of four-loops, build optimised copies:
+
+   ```console
+   $ make natives
+   ```
+
+   They go to `target/alloy-native`, and `nix develop` in that clone then sets
+   `FOUR_LOOPS_ALLOY_NATIVE` for you. To build them anywhere else, for another project or a CI
+   runner, name the folder:
+
+   ```console
+   $ scripts/build-native-solvers.sh "$HOME/.cache/alloy-native"
+   ...
+   built: .../alloy-native
+   ```
+
+   A second run prints `up to date` and builds nothing.
+
+2. Name the folder where you run `four-loops`:
+
+   ```console
+   $ export FOUR_LOOPS_ALLOY_NATIVE="$HOME/.cache/alloy-native"
+   ```
+
+3. Check that they load: run `four-loops check --fresh` again. The line `alloy:` names
+   `minisat`, not `sat4j`, and its time drops. The solvers link the glibc and `libstdc++` of the
+   nixpkgs that four-loops pins: on another JDK, such as Temurin on NixOS, give `LD_LIBRARY_PATH`
+   the folder of that `libstdc++` ([environment](../reference/environment.md)).
+
+The solvers are part of the cache's key, so the first check after a change of solvers runs Alloy.
+
+## Keep symbolic bounds off
+
+Leave `symbolic_bounds` under `[alloy]` at its default, `false`. Alloy 6.2 adds Pardinus's
+symbolic bounds to every field and signature, which makes it quadratic in the number of
+relations; `true` restores that behaviour, for comparison only. Leave `shortcuts` under `[spec]`
+at `true` too: `false` runs every item alone, with the same verdicts, more slowly.
+
+## Choose scope and confirm_scope
+
+Both are set in `.concepts/four-loops.toml`:
+
+```toml
+[spec]
+scope = 3
+confirm_scope = 5
+```
+
+- `scope` is the number of atoms per signature in every derived check, and their main cost. Keep
+  the default, 3, unless a concept needs more atoms to show what it is.
+- `confirm_scope` costs time only when a verdict would fail: an inconsistent, vacuous, identical
+  or derivable verdict at `scope` runs again at `confirm_scope`, and fails only if it still holds
+  there. Lowering it, down to `scope`, saves that time at the risk of a failure that a larger
+  scope would refute.
+
+The settings are a file of the store: edit it on an open store, then run
+`four-loops adopt .concepts/four-loops.toml`. A change of settings misses the cache.
+
+## Raise the deadline for heavy assertions
+
+Every command that Alloy runs has `timeout` seconds, 60 by default. Past it the command is
+undecided: `check` exits with status 3 and caches nothing. The specification's own assertions,
+which must exhaust their scope to pass, are the likeliest to run out on a slow or loaded machine,
+such as a shared CI runner:
+
+```toml
+[alloy]
+timeout = 180
+```
+
+## Lower a specification's own scopes
+
+`[spec] scope` does not apply to the specification's own commands: each runs at the scope it
+states, as `check RefusalSpreads for 5` does. Give each command the smallest scope that still
+tests what it states, and a larger one only to the signatures that need it:
+
+```alloy
+check LentOnce for 3 but 5 Loan
+```
+
+A command is part of the specification, so changing its scope cites a ruling
+([Change the specification](change-the-specification.md)).
+
+See [checks](../reference/checks.md) for every setting, and
+[running Alloy fast](../explanation/running-alloy-fast.md) for why Alloy 6.2 is slow out of the
+box and what four-loops does about it.

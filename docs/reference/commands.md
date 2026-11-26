@@ -1,0 +1,43 @@
+# Commands
+
+`four-loops <command> [options]`. Every command but `init` and `hook` finds the store at or
+above the current folder, or at `--root <folder>`. Paths of the store may be given as the
+shell sees them (`.concepts/en/book.md`) or relative to the store (`en/book.md`).
+
+| Status | Meaning |
+|---|---|
+| 0 | The store passes, or the change is recorded. |
+| 1 | The check finds a problem, or the change is refused; the reason is printed. |
+| 2 | The command cannot run: no store, no lock (for `check`), no Alloy jar, a `FOUR_LOOPS_ALLOY_NATIVE` that names no folder, a revision git does not know or a file of the store it cannot read there (for `diff`). A specification that does not parse, or a JVM that does not start, is a finding of `check`, status 1. |
+| 3 | `check` only: undecided, a command of Alloy passed its deadline. |
+
+## Concepts
+
+| Command | What it does |
+|---|---|
+| `init` | Creates `.concepts/` at the root, with its settings, README, folders and lock, open. |
+| `check [--fresh]` | Checks the store: integrity against the lock, records, translations, then the specification with Alloy ([checks.md](checks.md)). Prints one line per finding, `error:` or `warning:`, then a line `alloy:` and `passed:` or `failed:`. Results are cached; `--fresh` runs Alloy again. |
+| `adopt [<path>...] [--decision <id>]` | Validates the edits made by hand to the named files, or to every changed file, and records them in the lock. A change to the specification needs `--decision`, an accepted ruling, and passing checks. On a store without a lock, written by hand, it records every file, open; when HEAD holds a lock, it is refused instead, and `git restore` brings the lock back. An English entry is stamped with the digest of the fragment it translates, so each change to the specification is recorded first or adopted in the same call; naming an unchanged entry approves it again, an edit that a frozen store refuses. |
+| `write <path> [--decision <id>]` | Writes a file of the store from standard input, then adopts it; when the adoption is refused, the file returns to what it was. This is how agents change the store. |
+| `restore <path>...` | Returns files to their recorded version, the one in HEAD whose digest the lock records; a file the lock does not record is removed. A path that is no managed file ([store.md](store.md)), such as the lock, the cache or a file that has no place in the layout, is refused, and nothing changes; so is a path that is neither recorded nor present, or whose recorded version HEAD lacks. |
+| `freeze` | Freezes the store while plans are executed: the specification and translations stop changing ([store.md](store.md)). A store with changes not adopted cannot be frozen. |
+| `open` | Opens the store for work on concepts. The hook refuses it to agents. |
+
+## Records
+
+| Command | What it does |
+|---|---|
+| `decision new --id <id> --title <text> [--kind ruling\|open-question] [--text <text>] [--retire <old>[=<new>]]...` | Records a ruling, accepted, or an open question, open; while frozen, only an open question, pending. `--retire` makes a name refused for good, with its replacement. |
+| `decision settle <id> [--by <id>]` | Settles an open question, or supersedes a ruling, which needs `--by`. |
+| `difference new --id <id> --concept <name>... --class <class> --summary <text> [--disposition <d>] [--until <date>] [--ruling <id>] [--evidence <text>]...` | Records a difference between code and specification; while frozen, pending. Classes: `code-defect`, `definition-defect`, `aspiration`, `intended-gap`; dispositions: `acknowledged`, `to-remove`, `accepted`, `permanent`. |
+| `difference close <id> --by <change>` | Closes a difference, naming the change that closed it. |
+| `ack <id>` | Acknowledges a pending decision or difference. The hook refuses it to agents: acknowledgement is the owner's. While the store is frozen, commit the record first: the policy judges the acknowledgement against the record as it is in HEAD. |
+| `home add <concept> <type>` | Adds a type to a concept's home in `code.toml`, for a concept that the store defines. |
+
+## Code
+
+| Command | What it does |
+|---|---|
+| `hook claude` | Reads one Claude Code hook input on standard input and answers ([hook.md](hook.md)). Never starts a JVM. |
+| `sweep [--prune \| --write-baseline]` | Checks every file that the Rust adapter or the word checks read against the vocabulary, and `code.toml` against the code. Violations in `baseline.toml` are accepted; entries that no longer occur are reported as stale. `--prune` removes them, in either state, from the baseline as recorded, committed or not, and refuses a baseline changed outside four-loops; `--write-baseline` accepts every current violation, on an open store only. |
+| `diff <revision>` | Prints the store's change by meaning since a git revision: declarations of the specification added, removed and changed, and records, entries, homes and state changed. |
