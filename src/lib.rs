@@ -3,5 +3,6 @@
 //! it, and the hook that guards an agent's edits. `src/main.rs` is its command line.
 
 pub mod records;
+pub mod store;
 pub mod translation;
 pub mod vocabulary;
