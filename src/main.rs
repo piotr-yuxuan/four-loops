@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use clap::{Args, Parser, Subcommand, ValueEnum};
-use four_loops::{change, check, hook, records, rules, store, sweep};
+use four_loops::{change, check, diff, hook, records, rules, store, sweep};
 use toml::value::Datetime;
 
 use four_loops::check::Level;
@@ -80,6 +80,8 @@ enum Verb {
         #[arg(long)]
         prune: bool,
     },
+    /// The store's change by meaning since a git revision.
+    Diff { revision: String },
 }
 
 #[derive(Clone, ValueEnum)]
@@ -269,6 +271,10 @@ fn run(cli: Cli) -> Result<bool, String> {
         }
         Verb::Home(HomeVerb::Add { concept, name }) => report(change::add_home(&store, &concept, &name, today)),
         Verb::Sweep { write_baseline, prune } => sweep(store, write_baseline, prune, today),
+        Verb::Diff { revision } => diff::run(&store, &revision).map(|text| {
+            print!("{text}");
+            true
+        }),
     }
 }
 
