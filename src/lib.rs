@@ -2,6 +2,7 @@
 //! of concepts with a formal specification in Alloy 6, its checks, the commands that change
 //! it, and the hook that guards an agent's edits. `src/main.rs` is its command line.
 
+pub mod alloy;
 pub mod records;
 pub mod store;
 pub mod translation;
