@@ -1,0 +1,563 @@
+//! The store's policy, its integrity and the commands that settle records, through the binary
+//! on scratch projects: every cell of the table of the plan's decision 7, tampering found by
+//! `check`, `restore` from HEAD, `write` undone when refused, line endings, `ack`, `decision
+//! settle` and `difference close`. The settings' root names a module that does not exist, so
+//! that no Alloy runs.
+
+mod common;
+
+use common::Project;
+
+const RULING: &str =
+    "id = \"R1\"\nkind = \"ruling\"\nstatus = \"accepted\"\ntitle = \"A relation has named columns\"\n";
+/// An open question recorded while the store was frozen, which awaits the owner.
+const QUESTION: &str =
+    "id = \"Q1\"\nkind = \"open-question\"\nstatus = \"open\"\ntitle = \"Is a view a relation?\"\npending = true\n";
+/// A difference recorded while the store was frozen, which awaits the owner.
+const DIFFERENCE: &str = "id = \"D1\"\nconcepts = [\"Relation\"]\nclass = \"code-defect\"\n\
+                          summary = \"Quoted columns are dropped\"\ndisposition = \"acknowledged\"\npending = true\n";
+/// A provisional entry: English only, so that no specification is needed to approve it.
+const ENTRY: &str = "+++\nconcept = \"Relation\"\ntier = \"kernel\"\n+++\n\n# Relation\n\nA named set of rows.\n";
+const CODE: &str = "[concept.Relation]\nhome = [\"Relation\"]\n";
+const BASELINE: &str =
+    "[[accepted]]\nrule = \"homeless\"\nname = \"Old\"\n\n[[accepted]]\nrule = \"retired\"\nname = \"Holder\"\n";
+/// A module of the specification other than the settings' root, `spec/concepts.als`.
+const SPEC: &str = "module kernel\n\nsig Relation {}\n";
+const SHRINKS: &str = "the baseline only shrinks: four-loops sweep --write-baseline on an open store accepts \
+                       current violations, for the owner to approve";
+const LOCK: &str = ".concepts/concepts.lock";
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum State {
+    Open,
+    Frozen,
+}
+
+/// A project whose store holds a file of every kind, adopted and committed, in a state: HEAD
+/// holds the texts against which the policy compares a change.
+fn project(state: State) -> Project {
+    let project = Project::new();
+    project.ok(&["init"]);
+    let files = [
+        ("decisions/R1.toml", RULING),
+        ("decisions/Q1.toml", QUESTION),
+        ("differences/D1.toml", DIFFERENCE),
+        ("en/relation.md", ENTRY),
+        ("code.toml", CODE),
+        ("baseline.toml", BASELINE),
+        ("spec/kernel.als", SPEC),
+    ];
+    for (path, text) in files {
+        project.write(&format!(".concepts/{path}"), text);
+    }
+    // Committed before it is adopted, the baseline gains nothing: HEAD holds its entries.
+    project.commit("Write the store");
+    project.ok(&["adopt", "--decision", "R1"]);
+    if state == State::Frozen {
+        project.ok(&["freeze"]);
+    }
+    project.commit("Adopt the store");
+    project
+}
+
+/// Runs four-loops to attempt a change: Ok when the change is recorded, else the reason it is
+/// refused, given with exit status 1 and the lock left as it was.
+fn attempt(project: &Project, args: &[&str], input: &str) -> Result<(), String> {
+    let lock = project.read(LOCK);
+    let run = project.run(args, input);
+    match run.code() {
+        0 => Ok(()),
+        1 => {
+            assert_eq!(project.read(LOCK), lock, "four-loops {args:?} was refused, yet the lock changed");
+            Err(run.stderr())
+        }
+        code => panic!("four-loops {args:?} exited with {code}:\n{}", run.stderr()),
+    }
+}
+
+/// Deletes a file of the store by hand, then attempts to adopt the deletion.
+fn delete(project: &Project, path: &str) -> Result<(), String> {
+    std::fs::remove_file(project.root().join(".concepts").join(path)).unwrap();
+    attempt(project, &["adopt", path], "")
+}
+
+/// A field of a file of the store, read as plain TOML.
+fn field(project: &Project, path: &str, key: &str) -> Option<toml::Value> {
+    let table: toml::Table = toml::from_str(&project.read(&format!(".concepts/{path}"))).unwrap();
+    table.get(key).cloned()
+}
+
+/// Whether a record awaits the owner's acknowledgement: its field `pending`, false when absent.
+fn pending(project: &Project, path: &str) -> bool {
+    field(project, path, "pending").and_then(|value| value.as_bool()).unwrap_or(false)
+}
+
+/// Today's date in UTC.
+fn today() -> String {
+    let date = time::OffsetDateTime::now_utc().date();
+    format!("{:04}-{:02}-{:02}", date.year(), u8::from(date.month()), date.day())
+}
+
+#[test]
+fn the_specification_changes_only_while_open_citing_an_accepted_ruling() {
+    let edited = SPEC.replace("{}", "{ columns: set Relation }");
+    let open = project(State::Open);
+    assert!(attempt(&open, &["write", "spec/kernel.als"], &edited).is_err(), "no ruling cited");
+    assert_eq!(attempt(&open, &["write", "spec/kernel.als", "--decision", "R1"], &edited), Ok(()));
+    let frozen = project(State::Frozen);
+    assert!(attempt(&frozen, &["write", "spec/kernel.als", "--decision", "R1"], &edited).is_err());
+    assert!(attempt(&frozen, &["write", "spec/view.als", "--decision", "R1"], SPEC).is_err());
+    assert!(delete(&frozen, "spec/kernel.als").is_err());
+}
+
+#[test]
+fn translations_change_only_while_open() {
+    let redrafted = ENTRY.replace("A named set of rows.", "A named set of rows with named columns.");
+    let open = project(State::Open);
+    assert_eq!(attempt(&open, &["write", "en/relation.md"], &redrafted), Ok(()));
+    let frozen = project(State::Frozen);
+    assert!(attempt(&frozen, &["write", "en/relation.md"], &redrafted).is_err());
+    assert!(attempt(&frozen, &["write", "en/view.md"], &ENTRY.replace("Relation", "View")).is_err());
+    assert!(delete(&frozen, "en/relation.md").is_err());
+}
+
+/// Naming an entry that has not changed approves it again: an edit, which a frozen store
+/// refuses.
+#[test]
+fn an_entry_named_unchanged_is_an_edit_that_only_an_open_store_records() {
+    let open = project(State::Open);
+    assert_eq!(attempt(&open, &["adopt", "en/relation.md"], ""), Ok(()));
+    let frozen = project(State::Frozen);
+    assert!(attempt(&frozen, &["adopt", "en/relation.md"], "").is_err());
+}
+
+/// An entry is approved against the specification as it is, so the specification's changes
+/// are recorded first, or adopted in the same call.
+#[test]
+fn an_entry_is_approved_only_against_a_recorded_specification() {
+    let project = project(State::Open);
+    project.write(".concepts/spec/kernel.als", &SPEC.replace("{}", "{ columns: set Relation }"));
+    // An entry that translates declarations is stamped from the specification.
+    let translating = ENTRY.replace("tier = \"kernel\"\n", "tier = \"kernel\"\nalloy = [\"Relation\"]\n");
+    project.write(".concepts/en/relation.md", &translating);
+    let refused = attempt(&project, &["adopt", "en/relation.md"], "").unwrap_err();
+    assert!(refused.contains("spec/kernel.als"), "{refused}");
+    // A provisional entry translates nothing, so no specification stamps it.
+    project.ok(&["restore", "en/relation.md"]);
+    assert_eq!(attempt(&project, &["adopt", "en/relation.md"], ""), Ok(()));
+    let both = ["adopt", "spec/kernel.als", "en/relation.md", "--decision", "R1"];
+    assert_eq!(attempt(&project, &both, ""), Ok(()));
+}
+
+#[test]
+fn decisions_are_recorded_and_settled_while_open() {
+    let open = project(State::Open);
+    assert_eq!(attempt(&open, &["write", "decisions/R2.toml"], &RULING.replace("R1", "R2")), Ok(()));
+    let superseded = format!("{}by = \"R2\"\n", RULING.replace("accepted", "superseded"));
+    assert_eq!(attempt(&open, &["write", "decisions/R1.toml"], &superseded), Ok(()));
+}
+
+#[test]
+fn a_frozen_store_records_only_new_open_questions_pending() {
+    let frozen = project(State::Frozen);
+    assert_eq!(attempt(&frozen, &["write", "decisions/Q2.toml"], &QUESTION.replace("Q1", "Q2")), Ok(()));
+    let not_pending = QUESTION.replace("Q1", "Q3").replace("pending = true\n", "");
+    assert!(attempt(&frozen, &["write", "decisions/Q3.toml"], &not_pending).is_err());
+    let settled = QUESTION.replace("Q1", "Q4").replace("\"open\"", "\"settled\"");
+    assert!(attempt(&frozen, &["write", "decisions/Q4.toml"], &settled).is_err());
+    let ruling = format!("{}pending = true\n", RULING.replace("R1", "R2"));
+    assert!(attempt(&frozen, &["write", "decisions/R2.toml"], &ruling).is_err());
+    assert!(attempt(&frozen, &["write", "decisions/R1.toml"], &RULING.replace("named columns", "columns")).is_err());
+    assert!(delete(&frozen, "decisions/R1.toml").is_err());
+}
+
+#[test]
+fn differences_change_in_any_way_while_open() {
+    let open = project(State::Open);
+    let acknowledged = DIFFERENCE.replace("D1", "D2").replace("pending = true\n", "");
+    assert_eq!(attempt(&open, &["write", "differences/D2.toml"], &acknowledged), Ok(()));
+    assert_eq!(attempt(&open, &["write", "differences/D1.toml"], &DIFFERENCE.replace("dropped", "lost")), Ok(()));
+    assert_eq!(delete(&open, "differences/D1.toml"), Ok(()));
+}
+
+#[test]
+fn a_frozen_store_records_only_new_differences_pending() {
+    let frozen = project(State::Frozen);
+    assert_eq!(attempt(&frozen, &["write", "differences/D2.toml"], &DIFFERENCE.replace("D1", "D2")), Ok(()));
+    let not_pending = DIFFERENCE.replace("D1", "D3").replace("pending = true\n", "");
+    assert!(attempt(&frozen, &["write", "differences/D3.toml"], &not_pending).is_err());
+    assert!(attempt(&frozen, &["write", "differences/D1.toml"], &DIFFERENCE.replace("dropped", "lost")).is_err());
+    assert!(delete(&frozen, "differences/D1.toml").is_err());
+}
+
+/// The policy reads the change, whichever command makes it: the hook is what keeps `four-loops
+/// ack` from agents.
+#[test]
+fn an_acknowledgement_is_accepted_in_either_state() {
+    let records = [("decisions/Q1.toml", QUESTION, "Is a view"), ("differences/D1.toml", DIFFERENCE, "Quoted")];
+    for state in [State::Open, State::Frozen] {
+        let project = project(state);
+        for (path, text, words) in records {
+            let acknowledged = text.replace("pending = true\n", "");
+            let more = acknowledged.replace(words, "Other");
+            if state == State::Frozen {
+                assert!(attempt(&project, &["write", path], &more).is_err(), "{path}: more than an acknowledgement");
+            }
+            assert_eq!(attempt(&project, &["write", path], &acknowledged), Ok(()), "{state:?}: {path}");
+        }
+    }
+}
+
+#[test]
+fn the_code_binding_changes_in_either_state() {
+    for state in [State::Open, State::Frozen] {
+        let project = project(state);
+        let operations = format!("{CODE}operations = [\"rows: the rows of a relation\"]\n");
+        assert_eq!(attempt(&project, &["write", "code.toml"], &operations), Ok(()), "{state:?}");
+        assert_eq!(delete(&project, "code.toml"), Ok(()), "{state:?}");
+    }
+}
+
+#[test]
+fn the_baseline_only_shrinks_in_either_state() {
+    let grown = format!("{BASELINE}\n[[accepted]]\nrule = \"rejected\"\nname = \"NodeList\"\n");
+    let shrunk = "[[accepted]]\nrule = \"homeless\"\nname = \"Old\"\n";
+    for state in [State::Open, State::Frozen] {
+        let project = project(state);
+        let refused = attempt(&project, &["write", "baseline.toml"], &grown).unwrap_err();
+        assert!(refused.contains(SHRINKS), "{state:?}: {refused}");
+        project.write(".concepts/baseline.toml", &grown);
+        let refused = attempt(&project, &["adopt", "baseline.toml"], "").unwrap_err();
+        assert!(refused.contains(SHRINKS), "{state:?}: {refused}");
+        assert_eq!(attempt(&project, &["write", "baseline.toml"], shrunk), Ok(()), "{state:?}");
+        assert_eq!(delete(&project, "baseline.toml"), Ok(()), "{state:?}");
+        project.commit("Remove the baseline");
+        // Against a HEAD that holds no baseline, every entry is new.
+        let refused = attempt(&project, &["write", "baseline.toml"], shrunk).unwrap_err();
+        assert!(refused.contains(SHRINKS), "{state:?}: {refused}");
+    }
+}
+
+#[test]
+fn sweep_write_baseline_alone_adds_to_the_baseline_and_only_while_open() {
+    let entries = |project: &Project| -> Vec<(String, String)> {
+        let accepted = field(project, "baseline.toml", "accepted").unwrap();
+        let entry = |value: &toml::Value, key: &str| value.get(key).and_then(toml::Value::as_str).unwrap().to_owned();
+        accepted.as_array().unwrap().iter().map(|value| (entry(value, "rule"), entry(value, "name"))).collect()
+    };
+    let open = project(State::Open);
+    open.write("src/lib.rs", "pub struct Fresh;\n");
+    open.ok(&["sweep", "--write-baseline"]);
+    // An entry that HEAD's baseline lacks; the sweep's other rules may add more.
+    assert!(entries(&open).contains(&("homeless".to_owned(), "Fresh".to_owned())), "{:?}", entries(&open));
+    assert_eq!(open.run(&["check"], "").code(), 0, "the lock records the new baseline");
+    let frozen = project(State::Frozen);
+    frozen.write("src/lib.rs", "pub struct Fresh;\n");
+    let (lock, baseline) = (frozen.read(LOCK), frozen.read(".concepts/baseline.toml"));
+    let run = frozen.run(&["sweep", "--write-baseline"], "");
+    assert_ne!(run.code(), 0, "{}", run.stdout());
+    assert_eq!((frozen.read(LOCK), frozen.read(".concepts/baseline.toml")), (lock, baseline));
+}
+
+#[test]
+fn settings_and_boilerplate_change_only_while_open() {
+    for (state, accepted) in [(State::Open, true), (State::Frozen, false)] {
+        let project = project(state);
+        let readme = format!("{}\nSee `four-loops --help`.\n", project.read(".concepts/README.md"));
+        let ignored = format!("{}notes/\n", project.read(".concepts/.gitignore"));
+        let changes = [("four-loops.toml", "[spec]\nscope = 4\n"), ("README.md", &readme), (".gitignore", &ignored)];
+        for (path, text) in changes {
+            assert_eq!(attempt(&project, &["write", path], text).is_ok(), accepted, "{state:?}: {path}");
+        }
+    }
+}
+
+#[test]
+fn settings_code_and_a_baseline_that_do_not_parse_are_refused() {
+    let project = project(State::Open);
+    // Each change passes the policy: the settings and the code may change while open, and
+    // the baseline loses an entry. Only the unknown key is wrong.
+    let unknown_keys = [
+        ("four-loops.toml", "[spec]\nscoop = 4\n"),
+        ("code.toml", "[concept.Relation]\nhomes = [\"Relation\"]\n"),
+        ("baseline.toml", "[[accepted]]\nrule = \"homeless\"\nname = \"Old\"\nwhy = \"legacy\"\n"),
+    ];
+    for (path, text) in unknown_keys {
+        assert!(attempt(&project, &["write", path], text).is_err(), "{path}");
+        project.write(&format!(".concepts/{path}"), text);
+        assert!(attempt(&project, &["adopt", path], "").is_err(), "{path}, edited by hand");
+        project.ok(&["restore", path]);
+    }
+}
+
+/// The settings' header opens every TOML file that four-loops writes: a record, the baseline,
+/// and the lock, above the lock's own line.
+#[test]
+fn the_header_opens_every_toml_file_that_four_loops_writes() {
+    let header = "# SPDX-License-Identifier: EUPL-1.2";
+    let project = project(State::Open);
+    assert_eq!(attempt(&project, &["write", "four-loops.toml"], &format!("header = \"{header}\"\n")), Ok(()));
+    project.ok(&["decision", "new", "--id", "R2", "--title", "A relation's columns are named"]);
+    project.write("src/lib.rs", "pub struct Fresh;\n");
+    project.ok(&["sweep", "--write-baseline"]);
+    for path in ["decisions/R2.toml", "baseline.toml", "concepts.lock"] {
+        let text = project.read(&format!(".concepts/{path}"));
+        assert!(text.starts_with(&format!("{header}\n")), "{path}:\n{text}");
+    }
+    let second = project.read(LOCK).lines().nth(1).map(str::to_owned);
+    assert!(second.as_deref().is_some_and(|line| line.starts_with("# Managed by four-loops")), "{second:?}");
+}
+
+/// The lock is replaced whole, through a temporary file and a rename: the lock as it was is
+/// never rewritten in place, so that an interruption cannot leave half of it.
+#[test]
+fn the_lock_is_replaced_whole() {
+    let project = project(State::Open);
+    let held = project.root().join("held.lock");
+    std::fs::hard_link(project.root().join(LOCK), &held).unwrap();
+    let before = std::fs::read_to_string(&held).unwrap();
+    project.ok(&["freeze"]);
+    assert_ne!(project.read(LOCK), before, "the lock records the new state");
+    assert_eq!(std::fs::read_to_string(&held).unwrap(), before, "the lock as it was is left whole");
+}
+
+/// Settings that parse but would not serve are refused when adopted: a header with a line
+/// that is not a comment, a scope or a timeout below 1, a confirming scope below the scope, a
+/// solver other than those the checks' reference lists.
+#[test]
+fn settings_that_would_not_serve_are_refused() {
+    let project = project(State::Open);
+    let unfit = [
+        "header = \"# SPDX-License-Identifier: EUPL-1.2\\nEUPL-1.2\"\n",
+        "[spec]\nscope = 0\n",
+        "[spec]\nscope = 4\nconfirm_scope = 3\n",
+        "[alloy]\ntimeout = 0\n",
+        "[alloy]\nsolver = \"lingeling\"\n",
+        "[spec]\nroot = \"model/concepts.als\"\n",
+        "[spec]\nroot = \"spec/../../outside.als\"\n",
+    ];
+    for text in unfit {
+        assert!(attempt(&project, &["write", "four-loops.toml"], text).is_err(), "{text}");
+        project.write(".concepts/four-loops.toml", text);
+        assert!(attempt(&project, &["adopt", "four-loops.toml"], "").is_err(), "{text}, edited by hand");
+        project.ok(&["restore", "four-loops.toml"]);
+    }
+    let fit = "header = \"# SPDX-License-Identifier: EUPL-1.2\\n# Copyright\"\n\n\
+               [spec]\nscope = 1\nconfirm_scope = 1\n\n[alloy]\nsolver = \"sat4j\"\ntimeout = 1\n";
+    assert_eq!(attempt(&project, &["write", "four-loops.toml"], fit), Ok(()));
+}
+
+/// The lock opens with the header of the settings as they are, adopted or not: one that cannot
+/// open it refuses an adoption before any entry is stamped, and the entry stays as it was.
+#[test]
+fn a_header_that_cannot_open_the_lock_refuses_before_any_stamp() {
+    let project = project(State::Open);
+    let entry = ENTRY.replace("tier = \"kernel\"\n", "tier = \"kernel\"\ndigest = \"sha256:00\"\n");
+    project.write(".concepts/en/relation.md", &entry);
+    project.write(".concepts/four-loops.toml", "header = \"EUPL-1.2\"\n");
+    assert!(attempt(&project, &["adopt", "en/relation.md"], "").is_err());
+    assert_eq!(project.read(".concepts/en/relation.md"), entry);
+}
+
+#[test]
+fn only_the_tool_writes_the_lock() {
+    for state in [State::Open, State::Frozen] {
+        let project = project(state);
+        let forged = "version = 1\nstate = \"open\"\n\n[files]\n";
+        assert!(attempt(&project, &["write", "concepts.lock"], forged).is_err(), "{state:?}");
+    }
+}
+
+/// A store written by hand has no lock yet, and adopting it records every file, open; a store
+/// whose lock HEAD holds has lost it, and git brings it back, frozen as it was.
+#[test]
+fn adopt_starts_a_lock_only_where_head_holds_none() {
+    let project = Project::new();
+    project.ok(&["init"]);
+    project.ok(&["freeze"]);
+    project.commit("Freeze the store");
+    std::fs::remove_file(project.root().join(LOCK)).unwrap();
+    let run = project.run(&["adopt"], "");
+    assert_eq!(run.code(), 1, "{}", run.stdout());
+    assert!(run.stderr().contains("git restore"), "{}", run.stderr());
+    assert!(!project.root().join(LOCK).exists(), "no lock is started anew");
+    project.git(&["restore", LOCK]);
+    assert_eq!(field(&project, "concepts.lock", "state"), Some("frozen".into()));
+    let written = Project::new();
+    written.write(".concepts/decisions/R1.toml", RULING);
+    written.ok(&["adopt"]);
+    assert_eq!(field(&written, "concepts.lock", "state"), Some("open".into()));
+}
+
+#[test]
+fn check_names_each_file_changed_by_hand() {
+    let project = project(State::Frozen);
+    assert_eq!(project.run(&["check"], "").code(), 0);
+    project.write(".concepts/decisions/R1.toml", &RULING.replace("named columns", "columns"));
+    project.write(".concepts/differences/D2.toml", &DIFFERENCE.replace("D1", "D2"));
+    std::fs::remove_file(project.root().join(".concepts/differences/D1.toml")).unwrap();
+    let run = project.run(&["check"], "");
+    assert_eq!(run.code(), 1, "{}", run.stdout());
+    for path in ["decisions/R1.toml", "differences/D2.toml", "differences/D1.toml"] {
+        assert!(run.stdout().contains(path), "{path}:\n{}", run.stdout());
+    }
+}
+
+#[test]
+fn a_file_with_no_place_in_the_store_is_named_without_a_command_that_would_refuse_it() {
+    let project = project(State::Open);
+    project.write(".concepts/notes.txt", "Ideas.\n");
+    let run = project.run(&["check"], "");
+    assert_eq!(run.code(), 1, "{}", run.stdout());
+    assert!(run.stdout().contains("notes.txt has no place in the store"), "{}", run.stdout());
+    // `adopt` and `restore` take managed files only.
+    assert!(!run.stdout().contains("adopt notes.txt"), "{}", run.stdout());
+    assert!(!run.stdout().contains("restore notes.txt"), "{}", run.stdout());
+}
+
+#[test]
+fn a_copy_with_crlf_line_endings_is_not_tampering() {
+    let project = project(State::Frozen);
+    let crlf = RULING.replace('\n', "\r\n");
+    project.write(".concepts/decisions/R1.toml", &crlf);
+    let run = project.run(&["check"], "");
+    assert_eq!(run.code(), 0, "{}", run.stdout());
+    // Committed with CRLF, HEAD still holds the recorded version, which restore returns.
+    project.commit("Check out with CRLF");
+    project.write(".concepts/decisions/R1.toml", "tampered\n");
+    assert_eq!(attempt(&project, &["restore", "decisions/R1.toml"], ""), Ok(()));
+    assert_eq!(project.read(".concepts/decisions/R1.toml"), crlf);
+}
+
+#[test]
+fn restore_returns_a_file_to_its_version_in_head() {
+    let project = project(State::Open);
+    project.write(".concepts/decisions/R1.toml", "tampered\n");
+    assert_eq!(attempt(&project, &["restore", "decisions/R1.toml"], ""), Ok(()));
+    assert_eq!(project.read(".concepts/decisions/R1.toml"), project.git(&["show", "HEAD:.concepts/decisions/R1.toml"]));
+    assert_eq!(project.run(&["check"], "").code(), 0);
+}
+
+#[test]
+fn restore_changes_no_file_when_one_of_them_cannot_be_restored() {
+    let project = project(State::Open);
+    // Recorded and not committed: HEAD holds no version of it.
+    assert_eq!(attempt(&project, &["write", "decisions/R2.toml"], &RULING.replace("R1", "R2")), Ok(()));
+    project.write(".concepts/decisions/R1.toml", "tampered\n");
+    assert!(attempt(&project, &["restore", "decisions/R1.toml", "decisions/R2.toml"], "").is_err());
+    assert_eq!(project.read(".concepts/decisions/R1.toml"), "tampered\n");
+    // Neither recorded nor present: there is nothing to restore, and nothing changes.
+    assert!(attempt(&project, &["restore", "decisions/R1.toml", "en/absent.md"], "").is_err());
+    assert_eq!(project.read(".concepts/decisions/R1.toml"), "tampered\n");
+}
+
+#[test]
+fn restore_refuses_when_head_does_not_hold_the_recorded_version() {
+    let project = project(State::Open);
+    assert_eq!(attempt(&project, &["write", "decisions/R1.toml"], &RULING.replace("named columns", "columns")), Ok(()));
+    project.write(".concepts/decisions/R1.toml", "tampered\n");
+    assert!(attempt(&project, &["restore", "decisions/R1.toml"], "").is_err());
+    assert_eq!(project.read(".concepts/decisions/R1.toml"), "tampered\n");
+}
+
+/// The lock, the cache and a stray file are no managed files: they have no recorded version.
+#[test]
+fn restore_refuses_a_file_that_is_not_managed() {
+    let project = project(State::Frozen);
+    project.write(".concepts/.cache/report.json", "{}\n");
+    project.write(".concepts/notes.txt", "A note.\n");
+    for path in ["concepts.lock", ".cache/report.json", "notes.txt"] {
+        assert!(attempt(&project, &["restore", path], "").is_err(), "{path}");
+        assert!(project.root().join(".concepts").join(path).exists(), "{path} is left as it was");
+    }
+    assert_eq!(field(&project, "concepts.lock", "state"), Some("frozen".into()));
+}
+
+#[test]
+fn restore_reads_head_for_a_store_below_the_repository_root() {
+    let project = Project::new();
+    project.ok(&["--root", "service", "init"]);
+    project.write("service/.concepts/decisions/R1.toml", RULING);
+    project.ok(&["--root", "service", "adopt"]);
+    project.commit("Adopt the store");
+    project.write("service/.concepts/decisions/R1.toml", "tampered\n");
+    project.ok(&["--root", "service", "restore", "decisions/R1.toml"]);
+    assert_eq!(project.read("service/.concepts/decisions/R1.toml"), RULING);
+}
+
+#[test]
+fn write_puts_the_file_back_when_refused() {
+    let project = project(State::Frozen);
+    let entry = project.read(".concepts/en/relation.md");
+    assert!(attempt(&project, &["write", "en/relation.md"], &ENTRY.replace("rows", "tuples")).is_err());
+    assert_eq!(project.read(".concepts/en/relation.md"), entry);
+    assert!(attempt(&project, &["write", "spec/view.als", "--decision", "R1"], SPEC).is_err());
+    assert!(!project.root().join(".concepts/spec/view.als").exists(), "a new file goes");
+    assert_eq!(project.run(&["check"], "").code(), 0, "nothing is left changed");
+}
+
+#[test]
+fn ack_acknowledges_what_was_recorded_while_frozen() {
+    let project = project(State::Frozen);
+    project.ok(&["decision", "new", "--id", "Q2", "--kind", "open-question", "--title", "Are columns ordered?"]);
+    assert!(pending(&project, "decisions/Q2.toml"), "recorded while frozen, it awaits the owner");
+    project.commit("Ask");
+    assert_eq!(attempt(&project, &["ack", "Q2"], ""), Ok(()));
+    assert!(!pending(&project, "decisions/Q2.toml"));
+    assert_eq!(attempt(&project, &["ack", "D1"], ""), Ok(()));
+    assert!(!pending(&project, "differences/D1.toml"));
+    let lock = project.read(LOCK);
+    assert_eq!(attempt(&project, &["ack", "Q2"], ""), Ok(()), "acknowledged already");
+    assert_eq!(project.read(LOCK), lock, "acknowledged again, nothing changes");
+    assert!(attempt(&project, &["ack", "Q9"], "").is_err(), "no record has that identifier");
+    project.write(".concepts/differences/Q2.toml", &DIFFERENCE.replace("D1", "Q2"));
+    project.ok(&["adopt", "differences/Q2.toml"]);
+    assert!(attempt(&project, &["ack", "Q2"], "").is_err(), "a decision and a difference have that identifier");
+}
+
+/// A record's file is named after its identifier, which must be one for a decision and a
+/// difference alike: a letter or a digit, then letters, digits, `.`, `_` or `-`.
+#[test]
+fn a_record_needs_an_identifier() {
+    let project = project(State::Open);
+    for id in ["_bad id", ""] {
+        let decision = ["decision", "new", "--id", id, "--title", "A title"];
+        let difference =
+            ["difference", "new", "--id", id, "--concept", "Relation", "--class", "code-defect", "--summary", "A gap"];
+        for (args, folder) in [(&decision[..], "decisions"), (&difference[..], "differences")] {
+            assert!(attempt(&project, args, "").is_err(), "{args:?}");
+            assert!(!project.root().join(format!(".concepts/{folder}/{id}.toml")).exists(), "{args:?}");
+        }
+    }
+    project.write(".concepts/differences/_D2.toml", &DIFFERENCE.replace("D1", "_D2"));
+    assert!(attempt(&project, &["adopt", "differences/_D2.toml"], "").is_err(), "written by hand");
+}
+
+#[test]
+fn settle_settles_an_open_question_and_supersedes_a_ruling_while_open() {
+    let open = project(State::Open);
+    assert_eq!(attempt(&open, &["decision", "settle", "Q1"], ""), Ok(()));
+    assert_eq!(field(&open, "decisions/Q1.toml", "status"), Some("settled".into()));
+    assert!(attempt(&open, &["decision", "settle", "Q1"], "").is_err(), "settled already");
+    open.ok(&["decision", "new", "--id", "R2", "--title", "A relation's columns are named"]);
+    assert!(attempt(&open, &["decision", "settle", "R1"], "").is_err(), "a ruling is superseded by a decision");
+    assert_eq!(attempt(&open, &["decision", "settle", "R1", "--by", "R2"], ""), Ok(()));
+    assert_eq!(field(&open, "decisions/R1.toml", "status"), Some("superseded".into()));
+    assert_eq!(field(&open, "decisions/R1.toml", "by"), Some("R2".into()));
+    let frozen = project(State::Frozen);
+    assert!(attempt(&frozen, &["decision", "settle", "Q1"], "").is_err());
+}
+
+#[test]
+fn close_closes_a_difference_as_of_today_while_open() {
+    let open = project(State::Open);
+    let before = today();
+    assert_eq!(attempt(&open, &["difference", "close", "D1", "--by", "plan-002"], ""), Ok(()));
+    let closed =
+        field(&open, "differences/D1.toml", "closed").and_then(|value| value.as_datetime().map(|d| d.to_string()));
+    assert!(closed == Some(before) || closed == Some(today()), "{closed:?}");
+    assert_eq!(field(&open, "differences/D1.toml", "closed_by"), Some("plan-002".into()));
+    assert!(attempt(&open, &["difference", "close", "D1", "--by", "plan-003"], "").is_err(), "closed already");
+    let frozen = project(State::Frozen);
+    assert!(attempt(&frozen, &["difference", "close", "D1", "--by", "plan-002"], "").is_err());
+}

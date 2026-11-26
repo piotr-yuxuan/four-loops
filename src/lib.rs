@@ -4,6 +4,7 @@
 
 pub mod adapter;
 pub mod alloy;
+pub mod change;
 pub mod check;
 pub mod checks;
 pub mod records;
