@@ -4,6 +4,7 @@
 
 pub mod alloy;
 pub mod records;
+pub mod spec;
 pub mod store;
 pub mod translation;
 pub mod vocabulary;
