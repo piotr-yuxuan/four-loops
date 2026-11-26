@@ -1,0 +1,531 @@
+//! The edit hook as Claude Code runs it: `four-loops hook claude` reads one JSON object on
+//! standard input, as Claude Code documents a PreToolUse call, and answers with one JSON
+//! object on standard output, or nothing, always with exit status 0. A refusal denies the
+//! call with a reason; context comes without a permission decision. The store is made and
+//! recorded by four-loops itself; the hook never runs Alloy, so it needs no specification.
+
+mod common;
+
+use common::Project;
+use serde_json::{Value, json};
+
+/// Relation's English entry, which rejects `node` bare and `source` in one sense.
+const RELATION: &str = "+++\n\
+    concept = \"Relation\"\n\
+    tier = \"kernel\"\n\
+    avoid = [\"node\", \"source: for a base relation\"]\n\
+    +++\n\n\
+    # Relation\n\n\
+    A named set of rows with named columns that SQL names.\n";
+
+/// A ruling that retires `Holder` for `Piece`.
+const RULING: &str = "id = \"R1\"\nkind = \"ruling\"\nstatus = \"accepted\"\ntitle = \"Pieces replace holders\"\n\
+    retires = [{ name = \"Holder\", replaced_by = \"Piece\" }]\n";
+
+/// The files of the word checks; Relation's home, its operations, and the file that it claims.
+const CODE: &str = "[words]\npaths = [\"notes/**\"]\n\n[concept.Relation]\nhome = [\"Relation\"]\n\
+    operations = [\"Relation::read: reads one relation\", \"relations_of: lists the relations of a query\"]\n\
+    paths = [\"src/relation.rs\"]\n";
+
+const SOURCE: &str = "pub struct Relation;\n\n\
+    impl Relation {\n    pub fn read() -> Self {\n        Relation\n    }\n}\n\n\
+    pub fn relations_of() {}\n";
+
+/// A version of `src/relation.rs` written before the rules: a homeless struct, a function with
+/// a retired name and one with a word that Relation rejects.
+const LEGACY: &str = "pub struct Relation;\n\npub struct Stray;\n\n\
+    pub fn holder_count() -> usize {\n    0\n}\n\n\
+    pub fn node_count() -> usize {\n    0\n}\n";
+
+/// A project whose store four-loops made and recorded, with `src/relation.rs`, which
+/// Relation claims, and `src/other.rs`, which no concept claims.
+fn project() -> Project {
+    let project = Project::new();
+    project.ok(&["init"]);
+    project.write(".concepts/en/relation.md", RELATION);
+    project.write(".concepts/decisions/R1.toml", RULING);
+    project.write(".concepts/code.toml", CODE);
+    project.ok(&["adopt"]);
+    project.write("src/relation.rs", SOURCE);
+    project.write("src/other.rs", "pub fn other() {}\n");
+    project
+}
+
+/// The input of a PreToolUse call of a tool, as Claude Code documents it.
+fn call(project: &Project, tool: &str, tool_input: Value) -> Value {
+    json!({
+        "session_id": "hook-tests",
+        "transcript_path": project.root().join(".home/transcript.jsonl"),
+        "cwd": project.root(),
+        "permission_mode": "default",
+        "hook_event_name": "PreToolUse",
+        "tool_name": tool,
+        "tool_input": tool_input,
+    })
+}
+
+fn edit(project: &Project, path: &str, old: &str, new: &str) -> Value {
+    let file = project.root().join(path);
+    call(project, "Edit", json!({ "file_path": file, "old_string": old, "new_string": new, "replace_all": false }))
+}
+
+fn write(project: &Project, path: &str, content: &str) -> Value {
+    call(project, "Write", json!({ "file_path": project.root().join(path), "content": content }))
+}
+
+fn bash(project: &Project, command: &str) -> Value {
+    call(project, "Bash", json!({ "command": command, "description": "Runs a command" }))
+}
+
+/// An edit of the file at `path` that adds `item` after `last`, the text at the file's end.
+fn add(project: &Project, path: &str, last: &str, item: &str) -> Value {
+    edit(project, path, last, &format!("{last}\n{item}"))
+}
+
+/// The hook's answer to an input: None when it says nothing.
+fn answer(project: &Project, input: &Value) -> Option<Value> {
+    let run = project.run(&["hook", "claude"], &input.to_string());
+    assert_eq!(run.code(), 0, "{}", run.stderr());
+    let stdout = run.stdout();
+    (!stdout.trim().is_empty()).then(|| serde_json::from_str(&stdout).expect("one JSON object"))
+}
+
+/// The reason of an answer that denies the call.
+#[track_caller]
+fn denied(answer: Option<Value>) -> String {
+    let answer = answer.expect("a refusal, not silence");
+    let output = &answer["hookSpecificOutput"];
+    assert_eq!(output["hookEventName"], "PreToolUse", "{answer}");
+    assert_eq!(output["permissionDecision"], "deny", "{answer}");
+    output["permissionDecisionReason"].as_str().expect("a reason").to_owned()
+}
+
+/// The context of an answer that adds context, which makes no permission decision.
+#[track_caller]
+fn informed(answer: Option<Value>) -> String {
+    let answer = answer.expect("context, not silence");
+    let output = &answer["hookSpecificOutput"];
+    assert_eq!(output["hookEventName"], "PreToolUse", "{answer}");
+    assert_eq!(output.get("permissionDecision"), None, "{answer}");
+    output["additionalContext"].as_str().expect("a context").to_owned()
+}
+
+/// Asserts that the hook refuses each command as one that writes into the store.
+#[track_caller]
+fn refuses_writing(project: &Project, commands: &[&str]) {
+    for command in commands {
+        let reason = denied(answer(project, &bash(project, command)));
+        assert!(reason.contains("`.concepts/`") && reason.contains("four-loops write"), "{command}: {reason}");
+    }
+}
+
+/// Asserts that the hook says nothing of each command.
+#[track_caller]
+fn passes(project: &Project, commands: &[&str]) {
+    for command in commands {
+        assert_eq!(answer(project, &bash(project, command)), None, "{command}");
+    }
+}
+
+#[test]
+fn an_edit_of_the_store_is_refused() {
+    let project = project();
+    let reason = denied(answer(&project, &write(&project, ".concepts/en/relation.md", "+++\n")));
+    assert!(reason.contains("four-loops write"), "{reason}");
+    let reason = denied(answer(&project, &edit(&project, ".concepts/code.toml", "Relation", "Piece")));
+    assert!(reason.contains("four-loops write"), "{reason}");
+}
+
+#[test]
+fn an_item_named_with_a_retired_name_is_refused() {
+    let project = project();
+    let reason =
+        denied(answer(&project, &add(&project, "src/other.rs", "pub fn other() {}\n", "pub fn holder_count() {}\n")));
+    assert!(reason.contains("holder_count") && reason.contains("R1") && reason.contains("Piece"), "{reason}");
+}
+
+#[test]
+fn a_type_that_no_home_claims_is_refused() {
+    let project = project();
+    let reason = denied(answer(&project, &write(&project, "src/stray.rs", "pub struct Stray;\n")));
+    assert!(reason.contains("Stray") && reason.contains("four-loops home add"), "{reason}");
+}
+
+#[test]
+fn a_rejected_word_is_refused_in_a_file_that_its_concept_claims() {
+    let project = project();
+    let input = add(&project, "src/relation.rs", "pub fn relations_of() {}\n", "pub fn node_count() {}\n");
+    let reason = denied(answer(&project, &input));
+    assert!(reason.contains("node_count") && reason.contains("Relation"), "{reason}");
+}
+
+#[test]
+fn a_rejected_word_advises_in_a_file_that_its_concept_does_not_claim() {
+    let project = project();
+    let context =
+        informed(answer(&project, &add(&project, "src/other.rs", "pub fn other() {}\n", "pub fn node_count() {}\n")));
+    assert!(context.contains("node_count") && context.contains("Relation"), "{context}");
+}
+
+#[test]
+fn every_kind_of_item_is_judged() {
+    let project = project();
+    let homeless = [
+        "pub enum Stray {\n    A,\n}\n",
+        "pub trait Stray {}\n",
+        "pub type Stray = u8;\n",
+        "pub union Stray {\n    a: u8,\n}\n",
+    ];
+    for item in homeless {
+        let reason = denied(answer(&project, &add(&project, "src/other.rs", "pub fn other() {}\n", item)));
+        assert!(reason.contains("`Stray`") && reason.contains("four-loops home add"), "{item}: {reason}");
+    }
+    let retired = [
+        ("pub const HOLDER_LIMIT: usize = 1;\n", "HOLDER_LIMIT"),
+        ("pub static HOLDER_NAME: &str = \"x\";\n", "HOLDER_NAME"),
+        ("pub mod holders {}\n", "holders"),
+        ("macro_rules! holder {\n    () => {};\n}\n", "holder"),
+    ];
+    for (item, name) in retired {
+        let reason = denied(answer(&project, &add(&project, "src/other.rs", "pub fn other() {}\n", item)));
+        assert!(reason.contains(&format!("`{name}`")) && reason.contains("Piece"), "{item}: {reason}");
+    }
+}
+
+#[test]
+fn a_retired_name_written_into_a_file_of_the_word_checks_is_refused() {
+    let project = project();
+    let input = write(&project, "notes/design.md", "# Design\n\nEach Holder keeps a row.\n");
+    let reason = denied(answer(&project, &input));
+    assert!(reason.contains("`Holder`") && reason.contains("R1") && reason.contains("Piece"), "{reason}");
+}
+
+#[test]
+fn a_retired_name_that_a_text_holds_already_is_refused_when_its_uses_grow() {
+    let project = project();
+    project.write("notes/design.md", "# Design\n\nEach Holder keeps a row.\n");
+    // A line that holds it, changed or moved, is no new use.
+    let changed = edit(&project, "notes/design.md", "Each Holder keeps a row.", "Each Holder keeps one row.");
+    assert_eq!(answer(&project, &changed), None);
+    let moved = edit(
+        &project,
+        "notes/design.md",
+        "# Design\n\nEach Holder keeps a row.\n",
+        "Each Holder keeps a row.\n\n# Design\n",
+    );
+    assert_eq!(answer(&project, &moved), None);
+    let more = add(&project, "notes/design.md", "Each Holder keeps a row.\n", &"A Holder is a piece.\n".repeat(5));
+    let reason = denied(answer(&project, &more));
+    assert!(reason.contains("`Holder`") && reason.contains("Piece"), "{reason}");
+    assert_eq!(reason.matches("notes/design.md:").count(), 5, "only the new uses: {reason}");
+}
+
+#[test]
+fn test_code_and_members_of_trait_implementations_are_silent() {
+    let project = project();
+    let tests = "#[cfg(test)]\nmod tests {\n    struct Holder;\n\n    #[test]\n    fn node() {}\n}\n";
+    assert_eq!(answer(&project, &add(&project, "src/other.rs", "pub fn other() {}\n", tests)), None);
+    let members = "impl Visit for Relation {\n    type Node = u8;\n\n    fn visit_node(&self) {}\n}\n";
+    assert_eq!(answer(&project, &add(&project, "src/relation.rs", "pub fn relations_of() {}\n", members)), None);
+}
+
+#[test]
+fn the_functions_that_a_trait_declares_are_judged() {
+    let project = project();
+    let declared =
+        "pub trait Walk {\n    fn node_list(&self);\n\n    fn holder_count(&self) -> usize {\n        0\n    }\n}\n";
+    let input = add(&project, "src/relation.rs", "pub fn relations_of() {}\n", declared);
+    let reason = denied(answer(&project, &input));
+    assert!(reason.contains("`node_list`") && reason.contains("`holder_count`"), "{reason}");
+}
+
+#[test]
+fn an_item_added_to_a_claimed_file_brings_its_concepts_meaning_and_operations() {
+    let project = project();
+    let input = add(&project, "src/relation.rs", "pub fn relations_of() {}\n", "pub fn width() -> usize {\n    0\n}\n");
+    let context = informed(answer(&project, &input));
+    assert!(context.contains("Relation"), "{context}");
+    assert!(context.contains("A named set of rows with named columns that SQL names."), "{context}");
+    assert!(context.contains("Relation::read: reads one relation"), "{context}");
+    assert!(context.contains("relations_of: lists the relations of a query"), "{context}");
+}
+
+#[test]
+fn advice_joins_the_steering_context() {
+    let project = project();
+    let input = add(&project, "src/relation.rs", "pub fn relations_of() {}\n", "pub fn source_rows() {}\n");
+    let context = informed(answer(&project, &input));
+    assert!(context.contains("A named set of rows") && context.contains("Relation::read"), "{context}");
+    assert!(context.contains("source_rows") && context.contains("for a base relation"), "{context}");
+}
+
+#[test]
+fn an_edit_that_adds_no_item_or_breaks_no_rule_is_silent() {
+    let project = project();
+    assert_eq!(answer(&project, &edit(&project, "src/relation.rs", "        Relation\n", "        Self\n")), None);
+    assert_eq!(answer(&project, &add(&project, "src/other.rs", "pub fn other() {}\n", "pub fn width() {}\n")), None);
+    assert_eq!(answer(&project, &write(&project, "notes.txt", "Holder, node\n")), None);
+}
+
+#[test]
+fn an_edit_of_a_file_that_breaks_the_rules_already_is_judged_by_what_it_adds() {
+    let project = project();
+    project.write("src/relation.rs", LEGACY);
+    // A line changed inside a body, and a declaration moved within the file, add no item.
+    let body =
+        edit(&project, "src/relation.rs", "holder_count() -> usize {\n    0", "holder_count() -> usize {\n    1");
+    assert_eq!(answer(&project, &body), None);
+    let block = "pub struct Stray;\n\npub fn holder_count() -> usize {\n    0\n}\n";
+    let moved = "pub fn holder_count() -> usize {\n    0\n}\n\npub struct Stray;\n";
+    assert_eq!(answer(&project, &edit(&project, "src/relation.rs", block, moved)), None);
+    // A second item of each name is new.
+    let again = "mod more {\n    pub struct Stray;\n\n    pub fn holder_count() {}\n\n    pub fn node_count() {}\n}\n";
+    let input = add(&project, "src/relation.rs", "pub fn node_count() -> usize {\n    0\n}\n", again);
+    let reason = denied(answer(&project, &input));
+    assert!(["`Stray`", "`holder_count`", "`node_count`"].iter().all(|name| reason.contains(name)), "{reason}");
+}
+
+#[test]
+fn every_edit_of_a_multi_edit_counts() {
+    let project = project();
+    let edits = json!([
+        { "old_string": "pub fn other() {}", "new_string": "pub fn other() {}\npub fn width() {}" },
+        { "old_string": "pub fn width() {}", "new_string": "pub fn width() {}\npub fn holders() {}", "replace_all": false },
+    ]);
+    let input =
+        call(&project, "MultiEdit", json!({ "file_path": project.root().join("src/other.rs"), "edits": edits }));
+    let reason = denied(answer(&project, &input));
+    assert!(reason.contains("holders"), "{reason}");
+}
+
+#[test]
+fn a_post_tool_use_call_is_silent() {
+    let project = project();
+    let refused = add(&project, "src/other.rs", "pub fn other() {}\n", "pub fn holder_count() {}\n");
+    let steered = add(&project, "src/relation.rs", "pub fn relations_of() {}\n", "pub fn width() {}\n");
+    for mut input in [refused, steered] {
+        input["hook_event_name"] = json!("PostToolUse");
+        input["tool_response"] = json!({ "filePath": input["tool_input"]["file_path"], "success": true });
+        assert_eq!(answer(&project, &input), None, "{input}");
+    }
+}
+
+#[test]
+fn a_command_that_redirects_its_output_into_the_store_is_refused() {
+    let project = project();
+    refuses_writing(
+        &project,
+        &[
+            "echo x > .concepts/en/relation.md",
+            "echo x >> .concepts/en/relation.md",
+            "ls 1> .concepts/listing.txt",
+            "cargo build 2> .concepts/build.log",
+            "cargo build &> .concepts/build.log",
+            "echo x >.concepts/en/relation.md",
+            "echo x 2>>.concepts/build.log",
+            "echo x > '.concepts/en/relation.md'",
+        ],
+    );
+    passes(&project, &["cargo build 2>&1", "cargo build > target/build.log 2>&1", "echo 'x > .concepts/code.toml'"]);
+}
+
+#[test]
+fn tee_rm_touch_and_truncate_on_the_store_are_refused() {
+    let project = project();
+    refuses_writing(
+        &project,
+        &[
+            "echo x | tee .concepts/en/relation.md",
+            "echo x | tee -a notes.txt .concepts/en/relation.md",
+            "rm -f .concepts/en/relation.md",
+            "rm -rf .concepts",
+            "touch .concepts/en/table.md",
+            "truncate -s 0 .concepts/code.toml",
+        ],
+    );
+    passes(&project, &["echo x | tee notes.txt", "rm -rf target", "touch src/new.rs"]);
+}
+
+#[test]
+fn a_copy_move_installation_or_link_into_the_store_is_refused() {
+    let project = project();
+    refuses_writing(
+        &project,
+        &[
+            "cp draft.md .concepts/en/relation.md",
+            "mv draft.md .concepts/en/",
+            "install -m 644 draft.md .concepts/en/relation.md",
+            "ln -s ../draft.md .concepts/en/relation.md",
+            // A redirection's descriptor is not an operand.
+            "cp draft.md .concepts/en/relation.md 2>/dev/null",
+        ],
+    );
+    passes(&project, &["cp .concepts/en/relation.md draft.md", "ln -s .concepts/en/relation.md draft.md"]);
+}
+
+#[test]
+fn sed_in_place_on_the_store_is_refused() {
+    let project = project();
+    refuses_writing(
+        &project,
+        &[
+            "sed -i 's/node/vertex/' .concepts/en/relation.md",
+            "sed -i.bak -e 's/node/vertex/' .concepts/en/relation.md",
+            "sed -Ei 's/node/vertex/' .concepts/en/relation.md",
+            "sed --in-place 's/node/vertex/' .concepts/code.toml",
+        ],
+    );
+    passes(
+        &project,
+        &[
+            "sed 's/node/vertex/' .concepts/en/relation.md",
+            "sed -e 's/i/j/' .concepts/code.toml",
+            "sed -i 's/node/vertex/' README.md",
+        ],
+    );
+}
+
+#[test]
+fn git_checkout_or_restore_of_the_store_is_refused() {
+    let project = project();
+    refuses_writing(
+        &project,
+        &[
+            "git checkout -- .concepts/en/relation.md",
+            "git checkout HEAD~1 .concepts",
+            "git restore .concepts/code.toml",
+            "git -C . restore --source=HEAD~1 .concepts/en/relation.md",
+            "git -c core.quotePath=false restore .concepts/code.toml",
+            "git --git-dir .git --work-tree . checkout -- .concepts/code.toml",
+            // Run from inside the store, a pathspec need not name it.
+            "git -C .concepts checkout README.md",
+            "git -C .concepts restore .",
+            "git --work-tree=.concepts checkout README.md",
+        ],
+    );
+    passes(
+        &project,
+        &[
+            "git checkout main",
+            "git restore src/relation.rs",
+            "git log -- .concepts",
+            // The subcommand is `log`: `restore` and `checkout` are what it searches for.
+            "git log --grep restore -- .concepts/",
+            "git log --grep checkout -- .concepts/",
+            // A value of `-c` is a setting, not a path.
+            "git -c core.hooksPath=/x/.concepts/hooks checkout main",
+        ],
+    );
+}
+
+#[test]
+fn the_commands_that_only_the_owner_runs_are_refused() {
+    let project = project();
+    for command in [
+        "four-loops open",
+        "four-loops ack D1",
+        "four-loops sweep --write-baseline",
+        "./target/debug/four-loops open",
+        "four-loops --root . open",
+        "RUST_LOG=debug four-loops open",
+    ] {
+        let reason = denied(answer(&project, &bash(&project, command)));
+        assert!(reason.contains("owner"), "{command}: {reason}");
+    }
+    passes(
+        &project,
+        &[
+            "four-loops check",
+            "four-loops sweep",
+            "four-loops sweep --prune",
+            "four-loops decision new --id Q1 --title open --kind open-question",
+            "git add .concepts/decisions/Q1.toml && git commit -q -m 'Record Q1'",
+            "git diff -- .concepts",
+        ],
+    );
+}
+
+#[test]
+fn a_heredoc_body_is_left_out() {
+    let project = project();
+    passes(
+        &project,
+        &[
+            "four-loops write .concepts/spec/k.als <<'EOF'\nsig A { f: A -> A }\nfact { all a: A | a.f => a }\npred p { #A > 1 }\nEOF\n",
+            "four-loops write .concepts/spec/k.als <<EOF\nfact { all a: A | a.f => a }\nEOF",
+            "four-loops write .concepts/spec/k.als <<\"EOF\"\nsig B { g: B -> B }\nEOF",
+            "four-loops write .concepts/spec/k.als <<-EOF\n\tpred q { #B > 2 }\n\tEOF\n",
+            "cat > notes.txt <<'EOF'\nrm .concepts/en/relation.md\necho x > .concepts/code.toml\nEOF\n",
+        ],
+    );
+    // The body ends at its delimiter: what follows is read again.
+    refuses_writing(&project, &["cat > notes.txt <<'EOF'\nsome notes\nEOF\nrm .concepts/en/relation.md\n"]);
+    // A shift is no heredoc: no line is its delimiter, and the lines after it are read.
+    refuses_writing(
+        &project,
+        &["echo $((1<<2))\nrm .concepts/en/relation.md\n", "(( n <<= 1 ))\nrm .concepts/en/relation.md\n"],
+    );
+}
+
+#[test]
+fn every_simple_command_of_a_line_is_read() {
+    let project = project();
+    refuses_writing(
+        &project,
+        &[
+            "cargo test && rm .concepts/en/relation.md",
+            "cargo test || rm .concepts/en/relation.md",
+            "cd src; rm ../.concepts/en/relation.md",
+            "cargo test\nrm .concepts/en/relation.md",
+            "cargo test | tee .concepts/test.log",
+            "sleep 1 & rm .concepts/en/relation.md",
+            "if true; then rm .concepts/en/relation.md; fi",
+        ],
+    );
+}
+
+#[test]
+fn reading_the_store_is_silent() {
+    let project = project();
+    passes(
+        &project,
+        &[
+            "cat .concepts/en/relation.md",
+            "grep -rn node .concepts",
+            "ls -la .concepts/en",
+            "echo \"rm .concepts/en/relation.md\"",
+            "echo done # > .concepts/en/relation.md",
+        ],
+    );
+}
+
+#[test]
+fn a_store_that_does_not_read_refuses_only_edits_of_the_store() {
+    let project = project();
+    project.write(".concepts/code.toml", "[concept.Relation\n");
+    let reason = denied(answer(&project, &write(&project, ".concepts/code.toml", CODE)));
+    assert!(reason.contains("does not read") && reason.contains("four-loops"), "{reason}");
+    let input = add(&project, "src/relation.rs", "pub fn relations_of() {}\n", "pub fn node_count() {}\n");
+    let context = informed(answer(&project, &input));
+    assert!(context.contains("the concept store does not read") && context.contains("four-loops check"), "{context}");
+    assert_eq!(answer(&project, &write(&project, "notes.txt", "Holder, node\n")), None);
+    passes(&project, &["rm .concepts/en/relation.md", "four-loops open", "git checkout -- .concepts/code.toml"]);
+}
+
+/// The sweep applies the same rules to the whole tree; a type defined in several files is
+/// reported at its second place, the places in path order, whatever order the files are
+/// listed in.
+#[test]
+fn the_sweep_names_the_places_of_a_type_defined_twice_in_path_order() {
+    let project = project();
+    for name in ["c", "a", "e", "b", "d"] {
+        project.write(&format!("src/{name}.rs"), "pub struct Row;\n");
+    }
+    let output = project.run(&["sweep"], "").stdout();
+    let places = ["src/a.rs:1", "src/b.rs:1", "src/c.rs:1", "src/d.rs:1", "src/e.rs:1"];
+    let line = (output.lines())
+        .find(|line| places.iter().all(|place| line.contains(place)))
+        .unwrap_or_else(|| panic!("no line names every place:\n{output}"));
+    assert!(line.starts_with("error: src/b.rs:1: "), "{output}");
+    assert!(line.contains(&places.join(", ")), "{output}");
+}

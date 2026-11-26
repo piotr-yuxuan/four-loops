@@ -7,6 +7,7 @@ pub mod alloy;
 pub mod change;
 pub mod check;
 pub mod checks;
+pub mod hook;
 pub mod records;
 pub mod rules;
 pub mod spec;

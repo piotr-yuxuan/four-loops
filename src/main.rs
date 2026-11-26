@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use clap::{Args, Parser, Subcommand, ValueEnum};
-use four_loops::{change, check, records, rules, store, sweep};
+use four_loops::{change, check, hook, records, rules, store, sweep};
 use toml::value::Datetime;
 
 use four_loops::check::Level;
@@ -68,6 +68,8 @@ enum Verb {
     /// Bind code to concepts.
     #[command(subcommand)]
     Home(HomeVerb),
+    /// Run as a coding agent's hook: `four-loops hook claude` reads Claude Code's JSON.
+    Hook { harness: Harness },
     /// Check every file of the tree against the vocabulary, and `code.toml` against the code.
     Sweep {
         /// Accept every current violation but advice in `baseline.toml`, as when adopting the
@@ -78,6 +80,11 @@ enum Verb {
         #[arg(long)]
         prune: bool,
     },
+}
+
+#[derive(Clone, ValueEnum)]
+enum Harness {
+    Claude,
 }
 
 #[derive(Subcommand)]
@@ -176,12 +183,15 @@ enum HomeVerb {
 }
 
 fn main() -> ExitCode {
+    // The hook never exits with status 2, which Claude Code reads as a refusal: a failure of
+    // its own, even of its arguments, is a non-blocking error, status 1, and the edit goes on.
+    let hook = std::env::args().nth(1).as_deref() == Some("hook");
     let cli = match Cli::try_parse() {
         Ok(cli) => cli,
         Err(error) => {
             let _ = error.print();
             let code = error.exit_code();
-            return ExitCode::from(u8::try_from(code).unwrap_or(2));
+            return ExitCode::from(if hook && code != 0 { 1 } else { u8::try_from(code).unwrap_or(2) });
         }
     };
     match run(cli) {
@@ -189,7 +199,7 @@ fn main() -> ExitCode {
         Ok(false) => ExitCode::from(1),
         Err(message) => {
             eprintln!("four-loops: {message}");
-            ExitCode::from(2)
+            ExitCode::from(if hook { 1 } else { 2 })
         }
     }
 }
@@ -201,6 +211,10 @@ fn today() -> Datetime {
 }
 
 fn run(cli: Cli) -> Result<bool, String> {
+    if let Verb::Hook { harness: Harness::Claude } = cli.command {
+        // A folder removed under the agent leaves no current folder: the input's `cwd` serves.
+        return claude(&std::env::current_dir().unwrap_or_default());
+    }
     let current = std::env::current_dir().map_err(|error| error.to_string())?;
     if let Verb::Init = cli.command {
         let store = Store::at(cli.root.as_deref().unwrap_or(&current));
@@ -229,7 +243,7 @@ fn run(cli: Cli) -> Result<bool, String> {
         }
     };
     match cli.command {
-        Verb::Init => unreachable!("handled above"),
+        Verb::Init | Verb::Hook { .. } => unreachable!("handled above"),
         Verb::Check { fresh } => check(&store, fresh, today),
         Verb::Adopt { paths, decision } => {
             let paths = paths.iter().map(|p| relative(p)).collect::<Result<Vec<_>, _>>()?;
@@ -404,4 +418,28 @@ fn sweep(store: Store, write_baseline: bool, prune: bool, today: Datetime) -> Re
         baseline.accepted.len()
     );
     Ok(failing.is_empty())
+}
+
+/// `four-loops hook claude`: reads Claude Code's JSON and answers a PreToolUse call; any other
+/// event is silent.
+fn claude(current: &Path) -> Result<bool, String> {
+    let mut text = String::new();
+    std::io::stdin().read_to_string(&mut text).map_err(|error| error.to_string())?;
+    let input: serde_json::Value = serde_json::from_str(&text).map_err(|error| format!("hook input: {error}"))?;
+    let event = input.get("hook_event_name").and_then(serde_json::Value::as_str).unwrap_or("PreToolUse");
+    let Some(edit) = hook::Edit::read(&input).filter(|_| event == "PreToolUse") else { return Ok(true) };
+    let cwd = input
+        .get("cwd")
+        .and_then(serde_json::Value::as_str)
+        .map(PathBuf::from)
+        .unwrap_or_else(|| current.to_path_buf());
+    let outcome = match hook::context(&edit, &cwd) {
+        None => hook::Outcome::Silent,
+        Some(Err(error)) => hook::unread(&edit, &error),
+        Some(Ok(context)) => hook::before(&edit, &context, |file| std::fs::read_to_string(file).ok()),
+    };
+    if let Some(answer) = hook::answer(&outcome) {
+        println!("{answer}");
+    }
+    Ok(true)
 }
