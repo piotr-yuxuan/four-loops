@@ -1,0 +1,3 @@
+//! four-loops keeps a project's concepts clean while coding agents write its code: a store
+//! of concepts with a formal specification in Alloy 6, its checks, the commands that change
+//! it, and the hook that guards an agent's edits. `src/main.rs` is its command line.
