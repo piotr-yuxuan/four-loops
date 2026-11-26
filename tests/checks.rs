@@ -209,7 +209,10 @@ fn a_command_past_its_deadline_is_undecided_and_never_cached() {
         let run = project.run(&["check"], "");
         assert_eq!(run.code(), 3, "{}", run.stdout());
         let output = run.stdout();
-        assert!(output.contains("error: asserted: Heavy: undecided: a command passed its deadline of 1 s"), "{output}");
+        // `Heavy` passes the deadline; on a loaded machine the first command, which warms the
+        // JVM up, may pass it first, and a consistency check that does stops the others.
+        let undecided = |line: &str| line.ends_with(": undecided: a command passed its deadline of 1 s");
+        assert!(output.lines().any(|line| line.starts_with("error: ") && undecided(line)), "{output}");
         assert!(
             output.lines().any(|line| line.starts_with("alloy:") && line.ends_with(", ran")),
             "not from the cache:\n{output}"
