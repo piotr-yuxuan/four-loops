@@ -1,0 +1,448 @@
+//! The commands that change the store: adopt, write, restore, freeze, open, and the records,
+//! homes and baseline that four-loops writes itself. Each validates the change against the
+//! store's state and contents before the lock records it, so that the lock only ever records
+//! a store that the tool accepted.
+
+use std::fs;
+use std::process::Command;
+
+use toml::value::Datetime;
+
+use crate::check::{self, Level, Sources};
+use crate::records::{self, Decision, DecisionKind, DecisionStatus, Difference};
+use crate::store::{self, Change, Kind, Lock, State, Store};
+use crate::translation::Entry;
+
+/// The files of a store that `init` writes, and their text.
+pub const README: &str = "# Concepts\n\n\
+    This folder holds the project's concepts, managed by four-loops: a formal specification in\n\
+    Alloy 6 (`spec/`), its English translation (`en/`), decision records (`decisions/`), the\n\
+    known differences between code and specification (`differences/`), how the code renders\n\
+    the concepts (`code.toml`) and a lock (`concepts.lock`).\n\n\
+    Change it through four-loops, which validates and records every change:\n\n\
+    - `four-loops check` checks the store, and the specification with Alloy;\n\
+    - `four-loops adopt <path>` validates and records an edit made by hand;\n\
+    - `four-loops write <path> < file` writes a file and records it, for agents;\n\
+    - `four-loops restore <path>` returns a file to its recorded version;\n\
+    - `four-loops decision new`, `four-loops difference new` and `four-loops home add`;\n\
+    - `four-loops decision settle`, `four-loops difference close` and `four-loops ack` settle records;\n\
+    - `four-loops freeze` and `four-loops open` set the state.\n";
+
+/// Creates a store at a project's root.
+pub fn init(store: &Store) -> Result<(), String> {
+    if store.dir.exists() {
+        return Err(format!("{} exists already", store.dir.display()));
+    }
+    for folder in ["spec", "en", "decisions", "differences"] {
+        fs::create_dir_all(store.path(folder)).map_err(|error| error.to_string())?;
+    }
+    let settings = toml::to_string(&store::Settings::default()).expect("serialises");
+    let files =
+        [("README.md", README.to_owned()), (".gitignore", format!("{}/\n", store::CACHE)), (store::SETTINGS, settings)];
+    for (name, text) in files {
+        fs::write(store.path(name), text).map_err(|error| error.to_string())?;
+    }
+    let files = store.digests().map_err(|error| error.to_string())?;
+    let lock = Lock { files, ..Lock::default() };
+    store.write_lock(&lock)
+}
+
+/// Validates the changes to the named files, or to every changed file, and records them.
+/// The policy judges each change from the file's text in HEAD and as it is. A change to the
+/// specification needs an accepted ruling and passing checks; an English entry is stamped
+/// with the digest of the fragment it translates.
+pub fn adopt(store: &Store, paths: &[String], decision: Option<&str>, today: Datetime) -> Result<Vec<String>, String> {
+    // A store written by hand has no lock yet: adopting it records every file. A store whose
+    // lock HEAD holds has lost it, with its state: a lock started anew would be open.
+    let mut lock = if store.path(store::LOCK).exists() {
+        store.lock()?
+    } else if committed(store, store::LOCK)?.is_none() {
+        Lock::default()
+    } else {
+        return Err(format!(
+            "{} has no lock, but HEAD holds one: `git restore {}` brings it back",
+            store.dir.display(),
+            store.path(store::LOCK).display()
+        ));
+    };
+    let current = store.digests().map_err(|error| error.to_string())?;
+    let every = store::changes(&lock.files, &current);
+    let named = |path: &str| paths.is_empty() || paths.iter().any(|given| given == path);
+    let mut changes: Vec<Change> = every.iter().filter(|change| named(change.path())).cloned().collect();
+    // A named entry that has not changed is approved again: an edit, which the policy judges.
+    let again: Vec<Change> = (paths.iter())
+        .filter(|path| Kind::of(path) == Some(Kind::Translation) && !changes.iter().any(|c| c.path() == *path))
+        .map(|path| Change::Edited(path.clone()))
+        .collect();
+    changes.extend(again);
+    if changes.is_empty() {
+        return Ok(vec!["nothing to adopt".into()]);
+    }
+    for change in &changes {
+        if Kind::of(change.path()).is_none() {
+            return Err(format!("{} has no place in the store", change.path()));
+        }
+        let before = committed(store, change.path())?.and_then(|content| String::from_utf8(content).ok());
+        let after = fs::read_to_string(store.path(change.path())).ok();
+        if let Some(reason) = store::refusal(lock.state, change, before.as_deref(), after.as_deref()) {
+            return Err(reason);
+        }
+    }
+    validate_records(store, &changes, today)?;
+    let spec_changed = changes.iter().any(|change| Kind::of(change.path()) == Some(Kind::Spec));
+    if spec_changed {
+        authorise(store, decision, today)?;
+        lock.spec_decision = decision.map(str::to_owned);
+    }
+    let settings = store.settings()?;
+    // The lock opens with the header, which settings not adopted may hold: one that cannot open
+    // it refuses the change before any entry is stamped.
+    settings.header()?;
+    let stamped = stamp(store, &settings.spec.root, &changes, &every)?;
+    let current = store.digests().map_err(|error| error.to_string())?;
+    let paths: std::collections::BTreeSet<&str> =
+        changes.iter().map(Change::path).chain(stamped.iter().map(String::as_str)).collect();
+    for path in &paths {
+        match current.get(*path) {
+            Some(digest) => lock.files.insert((*path).to_owned(), digest.clone()),
+            None => lock.files.remove(*path),
+        };
+    }
+    store.write_lock(&lock)?;
+    Ok(paths.into_iter().map(|path| format!("adopted {path}")).collect())
+}
+
+/// The changed records and settings must parse, and the records and settings hold no problem.
+fn validate_records(store: &Store, changes: &[Change], today: Datetime) -> Result<(), String> {
+    let touched = |kind: Kind| changes.iter().any(|change| Kind::of(change.path()) == Some(kind));
+    // A file removed has nothing left to parse; a removed record may still be cited.
+    let written = |kind: Kind| {
+        changes.iter().any(|change| !matches!(change, Change::Deleted(_)) && Kind::of(change.path()) == Some(kind))
+    };
+    if written(Kind::Settings) {
+        let problems = store.settings()?.problems();
+        if !problems.is_empty() {
+            return Err(problems.join("\n"));
+        }
+    }
+    if written(Kind::Code) {
+        store.code()?;
+    }
+    if written(Kind::Baseline) {
+        store::read_toml::<crate::sweep::Baseline>(&store.path(store::BASELINE))?;
+    }
+    if !touched(Kind::Decision) && !touched(Kind::Difference) {
+        return Ok(());
+    }
+    let (decisions, mut problems) = store.records::<Decision>("decisions", |d| &d.id);
+    let (differences, difference_problems) = store.records::<Difference>("differences", |d| &d.id);
+    problems.extend(difference_problems);
+    let mut messages: Vec<String> = problems.into_iter().map(|(path, problem)| format!("{path}: {problem}")).collect();
+    messages.extend(records::decision_problems(&decisions).into_iter().map(|p| format!("{}: {}", p.id, p.message)));
+    let (entries, _) = store.entries();
+    let mut concepts: std::collections::BTreeSet<String> =
+        entries.iter().map(|(_, e)| e.front.concept.clone()).collect();
+    concepts.extend(entries.iter().flat_map(|(_, e)| e.front.alloy.iter().cloned()));
+    let differing = records::difference_problems(&differences, &decisions, &concepts, today);
+    messages.extend(differing.into_iter().map(|p| format!("{}: {}", p.id, p.message)));
+    if messages.is_empty() { Ok(()) } else { Err(messages.join("\n")) }
+}
+
+/// A change to the specification cites an accepted ruling, and the specification as it is
+/// passes every check.
+fn authorise(store: &Store, decision: Option<&str>, today: Datetime) -> Result<(), String> {
+    let id =
+        decision.ok_or("a change to the specification cites the ruling that authorises it: add `--decision <id>`")?;
+    let (decisions, _) = store.records::<Decision>("decisions", |d| &d.id);
+    let ruling = decisions.iter().find(|d| d.id == id).ok_or(format!("no record holds the decision {id}"))?;
+    if !ruling.authorises() {
+        return Err(format!("{id} is not an accepted ruling, so it cannot authorise a change to the specification"));
+    }
+    let outcome = check::run(store, &check::Options { fresh: false, today })?;
+    let failures: Vec<String> = outcome
+        .findings
+        .iter()
+        .filter(|f| f.level == Level::Error && !matches!(f.area, "integrity" | "translations" | "authorised"))
+        .map(|f| format!("{}: {}", f.area, f.message))
+        .collect();
+    if failures.is_empty() {
+        Ok(())
+    } else {
+        Err(format!("the specification does not pass its checks:\n{}", failures.join("\n")))
+    }
+}
+
+/// Stamps each changed English entry with the digest of the fragment it translates, and
+/// returns the entries stamped. The fragment is read from the specification as it is, so
+/// each change to it among `every` change of the store must be adopted with the entries.
+fn stamp(store: &Store, root: &str, changes: &[Change], every: &[Change]) -> Result<Vec<String>, String> {
+    let changed = changes.iter().filter(|c| !matches!(c, Change::Deleted(_))).map(|c| c.path().to_owned());
+    let mut targets: Vec<String> = changed.filter(|path| Kind::of(path) == Some(Kind::Translation)).collect();
+    targets.sort();
+    targets.dedup();
+    if targets.is_empty() {
+        return Ok(vec![]);
+    }
+    let mut read = Vec::new();
+    for path in &targets {
+        let text = fs::read_to_string(store.path(path)).map_err(|error| format!("{path}: {error}"))?;
+        let entry = Entry::read(&text).map_err(|error| format!("{path}: {error}"))?;
+        read.push((path, text, entry));
+    }
+    // A provisional entry translates nothing, so only the others are stamped from the
+    // specification, which must then be the one recorded or adopted with them.
+    let translating: Vec<&str> = read.iter().filter(|(_, _, e)| !e.provisional()).map(|(p, _, _)| p.as_str()).collect();
+    let unadopted =
+        every.iter().find(|change| Kind::of(change.path()) == Some(Kind::Spec) && !changes.contains(change));
+    if let (Some(change), false) = (unadopted, translating.is_empty()) {
+        return Err(format!(
+            "{} would be stamped from a specification not adopted: adopt {} in the same call, or restore it",
+            translating.join(", "),
+            change.path()
+        ));
+    }
+    let sources = Sources::read(store, root)?;
+    let description = match &sources {
+        Some(sources) => Some(check::analyse(store, sources, false, false)?.0),
+        None => None,
+    };
+    // Every entry is stamped before any is written: one that cannot be stamped changes none.
+    let mut stamped = Vec::new();
+    for (path, text, entry) in &read {
+        let digest = match (&description, &sources, entry.provisional()) {
+            (_, _, true) => None,
+            (Some(description), Some(sources), false) => {
+                Some(description.fragment(&entry.front.alloy, &sources.texts)?)
+            }
+            _ => return Err(format!("{path} translates declarations, but the store has no specification")),
+        };
+        stamped.push((path, Entry::stamped(text, digest.as_deref()).map_err(|error| format!("{path}: {error}"))?));
+    }
+    for (path, text) in stamped {
+        store::put(&store.path(path), text.as_bytes()).map_err(|error| format!("{path}: {error}"))?;
+    }
+    Ok(targets)
+}
+
+/// Writes a file of the store from a text, then adopts it; on refusal the file returns to
+/// what it was, or goes when it was new. Both writes go through a temporary file.
+pub fn write(
+    store: &Store,
+    path: &str,
+    text: &str,
+    decision: Option<&str>,
+    today: Datetime,
+) -> Result<Vec<String>, String> {
+    if Kind::of(path).is_none() {
+        return Err(format!("{path} has no place in the store"));
+    }
+    let file = store.path(path);
+    let before = fs::read(&file).ok();
+    if let Some(parent) = file.parent() {
+        fs::create_dir_all(parent).map_err(|error| error.to_string())?;
+    }
+    store::put(&file, text.as_bytes()).map_err(|error| format!("{path}: {error}"))?;
+    let result = adopt(store, &[path.to_owned()], decision, today);
+    if result.is_err() {
+        let undone = match &before {
+            Some(content) => store::put(&file, content),
+            None => fs::remove_file(&file),
+        };
+        undone.map_err(|error| format!("{path}: could not undo the write: {error}"))?;
+    }
+    result
+}
+
+/// Writes `baseline.toml` and records it: the only way the baseline gains entries, which
+/// `four-loops sweep --write-baseline` takes on an open store, for the owner to approve.
+pub fn write_baseline(store: &Store, text: &str, _today: Datetime) -> Result<Vec<String>, String> {
+    let lock = store.lock()?;
+    if lock.state == State::Frozen {
+        return Err(
+            "the store is frozen: four-loops sweep --write-baseline runs only on an open store, for the owner to approve"
+                .into(),
+        );
+    }
+    record_baseline(store, lock, text)
+}
+
+/// Writes `baseline.toml` with entries removed and records it, as `four-loops sweep --prune`
+/// asks, in either state. It starts from the baseline as recorded, committed or not, which
+/// the file must still be, and the policy judges the change against it rather than HEAD.
+pub fn prune_baseline(store: &Store, text: &str) -> Result<Vec<String>, String> {
+    let lock = store.lock()?;
+    let recorded = fs::read_to_string(store.path(store::BASELINE))
+        .ok()
+        .filter(|before| lock.files.get(store::BASELINE) == Some(&store::file_digest(before.as_bytes())))
+        .ok_or("baseline.toml was changed outside four-loops: adopt or restore it before pruning it")?;
+    let change = Change::Edited(store::BASELINE.to_owned());
+    if let Some(reason) = store::refusal(lock.state, &change, Some(&recorded), Some(text)) {
+        return Err(reason);
+    }
+    record_baseline(store, lock, text)
+}
+
+/// Writes `baseline.toml` and records its digest in the lock.
+fn record_baseline(store: &Store, mut lock: Lock, text: &str) -> Result<Vec<String>, String> {
+    store::put(&store.path(store::BASELINE), text.as_bytes())
+        .map_err(|error| format!("{}: {error}", store::BASELINE))?;
+    lock.files.insert(store::BASELINE.to_owned(), store::file_digest(text.as_bytes()));
+    store.write_lock(&lock)?;
+    Ok(vec![format!("adopted {}", store::BASELINE)])
+}
+
+/// A file of the store as HEAD holds it, None when HEAD holds no such file. The path given
+/// to git starts with `./`, which git reads from the project's root: that root need not be
+/// the repository's.
+fn committed(store: &Store, path: &str) -> Result<Option<Vec<u8>>, String> {
+    let output = Command::new("git")
+        .arg("-C")
+        .arg(&store.root)
+        .arg("show")
+        .arg(format!("HEAD:./{}/{path}", store::DIR))
+        .output()
+        .map_err(|error| format!("cannot run git: {error}"))?;
+    Ok(output.status.success().then_some(output.stdout))
+}
+
+/// Returns files to their recorded version: the version in HEAD whose digest the lock
+/// records, or no file for one that the lock does not record. A path that is no managed file,
+/// such as the lock or the cache, has no recorded version: it is refused, and nothing changes.
+pub fn restore(store: &Store, paths: &[String]) -> Result<Vec<String>, String> {
+    if let Some(path) = paths.iter().find(|path| Kind::of(path).is_none()) {
+        return Err(format!("{path} is not a managed file of the store: four-loops records no version of it"));
+    }
+    let lock = store.lock()?;
+    // Every recorded version is found before any file changes: one that HEAD lacks changes none.
+    let mut versions = Vec::new();
+    for path in paths {
+        let version = match lock.files.get(path) {
+            None if !store.path(path).exists() => {
+                return Err(format!("{path} is neither recorded nor in the store: there is nothing to restore"));
+            }
+            None => None,
+            Some(recorded) => {
+                Some(committed(store, path)?.filter(|content| store::file_digest(content) == *recorded).ok_or(
+                    format!("{path}: the recorded version is not the one in HEAD; recover it from git's history"),
+                )?)
+            }
+        };
+        versions.push((path, version));
+    }
+    let mut restored = Vec::new();
+    for (path, version) in versions {
+        let file = store.path(path);
+        match version {
+            None => {
+                fs::remove_file(&file).map_err(|error| format!("{path}: {error}"))?;
+                restored.push(format!("removed {path}, which the lock does not record"));
+            }
+            Some(content) => {
+                store::put(&file, &content).map_err(|error| format!("{path}: {error}"))?;
+                restored.push(format!("restored {path}"));
+            }
+        }
+    }
+    Ok(restored)
+}
+
+/// Sets the store's state; a store with changes not adopted cannot be frozen.
+pub fn set_state(store: &Store, state: State) -> Result<(), String> {
+    let mut lock = store.lock()?;
+    let current = store.digests().map_err(|error| error.to_string())?;
+    if state == State::Frozen && !store::changes(&lock.files, &current).is_empty() {
+        return Err("the store has changes not adopted: adopt or restore them before freezing it".into());
+    }
+    lock.state = state;
+    store.write_lock(&lock)
+}
+
+/// Records a decision; while the store is frozen, only an open question, pending.
+pub fn new_decision(store: &Store, mut decision: Decision, today: Datetime) -> Result<Vec<String>, String> {
+    let path = format!("decisions/{}.toml", records::identifier(&decision.id)?);
+    decision.pending = store.frozen()?;
+    decision.date = decision.date.or(Some(today));
+    let text = store.serialise(&decision)?;
+    write(store, &path, &text, None, today)
+}
+
+/// Records a difference; while the store is frozen, pending the owner's acknowledgement.
+pub fn new_difference(store: &Store, mut difference: Difference, today: Datetime) -> Result<Vec<String>, String> {
+    let path = format!("differences/{}.toml", records::identifier(&difference.id)?);
+    difference.pending = store.frozen()?;
+    difference.opened = difference.opened.or(Some(today));
+    let text = store.serialise(&difference)?;
+    write(store, &path, &text, None, today)
+}
+
+/// Acknowledges a decision or difference recorded while the store was frozen: the owner's
+/// word, which the hook keeps from agents.
+pub fn ack(store: &Store, id: &str, today: Datetime) -> Result<Vec<String>, String> {
+    let decision = store.records::<Decision>("decisions", |d| &d.id).0.into_iter().find(|d| d.id == id);
+    let difference = store.records::<Difference>("differences", |d| &d.id).0.into_iter().find(|d| d.id == id);
+    let (path, text) = match (decision, difference) {
+        (Some(mut decision), None) if decision.pending => {
+            decision.pending = false;
+            (format!("decisions/{id}.toml"), store.serialise(&decision))
+        }
+        (None, Some(mut difference)) if difference.pending => {
+            difference.pending = false;
+            (format!("differences/{id}.toml"), store.serialise(&difference))
+        }
+        (None, None) => return Err(format!("no decision or difference has the identifier {id}")),
+        (Some(_), Some(_)) => return Err(format!("{id} is both a decision and a difference: rename one")),
+        _ => return Ok(vec![format!("{id} awaits no acknowledgement")]),
+    };
+    write(store, &path, &text?, None, today)
+}
+
+/// Settles a decision: an open question becomes settled, by the decision `by` if one is
+/// named; a ruling becomes superseded by the decision `by`, without which its record is
+/// refused.
+pub fn settle(store: &Store, id: &str, by: Option<&str>, today: Datetime) -> Result<Vec<String>, String> {
+    let (decisions, _) = store.records::<Decision>("decisions", |d| &d.id);
+    let mut decision =
+        decisions.into_iter().find(|d| d.id == id).ok_or(format!("no decision has the identifier {id}"))?;
+    decision.status = match (decision.kind, decision.status) {
+        (_, status @ (DecisionStatus::Settled | DecisionStatus::Superseded | DecisionStatus::Withdrawn)) => {
+            return Err(format!("{id} is {status:?} already"));
+        }
+        (DecisionKind::OpenQuestion, _) => DecisionStatus::Settled,
+        (DecisionKind::Ruling, _) => DecisionStatus::Superseded,
+    };
+    decision.by = by.map(str::to_owned);
+    let text = store.serialise(&decision)?;
+    write(store, &format!("decisions/{id}.toml"), &text, None, today)
+}
+
+/// Closes a difference as of today, by the change that closed it: a commit, a plan.
+pub fn close(store: &Store, id: &str, by: &str, today: Datetime) -> Result<Vec<String>, String> {
+    let (differences, _) = store.records::<Difference>("differences", |d| &d.id);
+    let mut difference =
+        differences.into_iter().find(|d| d.id == id).ok_or(format!("no difference has the identifier {id}"))?;
+    if let Some(closed) = difference.closed {
+        return Err(format!("{id} was closed on {closed}"));
+    }
+    difference.closed = Some(today);
+    difference.closed_by = Some(by.to_owned());
+    let text = store.serialise(&difference)?;
+    write(store, &format!("differences/{id}.toml"), &text, None, today)
+}
+
+/// Adds a type to a concept's home in `code.toml`.
+pub fn add_home(store: &Store, concept: &str, name: &str, today: Datetime) -> Result<Vec<String>, String> {
+    let mut code = store.code()?;
+    let (entries, _) = store.entries();
+    if !entries.iter().any(|(_, entry)| entry.front.concept == concept) && !code.concept.contains_key(concept) {
+        return Err(format!(
+            "{concept} is not a concept of the store: a new concept enters the specification first, through a decision"
+        ));
+    }
+    let binding = code.concept.entry(concept.to_owned()).or_default();
+    if binding.home.iter().any(|home| home == name) {
+        return Ok(vec![format!("{name} is in the home of {concept} already")]);
+    }
+    binding.home.push(name.to_owned());
+    let text = store.serialise(&code)?;
+    write(store, store::CODE, &text, None, today)
+}

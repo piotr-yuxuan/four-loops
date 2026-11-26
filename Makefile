@@ -1,0 +1,38 @@
+# The checks of four-loops.  Run them from the repository's root in `nix develop`,
+# which provides every tool but a C compiler, and the Alloy jar.  Four workers by
+# default, to keep a laptop cool: `make test CARGO_JOBS=8 TEST_THREADS=8` widens them.
+
+CARGO_JOBS ?= 4
+TEST_THREADS ?= 4
+
+.PHONY: check fmt clippy dashes doctest test bench natives
+
+check: fmt clippy dashes doctest test
+
+fmt:
+	@cargo fmt --check
+
+clippy:
+	@cargo clippy --locked -j $(CARGO_JOBS) --all-targets -- -D warnings
+
+# No en dash or em dash in tracked text, as the owner writes.
+dashes:
+	@! git grep -n -I -P '\x{2013}|\x{2014}' -- . ':!Cargo.lock'
+
+# The benchmark's own judgement of its measurements, which needs no measurement.
+doctest:
+	@python3 -m doctest scripts/bench.py
+
+test:
+	@cargo test --locked -j $(CARGO_JOBS) -- --test-threads=$(TEST_THREADS)
+
+# Optimised builds of Alloy's native solvers, which `nix develop` then exports as
+# FOUR_LOOPS_ALLOY_NATIVE; they need nix and the network.
+natives:
+	@scripts/build-native-solvers.sh target/alloy-native
+
+# The measurements of docs/explanation/running-alloy-fast.md, on the release build; they
+# need a clone of static-sql-lineage (FOUR_LOOPS_SSL, by default the owner's).
+bench:
+	@cargo build --release --locked -j $(CARGO_JOBS)
+	@python3 scripts/bench.py --check

@@ -1,0 +1,60 @@
+# Working in this repository
+
+This repository holds `four-loops`, a command-line tool in Rust that keeps a project's
+concepts as a formal specification in Alloy 6, beside an English translation, decision
+records and a ledger of differences, and guards a coding agent's edits through a hook.
+`docs/explanation/` says why; `docs/reference/` says what each command and file does.
+
+## Workflow
+
+Every change follows the skill `workflow:plans`; load it before the first edit. In
+this repository: plans are `docs/work/plans/NNN-slug.md`, not tracked; the check is
+`make check`, run in `nix develop`, whose shell provides the JDK and the Alloy jar
+that the tests need. `make natives` builds the optimised solvers that the shell then
+exports; `make bench` measures, against a clone of static-sql-lineage.
+
+- Tests take their expectations from the documentation in `docs/reference/` and from
+  the design, never from the implementation. A test that needs a git repository or a
+  home directory makes its own, through `tests/common/mod.rs`, with the identity
+  `tests@example.invalid`.
+- The tutorial's commands are run by `tests/tutorial.rs`, and the example store of
+  static-sql-lineage is checked by `tests/demo.rs`: a change that alters what a command
+  prints updates the tutorial in the same commit.
+- clippy's `cognitive_complexity` at 10 stands for the owner's McCabe limit of 10; the
+  command line's flat dispatch in `src/main.rs` is the stated exception.
+- A new dependency is named in its plan's *Decisions*.
+
+## Reuse before repetition
+
+Before writing a function or a type, look for one with the same job in the modules
+listed below. A rule that several places must agree on lives in one function or type.
+
+## Layout
+
+```
+src/lib.rs           the library: the modules below, public, which the command line drives
+src/main.rs          the command line: subcommands, exit statuses, output
+src/store.rs         the concept store: layout, settings, lock, state and its policy
+src/change.rs        the commands that change the store: init, adopt, write, restore,
+                     freeze, open, records, homes
+src/check.rs         the store's check: integrity, records, translations, the cache
+src/records.rs       decision records and difference records
+src/translation.rs   English entries: front matter, digests, in step
+src/spec.rs          the specification as the runner describes it: declarations, spans,
+                     references, annotations, fragments, coverage
+src/alloy.rs         the Java runner: finding Java and the jar, compiling, the protocol
+src/checks.rs        the Alloy checks: consistent, not vacuous, distinct, independent,
+                     asserted; instances reused, failures confirmed, deadlines
+src/vocabulary.rs    words: splitting names, rejected words, retired names, homes
+src/adapter.rs       the Rust adapter: declarations of a source file, by tree-sitter
+src/rules.rs         the rules that names follow, which the hook and the sweep apply
+src/hook.rs          Claude Code's hook protocol, and its decisions
+src/sweep.rs         the whole tree checked against the vocabulary, and the baseline
+src/diff.rs          the store's change by meaning between a revision and the work tree
+java/                the runner, one Java file embedded in the binary, and Kodkod's
+                     MiniSat prover as upstream fixed it
+examples/            the concept store of static-sql-lineage, which tests/demo.rs checks
+docs/                tutorials, how-to guides, reference, explanation (Diátaxis)
+tests/               integration tests and their fixtures
+scripts/             the benchmarks and the build of optimised native solvers
+```

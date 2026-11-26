@@ -1,0 +1,451 @@
+//! The command line of four-loops: subcommands, exit statuses and what they print.
+//!
+//! Exit statuses: 0 when the store passes or a change is recorded; 1 when the check finds a
+//! problem or a change is refused; 2 when the command cannot run, such as no store found; 3
+//! when a check is undecided, a command having passed its deadline.
+
+use std::io::Read;
+use std::path::{Path, PathBuf};
+use std::process::ExitCode;
+
+use clap::{Args, Parser, Subcommand, ValueEnum};
+use four_loops::{change, check, diff, hook, records, rules, store, sweep};
+use toml::value::Datetime;
+
+use four_loops::check::Level;
+use four_loops::records::{Decision, DecisionKind, DecisionStatus, Difference, DifferenceClass, Disposition};
+use four_loops::store::{State, Store};
+
+#[derive(Parser)]
+#[command(name = "four-loops", version, about = "Keep a project's concepts clean while coding agents write its code")]
+struct Cli {
+    /// The project's root, which holds `.concepts/`; by default the nearest at or above the
+    /// current folder.
+    #[arg(long, global = true)]
+    root: Option<PathBuf>,
+    #[command(subcommand)]
+    command: Verb,
+}
+
+#[derive(Subcommand)]
+enum Verb {
+    /// Create `.concepts/` at the project's root, open.
+    Init,
+    /// Check the store: its integrity, records and translations, and the specification with Alloy.
+    Check {
+        /// Run Alloy again, even when the cache holds this specification's results.
+        #[arg(long)]
+        fresh: bool,
+    },
+    /// Validate and record edits made to the store by hand: the named files, or every change.
+    Adopt {
+        paths: Vec<PathBuf>,
+        /// The accepted ruling that authorises a change to the specification.
+        #[arg(long)]
+        decision: Option<String>,
+    },
+    /// Write a file of the store from standard input, then adopt it.
+    Write {
+        path: PathBuf,
+        /// The accepted ruling that authorises a change to the specification.
+        #[arg(long)]
+        decision: Option<String>,
+    },
+    /// Return files of the store to their recorded version.
+    Restore { paths: Vec<PathBuf> },
+    /// Freeze the store while plans are executed: its meaning stops changing.
+    Freeze,
+    /// Open the store for work on concepts.
+    Open,
+    /// Acknowledge, as the owner, a decision or difference recorded while the store was frozen.
+    Ack { id: String },
+    /// Record a decision.
+    #[command(subcommand)]
+    Decision(DecisionVerb),
+    /// Record a difference between code and specification.
+    #[command(subcommand)]
+    Difference(DifferenceVerb),
+    /// Bind code to concepts.
+    #[command(subcommand)]
+    Home(HomeVerb),
+    /// Run as a coding agent's hook: `four-loops hook claude` reads Claude Code's JSON.
+    Hook { harness: Harness },
+    /// Check every file of the tree against the vocabulary, and `code.toml` against the code.
+    Sweep {
+        /// Accept every current violation but advice in `baseline.toml`, as when adopting the
+        /// tool; only on an open store.
+        #[arg(long, conflicts_with = "prune")]
+        write_baseline: bool,
+        /// Remove from `baseline.toml` the entries that no longer occur.
+        #[arg(long)]
+        prune: bool,
+    },
+    /// The store's change by meaning since a git revision.
+    Diff { revision: String },
+}
+
+#[derive(Clone, ValueEnum)]
+enum Harness {
+    Claude,
+}
+
+#[derive(Subcommand)]
+enum DecisionVerb {
+    /// Record a new ruling or open question.
+    New(NewDecision),
+    /// Settle a decision: an open question becomes settled, a ruling superseded.
+    Settle {
+        id: String,
+        /// The decision that settles the question or supersedes the ruling; a ruling needs one.
+        #[arg(long)]
+        by: Option<String>,
+    },
+}
+
+#[derive(Args)]
+struct NewDecision {
+    #[arg(long)]
+    id: String,
+    #[arg(long)]
+    title: String,
+    /// A ruling, accepted, or an open question, open.
+    #[arg(long, value_enum, default_value = "ruling")]
+    kind: KindArg,
+    /// The ruling or the question, as stated.
+    #[arg(long, default_value = "")]
+    text: String,
+    /// Names this ruling retires, each `old` or `old=new`.
+    #[arg(long = "retire")]
+    retires: Vec<String>,
+}
+
+#[derive(Clone, ValueEnum)]
+enum KindArg {
+    Ruling,
+    OpenQuestion,
+}
+
+#[derive(Subcommand)]
+enum DifferenceVerb {
+    /// Record a new difference.
+    New(NewDifference),
+    /// Close a difference as of today.
+    Close {
+        id: String,
+        /// The change that closed it: a commit, a plan.
+        #[arg(long)]
+        by: String,
+    },
+}
+
+#[derive(Args)]
+struct NewDifference {
+    #[arg(long)]
+    id: String,
+    /// A concept the difference concerns; repeat for several.
+    #[arg(long = "concept", required = true)]
+    concepts: Vec<String>,
+    #[arg(long, value_enum)]
+    class: ClassArg,
+    #[arg(long)]
+    summary: String,
+    #[arg(long, value_enum, default_value = "acknowledged")]
+    disposition: DispositionArg,
+    /// For an accepted difference, the date its acceptance ends: YYYY-MM-DD.
+    #[arg(long)]
+    until: Option<String>,
+    /// The decision that set the disposition.
+    #[arg(long)]
+    ruling: Option<String>,
+    /// Where it shows: a test, a file, a review; repeat for several.
+    #[arg(long = "evidence")]
+    evidence: Vec<String>,
+}
+
+#[derive(Clone, ValueEnum)]
+enum ClassArg {
+    CodeDefect,
+    DefinitionDefect,
+    Aspiration,
+    IntendedGap,
+}
+
+#[derive(Clone, ValueEnum)]
+enum DispositionArg {
+    Acknowledged,
+    ToRemove,
+    Accepted,
+    Permanent,
+}
+
+#[derive(Subcommand)]
+enum HomeVerb {
+    /// Add a type to a concept's home.
+    Add { concept: String, name: String },
+}
+
+fn main() -> ExitCode {
+    // The hook never exits with status 2, which Claude Code reads as a refusal: a failure of
+    // its own, even of its arguments, is a non-blocking error, status 1, and the edit goes on.
+    let hook = std::env::args().nth(1).as_deref() == Some("hook");
+    let cli = match Cli::try_parse() {
+        Ok(cli) => cli,
+        Err(error) => {
+            let _ = error.print();
+            let code = error.exit_code();
+            return ExitCode::from(if hook && code != 0 { 1 } else { u8::try_from(code).unwrap_or(2) });
+        }
+    };
+    match run(cli) {
+        Ok(true) => ExitCode::SUCCESS,
+        Ok(false) => ExitCode::from(1),
+        Err(message) => {
+            eprintln!("four-loops: {message}");
+            ExitCode::from(if hook { 1 } else { 2 })
+        }
+    }
+}
+
+/// Today's date, against which acceptances expire.
+fn today() -> Datetime {
+    let date = time::OffsetDateTime::now_utc().date();
+    format!("{:04}-{:02}-{:02}", date.year(), u8::from(date.month()), date.day()).parse().expect("a date")
+}
+
+fn run(cli: Cli) -> Result<bool, String> {
+    if let Verb::Hook { harness: Harness::Claude } = cli.command {
+        // A folder removed under the agent leaves no current folder: the input's `cwd` serves.
+        return claude(&std::env::current_dir().unwrap_or_default());
+    }
+    let current = std::env::current_dir().map_err(|error| error.to_string())?;
+    if let Verb::Init = cli.command {
+        let store = Store::at(cli.root.as_deref().unwrap_or(&current));
+        change::init(&store)?;
+        println!("created {}", store.dir.display());
+        return Ok(true);
+    }
+    let store = match &cli.root {
+        Some(root) => Store::at(root),
+        None => Store::find(&current).ok_or("no `.concepts/` here or above: `four-loops init` creates one")?,
+    };
+    if !store.dir.is_dir() {
+        return Err(format!("{} holds no `.concepts/`", store.root.display()));
+    }
+    let relative =
+        |path: &Path| store.relative(path, &current).ok_or(format!("{} is not in the store", path.display()));
+    let today = today();
+    let report = |result: Result<Vec<String>, String>| match result {
+        Ok(lines) => {
+            lines.iter().for_each(|line| println!("{line}"));
+            Ok(true)
+        }
+        Err(message) => {
+            eprintln!("four-loops: {message}");
+            Ok(false)
+        }
+    };
+    match cli.command {
+        Verb::Init | Verb::Hook { .. } => unreachable!("handled above"),
+        Verb::Check { fresh } => check(&store, fresh, today),
+        Verb::Adopt { paths, decision } => {
+            let paths = paths.iter().map(|p| relative(p)).collect::<Result<Vec<_>, _>>()?;
+            report(change::adopt(&store, &paths, decision.as_deref(), today))
+        }
+        Verb::Write { path, decision } => {
+            let mut text = String::new();
+            std::io::stdin().read_to_string(&mut text).map_err(|error| error.to_string())?;
+            report(change::write(&store, &relative(&path)?, &text, decision.as_deref(), today))
+        }
+        Verb::Restore { paths } => {
+            let paths = paths.iter().map(|p| relative(p)).collect::<Result<Vec<_>, _>>()?;
+            report(change::restore(&store, &paths))
+        }
+        Verb::Freeze => report(change::set_state(&store, State::Frozen).map(|()| vec!["the store is frozen".into()])),
+        Verb::Open => report(change::set_state(&store, State::Open).map(|()| vec!["the store is open".into()])),
+        Verb::Ack { id } => report(change::ack(&store, &id, today)),
+        Verb::Decision(DecisionVerb::Settle { id, by }) => report(change::settle(&store, &id, by.as_deref(), today)),
+        Verb::Difference(DifferenceVerb::Close { id, by }) => report(change::close(&store, &id, &by, today)),
+        Verb::Decision(DecisionVerb::New(new)) => report(change::new_decision(&store, decision(new), today)),
+        Verb::Difference(DifferenceVerb::New(new)) => {
+            report(difference(new).and_then(|d| change::new_difference(&store, d, today)))
+        }
+        Verb::Home(HomeVerb::Add { concept, name }) => report(change::add_home(&store, &concept, &name, today)),
+        Verb::Sweep { write_baseline, prune } => sweep(store, write_baseline, prune, today),
+        Verb::Diff { revision } => diff::run(&store, &revision).map(|text| {
+            print!("{text}");
+            true
+        }),
+    }
+}
+
+fn decision(new: NewDecision) -> Decision {
+    let (kind, status) = match new.kind {
+        KindArg::Ruling => (DecisionKind::Ruling, DecisionStatus::Accepted),
+        KindArg::OpenQuestion => (DecisionKind::OpenQuestion, DecisionStatus::Open),
+    };
+    let retires = new
+        .retires
+        .iter()
+        .map(|retire| {
+            let (name, by) =
+                retire.split_once('=').map_or((retire.as_str(), None), |(name, by)| (name, Some(by.to_owned())));
+            records::Retirement { name: name.to_owned(), replaced_by: by }
+        })
+        .collect();
+    Decision {
+        id: new.id,
+        kind,
+        status,
+        title: new.title,
+        date: None,
+        text: new.text,
+        rationale: String::new(),
+        cites: vec![],
+        by: None,
+        retires,
+        pending: false,
+    }
+}
+
+fn difference(new: NewDifference) -> Result<Difference, String> {
+    let until = new
+        .until
+        .map(|until| until.parse::<Datetime>().map_err(|error| format!("--until {until}: {error}")))
+        .transpose()?;
+    Ok(Difference {
+        id: new.id,
+        concepts: new.concepts,
+        class: match new.class {
+            ClassArg::CodeDefect => DifferenceClass::CodeDefect,
+            ClassArg::DefinitionDefect => DifferenceClass::DefinitionDefect,
+            ClassArg::Aspiration => DifferenceClass::Aspiration,
+            ClassArg::IntendedGap => DifferenceClass::IntendedGap,
+        },
+        summary: new.summary,
+        evidence: new.evidence,
+        disposition: match new.disposition {
+            DispositionArg::Acknowledged => Disposition::Acknowledged,
+            DispositionArg::ToRemove => Disposition::ToRemove,
+            DispositionArg::Accepted => Disposition::Accepted,
+            DispositionArg::Permanent => Disposition::Permanent,
+        },
+        until,
+        ruling: new.ruling,
+        opened: None,
+        closed: None,
+        closed_by: None,
+        pending: false,
+    })
+}
+
+/// `four-loops check`: prints each finding, then a summary of the Alloy checks.
+fn check(store: &Store, fresh: bool, today: Datetime) -> Result<bool, String> {
+    let outcome = check::run(store, &check::Options { fresh, today })?;
+    for finding in &outcome.findings {
+        let level = if finding.level == Level::Error { "error" } else { "warning" };
+        println!("{level}: {}: {}", finding.area, finding.message);
+    }
+    if let Some(report) = &outcome.alloy {
+        let passed = report.verdicts.iter().filter(|v| v.passed).count();
+        let source = if outcome.cached { "cached" } else { "ran" };
+        let runs: Vec<String> = report.runs.iter().map(|(kind, n)| format!("{kind} {n}")).collect();
+        println!(
+            "alloy: {passed} of {} checks passed in {} ms, {}, {source}",
+            report.verdicts.len(),
+            report.milliseconds,
+            report.solver
+        );
+        println!("runs: {}; {} clauses", runs.join(", "), report.clauses);
+        println!("pairs: {} of the same type, {} told apart by earlier instances", report.pairs, report.reused);
+        if let Some(warning) = &report.warning {
+            println!("warning: alloy: {warning}");
+        }
+    }
+    let state = store.lock()?.state;
+    let errors = outcome.findings.iter().filter(|f| f.level == Level::Error).count();
+    if let Some(report) = outcome.alloy.as_ref().filter(|report| report.undecided > 0) {
+        // Undecided is neither a pass nor a defect found: a status of its own, for CI to tell apart.
+        println!("undecided: {} commands passed their deadline; raise `timeout` or lower `scope`", report.undecided);
+        std::process::exit(3);
+    }
+    println!(
+        "{}: the store is {}",
+        if errors == 0 { "passed" } else { "failed" },
+        if state == State::Open { "open" } else { "frozen" }
+    );
+    Ok(outcome.passed())
+}
+
+/// `four-loops sweep`: prints each advice, each failing violation and each entry of the
+/// baseline that no longer occurs. `--write-baseline` first accepts every violation but
+/// advice, and `--prune` first removes the entries that no longer occur, through the store.
+fn sweep(store: Store, write_baseline: bool, prune: bool, today: Datetime) -> Result<bool, String> {
+    let context = rules::Context::read(store.clone())?;
+    let violations = sweep::violations(&context);
+    let path = store.path(store::BASELINE);
+    let mut baseline: sweep::Baseline =
+        if path.exists() { store::read_toml(&path)? } else { sweep::Baseline::default() };
+    let stale: Vec<sweep::Accepted> = sweep::judge(&violations, &baseline).1.into_iter().cloned().collect();
+    let written = if write_baseline {
+        baseline = sweep::baseline_of(&violations);
+        let text = store.serialise(&baseline)?;
+        Some(change::write_baseline(&store, &text, today))
+    } else if prune && !stale.is_empty() {
+        baseline.accepted.retain(|entry| !stale.contains(entry));
+        let text = store.serialise(&baseline)?;
+        Some(change::prune_baseline(&store, &text))
+    } else {
+        None
+    };
+    let rewritten = written.is_some();
+    let lines = match written {
+        Some(Err(message)) => {
+            eprintln!("four-loops: {message}");
+            return Ok(false);
+        }
+        Some(Ok(lines)) => lines,
+        None => Vec::new(),
+    };
+    let (failing, _) = sweep::judge(&violations, &baseline);
+    let advice = violations.iter().filter(|v| v.rule == rules::Rule::Advised).map(|v| format!("advice: {}", v.message));
+    let errors = failing.iter().map(|violation| format!("error: {}", violation.message));
+    let entries = stale.iter().map(|entry| {
+        if rewritten {
+            format!("removed from the baseline: {} `{}`, which no longer occurs", entry.rule, entry.name)
+        } else {
+            format!("stale: {} `{}` no longer occurs: `four-loops sweep --prune` removes it", entry.rule, entry.name)
+        }
+    });
+    lines.into_iter().chain(advice).chain(errors).chain(entries).for_each(|line| println!("{line}"));
+    println!(
+        "{}: {} violations, {} in the baseline",
+        if failing.is_empty() { "passed" } else { "failed" },
+        failing.len(),
+        baseline.accepted.len()
+    );
+    Ok(failing.is_empty())
+}
+
+/// `four-loops hook claude`: reads Claude Code's JSON and answers a PreToolUse call; any other
+/// event is silent.
+fn claude(current: &Path) -> Result<bool, String> {
+    let mut text = String::new();
+    std::io::stdin().read_to_string(&mut text).map_err(|error| error.to_string())?;
+    let input: serde_json::Value = serde_json::from_str(&text).map_err(|error| format!("hook input: {error}"))?;
+    let event = input.get("hook_event_name").and_then(serde_json::Value::as_str).unwrap_or("PreToolUse");
+    let Some(edit) = hook::Edit::read(&input).filter(|_| event == "PreToolUse") else { return Ok(true) };
+    let cwd = input
+        .get("cwd")
+        .and_then(serde_json::Value::as_str)
+        .map(PathBuf::from)
+        .unwrap_or_else(|| current.to_path_buf());
+    let outcome = match hook::context(&edit, &cwd) {
+        None => hook::Outcome::Silent,
+        Some(Err(error)) => hook::unread(&edit, &error),
+        Some(Ok(context)) => hook::before(&edit, &context, |file| std::fs::read_to_string(file).ok()),
+    };
+    if let Some(answer) = hook::answer(&outcome) {
+        println!("{answer}");
+    }
+    Ok(true)
+}

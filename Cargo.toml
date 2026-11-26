@@ -1,0 +1,35 @@
+[package]
+name = "four-loops"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+description = "Keep a project's concepts clean while coding agents write its code"
+publish = false
+
+[dependencies]
+clap = { version = "4", features = ["derive"] }
+# Path globs of the code binding and of the word checks.
+globset = "0.4"
+# The sweep walks the tree as git sees it, ignored files left out.
+ignore = "0.4"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# Digests of the lock and of translated fragments.
+sha2 = "0.10"
+# Temporary files of the runner's generated modules, removed with their run.
+tempfile = "3"
+# Today's date, against which a difference's acceptance expires.
+time = "0.3"
+toml = "0.8"
+# Stamping an entry's digest keeps the rest of its front matter as written.
+toml_edit = "0.22"
+# The Rust adapter: declarations by queries, not by a parser of our own.
+tree-sitter = "=0.27.2"
+tree-sitter-rust = "=0.24.2"
+
+[dev-dependencies]
+assert_cmd = "2"
+predicates = "3"
+
+[lints.clippy]
+cognitive_complexity = "warn"

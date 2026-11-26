@@ -1,0 +1,179 @@
+//! The whole tree checked against the vocabulary, and `code.toml` against the code, for
+//! commit and CI.
+//!
+//! The edit hook judges what one edit adds; the sweep judges every file, since residue can
+//! sit in files that no edit touched. A baseline lists the violations that a codebase had
+//! when it adopted the tool, by rule and name: they are accepted, the rest fail, and the
+//! entries that no longer occur are reported, for `--prune` to remove, so that the baseline
+//! only shrinks.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::fs;
+
+use serde::{Deserialize, Serialize};
+
+use crate::adapter::{self, Declaration, Kind};
+use crate::rules::{Context, Rule, Violation};
+use crate::store;
+
+/// `baseline.toml`: the violations accepted when the tool was adopted.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Baseline {
+    #[serde(default)]
+    pub accepted: Vec<Accepted>,
+}
+
+/// A violation accepted wherever it occurs: by its rule and its name, not its place, so that
+/// moving code keeps it accepted.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Accepted {
+    pub rule: Rule,
+    pub name: String,
+}
+
+impl Accepted {
+    fn of(violation: &Violation) -> Accepted {
+        Accepted { rule: violation.rule, name: violation.name.clone() }
+    }
+}
+
+/// The violations of the tree, in path and line order: the rules' in every file under the
+/// project's root that the adapter or the word checks read, files that git ignores left out;
+/// then those of `code.toml` against the adapted files' declarations outside tests: a type's
+/// name defined twice, a home that names no type, an operation that names no function.
+pub fn violations(context: &Context) -> Vec<Violation> {
+    let mut violations = Vec::new();
+    let mut declared: Vec<(String, Declaration)> = Vec::new();
+    let walk =
+        ignore::WalkBuilder::new(&context.store.root).hidden(false).filter_entry(|e| e.file_name() != ".git").build();
+    for item in walk.filter_map(Result::ok).filter(|item| item.file_type().is_some_and(|t| t.is_file())) {
+        let Some(path) = context.project_path(item.path()).filter(|path| !path.starts_with(".concepts/")) else {
+            continue;
+        };
+        let adapted = context.adapted(&path);
+        if !adapted && !context.worded(&path) {
+            continue;
+        }
+        let Ok(text) = fs::read_to_string(item.path()) else { continue };
+        if adapted {
+            let declarations = adapter::declarations(&text);
+            violations.extend(context.declarations(&path, &declarations));
+            declared.extend(declarations.into_iter().filter(|d| !d.test).map(|d| (path.clone(), d)));
+        } else {
+            violations.extend(context.text(&path, &text));
+        }
+    }
+    // Where each type is defined, in path and line order rather than the walk's, an associated
+    // type of a trait's impl left out, and each function by the name that an operation gives
+    // it: `name` free, `Type::name` in an impl of `Type` or in the trait `Type`.
+    declared.sort_by(|(a, x), (b, y)| (a, x.line).cmp(&(b, y.line)));
+    let mut types: BTreeMap<&str, Vec<(&str, usize)>> = BTreeMap::new();
+    for (path, declaration) in declared.iter().filter(|(_, d)| d.kind.is_type() && !d.fixed) {
+        types.entry(declaration.name.as_str()).or_default().push((path.as_str(), declaration.line));
+    }
+    let functions: BTreeSet<String> = (declared.iter())
+        .filter(|(_, d)| d.kind == Kind::Function)
+        .map(|(_, d)| d.scope.as_ref().map_or_else(|| d.name.clone(), |scope| format!("{scope}::{}", d.name)))
+        .collect();
+    for (name, places) in types.iter().filter(|(_, places)| places.len() > 1) {
+        let (path, line) = places[1];
+        let all: Vec<String> = places.iter().map(|(path, line)| format!("{path}:{line}")).collect();
+        let message = format!(
+            "{path}:{line}: `{name}` is defined {} times outside tests, at {}: a home names a type by its name \
+             alone, so each needs a name of its own.",
+            places.len(),
+            all.join(", ")
+        );
+        violations.push(Violation { path: path.into(), line, rule: Rule::DefinedTwice, name: (*name).into(), message });
+    }
+    let code = format!("{}/{}", store::DIR, store::CODE);
+    let violation = |rule, name: &str, message: String| Violation {
+        path: code.clone(),
+        line: 0,
+        rule,
+        name: name.into(),
+        message: format!("{code}: {message}"),
+    };
+    for (concept, binding) in &context.code.concept {
+        violations.extend(binding.home.iter().filter(|home| !types.contains_key(home.as_str())).map(|home| {
+            let message = format!(
+                "the home of {concept} names `{home}`, which no adapted file defines as a type outside tests: \
+                 define the type, or take it out of the home."
+            );
+            violation(Rule::UnknownHome, home, message)
+        }));
+        // The function that an operation names: the text before its first `: `.
+        let symbols = (binding.operations.iter())
+            .map(|operation| operation.split_once(": ").map_or(operation.as_str(), |(symbol, _)| symbol).trim());
+        violations.extend(symbols.filter(|symbol| !functions.contains(*symbol)).map(|symbol| {
+            let message = format!(
+                "the operations of {concept} name `{symbol}`, which is no function of the adapted files outside \
+                 tests: write each `name: what it does`, with a free function's name, or `Type::name` for a \
+                 function of an impl or a trait."
+            );
+            violation(Rule::UnknownOperation, symbol, message)
+        }));
+    }
+    violations.sort();
+    violations
+}
+
+/// The violations that fail, outside the baseline and not advice, and the baseline's entries
+/// that match no violation any more.
+pub fn judge<'a>(violations: &'a [Violation], baseline: &'a Baseline) -> (Vec<&'a Violation>, Vec<&'a Accepted>) {
+    let accepted: BTreeSet<&Accepted> = baseline.accepted.iter().collect();
+    let found: BTreeSet<Accepted> = violations.iter().map(Accepted::of).collect();
+    let failing =
+        violations.iter().filter(|v| v.rule != Rule::Advised && !accepted.contains(&Accepted::of(v))).collect();
+    let stale = baseline.accepted.iter().filter(|entry| !found.contains(*entry)).collect();
+    (failing, stale)
+}
+
+/// The baseline that accepts every current violation but advice.
+pub fn baseline_of(violations: &[Violation]) -> Baseline {
+    let accepted: BTreeSet<Accepted> =
+        violations.iter().filter(|v| v.rule != Rule::Advised).map(Accepted::of).collect();
+    Baseline { accepted: accepted.into_iter().collect() }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn violation(path: &str, rule: Rule, name: &str) -> Violation {
+        Violation { path: path.into(), line: 1, rule, name: name.into(), message: String::new() }
+    }
+
+    #[test]
+    fn the_baseline_accepts_what_it_lists_and_reports_what_no_longer_occurs() {
+        let violations = [
+            violation("src/a.rs", Rule::Homeless, "Old"),
+            violation("src/b.rs", Rule::Homeless, "Old"),
+            violation("src/a.rs", Rule::Rejected, "NodeList"),
+            violation("src/b.rs", Rule::Advised, "source_rows"),
+        ];
+        let baseline = Baseline {
+            accepted: vec![
+                Accepted { rule: Rule::Homeless, name: "Old".into() },
+                Accepted { rule: Rule::Retired, name: "Holder".into() },
+            ],
+        };
+        let (failing, stale) = judge(&violations, &baseline);
+        assert_eq!(failing.iter().map(|v| v.name.as_str()).collect::<Vec<_>>(), ["NodeList"]);
+        assert_eq!(stale.iter().map(|a| a.name.as_str()).collect::<Vec<_>>(), ["Holder"]);
+    }
+
+    #[test]
+    fn a_baseline_of_the_violations_accepts_them_all_but_advice() {
+        let violations = [
+            violation("src/a.rs", Rule::Homeless, "Old"),
+            violation("src/b.rs", Rule::Homeless, "Old"),
+            violation("src/b.rs", Rule::Advised, "x"),
+        ];
+        let baseline = baseline_of(&violations);
+        assert_eq!(baseline.accepted, [Accepted { rule: Rule::Homeless, name: "Old".into() }]);
+        assert!(judge(&violations, &baseline).0.is_empty());
+    }
+}

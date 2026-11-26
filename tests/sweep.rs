@@ -1,0 +1,232 @@
+//! The sweep: `four-loops sweep` checks every file of the tree against the vocabulary, and
+//! `code.toml` against the code. A violation fails it, with exit status 1, unless
+//! `baseline.toml` accepts it by rule and name. The baseline only shrinks: an entry that no
+//! longer occurs is reported, `--prune` removes it, and only `--write-baseline`, on an open
+//! store, adds entries.
+
+mod common;
+
+use common::Project;
+
+/// Relation's English entry: provisional, so that the store needs no specification.
+const RELATION: &str = "+++\nconcept = \"Relation\"\ntier = \"kernel\"\n+++\n\n# Relation\n\nA named set of rows.\n";
+
+/// Relation's home and operation, and the file that it claims.
+const CODE: &str = "[concept.Relation]\nhome = [\"Relation\"]\n\
+    operations = [\"Relation::read: reads one relation\"]\npaths = [\"src/relation.rs\"]\n";
+
+const SOURCE: &str =
+    "pub struct Relation;\n\nimpl Relation {\n    pub fn read() -> Self {\n        Relation\n    }\n}\n";
+
+/// A project whose store four-loops made and recorded with `code` as its code binding, and
+/// the source files given, by path.
+fn project(code: &str, sources: &[(&str, &str)]) -> Project {
+    let project = Project::new();
+    project.ok(&["init"]);
+    project.write(".concepts/en/relation.md", RELATION);
+    project.write(".concepts/code.toml", code);
+    project.ok(&["adopt"]);
+    for (path, text) in sources {
+        project.write(path, text);
+    }
+    project
+}
+
+/// The entries of `baseline.toml`, each `rule name`, in order; each entry holds its rule and
+/// its name, and nothing else.
+fn baseline(project: &Project) -> Vec<String> {
+    let table: toml::Table = toml::from_str(&project.read(".concepts/baseline.toml")).expect("baseline.toml reads");
+    let entries = table.get("accepted").and_then(toml::Value::as_array).cloned().unwrap_or_default();
+    let mut found: Vec<String> = (entries.iter())
+        .map(|entry| {
+            let entry = entry.as_table().expect("an entry is a table");
+            assert_eq!(entry.keys().collect::<Vec<_>>(), ["name", "rule"], "{entry}");
+            format!("{} {}", entry["rule"].as_str().unwrap(), entry["name"].as_str().unwrap())
+        })
+        .collect();
+    found.sort();
+    found
+}
+
+/// The output of a sweep that fails.
+#[track_caller]
+fn fails(project: &Project) -> String {
+    let run = project.run(&["sweep"], "");
+    assert_eq!(run.code(), 1, "{}\n{}", run.stdout(), run.stderr());
+    run.stdout()
+}
+
+fn remove(project: &Project, path: &str) {
+    std::fs::remove_file(project.root().join(path)).unwrap();
+}
+
+/// The violations of a project, each `rule name`: the entries of the baseline that
+/// `--write-baseline` writes, which accepts them all.
+fn violations(project: &Project) -> Vec<String> {
+    project.ok(&["sweep", "--write-baseline"]);
+    baseline(project)
+}
+
+#[test]
+fn the_baseline_accepts_what_it_lists_by_rule_and_name() {
+    let project = project(CODE, &[("src/relation.rs", SOURCE), ("src/stray.rs", "pub struct Stray;\n")]);
+    assert!(fails(&project).contains("Stray"));
+    project.ok(&["sweep", "--write-baseline"]);
+    assert_eq!(baseline(&project), ["homeless Stray"]);
+    project.ok(&["sweep"]);
+    remove(&project, "src/stray.rs");
+    project.write("src/moved.rs", "pub struct Stray;\n");
+    project.ok(&["sweep"]);
+    project.write("src/other.rs", "pub struct Other;\n");
+    let output = fails(&project);
+    assert!(output.contains("Other") && !output.contains("Stray"), "{output}");
+}
+
+#[test]
+fn an_entry_that_no_longer_occurs_is_reported() {
+    let project = project(CODE, &[("src/relation.rs", SOURCE), ("src/stray.rs", "pub struct Stray;\n")]);
+    project.ok(&["sweep", "--write-baseline"]);
+    remove(&project, "src/stray.rs");
+    let output = project.ok(&["sweep"]);
+    assert!(output.lines().any(|line| line.contains("homeless") && line.contains("Stray")), "{output}");
+    assert_eq!(baseline(&project), ["homeless Stray"]);
+}
+
+#[test]
+fn prune_removes_the_entries_that_no_longer_occur() {
+    let sources =
+        [("src/relation.rs", SOURCE), ("src/stray.rs", "pub struct Stray;\n"), ("src/kept.rs", "pub struct Kept;\n")];
+    let project = project(CODE, &sources);
+    project.ok(&["sweep", "--write-baseline"]);
+    assert_eq!(baseline(&project), ["homeless Kept", "homeless Stray"]);
+    // The baseline that the owner approved, against which a removal is judged.
+    project.commit("Accept the baseline");
+    remove(&project, "src/stray.rs");
+    project.ok(&["sweep", "--prune"]);
+    assert_eq!(baseline(&project), ["homeless Kept"]);
+    assert!(!project.ok(&["sweep"]).contains("Stray"));
+    // The store recorded the change: its check finds nothing made outside four-loops.
+    project.ok(&["check"]);
+}
+
+/// The baseline that `--write-baseline` recorded is the one a prune starts from, committed or
+/// not, in either state of the store.
+#[test]
+fn prune_follows_a_baseline_written_and_not_yet_committed() {
+    let sources =
+        [("src/relation.rs", SOURCE), ("src/stray.rs", "pub struct Stray;\n"), ("src/kept.rs", "pub struct Kept;\n")];
+    for frozen in [false, true] {
+        let project = project(CODE, &sources);
+        project.ok(&["sweep", "--write-baseline"]);
+        if frozen {
+            project.ok(&["freeze"]);
+        }
+        remove(&project, "src/stray.rs");
+        project.ok(&["sweep", "--prune"]);
+        assert_eq!(baseline(&project), ["homeless Kept"], "frozen: {frozen}");
+        project.ok(&["check"]);
+    }
+}
+
+/// A prune records only entries that the owner approved: a baseline changed by hand, and not
+/// adopted, is refused and left as it is.
+#[test]
+fn prune_refuses_a_baseline_changed_by_hand() {
+    let project = project(CODE, &[("src/relation.rs", SOURCE), ("src/stray.rs", "pub struct Stray;\n")]);
+    project.ok(&["sweep", "--write-baseline"]);
+    project.write("src/new.rs", "pub struct New;\n");
+    let edited =
+        format!("{}\n[[accepted]]\nrule = \"homeless\"\nname = \"New\"\n", project.read(".concepts/baseline.toml"));
+    project.write(".concepts/baseline.toml", &edited);
+    remove(&project, "src/stray.rs");
+    let lock = project.read(".concepts/concepts.lock");
+    let run = project.run(&["sweep", "--prune"], "");
+    assert_eq!(run.code(), 1, "{}", run.stdout());
+    assert_eq!(project.read(".concepts/baseline.toml"), edited);
+    assert_eq!(project.read(".concepts/concepts.lock"), lock);
+}
+
+#[test]
+fn writing_a_baseline_on_a_frozen_store_fails() {
+    let project = project(CODE, &[("src/relation.rs", SOURCE), ("src/stray.rs", "pub struct Stray;\n")]);
+    project.ok(&["freeze"]);
+    let run = project.run(&["sweep", "--write-baseline"], "");
+    assert_eq!(run.code(), 1, "{}", run.stdout());
+    assert!(run.stderr().contains("frozen"), "{}", run.stderr());
+    assert!(!project.root().join(".concepts/baseline.toml").exists());
+}
+
+#[test]
+fn a_home_that_names_no_type_is_a_violation() {
+    let code = CODE.replace("home = [\"Relation\"]", "home = [\"Relation\", \"Ghost\"]");
+    let project = project(&code, &[("src/relation.rs", SOURCE)]);
+    assert!(fails(&project).contains("Ghost"));
+    assert_eq!(violations(&project), ["unknown-home Ghost"]);
+}
+
+/// Functions of an impl, of a trait's impl and of a trait, a free function, and a function for
+/// the tests alone.
+const FUNCTIONS: &str = r#"pub struct Relation;
+
+impl Relation {
+    pub fn read() -> Self {
+        Relation
+    }
+}
+
+impl std::fmt::Display for Relation {
+    fn fmt(&self, _: &mut std::fmt::Formatter) -> std::fmt::Result {
+        Ok(())
+    }
+}
+
+pub trait Reads {
+    fn reads(&self);
+}
+
+pub fn relations_of() {}
+
+#[cfg(test)]
+mod tests {
+    pub fn fixture() {}
+}
+"#;
+
+#[test]
+fn an_operation_that_names_no_function_is_a_violation() {
+    let operations = [
+        "Relation::read: reads one relation",
+        "Relation::fmt: shows one relation",
+        "Reads::reads: reads",
+        "relations_of: lists the relations of a query",
+        // A function that the type lacks, a free function that does not exist, a function of
+        // a type named as a free one, and a function for the tests alone.
+        "Relation::write: writes one relation",
+        "relations_in: lists the relations of a file",
+        "read: reads one relation",
+        "fixture: builds a relation for the tests",
+    ];
+    let code = format!(
+        "[concept.Relation]\nhome = [\"Relation\", \"Reads\"]\noperations = {operations:?}\npaths = [\"src/relation.rs\"]\n"
+    );
+    let project = project(&code, &[("src/relation.rs", FUNCTIONS)]);
+    let output = fails(&project);
+    assert!(output.contains("Relation::write") && output.contains("relations_in"), "{output}");
+    let expected = [
+        "unknown-operation Relation::write",
+        "unknown-operation fixture",
+        "unknown-operation read",
+        "unknown-operation relations_in",
+    ];
+    assert_eq!(violations(&project), expected);
+}
+
+#[test]
+fn a_type_defined_twice_outside_tests_is_a_violation() {
+    let tests = "\n#[cfg(test)]\nmod tests {\n    struct Relation;\n}\n";
+    let project = project(CODE, &[("src/relation.rs", &format!("{SOURCE}{tests}"))]);
+    project.ok(&["sweep"]);
+    project.write("src/other.rs", "pub mod inner {\n    pub struct Relation;\n}\n");
+    assert!(fails(&project).contains("Relation"));
+    assert_eq!(violations(&project), ["defined-twice Relation"]);
+}
