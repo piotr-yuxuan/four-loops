@@ -141,8 +141,8 @@ pub fn before(edit: &Edit, context: &Context, read: impl Fn(&Path) -> Option<Str
         (context.declarations(&path, added), concepts)
     } else if context.worded(&path) {
         // A retired name counts by the lines that hold it: a line moved or changed is not new.
-        // Uses on lines kept word for word, wherever they moved, are matched first, so that those
-        // left over, which are refused, are on lines that the edit wrote.
+        // Uses on lines left unchanged, wherever they moved, are matched first, so that those left
+        // over, which are refused, are on lines that the edit wrote.
         let uses = |text: &str| {
             let lines: Vec<&str> = text.lines().collect();
             context.text(&path, text).into_iter().map(|v| (lines[v.line - 1].to_owned(), v)).collect::<Vec<_>>()
