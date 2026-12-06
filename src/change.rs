@@ -348,8 +348,9 @@ pub fn restore(store: &Store, paths: &[String]) -> Result<Vec<String>, String> {
 
 /// Sets the store's state. A store is frozen only when it passes its check, as of `today`,
 /// changes not adopted being errors of its integrity: a frozen store could not mend what fails.
+/// The lock is read once the check has run, which may take minutes, so that a change recorded
+/// meanwhile is not lost.
 pub fn set_state(store: &Store, state: State, today: Datetime) -> Result<(), String> {
-    let mut lock = store.lock()?;
     if state == State::Frozen {
         let outcome = check::run(store, &check::Options { fresh: false, today })?;
         if !outcome.passed() {
@@ -362,6 +363,7 @@ pub fn set_state(store: &Store, state: State, today: Datetime) -> Result<(), Str
             return Err(lines.join("\n"));
         }
     }
+    let mut lock = store.lock()?;
     lock.state = state;
     store.write_lock(&lock)
 }
