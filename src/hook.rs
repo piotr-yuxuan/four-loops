@@ -140,8 +140,17 @@ pub fn before(edit: &Edit, context: &Context, read: impl Fn(&Path) -> Option<Str
         (context.declarations(&path, added), concepts)
     } else if context.worded(&path) {
         // A retired name counts by the lines that hold it: a line moved or changed is not new.
-        let (before, after) = (context.text(&path, &old), context.text(&path, &new));
-        (adapter::added(&before, &after, |v| v.name.clone()).into_iter().cloned().collect(), Vec::new())
+        // Uses on lines kept word for word, wherever they moved, are matched first, so that those
+        // left over, which are refused, are on lines that the edit wrote.
+        let uses = |text: &str| {
+            let lines: Vec<&str> = text.lines().collect();
+            context.text(&path, text).into_iter().map(|v| (lines[v.line - 1].to_owned(), v)).collect::<Vec<_>>()
+        };
+        let (before, after) = (uses(&old), uses(&new));
+        let kept = |(line, v): &(String, Violation)| (line.clone(), v.name.clone());
+        let (gone, written) = (adapter::added(&after, &before, kept), adapter::added(&before, &after, kept));
+        let brought = adapter::added(&gone, &written, |(_, v)| v.name.clone());
+        (brought.into_iter().map(|(_, v)| v.clone()).collect(), Vec::new())
     } else {
         (Vec::new(), Vec::new())
     };

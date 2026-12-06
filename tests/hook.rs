@@ -223,6 +223,20 @@ fn a_retired_name_that_a_text_holds_already_is_refused_when_its_uses_grow() {
 }
 
 #[test]
+fn a_retired_name_in_text_is_refused_at_the_line_that_brings_it() {
+    let project = project();
+    project.write("notes/design.md", "# Design\n\nEach Holder keeps a row.\n");
+    // The line that held it already is kept word for word: where it was, or moved down.
+    let edited = edit(&project, "notes/design.md", "# Design", "# Holder design");
+    let written = write(&project, "notes/design.md", "A Holder is a piece.\n\n# Design\n\nEach Holder keeps a row.\n");
+    for input in [edited, written] {
+        let reason = denied(answer(&project, &input));
+        assert!(reason.contains("notes/design.md:1: `Holder`"), "{reason}");
+        assert_eq!(reason.matches("notes/design.md:").count(), 1, "only the new use: {reason}");
+    }
+}
+
+#[test]
 fn test_code_and_members_of_trait_implementations_are_silent() {
     let project = project();
     let tests = "#[cfg(test)]\nmod tests {\n    struct Holder;\n\n    #[test]\n    fn node() {}\n}\n";
