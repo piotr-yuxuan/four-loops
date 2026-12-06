@@ -44,13 +44,13 @@ implementations, whose names the trait fixes, are never judged.
 
 | Rule | Applies to | Decision |
 |---|---|---|
-| store | an edit of any file under `.concepts/` | refuse: change the store through `four-loops write`, `adopt` or `restore` |
+| store | an edit of any file under `.concepts/` | refuse, naming the route that keeps the rest of the file byte for byte: copy it out of `.concepts/`, edit the copy, then run `four-loops write <path> < copy`, with `--decision <id>` for the specification |
 | retired | an item whose name holds a name that a ruling retired, as consecutive words | refuse, naming the replacement and the ruling |
 | homeless | a struct, enum, union, trait or type alias that no concept's home names (when `[rust] homes`) | refuse: `four-loops home add <Concept> <Type>` if it serves an existing concept; otherwise the specification changes first, which a frozen store defers, and meanwhile the need is recorded as a `definition-defect` |
 | rejected | an item whose name holds a word that a concept's entry lists under `avoid` without a sense, in a file that the concept's `paths` claim | refuse |
 | advised | the same word elsewhere, or a word listed with a sense | inform |
 | steer | an item added to a file that a concept's `paths` claim | inform: the concept's summary line and its operations |
-| retired in text | a retired name brought into a file under `[words] paths`, counted by the lines that hold it, so that a line moved or changed is not new | refuse |
+| retired in text | a retired name brought into a file under `[words] paths`, counted by the lines that hold it, so that a line moved or changed is not new | refuse, naming the lines that bring the name in: a line left unchanged, wherever it moved, stands first for one that held it already |
 | shell | a command that redirects to, or runs `tee`, `rm`, `touch`, `truncate` on a path under `.concepts/`; `cp`, `mv`, `install`, `ln` into it; `sed -i` on it; `git checkout` or `git restore` of it, or run in it through `-C` or `--work-tree`; or `four-loops open`, `ack` or `sweep --write-baseline` | refuse |
 | broken store | a store that does not read | refuse edits of `.concepts/`; inform on edits of adapted Rust files; silence otherwise |
 
