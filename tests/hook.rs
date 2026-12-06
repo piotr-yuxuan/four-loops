@@ -233,14 +233,24 @@ fn a_retired_name_that_a_text_holds_already_is_refused_when_its_uses_grow() {
 #[test]
 fn a_retired_name_in_text_is_refused_at_the_line_that_brings_it() {
     let project = project();
-    project.write("notes/design.md", "# Design\n\nEach Holder keeps a row.\n");
-    // The line that held it already is kept word for word: where it was, or moved down.
-    let edited = edit(&project, "notes/design.md", "# Design", "# Holder design");
-    let written = write(&project, "notes/design.md", "A Holder is a piece.\n\n# Design\n\nEach Holder keeps a row.\n");
-    for input in [edited, written] {
+    project.write("notes/design.md", "# Design\n\nEach Holder keeps a row.\n\nThe end.\n");
+    // The line that held it already is left unchanged, where it was or moved down, while one
+    // call brings the name above it, or above and below it.
+    let written = "A Holder is a piece.\n\n# Design\n\nEach Holder keeps a row.\n\nThe end.\n";
+    let edits = json!([
+        { "old_string": "# Design", "new_string": "# Holder design" },
+        { "old_string": "The end.", "new_string": "The end, says a Holder." },
+    ]);
+    let multi = json!({ "file_path": project.root().join("notes/design.md"), "edits": edits });
+    let cases = [
+        (edit(&project, "notes/design.md", "# Design", "# Holder design"), vec![1]),
+        (write(&project, "notes/design.md", written), vec![1]),
+        (call(&project, "MultiEdit", multi), vec![1, 5]),
+    ];
+    for (input, lines) in cases {
         let reason = denied(answer(&project, &input));
-        assert!(reason.contains("notes/design.md:1: `Holder`"), "{reason}");
-        assert_eq!(reason.matches("notes/design.md:").count(), 1, "only the new use: {reason}");
+        assert!(lines.iter().all(|line| reason.contains(&format!("notes/design.md:{line}: `Holder`"))), "{reason}");
+        assert_eq!(reason.matches("notes/design.md:").count(), lines.len(), "only the new uses: {reason}");
     }
 }
 
