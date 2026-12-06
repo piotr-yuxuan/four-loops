@@ -23,7 +23,9 @@ through a ruling, once the store is open again. The class says which:
 | `definition-defect` | the concept itself is wrong | the code shows the specification to be wrong; it needs a ruling or an open question |
 
 `four-loops difference new --help` gives each class its role, and a frozen store's refusals
-name the two roles.
+name the two roles. A difference records what the code finds while it is written; a plan that
+needs a concept change makes it before it is built, not through a difference
+([Change the specification](change-the-specification.md)).
 
 | Disposition | Meaning |
 |---|---|

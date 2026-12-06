@@ -4,10 +4,11 @@ This guide freezes the concept store before plans are executed, so that the mean
 project's words cannot move while code is written against them, says what may still be recorded
 while it is frozen, and has the owner open it again afterwards.
 
-You need a store that passes its check: `four-loops check` ends with `passed`. With a
-specification, `freeze` runs that check itself, from the cache when it can, and so needs the
-Alloy jar. Settle first the questions that the plans' outlines raised, since a frozen store
-records no ruling.
+Freeze the store once the concept changes that the plans need are made, and before the plans
+are built ([Change the specification](change-the-specification.md)). You need a store that
+passes its check: `four-loops check` ends with `passed`. With a specification, `freeze` runs
+that check itself, from the cache when it can, and so needs the Alloy jar. Settle first the
+questions that the plans' outlines raised, since a frozen store records no ruling.
 
 ## Freeze it
 
