@@ -5,7 +5,8 @@
 //! refutes is not reported. Expectations come from the meaning of each specification. The
 //! cache of their results is held to its criteria in the plan and in `docs/reference/checks.md`:
 //! it serves only an unchanged specification under unchanged settings, and a cached check
-//! still finds tampering.
+//! still finds tampering. `freeze` asks the same of a store: a check that passes, entries and
+//! undecided commands included.
 
 mod common;
 
@@ -247,6 +248,53 @@ fn a_consistency_check_whose_confirming_run_passes_its_deadline_is_undecided() {
     assert_eq!(run.code(), 3, "{output}");
     assert!(output.contains("error: consistent: the specification: undecided"), "{output}");
     assert!(!output.contains("no instance satisfies every fact"), "scope 80 was never decided:\n{output}");
+}
+
+/// Whether the store's lock says it is open.
+fn open(project: &Project) -> bool {
+    project.read(".concepts/concepts.lock").lines().any(|line| line == "state = \"open\"")
+}
+
+/// A store is frozen only when it passes its check (`docs/reference/commands.md`): an entry
+/// that a change to the specification left out of step, which a frozen store could not
+/// redraft, keeps it open.
+#[test]
+fn an_entry_out_of_step_keeps_the_store_open() {
+    let project = store("module concepts\n\nsig Book {}\n", SETTINGS);
+    let entry = "+++\nconcept = \"Book\"\ntier = \"kernel\"\nalloy = [\"Book\"]\n+++\n\n# Book\n\nA book.\n";
+    project.write(".concepts/en/book.md", entry);
+    project.ok(&["decision", "new", "--id", "R1", "--title", "A book is a concept"]);
+    project.ok(&["adopt", "--decision", "R1"]);
+    let changed = "module concepts\n\nsig Book { next: lone Book }\n";
+    let write = project.run(&["write", "spec/concepts.als", "--decision", "R1"], changed);
+    assert_eq!(write.code(), 0, "{}", write.stderr());
+    let run = project.run(&["freeze"], "");
+    assert_eq!(run.code(), 1, "{}{}", run.stdout(), run.stderr());
+    assert!(run.stderr().contains("en/book.md is out of step"), "{}", run.stderr());
+    assert!(open(&project));
+}
+
+/// Undecided is no pass (`docs/reference/commands.md`, status 3), so a store whose check is
+/// undecided is not frozen: here the specification passes at a confirming scope of 5, then the
+/// settings ask for 80 within a second. Its own command, at the four atoms that its facts
+/// need, replaces Alloy's default one, which would find no instance at scope 3.
+#[test]
+fn a_store_whose_check_is_undecided_cannot_be_frozen() {
+    let spec = "module concepts\n--@ aux\nsig A { r: set A }\n\
+                fact Chain { some disj a, b, c, d: A | b in a.r and c in b.r and d in c.r and a not in a.^r }\n\
+                fact Total { all x: A | some x.r }\nrun Chain {} for 4\n";
+    let project = store(spec, SETTINGS);
+    project.ok(&["decision", "new", "--id", "R1", "--title", "A chain of four"]);
+    project.ok(&["adopt", "--decision", "R1"]);
+    let check = project.run(&["check"], "");
+    assert_eq!(check.code(), 0, "the store passes first:\n{}", check.stdout());
+    let settings = "[spec]\nroot = \"spec/concepts.als\"\nscope = 3\nconfirm_scope = 80\n\n[alloy]\ntimeout = 1\n";
+    project.write(".concepts/four-loops.toml", settings);
+    project.ok(&["adopt", "four-loops.toml"]);
+    let run = project.run(&["freeze"], "");
+    assert_eq!(run.code(), 1, "{}{}", run.stdout(), run.stderr());
+    assert!(run.stderr().contains("undecided"), "{}", run.stderr());
+    assert!(open(&project));
 }
 
 /// The output of `four-loops check`, and its summary line of the Alloy checks.

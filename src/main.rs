@@ -267,8 +267,10 @@ fn run(cli: Cli) -> Result<bool, String> {
             let paths = paths.iter().map(|p| relative(p)).collect::<Result<Vec<_>, _>>()?;
             report(change::restore(&store, &paths))
         }
-        Verb::Freeze => report(change::set_state(&store, State::Frozen).map(|()| vec!["the store is frozen".into()])),
-        Verb::Open => report(change::set_state(&store, State::Open).map(|()| vec!["the store is open".into()])),
+        Verb::Freeze => {
+            report(change::set_state(&store, State::Frozen, today).map(|()| vec!["the store is frozen".into()]))
+        }
+        Verb::Open => report(change::set_state(&store, State::Open, today).map(|()| vec!["the store is open".into()])),
         Verb::Ack { id } => report(change::ack(&store, &id, today)),
         Verb::Decision(DecisionVerb::Settle { id, by }) => report(change::settle(&store, &id, by.as_deref(), today)),
         Verb::Difference(DifferenceVerb::Close { id, by }) => report(change::close(&store, &id, &by, today)),

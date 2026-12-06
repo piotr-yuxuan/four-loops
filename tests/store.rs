@@ -121,6 +121,25 @@ fn translations_change_only_while_open() {
     assert!(delete(&frozen, "en/relation.md").is_err());
 }
 
+/// A store is frozen only when it passes its check (`docs/reference/commands.md`): a change not
+/// adopted, or a `code.toml` that binds a concept the store does not define, keeps it open and
+/// its lock as it was, until mended.
+#[test]
+fn freeze_refuses_a_store_whose_check_fails() {
+    let project = project(State::Open);
+    project.write(".concepts/en/relation.md", &ENTRY.replace("rows", "tuples"));
+    let refused = attempt(&project, &["freeze"], "").unwrap_err();
+    assert!(refused.contains("en/relation.md was edited outside four-loops"), "{refused}");
+    project.ok(&["restore", "en/relation.md"]);
+    assert_eq!(attempt(&project, &["write", "code.toml"], "[concept.Ghost]\nhome = [\"Ghost\"]\n"), Ok(()));
+    let refused = attempt(&project, &["freeze"], "").unwrap_err();
+    assert!(refused.contains("code.toml binds Ghost"), "{refused}");
+    assert_eq!(field(&project, "concepts.lock", "state"), Some("open".into()));
+    assert_eq!(attempt(&project, &["write", "code.toml"], CODE), Ok(()));
+    assert_eq!(attempt(&project, &["freeze"], ""), Ok(()));
+    assert_eq!(field(&project, "concepts.lock", "state"), Some("frozen".into()));
+}
+
 /// Naming an entry that has not changed approves it again: an edit, which a frozen store
 /// refuses.
 #[test]

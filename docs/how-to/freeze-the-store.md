@@ -4,9 +4,10 @@ This guide freezes the concept store before plans are executed, so that the mean
 project's words cannot move while code is written against them, says what may still be recorded
 while it is frozen, and has the owner open it again afterwards.
 
-You need a store whose changes are all adopted: `four-loops check` reports no `integrity` error.
-Settle first the questions that the plans' outlines raised, since a frozen store records no
-ruling.
+You need a store that passes its check: `four-loops check` ends with `passed`. With a
+specification, `freeze` runs that check itself, from the cache when it can, and so needs the
+Alloy jar. Settle first the questions that the plans' outlines raised, since a frozen store
+records no ruling.
 
 ## Freeze it
 
@@ -15,12 +16,17 @@ $ four-loops freeze
 the store is frozen
 ```
 
-A store with changes not adopted cannot be frozen:
+A store that does not pass its check cannot be frozen, since a frozen store could not mend
+what fails; the refusal lists the errors, changes not adopted included:
 
 ```console
 $ four-loops freeze
-four-loops: the store has changes not adopted: adopt or restore them before freezing it
+four-loops: the store does not pass its check, and a frozen store could not mend it: `four-loops check` names what fails or is undecided; mend it, then freeze the store
+translations: en/loan.md is out of step with the specification: redraft it, then `four-loops adopt en/loan.md`
 ```
+
+An undecided check refuses too: raise `timeout` or lower `scope` in the settings, as
+`four-loops check` advises, then freeze the store.
 
 Commit `.concepts/concepts.lock`, which holds the state, so that every clone and CI see the store
 frozen.
