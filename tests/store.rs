@@ -217,10 +217,10 @@ const ROLES: [(&str, &[&str]); 2] = [
 ];
 const CLASSES: [&str; 4] = ["code-defect", "definition-defect", "aspiration", "intended-gap"];
 
-/// A frozen store's refusal of a change of meaning says how the need is recorded meanwhile:
-/// with `difference new`, in one of the two roles, each on a line with its own classes, and for
-/// the second the open question to record; whoever changes a difference is recording one
-/// already. `difference new --help` gives each class its role.
+/// A frozen store's refusals say how a need is recorded meanwhile: with `difference new`, in
+/// one of the two roles, each on a line with its own classes, and for the second the open
+/// question to record; all but its refusal of a change to a difference, whose author is
+/// recording one already. `difference new --help` gives each class its role.
 #[test]
 fn a_frozen_store_names_the_two_roles_of_a_difference() {
     let frozen = project(State::Frozen);
@@ -228,6 +228,7 @@ fn a_frozen_store_names_the_two_roles_of_a_difference() {
         attempt(&frozen, &["write", "spec/kernel.als", "--decision", "R1"], &SPEC.replace("{}", "{ c: set Relation }")),
         attempt(&frozen, &["write", "en/relation.md"], &ENTRY.replace("rows", "tuples")),
         attempt(&frozen, &["decision", "new", "--id", "R2", "--title", "A view is a relation"], ""),
+        attempt(&frozen, &["write", "four-loops.toml"], "[spec]\nscope = 4\n"),
     ];
     for refusal in refusals {
         let refusal = refusal.unwrap_err();

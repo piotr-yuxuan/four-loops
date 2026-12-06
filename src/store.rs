@@ -300,9 +300,9 @@ impl Kind {
     }
 }
 
-/// What a frozen store's refusals add, but a difference's: how a need that the code finds is
-/// recorded meanwhile, a difference in one of its two roles, as `docs/reference/store.md`
-/// words them.
+/// The lines that end each refusal that only a frozen store gives, but that of a difference:
+/// how a need that the code finds is recorded meanwhile, as a difference in one of its two
+/// roles, in the words of `docs/reference/store.md`.
 const ROLES: &str = "Meanwhile, a need that the code finds is recorded as a difference, \
                      `four-loops difference new`, in one of two roles:\n\
                      - the code cannot or should not follow the concept yet: `--class code-defect`, `aspiration` \
