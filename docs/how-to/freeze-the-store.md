@@ -45,12 +45,22 @@ adopted decisions/Q2.toml
 
 Everything else waits until the store is open: the specification, the English entries, rulings,
 settling a decision, closing a difference, the settings, and additions to the baseline. The
-refusal says so:
+refusal says so, and how the need is recorded meanwhile:
 
 ```console
 $ four-loops decision new --id L5 --title "Members may reserve books on loan"
 four-loops: the store is frozen: only a new open question, pending, can be recorded
+Meanwhile, a need that the code finds is recorded as a difference, `four-loops difference new`, in one of two roles:
+- the code cannot or should not follow the concept yet: `--class code-defect`, `aspiration` or `intended-gap`, and the work goes on;
+- the concept itself is wrong: `--class definition-defect`, citing under `--ruling` an open question, recorded first with `four-loops decision new --kind open-question`, or a ruling; neither side is fixed silently, and the specification changes through a ruling once the owner opens the store.
 ```
+
+A need that the plan's code finds in the concepts is thus a difference, in one of its two roles
+([Record a difference](record-a-difference.md)): a `code-defect`, an `aspiration` or an
+`intended-gap` when the code cannot or should not follow the concept yet, and the plan goes on;
+a `definition-defect` when the concept itself is wrong, citing the open question just recorded,
+and the specification changes once the owner opens the store. The hook's refusal of a type that
+belongs to no concept says the same of a new concept.
 
 Pending records show as warnings, and the check still passes:
 

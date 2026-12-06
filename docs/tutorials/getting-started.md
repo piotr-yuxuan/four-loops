@@ -211,7 +211,7 @@ standard input. Here is the edit an agent would send to add a type that no conce
 ```console
 $ sed -i "s|\"src/book.rs\"|\"$PWD/src/book.rs\"|" edit.json
 $ four-loops hook claude < edit.json
-{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"four-loops: src/book.rs:2: `Shelf` is a struct that belongs to no concept. Every type has a home: if it serves an existing concept, run `four-loops home add <Concept> Shelf`; if it is a new concept, the specification changes first, through a decision."}}
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"four-loops: src/book.rs:2: `Shelf` is a struct that belongs to no concept. Every type has a home: if it serves an existing concept, run `four-loops home add <Concept> Shelf`; if it is a new concept, the specification changes first, through a decision, which a frozen store defers: meanwhile, record the need as a definition defect, `four-loops difference new --class definition-defect`."}}
 ```
 
 The agent reads the reason and the repair: either the shelf serves an existing concept, and
@@ -227,7 +227,13 @@ $ four-loops freeze
 the store is frozen
 $ printf '\n-- A note.\n' | cat .concepts/spec/library.als - | four-loops write .concepts/spec/library.als --decision L1
 four-loops: the store is frozen: spec/library.als cannot change until the owner opens it
+Meanwhile, a need that the code finds is recorded as a difference, `four-loops difference new`, in one of two roles:
+- the code cannot or should not follow the concept yet: `--class code-defect`, `aspiration` or `intended-gap`, and the work goes on;
+- the concept itself is wrong: `--class definition-defect`, citing under `--ruling` an open question, recorded first with `four-loops decision new --kind open-question`, or a ruling; neither side is fixed silently, and the specification changes through a ruling once the owner opens the store.
 ```
+
+The refusal says what may be recorded meanwhile: a need that the code finds becomes a
+difference, in one of two roles, while the specification waits for the owner to open the store.
 
 ## What you have done
 

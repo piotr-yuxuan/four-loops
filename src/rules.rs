@@ -147,7 +147,8 @@ impl Context {
                 found.push(at(Rule::Homeless, format!(
                     "is a {} that belongs to no concept. Every type has a home: if it serves an existing concept, run \
                      `four-loops home add <Concept> {}`; if it is a new concept, the specification changes first, \
-                     through a decision.",
+                     through a decision, which a frozen store defers: meanwhile, record the need as a definition \
+                     defect, `four-loops difference new --class definition-defect`.",
                     declaration.kind.word(),
                     declaration.name
                 )));

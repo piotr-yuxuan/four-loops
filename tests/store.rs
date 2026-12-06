@@ -190,6 +190,49 @@ fn a_frozen_store_records_only_new_differences_pending() {
     assert!(delete(&frozen, "differences/D1.toml").is_err());
 }
 
+/// The two roles of a difference, in the words of the table of `docs/reference/store.md`, each
+/// with its classes.
+const ROLES: [(&str, &[&str]); 2] = [
+    ("the code cannot or should not follow the concept yet", &["code-defect", "aspiration", "intended-gap"]),
+    ("the concept itself is wrong", &["definition-defect"]),
+];
+const CLASSES: [&str; 4] = ["code-defect", "definition-defect", "aspiration", "intended-gap"];
+
+/// A frozen store's refusal of a change of meaning says how the need is recorded meanwhile:
+/// with `difference new`, in one of the two roles, each on a line with its own classes, and for
+/// the second the open question to record; whoever changes a difference is recording one
+/// already. `difference new --help` gives each class its role.
+#[test]
+fn a_frozen_store_names_the_two_roles_of_a_difference() {
+    let frozen = project(State::Frozen);
+    let refusals = [
+        attempt(&frozen, &["write", "spec/kernel.als", "--decision", "R1"], &SPEC.replace("{}", "{ c: set Relation }")),
+        attempt(&frozen, &["write", "en/relation.md"], &ENTRY.replace("rows", "tuples")),
+        attempt(&frozen, &["decision", "new", "--id", "R2", "--title", "A view is a relation"], ""),
+    ];
+    for refusal in refusals {
+        let refusal = refusal.unwrap_err();
+        assert!(refusal.contains("`four-loops difference new`"), "{refusal}");
+        for (role, classes) in ROLES {
+            let line = refusal.lines().find(|line| line.contains(role));
+            let named: Vec<&str> =
+                CLASSES.into_iter().filter(|class| line.is_some_and(|l| l.contains(class))).collect();
+            assert_eq!(named, classes, "{role}:\n{refusal}");
+        }
+        assert!(refusal.lines().any(|l| l.contains(ROLES[1].0) && l.contains("--kind open-question")), "{refusal}");
+    }
+    let refusal = attempt(&frozen, &["write", "differences/D1.toml"], &DIFFERENCE.replace("dropped", "lost"));
+    let refusal = refusal.unwrap_err();
+    assert!(ROLES.iter().all(|(role, _)| !refusal.contains(role)), "{refusal}");
+    let help = frozen.ok(&["difference", "new", "--help"]);
+    for (role, classes) in ROLES {
+        for class in classes {
+            let line = help.lines().find(|line| line.trim_start().starts_with(&format!("- {class}:")));
+            assert!(line.is_some_and(|line| line.to_lowercase().contains(role)), "{class}:\n{help}");
+        }
+    }
+}
+
 /// The policy reads the change, whichever command makes it: the hook is what keeps `four-loops
 /// ack` from agents.
 #[test]

@@ -8,14 +8,22 @@ You need a store that defines the concepts concerned: `--concept` takes the conc
 entry or a name that the specification declares. Recording works in either state of the store;
 closing needs an open store.
 
-## Choose the class and the disposition
+## Choose the role, the class and the disposition
 
-| Class | When |
-|---|---|
-| `code-defect` | the code is wrong: it lags behind the specification |
-| `definition-defect` | the code shows the specification to be wrong; it needs a ruling or an open question |
-| `aspiration` | the specification states what the code does not do yet |
-| `intended-gap` | the code leaves something out on purpose |
+A difference plays one of two roles. Either the code cannot or should not follow the concept
+yet, and the work goes on; or the concept itself is wrong, and neither side is fixed silently:
+the difference cites an open question or a ruling, and the specification changes later,
+through a ruling, once the store is open again. The class says which:
+
+| Class | Role | When |
+|---|---|---|
+| `code-defect` | the code cannot or should not follow the concept yet | the code is wrong: it lags behind the specification |
+| `aspiration` | the same | the specification states what the code does not do yet |
+| `intended-gap` | the same | the code leaves something out on purpose |
+| `definition-defect` | the concept itself is wrong | the code shows the specification to be wrong; it needs a ruling or an open question |
+
+`four-loops difference new --help` gives each class its role, and a frozen store's refusals
+name the two roles.
 
 | Disposition | Meaning |
 |---|---|

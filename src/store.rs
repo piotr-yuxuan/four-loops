@@ -300,6 +300,18 @@ impl Kind {
     }
 }
 
+/// What a frozen store's refusals add, but a difference's: how a need that the code finds is
+/// recorded meanwhile, a difference in one of its two roles, as `docs/reference/store.md`
+/// words them.
+const ROLES: &str = "Meanwhile, a need that the code finds is recorded as a difference, \
+                     `four-loops difference new`, in one of two roles:\n\
+                     - the code cannot or should not follow the concept yet: `--class code-defect`, `aspiration` \
+                     or `intended-gap`, and the work goes on;\n\
+                     - the concept itself is wrong: `--class definition-defect`, citing under `--ruling` an open \
+                     question, recorded first with `four-loops decision new --kind open-question`, or a ruling; \
+                     neither side is fixed silently, and the specification changes through a ruling once the owner \
+                     opens the store.";
+
 /// The refusal of a change that adds an entry to the baseline.
 const SHRINKS: &str = "the baseline only shrinks: four-loops sweep --write-baseline on an open store accepts \
                        current violations, for the owner to approve";
@@ -310,7 +322,8 @@ const SHRINKS: &str = "the baseline only shrinks: four-loops sweep --write-basel
 ///
 /// A frozen store refuses changes to the specification, translations, settings and
 /// boilerplate, and records only new open questions and new differences, pending the owner's
-/// acknowledgement. In both states the code binding changes freely, the baseline only
+/// acknowledgement; each refusal that only a frozen store gives, but a difference's, ends with
+/// `ROLES`. In both states the code binding changes freely, the baseline only
 /// shrinks (`change::write_baseline` alone adds to it), and an acknowledgement is accepted: a
 /// record whose only change is that it is pending no more.
 pub fn refusal(state: State, change: &Change, before: Option<&str>, after: Option<&str>) -> Option<String> {
@@ -345,9 +358,11 @@ pub fn refusal(state: State, change: &Change, before: Option<&str>, after: Optio
         {
             None
         }
-        Kind::Decision => Some("the store is frozen: only a new open question, pending, can be recorded".to_owned()),
+        Kind::Decision => {
+            Some(format!("the store is frozen: only a new open question, pending, can be recorded\n{ROLES}"))
+        }
         Kind::Difference => Some("the store is frozen: only a new difference, pending, can be recorded".to_owned()),
-        _ => Some(format!("the store is frozen: {path} cannot change until the owner opens it")),
+        _ => Some(format!("the store is frozen: {path} cannot change until the owner opens it\n{ROLES}")),
     }
 }
 
