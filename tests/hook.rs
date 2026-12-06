@@ -128,12 +128,20 @@ fn passes(project: &Project, commands: &[&str]) {
 }
 
 #[test]
-fn an_edit_of_the_store_is_refused() {
+fn an_edit_of_the_store_is_refused_naming_the_copy_route() {
     let project = project();
-    let reason = denied(answer(&project, &write(&project, ".concepts/en/relation.md", "+++\n")));
-    assert!(reason.contains("four-loops write"), "{reason}");
-    let reason = denied(answer(&project, &edit(&project, ".concepts/code.toml", "Relation", "Piece")));
-    assert!(reason.contains("four-loops write"), "{reason}");
+    let edits = [
+        (write(&project, ".concepts/en/relation.md", "+++\n"), "en/relation.md"),
+        (edit(&project, ".concepts/code.toml", "Relation", "Piece"), "code.toml"),
+    ];
+    for (input, path) in edits {
+        let reason = denied(answer(&project, &input));
+        let command = format!("`four-loops write {path} < copy`");
+        let route = ["byte for byte", "out of `.concepts/`", "edit the copy", command.as_str()];
+        assert!(route.iter().all(|step| reason.contains(step)), "{reason}");
+    }
+    // The route itself passes the hook.
+    passes(&project, &["cp .concepts/code.toml copy", "four-loops write code.toml < copy"]);
 }
 
 #[test]

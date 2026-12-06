@@ -44,7 +44,7 @@ implementations, whose names the trait fixes, are never judged.
 
 | Rule | Applies to | Decision |
 |---|---|---|
-| store | an edit of any file under `.concepts/` | refuse: change the store through `four-loops write`, `adopt` or `restore` |
+| store | an edit of any file under `.concepts/` | refuse, naming the route that keeps the rest of the file byte for byte: copy it out of `.concepts/`, edit the copy, then run `four-loops write <path> < copy`, with `--decision <id>` for the specification |
 | retired | an item whose name holds a name that a ruling retired, as consecutive words | refuse, naming the replacement and the ruling |
 | homeless | a struct, enum, union, trait or type alias that no concept's home names (when `[rust] homes`) | refuse: `four-loops home add <Concept> <Type>` if it serves an existing concept; otherwise the specification changes first, which a frozen store defers, and meanwhile the need is recorded as a `definition-defect` |
 | rejected | an item whose name holds a word that a concept's entry lists under `avoid` without a sense, in a file that the concept's `paths` claim | refuse |

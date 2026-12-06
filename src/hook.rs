@@ -124,8 +124,9 @@ pub fn before(edit: &Edit, context: &Context, read: impl Fn(&Path) -> Option<Str
         let relative = path.trim_start_matches(".concepts/");
         return Outcome::Deny(format!(
             "The concept store changes only through four-loops, so that every change is validated and \
-             recorded. Write the new content to a temporary file, then run `four-loops write {relative} < \
-             that-file`, adding `--decision <id>` for the specification, citing an accepted ruling."
+             recorded. To keep the rest of the file byte for byte, copy it out of `.concepts/`, edit the copy, \
+             then run `four-loops write {relative} < copy`, adding `--decision <id>` for the specification, \
+             citing an accepted ruling."
         ));
     }
     let old = read(file).unwrap_or_default();
