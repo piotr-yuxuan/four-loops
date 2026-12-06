@@ -145,6 +145,8 @@ struct NewDifference {
     /// A concept the difference concerns; repeat for several.
     #[arg(long = "concept", required = true)]
     concepts: Vec<String>,
+    /// The class, which gives the difference's role: the code cannot or should not follow the
+    /// concept yet, or the concept itself is wrong.
     #[arg(long, value_enum)]
     class: ClassArg,
     #[arg(long)]
@@ -164,9 +166,14 @@ struct NewDifference {
 
 #[derive(Clone, ValueEnum)]
 enum ClassArg {
+    /// The code cannot or should not follow the concept yet: it lags behind the specification.
     CodeDefect,
+    /// The concept itself is wrong: cite an open question or a ruling with `--ruling`.
     DefinitionDefect,
+    /// The code cannot or should not follow the concept yet: the specification states what it
+    /// does not do yet.
     Aspiration,
+    /// The code cannot or should not follow the concept yet: it leaves something out on purpose.
     IntendedGap,
 }
 
@@ -260,8 +267,10 @@ fn run(cli: Cli) -> Result<bool, String> {
             let paths = paths.iter().map(|p| relative(p)).collect::<Result<Vec<_>, _>>()?;
             report(change::restore(&store, &paths))
         }
-        Verb::Freeze => report(change::set_state(&store, State::Frozen).map(|()| vec!["the store is frozen".into()])),
-        Verb::Open => report(change::set_state(&store, State::Open).map(|()| vec!["the store is open".into()])),
+        Verb::Freeze => {
+            report(change::set_state(&store, State::Frozen, today).map(|()| vec!["the store is frozen".into()]))
+        }
+        Verb::Open => report(change::set_state(&store, State::Open, today).map(|()| vec!["the store is open".into()])),
         Verb::Ack { id } => report(change::ack(&store, &id, today)),
         Verb::Decision(DecisionVerb::Settle { id, by }) => report(change::settle(&store, &id, by.as_deref(), today)),
         Verb::Difference(DifferenceVerb::Close { id, by }) => report(change::close(&store, &id, &by, today)),

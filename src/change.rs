@@ -346,13 +346,24 @@ pub fn restore(store: &Store, paths: &[String]) -> Result<Vec<String>, String> {
     Ok(restored)
 }
 
-/// Sets the store's state; a store with changes not adopted cannot be frozen.
-pub fn set_state(store: &Store, state: State) -> Result<(), String> {
-    let mut lock = store.lock()?;
-    let current = store.digests().map_err(|error| error.to_string())?;
-    if state == State::Frozen && !store::changes(&lock.files, &current).is_empty() {
-        return Err("the store has changes not adopted: adopt or restore them before freezing it".into());
+/// Sets the store's state. A store is frozen only when it passes its check, as of `today`,
+/// changes not adopted being errors of its integrity: a frozen store could not mend what fails.
+/// The lock is read once the check has run, which may take minutes, so that a change recorded
+/// meanwhile is not lost.
+pub fn set_state(store: &Store, state: State, today: Datetime) -> Result<(), String> {
+    if state == State::Frozen {
+        let outcome = check::run(store, &check::Options { fresh: false, today })?;
+        if !outcome.passed() {
+            let header = "the store does not pass its check, and a frozen store could not mend it: `four-loops check` \
+                          names what fails or is undecided; mend it, then freeze the store";
+            let errors = outcome.findings.iter().filter(|f| f.level == Level::Error);
+            let lines: Vec<String> = std::iter::once(header.to_owned())
+                .chain(errors.map(|f| format!("{}: {}", f.area, f.message)))
+                .collect();
+            return Err(lines.join("\n"));
+        }
     }
+    let mut lock = store.lock()?;
     lock.state = state;
     store.write_lock(&lock)
 }

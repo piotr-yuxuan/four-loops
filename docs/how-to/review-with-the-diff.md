@@ -1,8 +1,9 @@
 # Review a plan with the kernel diff
 
-This guide uses `four-loops diff` twice in a plan's life: in its outline, to declare the concept
-changes that the plan makes, and in its review, to show the change of meaning that it made, so
-that whoever approves it reads a change of concepts as such rather than as a change of files.
+This guide uses `four-loops diff` twice in a plan's life: once the concept changes that the plan
+needs are made, before the plan is built, to record them in the plan; and in its review, to show
+the change of meaning that it made, so that whoever approves it reads a change of concepts as
+such rather than as a change of files.
 
 You need git, a JDK 17 or later and the Alloy 6.2 jar named by `FOUR_LOOPS_ALLOY_JAR`, since the
 diff reads the specification with Alloy, and the revision that the plan starts from.
@@ -40,21 +41,25 @@ name, with their text; entries, with their summary; decisions, differences and h
 identifier or concept. A section with nothing to say is left out, and a section `State` appears
 when the store was opened or frozen. A revision that git does not know exits with status 2.
 
-## Declare the concept changes in the outline
+## Record the concept changes before the plan is built
 
-While the store is open and the plan is outlined:
+A plan that needs concept changes makes them before it is built, not through differences
+recorded while it is built:
 
-1. Make the concept changes that the plan needs: record the rulings, change the specification
-   and redraft the entries ([Change the specification](change-the-specification.md)).
-2. Put the diff since the plan's starting point in the outline, under its concept changes. `sed`
-   demotes the diff's headings below the outline's own:
+1. While the store is open, declare in the plan the concept changes that it needs, the rulings
+   and the declarations added, changed or removed, and answer the questions that it raises.
+2. Once the owner approves the plan, make those changes: record the rulings, change the
+   specification and redraft the entries, until `four-loops check` passes
+   ([Change the specification](change-the-specification.md)).
+3. Put the diff since the plan's starting point in the plan, under its concept changes. `sed`
+   demotes the diff's headings below the plan's own:
 
    ```console
    $ four-loops diff main | sed 's/^#/##/'
    ```
 
-3. Answer the questions that the outline raises, then freeze the store before the plan is
-   executed ([Freeze the store while plans are executed](freeze-the-store.md)).
+4. Freeze the store, then build the plan
+   ([Freeze the store while plans are executed](freeze-the-store.md)).
 
 ## Show the kernel diff in the review
 
@@ -79,9 +84,9 @@ $ four-loops diff "$(git merge-base main HEAD)"
 ```
 
 The merge base leaves out what `main` gained in the meantime, which `four-loops diff main` would
-show reversed. Read the diff against the outline:
+show reversed. Read the diff against the plan:
 
-- every declaration, entry and ruling in the diff is one that the outline declared; any other
+- every declaration, entry and ruling in the diff is one that the plan declared; any other
   is a change of meaning made without being declared, a finding whatever the tests say;
 - each home added claims a type for the right concept;
 - each open question and difference recorded while the store was frozen awaits the owner, who

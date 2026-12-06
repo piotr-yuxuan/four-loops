@@ -45,8 +45,11 @@ pub struct Outcome {
 }
 
 impl Outcome {
+    /// Whether the store passes: no error, and no command of Alloy past its deadline, which
+    /// can leave every verdict decided, as a joint run does, yet the check undecided.
     pub fn passed(&self) -> bool {
         self.findings.iter().all(|finding| finding.level == Level::Warning)
+            && self.alloy.as_ref().is_none_or(|report| report.undecided == 0)
     }
 
     fn add(&mut self, level: Level, area: &'static str, message: impl Into<String>) {
@@ -269,5 +272,21 @@ fn specification(
                 );
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Undecided is no pass (`docs/reference/commands.md`, status 3), even when every verdict
+    /// was decided after a joint run passed its deadline.
+    #[test]
+    fn an_undecided_command_is_no_pass() {
+        let warning = Finding { level: Level::Warning, area: "records", message: "Q1 awaits".into() };
+        let decided = Outcome { findings: vec![warning.clone()], alloy: Some(Report::default()), cached: false };
+        assert!(decided.passed());
+        let undecided = Report { undecided: 1, ..Report::default() };
+        assert!(!Outcome { findings: vec![warning], alloy: Some(undecided), cached: false }.passed());
     }
 }

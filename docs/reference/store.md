@@ -141,6 +141,17 @@ pending = true
 The check fails on a concept or a ruling that does not exist, an acceptance past its date, a
 defect of the definition without a ruling, and permanence for anything but an intended gap.
 
+A difference plays one of two roles, which its class gives:
+
+| Role | Classes | What follows |
+|---|---|---|
+| the code cannot or should not follow the concept yet | `code-defect`, `aspiration`, `intended-gap` | the work goes on |
+| the concept itself is wrong | `definition-defect` | it cites an open question or a ruling under `ruling`; neither side is fixed silently; the specification changes later, through a ruling, once the store is open again |
+
+A frozen store's refusals name both roles, but its refusal of a change to a difference; the
+hook's refusal of a type without a home names the second; `four-loops difference new --help`
+gives each class its role.
+
 ## code.toml
 
 How the code renders the concepts: what the hook and the sweep check names against.

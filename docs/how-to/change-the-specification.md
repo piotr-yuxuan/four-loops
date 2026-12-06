@@ -8,6 +8,21 @@ You need an open store, a JDK 17 or later and the Alloy 6.2 jar named by
 `FOUR_LOOPS_ALLOY_JAR`. If `four-loops check` ends with `the store is frozen`, the owner opens
 it first ([Freeze the store while plans are executed](freeze-the-store.md)).
 
+## Before a plan is built
+
+A plan that needs a concept change makes it before it is built, not through a difference
+recorded while it is built:
+
+1. The store is open.
+2. The plan declares its concept changes: the rulings that it needs, and the declarations that
+   it adds, changes or removes.
+3. The owner approves the plan.
+4. The ruling is recorded, the specification changed citing it, and the entries redrafted, as
+   the sections below show, until `four-loops check` passes.
+5. `four-loops freeze` freezes the store, and refuses one that does not pass its check.
+6. The plan is built. A need that its code finds meanwhile is a difference, in one of its two
+   roles ([Record a difference](record-a-difference.md)), never a change of the specification.
+
 ## Record the ruling
 
 ```console

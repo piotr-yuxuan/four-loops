@@ -179,6 +179,8 @@ fn every_kind_of_item_is_judged() {
     for item in homeless {
         let reason = denied(answer(&project, &add(&project, "src/other.rs", "pub fn other() {}\n", item)));
         assert!(reason.contains("`Stray`") && reason.contains("four-loops home add"), "{item}: {reason}");
+        // A new concept waits for an open store; meanwhile, a definition defect records it.
+        assert!(reason.contains("--class definition-defect"), "{item}: {reason}");
     }
     let retired = [
         ("pub const HOLDER_LIMIT: usize = 1;\n", "HOLDER_LIMIT"),

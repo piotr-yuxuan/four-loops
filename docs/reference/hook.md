@@ -46,7 +46,7 @@ implementations, whose names the trait fixes, are never judged.
 |---|---|---|
 | store | an edit of any file under `.concepts/` | refuse: change the store through `four-loops write`, `adopt` or `restore` |
 | retired | an item whose name holds a name that a ruling retired, as consecutive words | refuse, naming the replacement and the ruling |
-| homeless | a struct, enum, union, trait or type alias that no concept's home names (when `[rust] homes`) | refuse: `four-loops home add <Concept> <Type>` if it serves an existing concept; otherwise the specification changes first |
+| homeless | a struct, enum, union, trait or type alias that no concept's home names (when `[rust] homes`) | refuse: `four-loops home add <Concept> <Type>` if it serves an existing concept; otherwise the specification changes first, which a frozen store defers, and meanwhile the need is recorded as a `definition-defect` |
 | rejected | an item whose name holds a word that a concept's entry lists under `avoid` without a sense, in a file that the concept's `paths` claim | refuse |
 | advised | the same word elsewhere, or a word listed with a sense | inform |
 | steer | an item added to a file that a concept's `paths` claim | inform: the concept's summary line and its operations |
