@@ -57,4 +57,6 @@ examples/            the concept store of static-sql-lineage, which tests/demo.r
 docs/                tutorials, how-to guides, reference, explanation (Diátaxis)
 tests/               integration tests and their fixtures
 scripts/             the benchmarks and the build of optimised native solvers
+scripts/minisat/     the JNI wrapper of MiniSat that the build compiles, which runs
+                     variable elimination past a budget, and its check
 ```

@@ -3,16 +3,22 @@
 # MiniSat, Glucose and the MiniSat prover. The jar's copies are compiled by CMake with
 # no build type, so at -O0 with assertions (upstream issue 352 of
 # AlloyTools/org.alloytools.alloy), which makes them several times slower; these are
-# compiled from the same sources at -O3 -DNDEBUG. Alloy loads one from the file that
+# compiled at -O3 -DNDEBUG. Alloy loads one from the file that
 # -Dalloy.native.lib.<name>=<file> names, <name> being minisat, glucose or
 # minisatprover, but only if that file exists: otherwise it takes the jar's copy, with
 # no more than a warning among its log lines.
 #
+# Glucose and the prover are built from upstream's sources. MiniSat's library is built
+# from four-loops' own wrapper, scripts/minisat/MiniSat.cc, in place of upstream's: it
+# runs MiniSat 2.2's preprocessing, variable elimination, on a first solve that a plain
+# search does not decide within a budget. scripts/minisat/check.java checks that library,
+# and a variant whose budget of 0 makes it always preprocess, before anything is installed.
+#
 # Usage: scripts/build-native-solvers.sh <output folder>
 #
 # Writes libminisat.so, libglucose.so, libminisatprover.so and SOURCES, which names the
-# commits and the flags built, into the output folder; does nothing when the three
-# libraries exist and SOURCES is what it would write. Needs nix and network access.
+# commits, the wrapper and the flags built, into the output folder; does nothing when the
+# three libraries exist and SOURCES is what it would write. Needs nix and network access.
 # The tools come from the nixpkgs that flake.nix pins, so that the libraries link the
 # glibc and libstdc++ of the development shell's JDK.
 #
@@ -47,13 +53,16 @@ declare -A commit=(
 # The MiniSat prover's sources use dynamic exception specifications, which C++17
 # removed. Glucose's CMakeLists.txt replaces CMAKE_CXX_FLAGS with -std=c++11, as
 # upstream builds it; the build type's -O3 -DNDEBUG applies to all three.
-flags=(-DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS=-std=gnu++14)
+cxx=-std=gnu++14
+flags=(-DCMAKE_BUILD_TYPE=Release "-DCMAKE_CXX_FLAGS=$cxx")
 nixpkgs="$(nix eval --raw --file "$root/flake.nix" inputs.nixpkgs.url)"
+wrapper="$root/scripts/minisat/MiniSat.cc"
 
 sources="alloy $github/org.alloytools.alloy $alloy"
 for solver in "${solvers[@]}"; do
   sources+=$'\n'"$solver $github/$solver ${commit[$solver]}"
 done
+sources+=$'\n'"wrapper scripts/minisat/MiniSat.cc $(sha256sum "$wrapper" | cut -c1-64)"
 sources+=$'\n'"nixpkgs $nixpkgs"$'\n'"flags ${flags[*]}"
 
 if [[ -f $out/libminisat.so && -f $out/libglucose.so && -f $out/libminisatprover.so \
@@ -94,6 +103,7 @@ for solver in "${solvers[@]}"; do
   quietly git clone --depth 1 --revision "${commit[$solver]}" "$github/$solver" \
     "$native/native-code/$solver/repo"
 done
+cp "$wrapper" "$native/native-code/minisat/MiniSat.cc"
 
 # The JNI headers, generated from the Java wrappers against the released classes,
 # under the names that the wrappers include, such as AlloyMiniSat.h.
@@ -107,15 +117,35 @@ for class in minisat_MiniSat glucose_Glucose minisatprover_MiniSatProver; do
     "$native/native-code/headers/Alloy${class#*_}.h"
 done
 
-for solver in "${solvers[@]}"; do
-  echo "building $solver"
+# Configures and builds one library: the name of its build folder, the folder of its
+# sources under native-code, then any further CMake arguments.
+compile() {
+  local name="$1" solver="$2"
+  shift 2
+  echo "building $name"
   # MiniSat's CMakeLists.txt asks for CMake 3.0, which CMake 4 refuses without the
   # policy minimum.
-  quietly cmake -S "$native/native-code/$solver" -B "$work/build/$solver" "${flags[@]}" \
+  quietly cmake -S "$native/native-code/$solver" -B "$work/build/$name" "${flags[@]}" "$@" \
     -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DJNI_INCLUDE="$native/native-code/jni/linux/amd64" \
     -DZLIB_LIBRARY="$zlib/lib/libz.so" -DZLIB_INCLUDE_DIR="$zlib_dev/include"
   # MiniSat's headers include zlib.h, whose folder its CMakeLists.txt never adds.
-  quietly env CPATH="$zlib_dev/include" cmake --build "$work/build/$solver" --parallel 4
+  quietly env CPATH="$zlib_dev/include" cmake --build "$work/build/$name" --parallel 4
+}
+for solver in "${solvers[@]}"; do
+  compile "$solver" "$solver"
+done
+# The check's variant, never installed: the same wrapper with a budget of 0, with which
+# every satisfiable first solve preprocesses, so that the check goes through elimination
+# and the rebuild, which the small formulas of the check never reach otherwise.
+compile minisat-budget-0 minisat "-DCMAKE_CXX_FLAGS=$cxx -DFOUR_LOOPS_MINISAT_BUDGET=0"
+
+echo "checking minisat"
+mkdir "$work/home"
+for build in minisat-budget-0 minisat; do
+  quietly java -Duser.home="$work/home" -Djava.io.tmpdir="$work/home" \
+    -Dorg.slf4j.simpleLogger.defaultLogLevel=error \
+    -Dalloy.native.lib.minisat="$work/build/$build/libminisat.so" \
+    -cp "$jar" "$root/scripts/minisat/check.java"
 done
 
 mkdir -p "$out"

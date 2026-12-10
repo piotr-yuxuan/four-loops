@@ -28,7 +28,10 @@ gives the times measured on the example store of static-sql-lineage, with each s
 
 ## Build the optimised native solvers
 
-The jar's MiniSat, Glucose and MiniSat prover are compiled without optimisation.
+The jar's MiniSat, Glucose and MiniSat prover are compiled without optimisation, and the jar's
+MiniSat never runs its preprocessing. The build gives you all three optimised, and a MiniSat
+that turns to variable elimination, its preprocessing, on the problems that a plain search does
+not decide quickly, such as the assertions of a temporal specification at a long trace.
 
 1. In a clone of four-loops, build optimised copies:
 
