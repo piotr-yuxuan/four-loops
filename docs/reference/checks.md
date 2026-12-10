@@ -52,7 +52,10 @@ In `.concepts/four-loops.toml`:
 - The unsat core comes from the MiniSat prover, with the upstream fix of commit `3fa0476`
   compiled ahead of the jar.
 - Optimised native solvers load from `FOUR_LOOPS_ALLOY_NATIVE` (see
-  [environment.md](environment.md)).
+  [environment.md](environment.md)). Their MiniSat searches as the jar's does for up to
+  16 propagations per literal of the problem, then preprocesses by variable elimination and
+  searches on: the same verdicts, but on such a problem an instance, and so a
+  counterexample or a count of runs, may differ from the jar's MiniSat's.
 
 ## Exit statuses
 
