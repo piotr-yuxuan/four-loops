@@ -32,7 +32,9 @@
 // variables a later clause may name, to freeze them; it keeps a copy of the clauses instead.
 // Kodkod blocks each instance it finds with a clause added after the solve, whether or not it
 // asks for the next: such additions wait in the copy, and only a solve after them rebuilds the
-// solver from it, without preprocessing, to solve incrementally from then on.
+// solver from it, without preprocessing, to solve incrementally from then on. While a clause
+// waits, addClause answers true, and the formula's satisfiability shows at the next solve; in
+// Alloy 6.2, only NativeSolver's count of clauses reads that answer.
 #include <cstdint>
 #include <vector>
 
@@ -175,5 +177,8 @@ JNIEXPORT jboolean JNICALL NS(solve)(JNIEnv*, jobject, jlong peer) {
 }
 
 JNIEXPORT jboolean JNICALL NS(valueOf)(JNIEnv*, jobject, jlong peer, jint var) {
-    return ((Peer*) peer)->solver->model[var - 1] == l_True;
+    // A variable added since the last solve has no value in its model: false, as for any
+    // variable that the model leaves unassigned.
+    const vec<lbool>& model = ((Peer*) peer)->solver->model;
+    return var <= model.size() && model[var - 1] == l_True;
 }
