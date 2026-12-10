@@ -204,7 +204,7 @@ fn shortcuts_keep_separating_until_no_instance_can() {
 #[test]
 fn a_command_past_its_deadline_is_undecided_and_never_cached() {
     let spec = "module concepts\nsig A { r: set A }\n\
-                run Heavy { some a: A | a not in a.^r and #A = 40 and all b: A | some b.r } for 40 but 7 int\n";
+                run Heavy { some a: A | a not in a.^r and #A = 40 and all b: A | some b.r } for 80 but 7 int\n";
     let project = store(spec, &format!("{SETTINGS}[alloy]\ntimeout = 1\n"));
     for _ in 0..2 {
         let run = project.run(&["check"], "");
