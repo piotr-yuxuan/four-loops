@@ -15,7 +15,11 @@ import org.alloytools.solvers.natv.minisat.MiniSatRef;
  * Kodkod and Pardinus do it, finds each model of the primary variables once and then none; a
  * model stays readable after a blocking clause until the next solve; and a variable added
  * after a solve can be used. Run in source-file mode against Alloy's jar; exits 1 with the
- * first failure.
+ * first failure. In `nix develop`, from the repository's root:
+ *
+ * <pre>
+ * java -Dalloy.native.lib.minisat=target/alloy-native/libminisat.so -cp "$FOUR_LOOPS_ALLOY_JAR" scripts/minisat/check.java
+ * </pre>
  *
  * <p>The formula: primary variables x1..x6, each g_i defined as x_i and x_i+1 by Tseitin's
  * clauses, and some g_i true. Its models, over x1..x6, are the strings of six bits with two

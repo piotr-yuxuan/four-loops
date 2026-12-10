@@ -49,7 +49,10 @@ not decide quickly, such as the assertions of a temporal specification at a long
    built: .../alloy-native
    ```
 
-   A second run prints `up to date` and builds nothing.
+   A second run prints `up to date` and builds nothing. Alloy run outside four-loops, such as
+   `alloy6 exec`, loads them when its JVM is given
+   `-Dalloy.native.lib.minisat=<folder>/libminisat.so`, and likewise `glucose` and
+   `minisatprover`; a file that does not exist falls back to the jar's copy without an error.
 
 2. Name the folder where you run `four-loops`:
 

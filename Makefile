@@ -27,7 +27,8 @@ test:
 	@cargo test --locked -j $(CARGO_JOBS) -- --test-threads=$(TEST_THREADS)
 
 # Optimised builds of Alloy's native solvers, which `nix develop` then exports as
-# FOUR_LOOPS_ALLOY_NATIVE; they need nix and the network.
+# FOUR_LOOPS_ALLOY_NATIVE; MiniSat's is checked before it is installed. They need nix
+# and the network.
 natives:
 	@scripts/build-native-solvers.sh target/alloy-native
 
