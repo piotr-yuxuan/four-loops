@@ -628,3 +628,31 @@ fn close_closes_a_difference_as_of_today_while_open() {
     let frozen = project(State::Frozen);
     assert!(attempt(&frozen, &["difference", "close", "D1", "--by", "plan-002"], "").is_err());
 }
+
+/// Where an author writes an entry, four-loops advises citing the named facts and assertions of
+/// its pair's file that the entry never names; `check` does not repeat it.
+#[test]
+fn writing_an_entry_advises_the_facts_it_never_names() {
+    common::alloy();
+    let project = Project::new();
+    project.ok(&["init", "--locale", "en-GB"]);
+    project.write(".concepts/decisions/R1.toml", RULING);
+    project.write(".concepts/book.als", "--@ four-loops/aux\nsig Book {}\n");
+    let loan = "sig Loan { book: one Book }\n\nfact OneLoanPerBook { all b: Book | lone book.b }\n\n\
+                assert LentOnce { all b: Loan.book | one book.b }\ncheck LentOnce for 3\n";
+    project.write(".concepts/loan.als", loan);
+    let entry = |body: &str| {
+        format!("+++\nconcept = \"Loan\"\ntier = \"kernel\"\nalloy = [\"Loan\"]\n+++\n\n# Loan\n\n{body}\n")
+    };
+    project.write(".concepts/loan.en-GB.md", &entry("One book lent to one member."));
+    let adopted = project.ok(&["adopt", "--decision", "R1"]);
+    let advice = "advice: loan.en-GB.md does not name OneLoanPerBook, LentOnce, of loan.als: cite each where the entry \
+                  restates it";
+    assert!(adopted.lines().any(|line| line == advice), "{adopted}");
+    let written = project.run(&["write", "loan.en-GB.md"], &entry("A book is lent once at a time (`OneLoanPerBook`)."));
+    assert_eq!(written.code(), 0, "{}", written.stderr());
+    let advice = written.stdout();
+    assert!(advice.contains("does not name LentOnce, of loan.als") && !advice.contains("OneLoanPerBook,"), "{advice}");
+    let check = project.run(&["check"], "").stdout();
+    assert!(!check.contains("LentOnce"), "check does not repeat it:\n{check}");
+}

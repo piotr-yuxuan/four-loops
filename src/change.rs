@@ -11,6 +11,7 @@ use toml::value::Datetime;
 use crate::assembly::Assembly;
 use crate::check::{self, Level};
 use crate::records::{self, Decision, DecisionKind, DecisionStatus, Difference};
+use crate::spec;
 use crate::store::{self, Change, Kind, Lock, State, Store};
 use crate::translation::Entry;
 
@@ -107,7 +108,7 @@ pub fn adopt(store: &Store, paths: &[String], decision: Option<&str>, today: Dat
     // The lock opens with the header, which settings not adopted may hold: one that cannot open
     // it refuses the change before any entry is stamped.
     settings.header()?;
-    let stamped = stamp(store, &changes, &every)?;
+    let (stamped, advice) = stamp(store, &changes, &every)?;
     let current = store.digests().map_err(|error| error.to_string())?;
     let paths: std::collections::BTreeSet<&str> =
         changes.iter().map(Change::path).chain(stamped.iter().map(String::as_str)).collect();
@@ -118,7 +119,7 @@ pub fn adopt(store: &Store, paths: &[String], decision: Option<&str>, today: Dat
         };
     }
     store.write_lock(&lock)?;
-    Ok(paths.into_iter().map(|path| format!("adopted {path}")).collect())
+    Ok(paths.into_iter().map(|path| format!("adopted {path}")).chain(advice).collect())
 }
 
 /// The changed records and settings must parse, and the records and settings hold no problem.
@@ -182,15 +183,16 @@ fn authorise(store: &Store, decision: Option<&str>, today: Datetime) -> Result<(
 }
 
 /// Stamps each changed entry with the digest of the fragment it translates, and
-/// returns the entries stamped. The fragment is read from the specification as it is, so
-/// each change to it among `every` change of the store must be adopted with the entries.
-fn stamp(store: &Store, changes: &[Change], every: &[Change]) -> Result<Vec<String>, String> {
+/// returns the entries stamped, with the advice of `spec::citations` on each. The fragment is
+/// read from the specification as it is, so each change to it among `every` change of the
+/// store must be adopted with the entries.
+fn stamp(store: &Store, changes: &[Change], every: &[Change]) -> Result<(Vec<String>, Vec<String>), String> {
     let changed = changes.iter().filter(|c| !matches!(c, Change::Deleted(_))).map(|c| c.path().to_owned());
     let mut targets: Vec<String> = changed.filter(|path| Kind::of(path) == Some(Kind::Translation)).collect();
     targets.sort();
     targets.dedup();
     if targets.is_empty() {
-        return Ok(vec![]);
+        return Ok((vec![], vec![]));
     }
     let mut read = Vec::new();
     for path in &targets {
@@ -217,6 +219,9 @@ fn stamp(store: &Store, changes: &[Change], every: &[Change]) -> Result<Vec<Stri
     };
     // Every entry is stamped before any is written: one that cannot be stamped changes none.
     let mut stamped = Vec::new();
+    let advice = (read.iter())
+        .filter_map(|(path, _, entry)| description.as_ref().and_then(|d| spec::citations(d, path, entry)))
+        .collect();
     for (path, text, entry) in &read {
         let digest = match (&description, &assembly, entry.provisional()) {
             (_, _, true) => None,
@@ -230,7 +235,7 @@ fn stamp(store: &Store, changes: &[Change], every: &[Change]) -> Result<Vec<Stri
     for (path, text) in stamped {
         store::put(&store.path(path), text.as_bytes()).map_err(|error| format!("{path}: {error}"))?;
     }
-    Ok(targets)
+    Ok((targets, advice))
 }
 
 /// Writes a file of the store from a text, then adopts it; on refusal the file returns to

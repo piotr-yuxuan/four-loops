@@ -311,6 +311,7 @@ pub fn run(store: &Store, locale: &str) -> Result<Vec<String>, String> {
         ));
     }
     let mut entries = Vec::new();
+    let mut advice = Vec::new();
     for old in &olds {
         let path = format!("{}.{locale}.md", old.stem);
         if old.entry.provisional() {
@@ -329,9 +330,12 @@ pub fn run(store: &Store, locale: &str) -> Result<Vec<String>, String> {
         }
         let digest = after.fragment(&old.entry.front.alloy, &assembly.texts)?;
         let text = if in_step { Entry::stamped(&old.text, Some(&digest))? } else { old.text.clone() };
+        advice.extend(spec::citations(&after, &path, &old.entry));
         entries.push((path, text, in_step));
     }
-    write(store, lock, locale, &settings_text, &files, &entries)
+    let mut lines = write(store, lock, locale, &settings_text, &files, &entries)?;
+    lines.extend(advice);
+    Ok(lines)
 }
 
 /// Writes the store in pairs, removes layout 1 and records the lock; on a failure to write a

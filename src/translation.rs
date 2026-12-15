@@ -68,6 +68,13 @@ fn front_matter(text: &str) -> Result<Range<usize>, String> {
     Ok(start..start + end)
 }
 
+/// The stem of an entry's path, `loan` for `loan.en-GB.md`: that of its pair's file,
+/// `loan.als`.
+pub fn stem(path: &str) -> &str {
+    let named = path.strip_suffix(".md").unwrap_or(path);
+    named.rsplit_once('.').map_or(named, |(stem, _)| stem)
+}
+
 impl Entry {
     /// Reads an entry, or says why it cannot.
     pub fn read(text: &str) -> Result<Entry, String> {

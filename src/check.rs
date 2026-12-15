@@ -236,6 +236,7 @@ fn specification(
 ) {
     let declarations = description.declarations();
     for finding in spec::coverage(description, entries, texts) {
+        let level = if matches!(finding, Coverage::Elsewhere { .. }) { Level::Warning } else { Level::Error };
         let message = match finding {
             Coverage::Untranslated(name) => {
                 let file = declarations.get(name.as_str()).map(|span| Path::new(&span.file));
@@ -255,8 +256,11 @@ fn specification(
                 format!("{entry} was never approved: `four-loops adopt {entry}` records it")
             }
             Coverage::Unreadable { entry, reason } => format!("{entry}: its fragment cannot be read: {reason}"),
+            Coverage::Elsewhere { entry, name, file } => {
+                format!("{entry} translates {name}, which {file} declares: move it beside its entry")
+            }
         };
-        outcome.add(Level::Error, "translations", message);
+        outcome.add(level, "translations", message);
     }
     let ids: BTreeSet<&str> = decisions.iter().map(|d| d.id.as_str()).collect();
     let declarations = description.sigs.iter().map(|s| &s.span).chain(description.functions.iter().map(|f| &f.span));

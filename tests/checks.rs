@@ -452,3 +452,27 @@ fn an_assembled_error_names_the_file_as_written() {
     assert!(contradiction.contains("b.als:2") && contradiction.contains("c.als:3"), "{contradiction}");
     assert!(!contradiction.contains("specification.als"), "{contradiction}");
 }
+
+#[test]
+fn an_entry_whose_declarations_sit_elsewhere_is_advised() {
+    let project = store("sig Relation { name: one Text }\n", SETTINGS);
+    project.write(".concepts/text.als", "sig Text {}\n");
+    let both = "+++\nconcept = \"Relation\"\ntier = \"kernel\"\nalloy = [\"Relation\", \"Text\"]\n+++\n\n# Relation\n\nRows.\n";
+    project.write(".concepts/concepts.en-GB.md", both);
+    let advised = lines(&project, "warning: translations");
+    let [warning] = advised.as_slice() else { panic!("one warning, for Text: {advised:?}") };
+    assert!(warning.ends_with("concepts.en-GB.md translates Text, which text.als declares: move it beside its entry"));
+    let errors = lines(&project, "error: translations");
+    assert!(errors.iter().all(|line| !line.contains("text.als")), "advice, not an error: {errors:?}");
+}
+
+#[test]
+fn a_file_without_entry_and_an_entry_without_file_are_silent() {
+    let project = store("sig Relation { columns: set Relation }\n", SETTINGS);
+    project.write(".concepts/concepts.en-GB.md", &entry("Relation", "Relation", "Rows."));
+    // Facts with no entry; a provisional entry with no file; an entry of another file's field.
+    project.write(".concepts/rules.als", "fact NoLoop { no r: Relation | r in r.columns }\n");
+    project.write(".concepts/lineage.en-GB.md", "+++\nconcept = \"lineage\"\ntier = \"context\"\n+++\n\nEdges.\n");
+    project.write(".concepts/columns.en-GB.md", &entry("columns", "Relation.columns", "A relation's columns."));
+    assert_eq!(lines(&project, "warning: translations"), Vec::<String>::new());
+}
