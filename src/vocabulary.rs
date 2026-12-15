@@ -194,6 +194,18 @@ impl Vocabulary {
             .collect()
     }
 
+    /// The verdicts on the name of a declaration of this kind in a file of these concepts:
+    /// every retired name, and each rejected word that `Rejected::judges` judges there.
+    pub fn judged(&self, name: &str, kind: Kind, concepts: &[&str]) -> Vec<Verdict<'_>> {
+        let verdicts = self.verdicts(name).into_iter();
+        verdicts
+            .filter(|verdict| match verdict {
+                Verdict::Retired(_) => true,
+                Verdict::Rejected(rejected) | Verdict::Advised(rejected) => rejected.judges(kind, concepts),
+            })
+            .collect()
+    }
+
     /// Whether a name is retired, word for word, wherever it appears in a text.
     pub fn retired_in_text<'a>(&'a self, text: &str) -> Vec<&'a Retired> {
         let tokens: Vec<Vec<String>> = identifiers(text).map(words).collect();

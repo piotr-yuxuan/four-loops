@@ -118,13 +118,7 @@ impl Context {
                 message: format!("{path}:{}: `{}` {message}", declaration.line, declaration.name),
             };
             let item = declaration.kind.is_item();
-            let judged = self.vocabulary.verdicts(&declaration.name).into_iter().filter(|verdict| match verdict {
-                Verdict::Retired(_) => true,
-                Verdict::Rejected(rejected) | Verdict::Advised(rejected) => {
-                    rejected.judges(declaration.kind, &concepts)
-                }
-            });
-            for verdict in judged {
+            for verdict in self.vocabulary.judged(&declaration.name, declaration.kind, &concepts) {
                 found.push(match verdict {
                     Verdict::Retired(retired) => at(if item { Rule::Retired } else { Rule::Advised }, match &retired.replaced_by {
                         Some(by) => format!("uses `{}`, which {} retired for `{by}`: name it with `{by}`.", retired.name, retired.decision),
