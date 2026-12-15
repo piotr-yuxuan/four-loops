@@ -283,12 +283,14 @@ fn position(name: &[String], phrase: &[String]) -> Option<(usize, bool)> {
 /// A name with each phrase replaced by the words of its replacement, in the name's case and
 /// with the phrase's number: `NodeList` with `node` replaced by `relation` gives
 /// `RelationList`, `all_nodes` gives `all_relations` and `MAX_NODES` gives `MAX_RELATIONS`.
-/// A word repeated next to itself is kept once, so that `RelationModel` with `model` replaced
-/// by `relation` gives `Relation`.
+/// Once a phrase is replaced, a word repeated next to itself is kept once, so that
+/// `RelationModel` with `model` replaced by `relation` gives `Relation`.
 pub fn renamed(name: &str, replacements: &[(&[String], &str)]) -> String {
     let mut parts = words(name);
+    let mut replaced = false;
     for (phrase, by) in replacements {
         let Some((at, plural)) = position(&parts, phrase) else { continue };
+        replaced = true;
         let mut by = words(by);
         if let Some(last) = by.last_mut().filter(|_| plural) {
             *last = match last.strip_suffix('y') {
@@ -301,7 +303,9 @@ pub fn renamed(name: &str, replacements: &[(&[String], &str)]) -> String {
         }
         parts.splice(at..at + phrase.len(), by);
     }
-    parts.dedup();
+    if replaced {
+        parts.dedup();
+    }
     let capital = |word: &String| {
         word.chars().next().map_or_else(String::new, |c| c.to_uppercase().chain(word.chars().skip(1)).collect())
     };
@@ -441,7 +445,7 @@ mod tests {
         let (node, link, schema) = (words("node"), words("link"), words("information schema"));
         type Case<'a> = (&'a str, Vec<(&'a [String], &'a str)>, &'a str);
         let model = words("model");
-        let cases: [Case; 11] = [
+        let cases: [Case; 12] = [
             ("NodeList", vec![(&node, "relation")], "RelationList"),
             ("all_nodes", vec![(&node, "relation")], "all_relations"),
             ("MAX_NODES", vec![(&node, "relation")], "MAX_RELATIONS"),
@@ -453,6 +457,7 @@ mod tests {
             ("node_links", vec![(&link, "match")], "node_matches"),
             ("Nodal", vec![(&node, "relation")], "Nodal"),
             ("RelationModel", vec![(&model, "relation")], "Relation"),
+            ("rows_rows", vec![(&model, "relation")], "rows_rows"),
         ];
         for (name, replacements, expected) in cases {
             assert_eq!(renamed(name, &replacements), expected, "{name}");
