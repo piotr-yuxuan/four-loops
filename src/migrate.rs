@@ -273,16 +273,18 @@ impl Layout1 {
             ));
         }
         let text = fs::read_to_string(store.path(&root)).map_err(|error| format!("{root}: {error}"))?;
-        let words: Vec<(&str, Option<&str>)> = text.lines().zip(assembly::keywords(&text)).collect();
+        // Each line of code without its comment, with its first word.
+        let code = text.lines().map(|line| line.split("--").next().unwrap_or(line).split("//").next().unwrap_or(line));
+        let words: Vec<(&str, Option<&str>)> = code.zip(assembly::keywords(&text)).collect();
         let header = words.iter().find(|(_, word)| *word == Some("module"));
         if header.is_some_and(|(line, _)| line.contains('[')) {
             return Err(format!("{root} takes parameters: a module with parameters does not migrate"));
         }
         // Alloy's library is opened as `util/...`; any other open is a module of the store.
+        let opened =
+            |line: &str| line.split_whitespace().skip_while(|word| *word == "private").nth(1).map(str::to_owned);
         let mut opens = words.iter().filter(|(_, word)| *word == Some("open"));
-        if let Some((line, _)) =
-            opens.find(|(line, _)| !line.split_whitespace().nth(1).is_some_and(|m| m.starts_with("util/")))
-        {
+        if let Some((line, _)) = opens.find(|(line, _)| !opened(line).is_some_and(|m| m.starts_with("util/"))) {
             return Err(format!(
                 "the root module opens another module of the store, `{}`: a store of one module migrates",
                 line.trim()
@@ -341,6 +343,10 @@ pub fn run(store: &Store, locale: &str) -> Result<Vec<String>, String> {
     let root_file = store.path(&layout.root);
     let before: Description =
         serde_json::from_value(runner.load("before", &root_file)?).map_err(|error| error.to_string())?;
+    // What Alloy resolved, beside the text's own rule: one module, the root.
+    if before.files.len() > 1 {
+        return Err("the root module opens another module of the store: a store of one module migrates".into());
+    }
     let text = &layout.text;
     let before_texts: BTreeMap<String, String> = before.files.iter().map(|file| (file.clone(), text.clone())).collect();
     let named: BTreeMap<String, String> = (layout.olds.iter())
@@ -401,32 +407,31 @@ fn write(
     document.insert("locale", toml_edit::value(locale));
     let readme = fs::read_to_string(store.path("README.md")).ok();
     let replaced = readme.as_deref() == Some(README_1);
-    let mut writes: Vec<(String, String)> =
-        files.iter().map(|(stem, text)| (format!("{stem}.als"), text.clone())).collect();
-    writes.extend(entries.iter().map(|(path, text, _)| (path.clone(), text.clone())));
-    writes.push((store::SETTINGS.to_owned(), document.to_string()));
+    let mut writes: Vec<(String, String)> = vec![(store::SETTINGS.to_owned(), document.to_string())];
     if replaced {
         writes.push(("README.md".to_owned(), crate::change::README.to_owned()));
     }
+    writes.extend(files.iter().map(|(stem, text)| (format!("{stem}.als"), text.clone())));
+    writes.extend(entries.iter().map(|(path, text, _)| (path.clone(), text.clone())));
     // Each file written, with what it held before, if anything, to put back on a failure.
     let mut written: Vec<(PathBuf, Option<Vec<u8>>)> = Vec::new();
     for (path, text) in &writes {
         let file = store.path(path);
         let before = fs::read(&file).ok();
         if let Err(error) = store::put(&file, text.as_bytes()) {
-            for (file, before) in written {
-                drop(match before {
-                    Some(content) => store::put(&file, &content),
-                    None => fs::remove_file(&file),
-                });
-            }
+            put_back(written);
             return Err(format!("{path}: {error}: nothing was changed"));
         }
         written.push((file, before));
     }
-    let current = store.digests().map_err(|error| error.to_string())?;
-    let recorded = current.into_iter().filter(|(path, _)| !path.starts_with("spec/") && !path.starts_with("en/"));
-    store.write_lock(&Lock { version: 2, files: recorded.collect(), ..lock })?;
+    let locked = store.digests().map_err(|error| error.to_string()).and_then(|current| {
+        let recorded = current.into_iter().filter(|(path, _)| !path.starts_with("spec/") && !path.starts_with("en/"));
+        store.write_lock(&Lock { version: 2, files: recorded.collect(), ..lock })
+    });
+    if let Err(error) = locked {
+        put_back(written);
+        return Err(format!("{error}: nothing was changed"));
+    }
     for folder in [SPEC, EN].map(|folder| store.path(folder)).iter().filter(|folder| folder.exists()) {
         fs::remove_dir_all(folder).map_err(|error| {
             format!(
@@ -450,6 +455,16 @@ fn write(
         "recorded the lock, version 2, and removed spec/ and en/: review the change with git and commit it".into(),
     );
     Ok(lines)
+}
+
+/// Puts back each file written, as it was before, or removes it when it was new.
+fn put_back(written: Vec<(PathBuf, Option<Vec<u8>>)>) {
+    for (file, before) in written {
+        drop(match before {
+            Some(content) => store::put(&file, &content),
+            None => fs::remove_file(&file),
+        });
+    }
 }
 
 #[cfg(test)]

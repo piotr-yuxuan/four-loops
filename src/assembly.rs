@@ -42,8 +42,9 @@ pub struct Assembly {
 }
 
 /// The first word of each line of an Alloy text that starts outside a comment, such as
-/// `open`, `module` or `sig`; None for a blank line or one that a comment holds. A block comment
-/// is open after a line whose last `/*`, before any `--` or `//`, follows its last `*/`.
+/// `open`, `module` or `sig`, past a leading `private`, so that `private open` reads as
+/// `open`; None for a blank line or one that a comment holds. A block comment is open after a
+/// line whose last `/*`, before any `--` or `//`, follows its last `*/`.
 pub fn keywords(text: &str) -> Vec<Option<&str>> {
     let mut block = false;
     let mut words = Vec::new();
@@ -56,7 +57,8 @@ pub fn keywords(text: &str) -> Vec<Option<&str>> {
             (Some(opened), closed) => closed.is_none_or(|closed| opened > closed),
             (None, closed) => block && closed.is_none(),
         };
-        words.push(trimmed.split_whitespace().next().filter(|_| !comment));
+        let mut first = trimmed.split_whitespace().skip_while(|word| *word == "private");
+        words.push(first.next().filter(|_| !comment));
     }
     words
 }

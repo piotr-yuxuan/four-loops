@@ -239,6 +239,17 @@ fn a_root_that_opens_another_module_is_refused_unchanged() {
 }
 
 #[test]
+fn a_root_that_opens_another_module_privately_is_refused_unchanged() {
+    let project = fixture();
+    let kernel = project.read(".concepts/spec/kernel.als").replace("module kernel", "module x/kernel");
+    project.write(".concepts/spec/kernel.als", &kernel.replace("as order\n", "as order\nprivate open other\n"));
+    project.write(".concepts/other.als", "module other\n\nsig Other {}\n");
+    relock(&project, "open");
+    let message = refused(&project);
+    assert!(message.contains("`private open other`"), "{message}");
+}
+
+#[test]
 fn a_module_with_parameters_is_refused_unchanged() {
     let project = fixture();
     let kernel = project.read(".concepts/spec/kernel.als").replace("module kernel", "module kernel[exactly Step]");
@@ -246,6 +257,40 @@ fn a_module_with_parameters_is_refused_unchanged() {
     relock(&project, "open");
     let message = refused(&project);
     assert!(message.contains("takes parameters"), "{message}");
+    // A bracket in a comment is no parameter.
+    let commented = fixture();
+    let kernel = commented.read(".concepts/spec/kernel.als").replace("module kernel", "module kernel -- [draft]");
+    commented.write(".concepts/spec/kernel.als", &kernel);
+    relock(&commented, "open");
+    commented.ok(&["migrate", "--locale", "en-GB"]);
+}
+
+/// A write that fails part-way, here on a folder where a pair's file goes, puts back every file
+/// it wrote, the settings it rewrote first included, and leaves the store in layout 1.
+#[test]
+fn a_failed_write_puts_back_every_file() {
+    let project = fixture();
+    std::fs::create_dir(project.root().join(".concepts/edge.als")).unwrap();
+    let message = refused(&project);
+    assert!(message.contains("edge.als") && message.contains("nothing was changed"), "{message}");
+    assert!(project.read(".concepts/four-loops.toml").contains("root = "), "the settings as they were");
+}
+
+/// Once the lock is recorded, the store reads in pairs: a folder of layout 1 that cannot be
+/// removed stays behind, and `check` names its files as having no place.
+#[cfg(unix)]
+#[test]
+fn a_folder_that_cannot_be_removed_is_named_by_the_check() {
+    use std::os::unix::fs::PermissionsExt;
+    let project = fixture();
+    let en = project.root().join(".concepts/en");
+    std::fs::set_permissions(&en, std::fs::Permissions::from_mode(0o555)).unwrap();
+    let run = project.run(&["migrate", "--locale", "en-GB"], "");
+    std::fs::set_permissions(&en, std::fs::Permissions::from_mode(0o755)).unwrap();
+    assert_ne!(run.code(), 0, "{}", run.stdout());
+    assert!(run.stderr().contains("the store is in pairs, and the folder has no place in it"), "{}", run.stderr());
+    let check = project.run(&["check"], "").stdout();
+    assert!(check.contains("en/edge.md has no place in the store"), "{check}");
 }
 
 /// The verification itself: the fixture's module placed as the migration places it reads as it
