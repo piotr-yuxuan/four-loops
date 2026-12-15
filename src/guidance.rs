@@ -42,13 +42,14 @@ impl Bearers {
 
     /// Advice on a name that verdicts name, in a file of these concepts: the name with each
     /// retired name and rejected word replaced, and whether a declaration bears it already;
-    /// then each concept that rejects one of its words, with its entry, its summary and where
-    /// the types of its home stand.
-    pub fn words(&self, context: &Context, concepts: &[&str], declaration: &Declaration) -> Option<String> {
+    /// with the concepts that reject one of its words, which the guidance shows once.
+    pub fn renaming<'a>(
+        &self,
+        context: &'a Context,
+        concepts: &[&str],
+        declaration: &Declaration,
+    ) -> (Option<String>, Vec<&'a str>) {
         let verdicts = context.vocabulary.judged(&declaration.name, declaration.kind, concepts);
-        if verdicts.is_empty() {
-            return None;
-        }
         let replacements: Vec<(Vec<String>, &str)> = (verdicts.iter())
             .filter_map(|verdict| match verdict {
                 Verdict::Retired(retired) => Some((vocabulary::words(&retired.name), retired.replaced_by.as_deref()?)),
@@ -60,7 +61,7 @@ impl Bearers {
         let pairs: Vec<(&[String], &str)> = replacements.iter().map(|(words, by)| (words.as_slice(), *by)).collect();
         let renamed = vocabulary::renamed(&declaration.name, &pairs);
         let borne: Vec<String> = self.bearing(&renamed).take(3).map(place).collect();
-        let changed = vocabulary::words(&renamed) != vocabulary::words(&declaration.name);
+        let changed = !verdicts.is_empty() && vocabulary::words(&renamed) != vocabulary::words(&declaration.name);
         let suggestion = changed.then(|| match borne.as_slice() {
             [] => format!("In the concepts' own words: `{renamed}`, which no declaration bears yet."),
             _ => format!(
@@ -68,16 +69,13 @@ impl Bearers {
                 borne.join(", ")
             ),
         });
-        let mut rejecting: Vec<&str> = (verdicts.iter())
+        let rejecting = (verdicts.iter())
             .filter_map(|verdict| match verdict {
                 Verdict::Rejected(rejected) | Verdict::Advised(rejected) => Some(rejected.concept.as_str()),
                 Verdict::Retired(_) => None,
             })
             .collect();
-        rejecting.dedup();
-        let lines: Vec<String> =
-            suggestion.into_iter().chain(rejecting.into_iter().map(|c| self.concept(context, c))).collect();
-        (!lines.is_empty()).then(|| lines.join(" "))
+        (suggestion, rejecting)
     }
 
     /// A concept as the guidance shows it: its entry, its summary, and where the types of its
@@ -130,7 +128,8 @@ impl Bearers {
 /// The violations of the names that an edit adds to the file at `path`, guided. A bare
 /// rejected word in an item that stands already in another file, by its kind, scope and name,
 /// advises rather than refuses, since the edit moves or copies it. Then each added name that a
-/// verdict names, and each added type, gets one line of advice when there is more to say.
+/// verdict names, and each added type, gets one line of advice when there is more to say, and
+/// each concept that rejects a word of them one line, after them.
 pub fn guide(context: &Context, path: &str, added: &[&Declaration], mut violations: Vec<Violation>) -> Vec<Violation> {
     let named: Vec<&Declaration> = added.iter().copied().filter(|d| !d.test && !d.fixed).collect();
     if violations.is_empty() && !named.iter().any(|d| d.kind.is_type()) {
@@ -155,14 +154,25 @@ pub fn guide(context: &Context, path: &str, added: &[&Declaration], mut violatio
         }
     }
     let concepts = context.vocabulary.concepts_of_path(path);
+    let mut rejecting = Vec::new();
     for declaration in named {
-        let advice = [bearers.words(context, &concepts, declaration), bearers.twins(context, path, declaration)];
-        let lines: Vec<String> = advice.into_iter().flatten().collect();
+        let (renaming, rejected) = bearers.renaming(context, &concepts, declaration);
+        rejecting.extend(rejected);
+        let lines: Vec<String> = [renaming, bearers.twins(context, path, declaration)].into_iter().flatten().collect();
         if !lines.is_empty() {
             let (line, name) = (declaration.line, &declaration.name);
             let message = format!("{path}:{line}: `{name}`: {}", lines.join(" "));
             violations.push(Violation { path: path.into(), line, rule: Rule::Advised, name: name.clone(), message });
         }
     }
+    rejecting.sort_unstable();
+    rejecting.dedup();
+    violations.extend(rejecting.into_iter().map(|concept| Violation {
+        path: path.into(),
+        line: 0,
+        rule: Rule::Advised,
+        name: concept.into(),
+        message: bearers.concept(context, concept),
+    }));
     violations
 }

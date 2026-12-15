@@ -273,6 +273,8 @@ fn position(name: &[String], phrase: &[String]) -> Option<(usize, bool)> {
 /// A name with each phrase replaced by the words of its replacement, in the name's case and
 /// with the phrase's number: `NodeList` with `node` replaced by `relation` gives
 /// `RelationList`, `all_nodes` gives `all_relations` and `MAX_NODES` gives `MAX_RELATIONS`.
+/// A word repeated next to itself is kept once, so that `RelationModel` with `model` replaced
+/// by `relation` gives `Relation`.
 pub fn renamed(name: &str, replacements: &[(&[String], &str)]) -> String {
     let mut parts = words(name);
     for (phrase, by) in replacements {
@@ -289,6 +291,7 @@ pub fn renamed(name: &str, replacements: &[(&[String], &str)]) -> String {
         }
         parts.splice(at..at + phrase.len(), by);
     }
+    parts.dedup();
     let capital = |word: &String| {
         word.chars().next().map_or_else(String::new, |c| c.to_uppercase().chain(word.chars().skip(1)).collect())
     };
@@ -425,7 +428,8 @@ mod tests {
     fn a_replacement_keeps_the_names_case_and_number() {
         let (node, link, schema) = (words("node"), words("link"), words("information schema"));
         type Case<'a> = (&'a str, Vec<(&'a [String], &'a str)>, &'a str);
-        let cases: [Case; 10] = [
+        let model = words("model");
+        let cases: [Case; 11] = [
             ("NodeList", vec![(&node, "relation")], "RelationList"),
             ("all_nodes", vec![(&node, "relation")], "all_relations"),
             ("MAX_NODES", vec![(&node, "relation")], "MAX_RELATIONS"),
@@ -436,6 +440,7 @@ mod tests {
             ("all_nodes", vec![(&node, "entry")], "all_entries"),
             ("node_links", vec![(&link, "match")], "node_matches"),
             ("Nodal", vec![(&node, "relation")], "Nodal"),
+            ("RelationModel", vec![(&model, "relation")], "Relation"),
         ];
         for (name, replacements, expected) in cases {
             assert_eq!(renamed(name, &replacements), expected, "{name}");
