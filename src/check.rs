@@ -276,7 +276,7 @@ fn specification(
     let paragraphs = declarations.chain(description.facts.iter().chain(&description.assertions).map(|p| &p.span));
     for span in paragraphs {
         let text = texts.get(&span.file).map(String::as_str).unwrap_or("");
-        for annotation in spec::annotations(text, span.line).into_iter().filter(|a| a.key == "decision") {
+        for annotation in spec::annotations(text, span.line).into_iter().filter(|a| a.is("decision")) {
             for id in annotation.value.split(',').map(str::trim).filter(|id| !ids.contains(id)) {
                 outcome.add(
                     Level::Error,
