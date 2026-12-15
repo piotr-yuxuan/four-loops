@@ -17,3 +17,4 @@ pub mod store;
 pub mod sweep;
 pub mod translation;
 pub mod vocabulary;
+pub mod wordnet;

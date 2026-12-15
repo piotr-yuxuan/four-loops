@@ -8,7 +8,7 @@ shell sees them (`.concepts/en/book.md`) or relative to the store (`en/book.md`)
 |---|---|
 | 0 | The store passes, or the change is recorded. |
 | 1 | The check finds a problem, or the change is refused; the reason is printed. |
-| 2 | The command cannot run: no store, no lock (for `check`), no Alloy jar, a `FOUR_LOOPS_ALLOY_NATIVE` that names no folder, a revision git does not know or a file of the store it cannot read there (for `diff`). A specification that does not parse, or a JVM that does not start, is a finding of `check`, status 1. |
+| 2 | The command cannot run: no store, no lock (for `check`), no Alloy jar, a `FOUR_LOOPS_ALLOY_NATIVE` that names no folder, a revision git does not know or a file of the store it cannot read there (for `diff`), an unset `FOUR_LOOPS_WORDNET` or a file that is not WN-LMF (for `wordnet`). A specification that does not parse, or a JVM that does not start, is a finding of `check`, status 1. |
 | 3 | `check` only: undecided, a command of Alloy passed its deadline. |
 
 ## Concepts
@@ -22,6 +22,7 @@ shell sees them (`.concepts/en/book.md`) or relative to the store (`en/book.md`)
 | `restore <path>...` | Returns files to their recorded version, the one in HEAD whose digest the lock records; a file the lock does not record is removed. A path that is no managed file ([store.md](store.md)), such as the lock, the cache or a file that has no place in the layout, is refused, and nothing changes; so is a path that is neither recorded nor present, or whose recorded version HEAD lacks. |
 | `freeze` | Freezes the store while plans are executed: the specification and translations stop changing ([store.md](store.md)). It runs the check first, from the cache when it can, and refuses a store that does not pass it, changes not adopted and undecided commands included, listing the errors: a frozen store could not mend them. With a specification, it needs the Alloy jar, as `check` does. |
 | `open` | Opens the store for work on concepts. The hook refuses it to agents. |
+| `wordnet <word>` | Looks a word or a phrase up in the wordnet that `FOUR_LOOPS_WORDNET` names, to inspire the author of a concept ([find words to avoid](../how-to/find-words-to-avoid.md)). The word is looked up as written, else as its words, as a name splits into them (`BaseRelation` and `base_relation` as `base relation`), else by its last word. It prints a heading, `<word> in <label> <version>: <n> senses`, with `, looked up as <last word>,` after the word when it falls back to its last word; then each sense, in the wordnet's order, as `(<part of speech>) <definition>`, followed by its synonyms, one a line, `  <synonym>: <n> names, <mark>`, the most used first, then alphabetically, or `  no synonym`; then a line saying that the hook judges only the words that entries list under `avoid`. A synonym's number counts the names that an `avoid` would judge, items, fields and variants outside tests but members that a trait names, which hold its words consecutively, the last possibly plural; `1 name` in the singular; its mark is `avoided by <concept>` (a word that the concept's entry lists under `avoid`, with a sense or not), `concept <concept>` (a concept's name) or `new`. It writes nothing but the store's cache of parses. The hook, the sweep and `check` never read the wordnet. |
 
 ## Records
 

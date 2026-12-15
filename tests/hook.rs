@@ -853,3 +853,18 @@ fn a_deleted_file_leaves_the_cache() {
     cached(&project, &input);
     assert!(!project.read(".concepts/.cache/bearers.json").contains("vanishing_name"));
 }
+
+/// The hook never reads a wordnet: with the fixture set, an edit that adds a name holding a
+/// synonym that the fixture gives Relation's name, `table`, which no entry avoids, answers
+/// byte for byte as with no wordnet.
+#[test]
+fn the_hook_answers_alike_with_or_without_a_wordnet() {
+    let project = project();
+    let input = add(&project, "src/other.rs", "pub fn other() {}\n", "pub fn node_table() {}\n");
+    project.write("input.json", &input.to_string());
+    let wordnet = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/wordnet.xml");
+    let without = project.shell("unset FOUR_LOOPS_WORDNET; four-loops hook claude < input.json");
+    let with = project.shell(&format!("FOUR_LOOPS_WORDNET='{wordnet}' four-loops hook claude < input.json"));
+    assert!(without.stdout().contains("node_table"), "{}", without.stdout());
+    assert_eq!((with.code(), with.stdout(), with.stderr()), (without.code(), without.stdout(), without.stderr()));
+}

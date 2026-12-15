@@ -16,6 +16,7 @@ a coding agent's edits through a hook. These pages are arranged after
 - [Adopt four-loops in an existing project](how-to/adopt-in-an-existing-project.md)
 - [Change the specification](how-to/change-the-specification.md)
 - [Retire a name](how-to/retire-a-name.md)
+- [Find words to avoid](how-to/find-words-to-avoid.md)
 - [Record a difference between code and specification](how-to/record-a-difference.md)
 - [Freeze the store while plans are executed](how-to/freeze-the-store.md)
 - [Run four-loops in CI](how-to/run-in-ci.md)

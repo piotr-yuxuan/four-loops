@@ -230,6 +230,11 @@ impl Vocabulary {
         self.homes.get(type_name).map(String::as_str)
     }
 
+    /// The words that the concepts reject, as their entries list them.
+    pub fn rejected(&self) -> &[Rejected] {
+        &self.rejected
+    }
+
     /// The concepts whose paths match a path relative to the project's root.
     pub fn concepts_of_path(&self, path: &str) -> Vec<&str> {
         self.paths.iter().filter(|(set, _)| set.is_match(path)).map(|(_, concept)| concept.as_str()).collect()
@@ -269,7 +274,7 @@ pub fn words(name: &str) -> Vec<String> {
 
 /// Where `phrase` appears first in `name` as consecutive words, and whether its last word is
 /// in the plural there: `s`, `es`, or a `y` turned into `ies`.
-fn position(name: &[String], phrase: &[String]) -> Option<(usize, bool)> {
+pub fn position(name: &[String], phrase: &[String]) -> Option<(usize, bool)> {
     let (last, init) = phrase.split_last()?;
     name.windows(phrase.len()).enumerate().find_map(|(at, window)| {
         let word = &window[init.len()];

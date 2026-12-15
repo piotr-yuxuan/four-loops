@@ -8,10 +8,14 @@ publish = false
 
 [dependencies]
 clap = { version = "4", features = ["derive"] }
+# The wordnet that inspires concepts' authors, read as its release ships it, gzipped.
+flate2 = "1"
 # Path globs of the code binding and of the word checks.
 globset = "0.4"
 # The sweep walks the tree as git sees it, ignored files left out.
 ignore = "0.4"
+# The wordnet's WN-LMF, read as a stream: no DTD fetched, predefined entities alone.
+quick-xml = "0.42"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 # Digests of the lock and of translated fragments.

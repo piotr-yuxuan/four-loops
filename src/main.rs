@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use clap::{Args, Parser, Subcommand, ValueEnum};
-use four_loops::{change, check, diff, hook, records, rules, store, sweep};
+use four_loops::{change, check, diff, hook, records, rules, store, sweep, wordnet};
 use toml::value::Datetime;
 
 use four_loops::check::Level;
@@ -82,6 +82,11 @@ enum Verb {
     },
     /// The store's change by meaning since a git revision.
     Diff { revision: String },
+    /// Look a word up in the wordnet that `FOUR_LOOPS_WORDNET` names, to inspire an author.
+    Wordnet {
+        /// A word or a phrase, such as a concept's name.
+        word: String,
+    },
 }
 
 #[derive(Clone, ValueEnum)]
@@ -281,6 +286,10 @@ fn run(cli: Cli) -> Result<bool, String> {
         Verb::Home(HomeVerb::Add { concept, name }) => report(change::add_home(&store, &concept, &name, today)),
         Verb::Sweep { write_baseline, prune } => sweep(store, write_baseline, prune, today),
         Verb::Diff { revision } => diff::run(&store, &revision).map(|text| {
+            print!("{text}");
+            true
+        }),
+        Verb::Wordnet { word } => wordnet::run(store, &word).map(|text| {
             print!("{text}");
             true
         }),
