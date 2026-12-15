@@ -7,7 +7,11 @@
 //! only when an edit adds a name that a verdict names, or an item. The sweep gives none.
 
 use std::cell::OnceCell;
+use std::collections::BTreeMap;
+use std::fs;
 use std::path::Path;
+
+use serde::{Deserialize, Serialize};
 
 use crate::adapter::{self, Declaration, Kind};
 use crate::rules::{Context, Rule, Violation};
@@ -22,6 +26,19 @@ use crate::vocabulary::{self, Role, Verdict};
 pub struct Bearers {
     declared: Vec<(String, Declaration)>,
     readings: OnceCell<Vec<Vec<String>>>,
+}
+
+/// The file of the store's cache that keeps the bearers of the tree between calls.
+const CACHE: &str = "bearers.json";
+
+/// The bearers that a call parsed, kept for the next: the declarations that bear names in
+/// each adapted file, by the digest of its text, which alone decides them, with the version
+/// of four-loops that read them. Keyed so, the cache is right whichever project or worktree
+/// shares it, as `FOUR_LOOPS_CACHE` may make several.
+#[derive(Default, Serialize, Deserialize)]
+struct Parsed {
+    version: String,
+    texts: BTreeMap<String, Vec<Declaration>>,
 }
 
 /// A name in the concepts' own words: each retired name that these verdicts name replaced by
@@ -47,14 +64,39 @@ fn place((path, declaration): &(String, Declaration)) -> String {
 impl Bearers {
     /// The bearers of the tree, the file at `edited` read from `after`, its declarations once
     /// the edit is made, so that a name that the edit replaces bears nothing.
+    ///
+    /// Every adapted file is read, but only one whose digest the store's cache does not hold
+    /// is parsed; the cache is then written whole through `store::put`, so that two hooks at
+    /// once leave the one or the other. A cache that does not read, or that another version
+    /// wrote, is parsed again; one that cannot be written costs the next call a parse.
     pub fn read(context: &Context, edited: &str, after: &[Declaration]) -> Bearers {
-        let others = sweep::files(context).filter(|(path, _)| path != edited && context.adapted(path));
-        let others = others.map(|(path, text)| (path, adapter::declarations(&text)));
-        let files = others.chain([(edited.to_owned(), after.to_vec())]);
-        let declared = files.flat_map(|(path, declarations)| {
-            let named =
-                declarations.into_iter().filter(|d| !d.test && !matches!(d.kind, Kind::Parameter | Kind::Local));
-            named.map(move |declaration| (path.clone(), declaration))
+        let bears = |d: &Declaration| !d.test && !matches!(d.kind, Kind::Parameter | Kind::Local);
+        let (cache, version) = (context.store.cache().join(CACHE), env!("CARGO_PKG_VERSION"));
+        let cached = (fs::read(&cache).ok())
+            .and_then(|bytes| serde_json::from_slice::<Parsed>(&bytes).ok())
+            .filter(|cached| cached.version == version)
+            .unwrap_or_default();
+        let mut parsed = Parsed { version: version.to_owned(), texts: BTreeMap::new() };
+        let paths: Vec<(String, String)> = (sweep::files(context))
+            .filter(|(path, _)| context.adapted(path))
+            .map(|(path, text)| {
+                let digest = store::digest(text.as_bytes());
+                let known = cached.texts.get(&digest).cloned();
+                let declarations =
+                    known.unwrap_or_else(|| adapter::declarations(&text).into_iter().filter(bears).collect());
+                parsed.texts.insert(digest.clone(), declarations);
+                (path, digest)
+            })
+            .collect();
+        if parsed.texts != cached.texts {
+            let written = serde_json::to_vec(&parsed).map_err(std::io::Error::other);
+            let _ = fs::create_dir_all(context.store.cache()).and(written).and_then(|bytes| store::put(&cache, &bytes));
+        }
+        let others = paths.into_iter().filter(|(path, _)| path != edited);
+        let files = others.map(|(path, digest)| (path, parsed.texts.get(&digest).cloned().unwrap_or_default()));
+        let files = files.chain([(edited.to_owned(), after.iter().filter(|d| bears(d)).cloned().collect())]);
+        let declared = files.flat_map(|(path, declarations): (String, Vec<Declaration>)| {
+            declarations.into_iter().map(move |declaration| (path.clone(), declaration))
         });
         Bearers { declared: declared.collect(), readings: OnceCell::new() }
     }

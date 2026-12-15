@@ -779,3 +779,43 @@ fn a_name_of_another_kind_or_scope_elsewhere_still_refuses() {
         sweep.stdout()
     );
 }
+
+/// The hook's answer to an input, with the store's own cache folder, `.concepts/.cache/`, as a
+/// project has it, rather than the folder that every test of the run shares.
+fn cached(project: &Project, input: &Value) -> Option<Value> {
+    project.write("input.json", &input.to_string());
+    let run = project.shell("FOUR_LOOPS_CACHE=.concepts/.cache four-loops hook claude < input.json");
+    assert_eq!(run.code(), 0, "{}", run.stderr());
+    let stdout = run.stdout();
+    (!stdout.trim().is_empty()).then(|| serde_json::from_str(&stdout).expect("one JSON object"))
+}
+
+/// The bearers that a guided edit parsed are kept in the store's cache for the next call, and
+/// the cache never answers for a file that changed since, even to a text of the same length:
+/// a name that stood in another file and no longer does is refused again.
+#[test]
+fn a_cached_tree_follows_every_change_to_its_files() {
+    let project = project();
+    project.write("src/legacy.rs", "pub fn node_count() -> usize {\n    0\n}\n");
+    let moved =
+        add(&project, "src/relation.rs", "pub fn relations_of() {}\n", "pub fn node_count() -> usize {\n    0\n}\n");
+    informed(cached(&project, &moved));
+    assert!(project.root().join(".concepts/.cache/bearers.json").is_file());
+    project.write("src/legacy.rs", "pub fn edge_count() -> usize {\n    0\n}\n");
+    denied(cached(&project, &moved));
+}
+
+/// A cache that does not read is parsed again and written anew, and the hook answers as it
+/// would without one.
+#[test]
+fn a_cache_that_does_not_read_is_parsed_again() {
+    let project = project();
+    project.write(".concepts/.cache/bearers.json", "{ not a cache");
+    project.write("src/legacy.rs", "pub fn node_count() -> usize {\n    0\n}\n");
+    let moved =
+        add(&project, "src/relation.rs", "pub fn relations_of() {}\n", "pub fn node_count() -> usize {\n    0\n}\n");
+    let context = informed(cached(&project, &moved));
+    assert!(context.contains("src/legacy.rs:1"), "{context}");
+    let cache = project.read(".concepts/.cache/bearers.json");
+    assert!(serde_json::from_str::<Value>(&cache).is_ok(), "written anew: {cache}");
+}

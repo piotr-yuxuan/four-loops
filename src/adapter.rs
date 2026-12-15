@@ -10,9 +10,10 @@
 
 use std::rc::Rc;
 
+use serde::{Deserialize, Serialize};
 use tree_sitter::{InputEdit, Node, Parser, Point, Tree};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub enum Kind {
     Struct,
     Enum,
@@ -82,7 +83,7 @@ impl Kind {
 }
 
 /// One declaration of a file.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Declaration {
     pub kind: Kind,
     pub name: String,
