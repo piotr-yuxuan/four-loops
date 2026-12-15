@@ -39,9 +39,11 @@ In `.concepts/four-loops.toml`:
 - **Instances are reused**: every satisfiable run evaluates every candidate of the
   distinctness check, so a pair that the consistency or non-vacuity instance already told
   apart costs no run. The summary counts them as pairs told apart by earlier instances.
-- **Annotations**: a comment line `--@ decision: <id>` right above a fact or an assertion
-  cites a decision, which must exist; `--@ aux` above a signature or a parameterless
-  function exempts it from needing an English entry.
+- **Annotations**: a comment line `--@ four-loops/decision: <id>` right above a fact or an
+  assertion cites a decision, which must exist; `--@ four-loops/aux` above a signature or a
+  parameterless function exempts it from needing an English entry. Another name in the
+  namespace `four-loops/` is an error; the short forms, without it, are read with a warning
+  per file ([store.md](store.md)).
 
 ## Alloy's configuration
 

@@ -61,12 +61,18 @@ corrected.
 
 ## spec/
 
-Alloy 6 modules; `[spec] root` names the root, which may `open` the others. Two annotations,
-comment lines right above a declaration, are read by four-loops and ignored by Alloy:
+Alloy 6 modules; `[spec] root` names the root, which may `open` the others. Annotations are
+comment lines right above a declaration, `--@` or `//@`, which Alloy ignores. four-loops reads
+those of its namespace, `four-loops/`, so that they never clash with another tool's:
 
-- `--@ decision: R12` (or several, separated by commas) cites the decisions that a fact or an
-  assertion states; each must exist.
-- `--@ aux` marks a signature or a parameterless function that needs no English entry.
+- `--@ four-loops/decision: R12` (or several, separated by commas) cites the decisions that a
+  fact or an assertion states; each must exist.
+- `--@ four-loops/aux` marks a signature or a parameterless function that needs no English
+  entry.
+
+Any other name in the namespace is an error, so that a typo drops no citation. The short
+forms of stores written before the namespace, `--@ decision: R12` and `--@ aux`, are still
+read, with one warning per file that uses them; annotations of other tools are left alone.
 
 ## en/
 
@@ -116,11 +122,11 @@ avoid = [
 
 The first line of the body that is not a heading is the entry's summary: the hook shows it to
 agents. Every signature but enumeration atoms, and every parameterless function, must be
-translated by an entry or marked `--@ aux`. The fragment of an entry is the text of the
-declarations it names, a signature with its fields, and of every fact and assertion that
-names one of them, comments and layout left out: when it changes, the entry is out of step
-until it is redrafted and approved again with `four-loops adopt en/<entry>.md`, once the
-specification's change is adopted, or in the same call.
+translated by an entry or marked `--@ four-loops/aux`. The fragment of an entry is the text
+of the declarations it names, a signature with its fields, and of every fact and assertion
+that names one of them, comments and layout left out: when it changes, the entry is out of
+step until it is redrafted and approved again with `four-loops adopt en/<entry>.md`, once
+the specification's change is adopted, or in the same call.
 
 ## decisions/
 
