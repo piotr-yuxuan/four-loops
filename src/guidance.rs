@@ -34,10 +34,10 @@ impl Bearers {
         Bearers(declared.collect())
     }
 
-    /// The declarations whose names have the words of `name`, whatever their case.
+    /// The declarations named `name` exactly: a field `relation` does not bear a type
+    /// `Relation`, which Rust keeps apart by its case.
     pub fn bearing(&self, name: &str) -> impl Iterator<Item = &(String, Declaration)> {
-        let words = vocabulary::words(name);
-        self.0.iter().filter(move |(_, declaration)| vocabulary::words(&declaration.name) == words)
+        self.0.iter().filter(move |(_, declaration)| declaration.name == name)
     }
 
     /// Advice on a name that verdicts name, in a file of these concepts: the name with each

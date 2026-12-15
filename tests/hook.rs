@@ -655,9 +655,13 @@ fn a_suggested_name_says_whether_it_is_free_or_borne() {
     assert!(context.contains("`relation_count`, which no declaration bears yet"), "{context}");
     assert!(context.contains("Relation (.concepts/en/relation.md): A named set of rows"), "{context}");
     assert!(context.contains("Its home: `Relation` (struct) at src/relation.rs:1"), "{context}");
+    // A declaration bears the name only as it is spelt: a type `RelationCount` does not.
     project.write("src/other.rs", "pub fn other() {}\n\npub struct RelationCount;\n");
     let context = informed(answer(&project, &input));
-    assert!(context.contains("`RelationCount` (struct) at src/other.rs:3 bears already"), "{context}");
+    assert!(context.contains("`relation_count`, which no declaration bears yet"), "{context}");
+    project.write("src/other.rs", "pub fn other() {}\n\npub fn relation_count() {}\n");
+    let context = informed(answer(&project, &input));
+    assert!(context.contains("`relation_count` (function) at src/other.rs:3 bears already"), "{context}");
 }
 
 /// An item whose name stands already in another file is moved or copied by the edit: a bare
