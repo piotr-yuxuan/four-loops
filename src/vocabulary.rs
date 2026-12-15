@@ -7,8 +7,98 @@
 use std::collections::BTreeMap;
 
 use globset::{Glob, GlobSet, GlobSetBuilder};
+use serde::{Deserialize, Serialize};
 
 use crate::adapter::Kind;
+
+/// A word to avoid, as an English entry lists it under `avoid`: `"word"`, `"word: sense"`, or a
+/// table that also says what to use instead, where the word is free and where it is judged.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(untagged)]
+pub enum Avoid {
+    Text(String),
+    Table(AvoidTable),
+}
+
+/// An avoided word written as a table.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct AvoidTable {
+    pub word: String,
+    /// The sense in which the word is avoided; with one, the word only advises.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sense: Option<String>,
+    /// The words to use instead; by default, for a word without a sense, the concept's name.
+    #[serde(default, rename = "use", skip_serializing_if = "Vec::is_empty")]
+    pub instead: Vec<String>,
+    /// The concepts in whose files the word is free, since it means something else there.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub allow: Vec<String>,
+    /// The roles at which the word is judged; by default every role but parameters and locals.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub roles: Option<Vec<Role>>,
+}
+
+impl Avoid {
+    /// What the concept rejects of this word, or None for a word that holds no word.
+    pub fn rejected(&self, concept: &str) -> Option<Rejected> {
+        let table = match self {
+            Avoid::Text(text) => match text.split_once(':') {
+                Some((word, sense)) => AvoidTable {
+                    word: word.to_owned(),
+                    sense: Some(sense.trim().to_owned()).filter(|sense| !sense.is_empty()),
+                    ..AvoidTable::default()
+                },
+                None => AvoidTable { word: text.clone(), ..AvoidTable::default() },
+            },
+            Avoid::Table(table) => table.clone(),
+        };
+        let words = words(&table.word);
+        let bare = table.instead.is_empty() && table.sense.is_none();
+        let instead = if bare { vec![concept.to_owned()] } else { table.instead };
+        (!words.is_empty()).then(|| Rejected {
+            words,
+            sense: table.sense,
+            instead,
+            allow: table.allow,
+            roles: table.roles,
+            concept: concept.to_owned(),
+        })
+    }
+}
+
+/// What a name names, as an avoided word's `roles` lists it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Role {
+    /// A struct, enum, union, trait or type alias.
+    Type,
+    Function,
+    /// A constant or a static.
+    Constant,
+    Module,
+    Macro,
+    Field,
+    Variant,
+    Parameter,
+    Local,
+}
+
+impl Role {
+    pub fn of(kind: Kind) -> Role {
+        match kind {
+            Kind::Struct | Kind::Enum | Kind::Union | Kind::Trait | Kind::Type => Role::Type,
+            Kind::Function => Role::Function,
+            Kind::Const | Kind::Static => Role::Constant,
+            Kind::Module => Role::Module,
+            Kind::Macro => Role::Macro,
+            Kind::Field => Role::Field,
+            Kind::Variant => Role::Variant,
+            Kind::Parameter => Role::Parameter,
+            Kind::Local => Role::Local,
+        }
+    }
+}
 
 /// A word that a concept rejects, such as `node`, or a phrase such as `information schema`.
 ///
@@ -18,30 +108,29 @@ use crate::adapter::Kind;
 pub struct Rejected {
     pub words: Vec<String>,
     pub sense: Option<String>,
+    /// The words to use instead, each a word or a phrase.
+    pub instead: Vec<String>,
+    /// The concepts in whose files the word is free.
+    pub allow: Vec<String>,
+    pub roles: Option<Vec<Role>>,
     pub concept: String,
 }
 
 impl Rejected {
-    /// Reads `word` or `word: sense`, as an English entry lists it under `avoid`.
-    pub fn read(text: &str, concept: &str) -> Option<Rejected> {
-        let (word, sense) = match text.split_once(':') {
-            Some((word, sense)) => (word, Some(sense.trim().to_owned()).filter(|sense| !sense.is_empty())),
-            None => (text, None),
-        };
-        let words = words(word);
-        (!words.is_empty()).then(|| Rejected { words, sense, concept: concept.to_owned() })
-    }
-
     /// The word as written, its words joined by spaces.
     pub fn phrase(&self) -> String {
         self.words.join(" ")
     }
 
-    /// Whether the word is judged in the name of a declaration of this kind: everywhere but
-    /// in parameters and locals, whose names are short-lived and often mean the word's
-    /// ordinary sense, such as a node of a syntax tree.
-    pub fn judges(&self, kind: Kind) -> bool {
-        !matches!(kind, Kind::Parameter | Kind::Local)
+    /// Whether the word is judged in the name of a declaration of this kind, in a file of
+    /// these concepts: where its roles say, by default everywhere but in parameters and
+    /// locals, whose names are short-lived and often mean the word's ordinary sense, such as
+    /// a node of a syntax tree; and never in the files of a concept that allows it.
+    pub fn judges(&self, kind: Kind, concepts: &[&str]) -> bool {
+        let role = Role::of(kind);
+        let default = !matches!(role, Role::Parameter | Role::Local);
+        let judged = self.roles.as_ref().map_or(default, |roles| roles.contains(&role));
+        judged && !self.allow.iter().any(|allowed| concepts.contains(&allowed.as_str()))
     }
 }
 
@@ -94,8 +183,8 @@ impl Vocabulary {
     /// Every verdict on a name: retired names first, then rejected words.
     pub fn verdicts(&self, name: &str) -> Vec<Verdict<'_>> {
         let name_words = words(name);
-        let retired = self.retired.iter().filter(|retired| contains(&name_words, &words(&retired.name)));
-        let rejected = self.rejected.iter().filter(|rejected| contains(&name_words, &rejected.words));
+        let retired = self.retired.iter().filter(|retired| position(&name_words, &words(&retired.name)).is_some());
+        let rejected = self.rejected.iter().filter(|rejected| position(&name_words, &rejected.words).is_some());
         retired
             .map(Verdict::Retired)
             .chain(rejected.map(|rejected| match rejected.sense {
@@ -110,7 +199,7 @@ impl Vocabulary {
         let tokens: Vec<Vec<String>> = identifiers(text).map(words).collect();
         self.retired
             .iter()
-            .filter(|retired| tokens.iter().any(|token| contains(token, &words(&retired.name))))
+            .filter(|retired| tokens.iter().any(|token| position(token, &words(&retired.name)).is_some()))
             .collect()
     }
 
@@ -156,17 +245,51 @@ pub fn words(name: &str) -> Vec<String> {
     words
 }
 
-/// Whether `phrase` appears in `name` as consecutive words; the last word may be plural.
-fn contains(name: &[String], phrase: &[String]) -> bool {
-    let Some((last, init)) = phrase.split_last() else { return false };
-    name.windows(phrase.len()).any(|window| {
-        window[..init.len()] == *init && {
-            let word = &window[init.len()];
-            word == last || *word == format!("{last}s") || *word == format!("{last}es") || {
-                last.strip_suffix('y').is_some_and(|stem| *word == format!("{stem}ies"))
-            }
-        }
+/// Where `phrase` appears first in `name` as consecutive words, and whether its last word is
+/// in the plural there: `s`, `es`, or a `y` turned into `ies`.
+fn position(name: &[String], phrase: &[String]) -> Option<(usize, bool)> {
+    let (last, init) = phrase.split_last()?;
+    name.windows(phrase.len()).enumerate().find_map(|(at, window)| {
+        let word = &window[init.len()];
+        let plural = *word == format!("{last}s")
+            || *word == format!("{last}es")
+            || last.strip_suffix('y').is_some_and(|stem| *word == format!("{stem}ies"));
+        (window[..init.len()] == *init && (word == last || plural)).then_some((at, plural))
     })
+}
+
+/// A name with each phrase replaced by the words of its replacement, in the name's case and
+/// with the phrase's number: `NodeList` with `node` replaced by `relation` gives
+/// `RelationList`, `all_nodes` gives `all_relations` and `MAX_NODES` gives `MAX_RELATIONS`.
+pub fn renamed(name: &str, replacements: &[(&[String], &str)]) -> String {
+    let mut parts = words(name);
+    for (phrase, by) in replacements {
+        let Some((at, plural)) = position(&parts, phrase) else { continue };
+        let mut by = words(by);
+        if let Some(last) = by.last_mut().filter(|_| plural) {
+            *last = match last.strip_suffix('y') {
+                Some(stem) => format!("{stem}ies"),
+                None if last.ends_with(['s', 'x']) || last.ends_with("ch") || last.ends_with("sh") => {
+                    format!("{last}es")
+                }
+                None => format!("{last}s"),
+            };
+        }
+        parts.splice(at..at + phrase.len(), by);
+    }
+    let capital = |word: &String| {
+        word.chars().next().map_or_else(String::new, |c| c.to_uppercase().chain(word.chars().skip(1)).collect())
+    };
+    let letters = || name.chars().filter(|c| c.is_alphabetic());
+    if letters().all(char::is_uppercase) {
+        parts.join("_").to_uppercase()
+    } else if name.contains('_') || letters().all(char::is_lowercase) {
+        parts.join("_")
+    } else if name.starts_with(char::is_uppercase) {
+        parts.iter().map(capital).collect()
+    } else {
+        parts.iter().enumerate().map(|(i, word)| if i == 0 { word.clone() } else { capital(word) }).collect()
+    }
 }
 
 #[cfg(test)]
@@ -193,7 +316,7 @@ mod tests {
     fn vocabulary() -> Vocabulary {
         let rejected = ["node", "information schema", "source: for a base relation", "dependency"]
             .into_iter()
-            .filter_map(|text| Rejected::read(text, "Relation"))
+            .filter_map(|text| Avoid::Text(text.into()).rejected("Relation"))
             .collect();
         let retired =
             vec![Retired { name: "Holder".into(), replaced_by: Some("Piece".into()), decision: "R20".into() }];
@@ -238,5 +361,72 @@ mod tests {
         assert_eq!(vocabulary.home_of("Name"), None);
         assert_eq!(vocabulary.concepts_of_path("src/relation.rs"), ["Relation"]);
         assert!(vocabulary.concepts_of_path("src/write.rs").is_empty());
+    }
+
+    #[derive(serde::Deserialize)]
+    struct Front {
+        avoid: Vec<Avoid>,
+    }
+
+    fn avoided(text: &str) -> Result<Vec<Rejected>, toml::de::Error> {
+        let front: Front = toml::from_str(text)?;
+        Ok(front.avoid.iter().filter_map(|avoid| avoid.rejected("Relation")).collect())
+    }
+
+    #[test]
+    fn avoided_words_read_as_strings_or_tables() {
+        let rejected = avoided(
+            "avoid = [\"node\", \"source: for a base relation\", { word = \"output\", allow = [\"Write\"] },\n\
+             { word = \"statement\", sense = \"a write\", use = [\"write\"], roles = [\"type\", \"local\"] }]",
+        )
+        .unwrap();
+        let [node, source, output, statement] = rejected.as_slice() else { panic!("four words: {rejected:?}") };
+        // A bare word is replaced by its concept's name; a word with a sense, by what it says.
+        assert_eq!((node.sense.as_deref(), node.instead.as_slice()), (None, ["Relation".to_owned()].as_slice()));
+        assert_eq!(source.sense.as_deref(), Some("for a base relation"));
+        assert!(source.instead.is_empty());
+        assert_eq!(statement.instead, ["write"]);
+        assert_eq!(output.allow, ["Write"]);
+        // A key or a role that the format does not know is an error, not a word.
+        assert!(avoided("avoid = [{ word = \"node\", instead = [\"relation\"] }]").is_err());
+        assert!(avoided("avoid = [{ word = \"node\", roles = [\"variable\"] }]").is_err());
+    }
+
+    #[test]
+    fn a_word_is_judged_where_its_roles_say_and_not_where_it_is_allowed() {
+        let rejected = avoided(
+            "avoid = [\"node\", { word = \"output\", allow = [\"Write\"] }, { word = \"statement\", roles = [\"type\", \"local\"] }]",
+        )
+        .unwrap();
+        let [node, output, statement] = rejected.as_slice() else { panic!("three words: {rejected:?}") };
+        // By default a word is judged everywhere but in parameters and locals.
+        assert!(node.judges(Kind::Function, &[]) && node.judges(Kind::Field, &[]));
+        assert!(!node.judges(Kind::Local, &[]) && !node.judges(Kind::Parameter, &[]));
+        assert!(statement.judges(Kind::Local, &[]) && statement.judges(Kind::Struct, &[]));
+        assert!(!statement.judges(Kind::Function, &[]));
+        // An allowed concept's files hear nothing of the word; other files do.
+        assert!(!output.judges(Kind::Function, &["Answer", "Write"]));
+        assert!(output.judges(Kind::Function, &["Answer"]));
+    }
+
+    #[test]
+    fn a_replacement_keeps_the_names_case_and_number() {
+        let (node, link, schema) = (words("node"), words("link"), words("information schema"));
+        type Case<'a> = (&'a str, Vec<(&'a [String], &'a str)>, &'a str);
+        let cases: [Case; 10] = [
+            ("NodeList", vec![(&node, "relation")], "RelationList"),
+            ("all_nodes", vec![(&node, "relation")], "all_relations"),
+            ("MAX_NODES", vec![(&node, "relation")], "MAX_RELATIONS"),
+            ("nodeCount", vec![(&node, "relation")], "relationCount"),
+            ("NodeLink", vec![(&node, "relation"), (&link, "edge")], "RelationEdge"),
+            ("InformationSchemaRows", vec![(&schema, "catalog")], "CatalogRows"),
+            ("source_node", vec![(&node, "base relation")], "source_base_relation"),
+            ("all_nodes", vec![(&node, "entry")], "all_entries"),
+            ("node_links", vec![(&link, "match")], "node_matches"),
+            ("Nodal", vec![(&node, "relation")], "Nodal"),
+        ];
+        for (name, replacements, expected) in cases {
+            assert_eq!(renamed(name, &replacements), expected, "{name}");
+        }
     }
 }

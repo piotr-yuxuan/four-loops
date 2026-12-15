@@ -563,3 +563,25 @@ fn the_sweep_names_the_places_of_a_type_defined_twice_in_path_order() {
     assert!(line.starts_with("error: src/b.rs:1: "), "{output}");
     assert!(line.contains(&places.join(", ")), "{output}");
 }
+
+/// An avoided word may be a table; one that allows the word in the files of a concept that no
+/// entry translates is reported by the store's check, since it would never match.
+#[test]
+fn an_allow_that_names_no_concept_is_reported() {
+    let project = project();
+    let entry = RELATION.replace(
+        "avoid = [\"node\", \"source: for a base relation\"]",
+        "avoid = [\"node\", { word = \"output\", allow = [\"Nowhere\"] }]",
+    );
+    project.write(".concepts/en/relation.md", &entry);
+    project.ok(&["adopt"]);
+    let run = project.run(&["check"], "");
+    assert_ne!(run.code(), 0, "{}", run.stdout());
+    assert!(
+        run.stdout()
+            .lines()
+            .any(|line| line.starts_with("error:") && line.contains("`output`") && line.contains("Nowhere")),
+        "{}",
+        run.stdout()
+    );
+}

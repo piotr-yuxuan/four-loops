@@ -120,7 +120,9 @@ impl Context {
             let item = declaration.kind.is_item();
             let judged = self.vocabulary.verdicts(&declaration.name).into_iter().filter(|verdict| match verdict {
                 Verdict::Retired(_) => true,
-                Verdict::Rejected(rejected) | Verdict::Advised(rejected) => rejected.judges(declaration.kind),
+                Verdict::Rejected(rejected) | Verdict::Advised(rejected) => {
+                    rejected.judges(declaration.kind, &concepts)
+                }
             });
             for verdict in judged {
                 found.push(match verdict {

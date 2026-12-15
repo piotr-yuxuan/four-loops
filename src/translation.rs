@@ -10,6 +10,8 @@ use std::ops::Range;
 
 use serde::Deserialize;
 
+use crate::vocabulary::Avoid;
+
 /// The front matter of an entry.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -21,9 +23,9 @@ pub struct Front {
     /// a field as `Sig.field`, a function or a predicate. None for a provisional entry.
     #[serde(default)]
     pub alloy: Vec<String>,
-    /// Words to avoid for this concept, each `word` or `word: sense`.
+    /// Words to avoid for this concept, each `word`, `word: sense` or a table.
     #[serde(default)]
-    pub avoid: Vec<String>,
+    pub avoid: Vec<Avoid>,
     /// The digest of the translated fragment when the entry was approved; set by four-loops.
     #[serde(default)]
     pub digest: Option<String>,
