@@ -8,6 +8,7 @@
 //! identifiers stay in this module.
 
 use std::collections::{HashMap, HashSet};
+use std::fmt;
 use std::fs::File;
 use std::io::{BufRead, BufReader};
 use std::path::Path;
@@ -15,6 +16,19 @@ use std::path::Path;
 use flate2::bufread::GzDecoder;
 use quick_xml::XmlVersion;
 use quick_xml::events::{BytesRef, BytesStart, Event};
+
+use crate::guidance::Bearers;
+use crate::rules::Context;
+use crate::store::Store;
+use crate::translation::{Entry, Front};
+use crate::vocabulary;
+
+/// The variable that names the wordnet's file.
+const VARIABLE: &str = "FOUR_LOOPS_WORDNET";
+
+/// The release that the how-to gives, named when no wordnet reads.
+const RELEASE: &str =
+    "https://github.com/globalwordnet/english-wordnet/releases/download/2026-edition/english-wordnet-2026.xml.gz";
 
 /// A wordnet of one lexicon: each written form's senses, and each sense's synset.
 pub struct Wordnet {
@@ -218,6 +232,121 @@ impl Wordnet {
             })
             .collect()
     }
+}
+
+/// What the store says of a synonym: a word that a concept's entry avoids, a concept's name,
+/// or neither.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Mark {
+    AvoidedBy(String),
+    Concept(String),
+    New,
+}
+
+impl Mark {
+    /// The mark of a synonym's words against every entry of the store: avoided first, then a
+    /// concept's name.
+    pub fn of(words: &[String], entries: &[(String, Entry)]) -> Mark {
+        let fronts = || entries.iter().map(|(_, entry)| &entry.front);
+        let avoids = |front: &&Front| {
+            let rejected = front.avoid.iter().filter_map(|avoid| avoid.rejected(&front.concept));
+            rejected.into_iter().any(|rejected| rejected.words == words)
+        };
+        if let Some(front) = fronts().find(avoids) {
+            return Mark::AvoidedBy(front.concept.clone());
+        }
+        let named = fronts().find(|front| vocabulary::words(&front.concept) == words);
+        named.map_or(Mark::New, |front| Mark::Concept(front.concept.clone()))
+    }
+}
+
+/// A synonym of a sense, as a look-up shows it: the number of the project's names that hold
+/// it, and what the store says of it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Synonym {
+    pub word: String,
+    pub names: usize,
+    pub mark: Mark,
+}
+
+/// A word looked up for an author: the wordnet that answered, the word looked up when a
+/// phrase fell back to its last word, and each sense with its synonyms, each counted among
+/// the project's names and marked against the store, the most used first.
+pub struct Lookup {
+    pub word: String,
+    pub fallback: Option<String>,
+    pub credit: (String, String),
+    pub senses: Vec<(Sense, Vec<Synonym>)>,
+}
+
+impl Lookup {
+    /// The look-up of a word in a wordnet, against the words of the project's names and the
+    /// store's entries. A phrase with no sense is looked up by its last word.
+    pub fn of(wordnet: &Wordnet, word: &str, names: &[Vec<String>], entries: &[(String, Entry)]) -> Lookup {
+        let senses = wordnet.senses(word);
+        let last = word.split_whitespace().last().filter(|last| senses.is_empty() && *last != word.trim());
+        let fallback = last.map(str::to_owned);
+        let senses = fallback.as_deref().map_or(senses, |last| wordnet.senses(last));
+        let counted = |synonym: &String| {
+            let words = vocabulary::words(synonym);
+            let count = names.iter().filter(|name| vocabulary::position(name, &words).is_some()).count();
+            Synonym { word: synonym.clone(), names: count, mark: Mark::of(&words, entries) }
+        };
+        let senses = senses.into_iter().map(|sense| {
+            let mut synonyms: Vec<Synonym> = sense.synonyms.iter().map(counted).collect();
+            synonyms.sort_by(|a, b| b.names.cmp(&a.names).then_with(|| a.word.cmp(&b.word)));
+            (sense, synonyms)
+        });
+        let credit = (wordnet.label.clone(), wordnet.version.clone());
+        Lookup { word: word.to_owned(), fallback, credit, senses: senses.collect() }
+    }
+}
+
+impl fmt::Display for Lookup {
+    /// A heading, a block per sense, and the line that says what the hook judges.
+    fn fmt(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
+        let looked = self.fallback.as_ref().map(|last| format!(", looked up as {last},")).unwrap_or_default();
+        let (label, version) = &self.credit;
+        let count = match self.senses.len() {
+            0 => "no sense".to_owned(),
+            1 => "1 sense".to_owned(),
+            many => format!("{many} senses"),
+        };
+        writeln!(formatter, "{}{looked} in {label} {version}: {count}", self.word)?;
+        for (sense, synonyms) in &self.senses {
+            writeln!(formatter, "({}) {}", sense.part_of_speech, sense.definition)?;
+            if synonyms.is_empty() {
+                writeln!(formatter, "  no synonym")?;
+            }
+            for Synonym { word, names: count, mark } in synonyms {
+                let names = if *count == 1 { "name" } else { "names" };
+                let mark = match mark {
+                    Mark::AvoidedBy(concept) => format!("avoided by {concept}"),
+                    Mark::Concept(concept) => format!("concept {concept}"),
+                    Mark::New => "new".to_owned(),
+                };
+                writeln!(formatter, "  {word}: {count} {names}, {mark}")?;
+            }
+        }
+        writeln!(
+            formatter,
+            "The hook judges only the words that entries list under `avoid`, which `four-loops write` changes."
+        )
+    }
+}
+
+/// `four-loops wordnet <word>`: the look-up of a word in the wordnet that `FOUR_LOOPS_WORDNET`
+/// names, against the names that an `avoid` would judge, the tree's bearers through the
+/// store's cache less the members that a trait names, and against the store's entries.
+pub fn run(store: Store, word: &str) -> Result<String, String> {
+    let file = std::env::var_os(VARIABLE)
+        .ok_or_else(|| format!("{VARIABLE} names no wordnet: fetch one, such as {RELEASE}, and name its file"))?;
+    let wordnet = Wordnet::read(Path::new(&file)).map_err(|error| format!("{error}; a wordnet such as {RELEASE}"))?;
+    let context = Context::read(store)?;
+    let bearers = Bearers::read(&context, &[]);
+    let names = bearers.declarations().iter().filter(|(_, declaration)| !declaration.fixed);
+    let names: Vec<Vec<String>> = names.map(|(_, declaration)| vocabulary::words(&declaration.name)).collect();
+    Ok(Lookup::of(&wordnet, word, &names, &context.entries).to_string())
 }
 
 #[cfg(test)]

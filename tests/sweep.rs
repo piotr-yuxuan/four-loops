@@ -230,3 +230,15 @@ fn a_type_defined_twice_outside_tests_is_a_violation() {
     assert!(fails(&project).contains("Relation"));
     assert_eq!(violations(&project), ["defined-twice Relation"]);
 }
+
+/// The sweep never reads a wordnet: with the fixture set, a tree whose names hold `table`, a
+/// synonym that the fixture gives Relation's name, is reported byte for byte as with none.
+#[test]
+fn the_sweep_reports_alike_with_or_without_a_wordnet() {
+    let project = project(CODE, &[("src/relation.rs", SOURCE), ("src/other.rs", "pub struct TableName;\n")]);
+    let wordnet = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/wordnet.xml");
+    let without = project.shell("unset FOUR_LOOPS_WORDNET; four-loops sweep");
+    let with = project.shell(&format!("FOUR_LOOPS_WORDNET='{wordnet}' four-loops sweep"));
+    assert!(without.stdout().contains("TableName"), "{}", without.stdout());
+    assert_eq!((with.code(), with.stdout(), with.stderr()), (without.code(), without.stdout(), without.stderr()));
+}
