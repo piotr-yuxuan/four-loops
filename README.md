@@ -28,10 +28,11 @@ In `nix develop` here, which provides Rust, a JDK 21 and the Alloy 6.2 jar:
 ```console
 $ cargo build --release
 $ make natives            # optional: optimised Alloy solvers, several times faster
-$ cd ~/my-project && four-loops init
+$ cd ~/my-project && four-loops init --locale en-GB
 ```
 
-Then write the concepts in `.concepts/spec/`, follow [the tutorial](docs/tutorials/getting-started.md),
+Then write each concept in `.concepts/`, its Alloy, `<concept>.als`, beside its entry,
+`<concept>.en-GB.md`; follow [the tutorial](docs/tutorials/getting-started.md),
 and [install the hook](docs/how-to/install-the-hook.md).
 
 ## Alloy 6.2, made fast and kept sound

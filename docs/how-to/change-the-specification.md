@@ -1,8 +1,8 @@
 # Change the specification
 
 This guide changes what the project's concepts mean: it records the ruling that authorises the
-change, changes the Alloy specification under that ruling, then redrafts the English entries
-that the change leaves out of step, until the store passes again.
+change, changes the Alloy specification under that ruling, then redrafts the entries that the
+change leaves out of step, until the store passes again.
 
 You need an open store, a JDK 17 or later and the Alloy 6.2 jar named by
 `FOUR_LOOPS_ALLOY_JAR`. If `four-loops check` ends with `the store is frozen`, the owner opens
@@ -37,12 +37,13 @@ Only an accepted ruling authorises a change to the specification: an open questi
 Whoever writes the change cites the ruling on the line above each fact or assertion that states
 it: `--@ four-loops/decision: L2`.
 
-**As the owner, by hand.** Edit the files under `.concepts/spec/`, then adopt them with the
-ruling:
+**As the owner, by hand.** Edit the concepts' files, `.concepts/<concept>.als`, adding a file
+for a new concept, then adopt them with the ruling:
 
 ```console
 $ four-loops adopt --decision L2
-adopted spec/library.als
+adopted day.als
+adopted loan.als
 ```
 
 `adopt` refuses a specification that fails Alloy's checks, and names the failure:
@@ -54,26 +55,26 @@ distinct: onLoan and lent: no instance tells them apart, up to scope 5: one conc
 ```
 
 Correct the file and adopt again, or give up the edit with
-`four-loops restore .concepts/spec/library.als`.
+`four-loops restore .concepts/loan.als`.
 
 **As an agent.** The hook refuses edits of `.concepts/`. Write the whole new file outside the
 store, then pass it on standard input: `write` adopts it in the same step, and puts the old file
 back when the adoption is refused.
 
 ```console
-$ four-loops write .concepts/spec/library.als --decision L2 < library.als
-adopted spec/library.als
+$ four-loops write .concepts/loan.als --decision L2 < loan.als
+adopted loan.als
 ```
 
-A heredoc, `four-loops write .concepts/spec/library.als --decision L2 <<'EOF'`, works as well:
-the hook leaves its body alone.
+A heredoc, `four-loops write .concepts/loan.als --decision L2 <<'EOF'`, works as well: the hook
+leaves its body alone.
 
 ## Read the check's findings
 
 ```console
 $ four-loops check
-error: translations: Day has no English entry: write one under en/, or mark it `--@ four-loops/aux`
-error: translations: en/loan.md is out of step with the specification: redraft it, then `four-loops adopt en/loan.md`
+error: translations: Day has no entry: write `day.en-GB.md` beside `day.als`, or mark it `--@ four-loops/aux`
+error: translations: loan.en-GB.md is out of step with the specification: redraft it, then `four-loops adopt loan.en-GB.md`
 alloy: ...
 ...
 failed: the store is open
@@ -84,7 +85,7 @@ translation:
 
 - *out of step*: a declaration that the entry translates changed, or a fact or assertion that
   names one of them, since the entry was last approved;
-- *has no English entry*: a new signature or parameterless function needs an entry, or the
+- *has no entry*: a new signature or parameterless function needs an entry, or the
   annotation `--@ four-loops/aux` above it if it is a helper that people need not read about;
 - *translates `X`, which the specification does not declare*: the entry names a declaration that
   the change removed or renamed.
@@ -92,18 +93,20 @@ translation:
 ## Redraft the entries
 
 Edit each entry that is out of step until it says what the specification now says, and write an
-entry for each new concept. Then approve them:
+entry for each new concept, beside its file. Cite the fact or the assertion that states each rule
+that the entry restates, by name: `adopt` and `write` advise of those of its pair's file that it
+never names. Then approve them:
 
 ```console
-$ four-loops adopt en/loan.md en/day.md
-adopted en/day.md
-adopted en/loan.md
+$ four-loops adopt loan.en-GB.md day.en-GB.md
+adopted day.en-GB.md
+adopted loan.en-GB.md
 ```
 
 - An agent writes an entry as it writes the specification:
-  `four-loops write .concepts/en/loan.md < loan.md`.
+  `four-loops write .concepts/loan.en-GB.md < loan.en-GB.md`.
 - An entry that still says the right thing needs no edit: naming it, as in
-  `four-loops adopt en/member.md`, approves it again.
+  `four-loops adopt member.en-GB.md`, approves it again.
 
 ## Check again
 

@@ -23,7 +23,7 @@ what fails; the refusal lists the errors, changes not adopted included:
 ```console
 $ four-loops freeze
 four-loops: the store does not pass its check, and a frozen store could not mend it: `four-loops check` names what fails or is undecided; mend it, then freeze the store
-translations: en/loan.md is out of step with the specification: redraft it, then `four-loops adopt en/loan.md`
+translations: loan.en-GB.md is out of step with the specification: redraft it, then `four-loops adopt loan.en-GB.md`
 ```
 
 An undecided check refuses too: raise `timeout` or lower `scope` in the settings, as
@@ -50,7 +50,7 @@ $ four-loops decision new --id Q2 --kind open-question --title "Can a member res
 adopted decisions/Q2.toml
 ```
 
-Everything else waits until the store is open: the specification, the English entries, rulings,
+Everything else waits until the store is open: the specification, the entries, rulings,
 settling a decision, closing a difference, the settings, and additions to the baseline. The
 refusal says so, and how the need is recorded meanwhile:
 
