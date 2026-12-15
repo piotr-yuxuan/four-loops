@@ -8,6 +8,8 @@ use std::collections::BTreeMap;
 
 use globset::{Glob, GlobSet, GlobSetBuilder};
 
+use crate::adapter::Kind;
+
 /// A word that a concept rejects, such as `node`, or a phrase such as `information schema`.
 ///
 /// A word with a sense, such as `source` "for a base relation", only advises: whether a name
@@ -33,6 +35,13 @@ impl Rejected {
     /// The word as written, its words joined by spaces.
     pub fn phrase(&self) -> String {
         self.words.join(" ")
+    }
+
+    /// Whether the word is judged in the name of a declaration of this kind: everywhere but
+    /// in parameters and locals, whose names are short-lived and often mean the word's
+    /// ordinary sense, such as a node of a syntax tree.
+    pub fn judges(&self, kind: Kind) -> bool {
+        !matches!(kind, Kind::Parameter | Kind::Local)
     }
 }
 

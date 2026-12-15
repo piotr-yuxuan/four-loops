@@ -4,6 +4,9 @@
 //! declaration that the vocabulary judges, and one walk of the tree reads their names. It
 //! marks what only tests compile, and the members of trait implementations, whose names the
 //! trait fixes. A file that does not parse yields what tree-sitter's error recovery kept.
+//!
+//! Beside items, it reads the names that the project chooses inside them: named fields,
+//! variants, and the parameters and `let` bindings whose pattern is one identifier.
 
 use std::rc::Rc;
 
@@ -21,27 +24,41 @@ pub enum Kind {
     Static,
     Module,
     Macro,
+    Field,
+    Variant,
+    Parameter,
+    Local,
 }
 
-/// tree-sitter-rust's node kinds of the items the adapter reads.
-const ITEMS: [(&str, Kind); 11] = [
-    ("struct_item", Kind::Struct),
-    ("enum_item", Kind::Enum),
-    ("union_item", Kind::Union),
-    ("trait_item", Kind::Trait),
-    ("type_item", Kind::Type),
-    ("function_item", Kind::Function),
-    ("function_signature_item", Kind::Function),
-    ("const_item", Kind::Const),
-    ("static_item", Kind::Static),
-    ("mod_item", Kind::Module),
-    ("macro_definition", Kind::Macro),
+/// tree-sitter-rust's node kinds of the declarations the adapter reads, and the field that
+/// holds each one's name.
+const DECLARATIONS: [(&str, Kind, &str); 15] = [
+    ("struct_item", Kind::Struct, "name"),
+    ("enum_item", Kind::Enum, "name"),
+    ("union_item", Kind::Union, "name"),
+    ("trait_item", Kind::Trait, "name"),
+    ("type_item", Kind::Type, "name"),
+    ("function_item", Kind::Function, "name"),
+    ("function_signature_item", Kind::Function, "name"),
+    ("const_item", Kind::Const, "name"),
+    ("static_item", Kind::Static, "name"),
+    ("mod_item", Kind::Module, "name"),
+    ("macro_definition", Kind::Macro, "name"),
+    ("field_declaration", Kind::Field, "name"),
+    ("enum_variant", Kind::Variant, "name"),
+    ("parameter", Kind::Parameter, "pattern"),
+    ("let_declaration", Kind::Local, "pattern"),
 ];
 
 impl Kind {
     /// Whether the declaration is a type, which must belong to a concept's home.
     pub fn is_type(self) -> bool {
         matches!(self, Kind::Struct | Kind::Enum | Kind::Union | Kind::Trait | Kind::Type)
+    }
+
+    /// Whether the declaration is an item, rather than a name inside one.
+    pub fn is_item(self) -> bool {
+        !matches!(self, Kind::Field | Kind::Variant | Kind::Parameter | Kind::Local)
     }
 
     pub fn word(self) -> &'static str {
@@ -56,6 +73,10 @@ impl Kind {
             Kind::Static => "static",
             Kind::Module => "module",
             Kind::Macro => "macro",
+            Kind::Field => "field",
+            Kind::Variant => "variant",
+            Kind::Parameter => "parameter",
+            Kind::Local => "local",
         }
     }
 }
@@ -158,9 +179,11 @@ fn walk(node: Node, source: &str, within: &Within, found: &mut Vec<Declaration>)
         }
         let item_test = test || marked;
         marked = false;
-        // The field is looked up only for an item: a lookup by name costs more than the walk.
-        let item = ITEMS.iter().find(|(item, _)| *item == kind);
-        if let Some(((_, item), name)) = item.and_then(|item| Some((item, child.child_by_field_name("name")?))) {
+        // The field is looked up only for a declaration: a lookup by name costs more than the
+        // walk. A pattern that is not one identifier, such as a tuple's, names nothing here.
+        let declared = DECLARATIONS.iter().find(|(declared, _, _)| *declared == kind);
+        let named = declared.and_then(|(_, item, field)| Some((item, child.child_by_field_name(field)?)));
+        if let Some((item, name)) = named.filter(|(_, name)| name.kind().ends_with("identifier")) {
             found.push(Declaration {
                 kind: *item,
                 name: text(name),
@@ -257,7 +280,7 @@ fn alone() {}
 
     #[test]
     fn every_item_is_read_with_its_kind_and_line() {
-        let found = declarations(SOURCE);
+        let found: Vec<Declaration> = declarations(SOURCE).into_iter().filter(|d| d.kind.is_item()).collect();
         let expected = [
             "struct:Relation",
             "enum:Kind",
@@ -280,6 +303,38 @@ fn alone() {}
         ];
         assert_eq!(names(&found), expected);
         assert_eq!(found[0].line, 3);
+    }
+
+    #[test]
+    fn fields_variants_parameters_and_locals_are_read() {
+        let source = "struct Row { cell: u8 }\n\
+            enum Shape { Dot, Box { width: u8 } }\n\
+            impl Row {\n    fn grow(&mut self, by: u8, mut times: u8) {\n        \
+            let total = by * times;\n        let mut seen = 0;\n        let (a, b) = (1, 2);\n        \
+            let add = |step: u8, extra| step + extra;\n    }\n}\n";
+        let found = declarations(source);
+        let expected = [
+            "struct:Row",
+            "field:cell",
+            "enum:Shape",
+            "variant:Dot",
+            "variant:Box",
+            "field:width",
+            "function:grow",
+            "parameter:by",
+            "parameter:times",
+            "local:total",
+            "local:seen",
+            "local:add",
+            // A closure's typed parameter is a parameter; its untyped one and a tuple's
+            // bindings are no single identifier that the table names.
+            "parameter:step",
+        ];
+        assert_eq!(names(&found), expected);
+        let by = found.iter().find(|d| d.name == "by").unwrap();
+        assert_eq!((by.scope.as_deref(), by.line), (Some("Row"), 4));
+        let items: Vec<&str> = found.iter().filter(|d| d.kind.is_item()).map(|d| d.name.as_str()).collect();
+        assert_eq!(items, ["Row", "Shape", "grow"]);
     }
 
     #[test]

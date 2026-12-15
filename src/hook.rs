@@ -134,9 +134,9 @@ pub fn before(edit: &Edit, context: &Context, read: impl Fn(&Path) -> Option<Str
     let (violations, concepts) = if context.adapted(&path) {
         let (before, after) = adapter::edited(&old, &new);
         let added = adapter::added(&before, &after, |d| (d.kind, d.scope.clone(), d.name.clone()));
-        // Only an item that the agent names steers: neither test code nor a member of a trait
-        // implementation.
-        let steers = added.iter().any(|declaration| !declaration.test && !declaration.fixed);
+        // Only an item that the agent names steers: not a name inside an item, test code or a
+        // member of a trait implementation.
+        let steers = added.iter().any(|d| d.kind.is_item() && !d.test && !d.fixed);
         let concepts = if steers { context.vocabulary.concepts_of_path(&path) } else { Vec::new() };
         (context.declarations(&path, added), concepts)
     } else if context.worded(&path) {
