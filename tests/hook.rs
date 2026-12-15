@@ -661,7 +661,8 @@ fn a_suggested_name_says_whether_it_is_free_or_borne() {
     assert!(context.contains("`relation_count`, which no declaration bears yet"), "{context}");
     project.write("src/other.rs", "pub fn other() {}\n\npub fn relation_count() {}\n");
     let context = informed(answer(&project, &input));
-    assert!(context.contains("`relation_count` (function) at src/other.rs:3 bears already"), "{context}");
+    // The edited file is read as the edit leaves it, with `node_count` added above.
+    assert!(context.contains("`relation_count` (function) at src/other.rs:5 bears already"), "{context}");
 }
 
 /// An item whose name stands already in another file is moved or copied by the edit: a bare
@@ -741,4 +742,40 @@ fn names_that_the_stores_words_make_one_are_shown_to_each_other() {
     let borne = "`decommissioned_vehicles`, which `decommissioned_vehicles` (function) at src/fleet.rs:1 bears already";
     assert!(context.contains(borne), "{context}");
     assert!(!context.contains("reads `decommissioned_vehicles`"), "said once: {context}");
+}
+
+/// The guidance reads the edited file as the edit leaves it: renaming a name in place to the
+/// one that the store's words give it is not told that the old name reads the same.
+#[test]
+fn a_name_renamed_in_place_is_not_its_own_synonym() {
+    let project = project();
+    project.write(".concepts/en/vehicle.md", VEHICLE);
+    project.ok(&["adopt"]);
+    project.write("src/fleet.rs", "pub fn retired_cars() {}\n");
+    let rename = edit(&project, "src/fleet.rs", "pub fn retired_cars() {}", "pub fn decommissioned_vehicles() {}");
+    assert_eq!(answer(&project, &rename), None);
+}
+
+/// Only an item of the same kind and scope moves: a free function's name standing elsewhere
+/// as a method, or as a type, leaves the refusal in place. What the hook lets through as a
+/// copy, the sweep still fails, since it judges every file as it stands.
+#[test]
+fn a_name_of_another_kind_or_scope_elsewhere_still_refuses() {
+    let project = project();
+    project.write(
+        "src/legacy.rs",
+        "pub struct Row;\n\nimpl Row {\n    pub fn node_count() {}\n}\n\npub struct NodeCount;\n",
+    );
+    let free = add(&project, "src/relation.rs", "pub fn relations_of() {}\n", "pub fn node_count() {}\n");
+    denied(answer(&project, &free));
+    project.write("src/other.rs", "pub fn other() {}\n\npub fn node_count() {}\n");
+    informed(answer(&project, &free));
+    project.write("src/relation.rs", &format!("{SOURCE}\npub fn node_count() {{}}\n"));
+    let sweep = project.run(&["sweep"], "");
+    assert_ne!(sweep.code(), 0, "{}", sweep.stdout());
+    assert!(
+        sweep.stdout().lines().any(|line| line.starts_with("error: src/relation.rs") && line.contains("node_count")),
+        "{}",
+        sweep.stdout()
+    );
 }

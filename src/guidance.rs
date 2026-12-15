@@ -6,6 +6,7 @@
 //! The guidance reads every adapted file of the tree, a parse of each, so the hook asks for it
 //! only when an edit adds a name that a verdict names, or an item. The sweep gives none.
 
+use std::cell::OnceCell;
 use std::path::Path;
 
 use crate::adapter::{self, Declaration, Kind};
@@ -15,8 +16,13 @@ use crate::sweep;
 use crate::vocabulary::{self, Role, Verdict};
 
 /// The declarations of the tree whose names other code uses: items, fields and variants
-/// outside tests, each with its file's path. Parameters and locals bear no such name.
-pub struct Bearers(Vec<(String, Declaration)>);
+/// outside tests, each with its file's path, the edited file's as the edit leaves it.
+/// Parameters and locals bear no such name. Each one's reading in the concepts' own words is
+/// made once, when the first synonym is looked for.
+pub struct Bearers {
+    declared: Vec<(String, Declaration)>,
+    readings: OnceCell<Vec<Vec<String>>>,
+}
 
 /// A name in the concepts' own words: each retired name that these verdicts name replaced by
 /// its replacement, and each rejected word by the first of its words to use.
@@ -39,20 +45,24 @@ fn place((path, declaration): &(String, Declaration)) -> String {
 }
 
 impl Bearers {
-    pub fn read(context: &Context) -> Bearers {
-        let adapted = sweep::files(context).filter(|(path, _)| context.adapted(path));
-        let declared = adapted.flat_map(|(path, text)| {
-            let named = adapter::declarations(&text).into_iter();
-            let named = named.filter(|d| !d.test && !matches!(d.kind, Kind::Parameter | Kind::Local));
+    /// The bearers of the tree, the file at `edited` read from `after`, its declarations once
+    /// the edit is made, so that a name that the edit replaces bears nothing.
+    pub fn read(context: &Context, edited: &str, after: &[Declaration]) -> Bearers {
+        let others = sweep::files(context).filter(|(path, _)| path != edited && context.adapted(path));
+        let others = others.map(|(path, text)| (path, adapter::declarations(&text)));
+        let files = others.chain([(edited.to_owned(), after.to_vec())]);
+        let declared = files.flat_map(|(path, declarations)| {
+            let named =
+                declarations.into_iter().filter(|d| !d.test && !matches!(d.kind, Kind::Parameter | Kind::Local));
             named.map(move |declaration| (path.clone(), declaration))
         });
-        Bearers(declared.collect())
+        Bearers { declared: declared.collect(), readings: OnceCell::new() }
     }
 
     /// The declarations named `name` exactly: a field `relation` does not bear a type
     /// `Relation`, which Rust keeps apart by its case.
     pub fn bearing(&self, name: &str) -> impl Iterator<Item = &(String, Declaration)> {
-        self.0.iter().filter(move |(_, declaration)| declaration.name == name)
+        self.declared.iter().filter(move |(_, declaration)| declaration.name == name)
     }
 
     /// Advice on a name that verdicts name, in a file of these concepts: the name with each
@@ -90,22 +100,27 @@ impl Bearers {
     /// `car` and `retired` are avoided. A declaration that has that name already is left to
     /// `renaming`, which says so.
     pub fn synonyms(&self, context: &Context, concepts: &[&str], declaration: &Declaration) -> Option<String> {
-        let read = |name: &str, kind: Kind, concepts: &[&str]| {
-            canonical(name, &context.vocabulary.judged(name, kind, concepts))
-        };
-        let ours = read(&declaration.name, declaration.kind, concepts);
+        let ours =
+            canonical(&declaration.name, &context.vocabulary.judged(&declaration.name, declaration.kind, concepts));
         let words = vocabulary::words(&ours);
         let role = Role::of(declaration.kind);
-        let same: Vec<String> = (self.0.iter())
+        let readings = self.readings.get_or_init(|| {
+            let read = |(at, d): &(String, Declaration)| {
+                let verdicts = context.vocabulary.judged(&d.name, d.kind, &context.vocabulary.concepts_of_path(at));
+                vocabulary::words(&canonical(&d.name, &verdicts))
+            };
+            self.declared.iter().map(read).collect()
+        });
+        let same: Vec<String> = (self.declared.iter().zip(readings))
             .filter(|_| declaration.kind.is_item())
-            .filter(|(_, d)| {
-                Role::of(d.kind) == role && d.name != declaration.name && vocabulary::words(&d.name) != words
-            })
-            .filter(|(at, d)| {
-                vocabulary::words(&read(&d.name, d.kind, &context.vocabulary.concepts_of_path(at))) == words
+            .filter(|((_, d), reading)| {
+                Role::of(d.kind) == role
+                    && d.name != declaration.name
+                    && vocabulary::words(&d.name) != words
+                    && **reading == words
             })
             .take(3)
-            .map(place)
+            .map(|(bearer, _)| place(bearer))
             .collect();
         (!same.is_empty()).then(|| {
             format!(
@@ -121,7 +136,8 @@ impl Bearers {
         let about = (context.entry(concept))
             .map_or_else(String::new, |(path, entry)| format!(" ({}/{path}): {}", store::DIR, entry.summary()));
         let homes = context.code.concept.get(concept).map_or(&[][..], |binding| binding.home.as_slice());
-        let types = homes.iter().filter_map(|home| self.0.iter().find(|(_, d)| d.kind.is_type() && d.name == *home));
+        let types =
+            homes.iter().filter_map(|home| self.declared.iter().find(|(_, d)| d.kind.is_type() && d.name == *home));
         let places: Vec<String> = types.take(4).map(place).collect();
         let home = if places.is_empty() { String::new() } else { format!(" Its home: {}.", places.join(", ")) };
         format!("{concept}{about}{home}")
@@ -132,7 +148,7 @@ impl Bearers {
     /// concept's, and the other type stands outside them, the rename of the other that would
     /// leave the word to its concept.
     pub fn twins(&self, context: &Context, path: &str, declaration: &Declaration) -> Option<String> {
-        let twin = (self.0.iter())
+        let twin = (self.declared.iter())
             .filter(|_| declaration.kind.is_type())
             .find(|(at, d)| at != path && d.kind.is_type() && d.name == declaration.name)?;
         let home =
@@ -165,16 +181,22 @@ impl Bearers {
 /// rejected word in an item that stands already in another file, by its kind, scope and name,
 /// advises rather than refuses, since the edit moves or copies it. Then each added name that a
 /// verdict names, and each added item, gets one line of advice when there is more to say, and
-/// each concept that rejects a word of them one line, after them.
-pub fn guide(context: &Context, path: &str, added: &[&Declaration], mut violations: Vec<Violation>) -> Vec<Violation> {
+/// each concept that rejects a word of them one line, after them. `after` holds the file's
+/// declarations once the edit is made.
+pub fn guide(
+    context: &Context,
+    path: &str,
+    (added, after): (&[&Declaration], &[Declaration]),
+    mut violations: Vec<Violation>,
+) -> Vec<Violation> {
     let named: Vec<&Declaration> = added.iter().copied().filter(|d| !d.test && !d.fixed).collect();
     if violations.is_empty() && !named.iter().any(|d| d.kind.is_item()) {
         return violations;
     }
-    let bearers = Bearers::read(context);
+    let bearers = Bearers::read(context, path, after);
     let elsewhere = |d: &Declaration| {
         let key = (d.kind, &d.scope, &d.name);
-        bearers.0.iter().find(|(at, other)| at != path && (other.kind, &other.scope, &other.name) == key)
+        bearers.declared.iter().find(|(at, other)| at != path && (other.kind, &other.scope, &other.name) == key)
     };
     for violation in violations.iter_mut().filter(|v| v.rule == Rule::Rejected) {
         let moved = (named.iter())
