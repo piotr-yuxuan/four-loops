@@ -93,6 +93,11 @@ impl Context {
             && !self.excluded.is_match(path)
     }
 
+    /// A concept's entry, with its path in the store.
+    pub fn entry(&self, concept: &str) -> Option<&(String, Entry)> {
+        self.entries.iter().find(|(_, entry)| entry.front.concept == concept)
+    }
+
     /// Whether the word checks read a file that the adapter does not.
     pub fn worded(&self, path: &str) -> bool {
         self.words.is_match(path)

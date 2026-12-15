@@ -118,9 +118,8 @@ impl Bearers {
     /// A concept as the guidance shows it: its entry, its summary, and where the types of its
     /// home stand, the first four.
     pub fn concept(&self, context: &Context, concept: &str) -> String {
-        let entry = context.entries.iter().find(|(_, entry)| entry.front.concept == concept);
-        let about =
-            entry.map_or_else(String::new, |(path, entry)| format!(" ({}/{path}): {}", store::DIR, entry.summary()));
+        let about = (context.entry(concept))
+            .map_or_else(String::new, |(path, entry)| format!(" ({}/{path}): {}", store::DIR, entry.summary()));
         let homes = context.code.concept.get(concept).map_or(&[][..], |binding| binding.home.as_slice());
         let types = homes.iter().filter_map(|home| self.0.iter().find(|(_, d)| d.kind.is_type() && d.name == *home));
         let places: Vec<String> = types.take(4).map(place).collect();

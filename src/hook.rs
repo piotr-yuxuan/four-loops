@@ -163,8 +163,7 @@ pub fn before(edit: &Edit, context: &Context, read: impl Fn(&Path) -> Option<Str
         return Outcome::Deny(refusals.into_iter().map(|v| v.message).chain(advice).collect::<Vec<_>>().join("\n"));
     }
     let steering = concepts.into_iter().map(|concept| {
-        let entry = context.entries.iter().find(|(_, e)| e.front.concept == concept);
-        let summary = entry.map_or("", |(_, entry)| entry.summary());
+        let summary = context.entry(concept).map_or("", |(_, entry)| entry.summary());
         let operations: String = (context.code.concept.get(concept).into_iter())
             .flat_map(|binding| &binding.operations)
             .map(|operation| format!("\n  - {operation}"))
