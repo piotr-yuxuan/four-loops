@@ -41,8 +41,8 @@ const LEGACY: &str = "pub struct Relation;\n\npub struct Stray;\n\n\
 /// Relation claims, and `src/other.rs`, which no concept claims.
 fn project() -> Project {
     let project = Project::new();
-    project.ok(&["init"]);
-    project.write(".concepts/en/relation.md", RELATION);
+    project.ok(&["init", "--locale", "en-GB"]);
+    project.write(".concepts/relation.en-GB.md", RELATION);
     project.write(".concepts/decisions/R1.toml", RULING);
     project.write(".concepts/code.toml", CODE);
     project.ok(&["adopt"]);
@@ -131,7 +131,7 @@ fn passes(project: &Project, commands: &[&str]) {
 fn an_edit_of_the_store_is_refused_naming_the_copy_route() {
     let project = project();
     let edits = [
-        (write(&project, ".concepts/en/relation.md", "+++\n"), "en/relation.md"),
+        (write(&project, ".concepts/relation.en-GB.md", "+++\n"), "relation.en-GB.md"),
         (edit(&project, ".concepts/code.toml", "Relation", "Piece"), "code.toml"),
     ];
     for (input, path) in edits {
@@ -350,14 +350,14 @@ fn a_command_that_redirects_its_output_into_the_store_is_refused() {
     refuses_writing(
         &project,
         &[
-            "echo x > .concepts/en/relation.md",
-            "echo x >> .concepts/en/relation.md",
+            "echo x > .concepts/relation.en-GB.md",
+            "echo x >> .concepts/relation.en-GB.md",
             "ls 1> .concepts/listing.txt",
             "cargo build 2> .concepts/build.log",
             "cargo build &> .concepts/build.log",
-            "echo x >.concepts/en/relation.md",
+            "echo x >.concepts/relation.en-GB.md",
             "echo x 2>>.concepts/build.log",
-            "echo x > '.concepts/en/relation.md'",
+            "echo x > '.concepts/relation.en-GB.md'",
         ],
     );
     passes(&project, &["cargo build 2>&1", "cargo build > target/build.log 2>&1", "echo 'x > .concepts/code.toml'"]);
@@ -369,11 +369,11 @@ fn tee_rm_touch_and_truncate_on_the_store_are_refused() {
     refuses_writing(
         &project,
         &[
-            "echo x | tee .concepts/en/relation.md",
-            "echo x | tee -a notes.txt .concepts/en/relation.md",
-            "rm -f .concepts/en/relation.md",
+            "echo x | tee .concepts/relation.en-GB.md",
+            "echo x | tee -a notes.txt .concepts/relation.en-GB.md",
+            "rm -f .concepts/relation.en-GB.md",
             "rm -rf .concepts",
-            "touch .concepts/en/table.md",
+            "touch .concepts/table.en-GB.md",
             "truncate -s 0 .concepts/code.toml",
         ],
     );
@@ -386,15 +386,15 @@ fn a_copy_move_installation_or_link_into_the_store_is_refused() {
     refuses_writing(
         &project,
         &[
-            "cp draft.md .concepts/en/relation.md",
-            "mv draft.md .concepts/en/",
-            "install -m 644 draft.md .concepts/en/relation.md",
-            "ln -s ../draft.md .concepts/en/relation.md",
+            "cp draft.md .concepts/relation.en-GB.md",
+            "mv draft.md .concepts/",
+            "install -m 644 draft.md .concepts/relation.en-GB.md",
+            "ln -s ../draft.md .concepts/relation.en-GB.md",
             // A redirection's descriptor is not an operand.
-            "cp draft.md .concepts/en/relation.md 2>/dev/null",
+            "cp draft.md .concepts/relation.en-GB.md 2>/dev/null",
         ],
     );
-    passes(&project, &["cp .concepts/en/relation.md draft.md", "ln -s .concepts/en/relation.md draft.md"]);
+    passes(&project, &["cp .concepts/relation.en-GB.md draft.md", "ln -s .concepts/relation.en-GB.md draft.md"]);
 }
 
 #[test]
@@ -403,16 +403,16 @@ fn sed_in_place_on_the_store_is_refused() {
     refuses_writing(
         &project,
         &[
-            "sed -i 's/node/vertex/' .concepts/en/relation.md",
-            "sed -i.bak -e 's/node/vertex/' .concepts/en/relation.md",
-            "sed -Ei 's/node/vertex/' .concepts/en/relation.md",
+            "sed -i 's/node/vertex/' .concepts/relation.en-GB.md",
+            "sed -i.bak -e 's/node/vertex/' .concepts/relation.en-GB.md",
+            "sed -Ei 's/node/vertex/' .concepts/relation.en-GB.md",
             "sed --in-place 's/node/vertex/' .concepts/code.toml",
         ],
     );
     passes(
         &project,
         &[
-            "sed 's/node/vertex/' .concepts/en/relation.md",
+            "sed 's/node/vertex/' .concepts/relation.en-GB.md",
             "sed -e 's/i/j/' .concepts/code.toml",
             "sed -i 's/node/vertex/' README.md",
         ],
@@ -425,10 +425,10 @@ fn git_checkout_or_restore_of_the_store_is_refused() {
     refuses_writing(
         &project,
         &[
-            "git checkout -- .concepts/en/relation.md",
+            "git checkout -- .concepts/relation.en-GB.md",
             "git checkout HEAD~1 .concepts",
             "git restore .concepts/code.toml",
-            "git -C . restore --source=HEAD~1 .concepts/en/relation.md",
+            "git -C . restore --source=HEAD~1 .concepts/relation.en-GB.md",
             "git -c core.quotePath=false restore .concepts/code.toml",
             "git --git-dir .git --work-tree . checkout -- .concepts/code.toml",
             // Run from inside the store, a pathspec need not name it.
@@ -485,19 +485,19 @@ fn a_heredoc_body_is_left_out() {
     passes(
         &project,
         &[
-            "four-loops write .concepts/spec/k.als <<'EOF'\nsig A { f: A -> A }\nfact { all a: A | a.f => a }\npred p { #A > 1 }\nEOF\n",
-            "four-loops write .concepts/spec/k.als <<EOF\nfact { all a: A | a.f => a }\nEOF",
-            "four-loops write .concepts/spec/k.als <<\"EOF\"\nsig B { g: B -> B }\nEOF",
-            "four-loops write .concepts/spec/k.als <<-EOF\n\tpred q { #B > 2 }\n\tEOF\n",
-            "cat > notes.txt <<'EOF'\nrm .concepts/en/relation.md\necho x > .concepts/code.toml\nEOF\n",
+            "four-loops write .concepts/k.als <<'EOF'\nsig A { f: A -> A }\nfact { all a: A | a.f => a }\npred p { #A > 1 }\nEOF\n",
+            "four-loops write .concepts/k.als <<EOF\nfact { all a: A | a.f => a }\nEOF",
+            "four-loops write .concepts/k.als <<\"EOF\"\nsig B { g: B -> B }\nEOF",
+            "four-loops write .concepts/k.als <<-EOF\n\tpred q { #B > 2 }\n\tEOF\n",
+            "cat > notes.txt <<'EOF'\nrm .concepts/relation.en-GB.md\necho x > .concepts/code.toml\nEOF\n",
         ],
     );
     // The body ends at its delimiter: what follows is read again.
-    refuses_writing(&project, &["cat > notes.txt <<'EOF'\nsome notes\nEOF\nrm .concepts/en/relation.md\n"]);
+    refuses_writing(&project, &["cat > notes.txt <<'EOF'\nsome notes\nEOF\nrm .concepts/relation.en-GB.md\n"]);
     // A shift is no heredoc: no line is its delimiter, and the lines after it are read.
     refuses_writing(
         &project,
-        &["echo $((1<<2))\nrm .concepts/en/relation.md\n", "(( n <<= 1 ))\nrm .concepts/en/relation.md\n"],
+        &["echo $((1<<2))\nrm .concepts/relation.en-GB.md\n", "(( n <<= 1 ))\nrm .concepts/relation.en-GB.md\n"],
     );
 }
 
@@ -507,13 +507,13 @@ fn every_simple_command_of_a_line_is_read() {
     refuses_writing(
         &project,
         &[
-            "cargo test && rm .concepts/en/relation.md",
-            "cargo test || rm .concepts/en/relation.md",
-            "cd src; rm ../.concepts/en/relation.md",
-            "cargo test\nrm .concepts/en/relation.md",
+            "cargo test && rm .concepts/relation.en-GB.md",
+            "cargo test || rm .concepts/relation.en-GB.md",
+            "cd src; rm ../.concepts/relation.en-GB.md",
+            "cargo test\nrm .concepts/relation.en-GB.md",
             "cargo test | tee .concepts/test.log",
-            "sleep 1 & rm .concepts/en/relation.md",
-            "if true; then rm .concepts/en/relation.md; fi",
+            "sleep 1 & rm .concepts/relation.en-GB.md",
+            "if true; then rm .concepts/relation.en-GB.md; fi",
         ],
     );
 }
@@ -524,11 +524,11 @@ fn reading_the_store_is_silent() {
     passes(
         &project,
         &[
-            "cat .concepts/en/relation.md",
+            "cat .concepts/relation.en-GB.md",
             "grep -rn node .concepts",
             "ls -la .concepts/en",
-            "echo \"rm .concepts/en/relation.md\"",
-            "echo done # > .concepts/en/relation.md",
+            "echo \"rm .concepts/relation.en-GB.md\"",
+            "echo done # > .concepts/relation.en-GB.md",
         ],
     );
 }
@@ -543,7 +543,7 @@ fn a_store_that_does_not_read_refuses_only_edits_of_the_store() {
     let context = informed(answer(&project, &input));
     assert!(context.contains("the concept store does not read") && context.contains("four-loops check"), "{context}");
     assert_eq!(answer(&project, &write(&project, "notes.txt", "Holder, node\n")), None);
-    passes(&project, &["rm .concepts/en/relation.md", "four-loops open", "git checkout -- .concepts/code.toml"]);
+    passes(&project, &["rm .concepts/relation.en-GB.md", "four-loops open", "git checkout -- .concepts/code.toml"]);
 }
 
 /// The sweep applies the same rules to the whole tree; a type defined in several files is
@@ -573,7 +573,7 @@ fn an_allow_that_names_no_concept_is_reported() {
         "avoid = [\"node\", \"source: for a base relation\"]",
         "avoid = [\"node\", { word = \"output\", allow = [\"Nowhere\"] }]",
     );
-    project.write(".concepts/en/relation.md", &entry);
+    project.write(".concepts/relation.en-GB.md", &entry);
     project.ok(&["adopt"]);
     let run = project.run(&["check"], "");
     assert_ne!(run.code(), 0, "{}", run.stdout());
@@ -589,7 +589,7 @@ fn an_allow_that_names_no_concept_is_reported() {
 /// Relation's entry with `node` written as a table, in place of the bare word.
 fn with_node(project: &Project, table: &str) {
     let entry = RELATION.replace("avoid = [\"node\",", &format!("avoid = [{table},"));
-    project.write(".concepts/en/relation.md", &entry);
+    project.write(".concepts/relation.en-GB.md", &entry);
     project.ok(&["adopt"]);
 }
 
@@ -653,7 +653,7 @@ fn a_suggested_name_says_whether_it_is_free_or_borne() {
     let input = add(&project, "src/other.rs", "pub fn other() {}\n", "pub fn node_count() {}\n");
     let context = informed(answer(&project, &input));
     assert!(context.contains("`relation_count`, which no declaration bears yet"), "{context}");
-    assert!(context.contains("Relation (.concepts/en/relation.md): A named set of rows"), "{context}");
+    assert!(context.contains("Relation (.concepts/relation.en-GB.md): A named set of rows"), "{context}");
     assert!(context.contains("Its home: `Relation` (struct) at src/relation.rs:1"), "{context}");
     // A declaration bears the name only as it is spelt: a type `RelationCount` does not.
     project.write("src/other.rs", "pub fn other() {}\n\npub struct RelationCount;\n");
@@ -725,7 +725,7 @@ const VEHICLE: &str = "+++\nconcept = \"Vehicle\"\ntier = \"kernel\"\n\
 #[test]
 fn names_that_the_stores_words_make_one_are_shown_to_each_other() {
     let project = project();
-    project.write(".concepts/en/vehicle.md", VEHICLE);
+    project.write(".concepts/vehicle.en-GB.md", VEHICLE);
     project.ok(&["adopt"]);
     project.write("src/fleet.rs", "pub fn retired_cars() {}\n");
     for path in ["src/other.rs", "src/fleet.rs"] {
@@ -749,7 +749,7 @@ fn names_that_the_stores_words_make_one_are_shown_to_each_other() {
 #[test]
 fn a_name_renamed_in_place_is_not_its_own_synonym() {
     let project = project();
-    project.write(".concepts/en/vehicle.md", VEHICLE);
+    project.write(".concepts/vehicle.en-GB.md", VEHICLE);
     project.ok(&["adopt"]);
     project.write("src/fleet.rs", "pub fn retired_cars() {}\n");
     let rename = edit(&project, "src/fleet.rs", "pub fn retired_cars() {}", "pub fn decommissioned_vehicles() {}");

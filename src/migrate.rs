@@ -233,13 +233,6 @@ fn first_difference(
     missing.or(added).unwrap_or_else(|| "a paragraph would be repeated".into())
 }
 
-/// The digest of excerpts as `Description::fragment` gives it: sorted, so that it does not
-/// depend on where the declarations sit.
-fn digest_sorted(mut excerpts: Vec<String>) -> String {
-    excerpts.sort();
-    store::digest(excerpts.iter().map(|excerpt| format!("{excerpt}\n")).collect::<String>().as_bytes())
-}
-
 /// Moves a store of layout 1 to pairs in the locale `locale`, and says what it wrote.
 pub fn run(store: &Store, locale: &str) -> Result<Vec<String>, String> {
     if !store::is_locale(locale) {
@@ -307,8 +300,7 @@ pub fn run(store: &Store, locale: &str) -> Result<Vec<String>, String> {
         texts.insert(file.to_string_lossy().into_owned(), text.clone());
     }
     let assembly = Assembly::new(texts, &store.cache())?;
-    fs::create_dir_all(assembly.file.parent().expect("in a folder")).map_err(|error| error.to_string())?;
-    fs::write(&assembly.file, &assembly.text).map_err(|error| error.to_string())?;
+    assembly.write()?;
     let loaded = runner.load("after", &assembly.file).map_err(|error| assembly.message(&error))?;
     let after = assembly.locate(serde_json::from_value(loaded).map_err(|error| error.to_string())?);
     let (meant, means) = (meanings(&before, &before_texts), meanings(&after, &assembly.texts));
@@ -325,14 +317,18 @@ pub fn run(store: &Store, locale: &str) -> Result<Vec<String>, String> {
             entries.push((path, old.text.clone(), false));
             continue;
         }
-        let excerpts = before.excerpts(&old.entry.front.alloy, &before_texts)?;
+        // The digest of layout 1 took the excerpts in the order of their spans.
+        let mut excerpts = before.excerpts(&old.entry.front.alloy, &before_texts)?;
         let in_step = old.entry.front.digest.as_deref()
             == Some(&store::digest(excerpts.iter().map(|e| format!("{e}\n")).collect::<String>().as_bytes()));
-        let moved = after.excerpts(&old.entry.front.alloy, &assembly.texts)?;
-        if in_step && digest_sorted(excerpts) != digest_sorted(moved.clone()) {
+        let mut moved = after.excerpts(&old.entry.front.alloy, &assembly.texts)?;
+        excerpts.sort();
+        moved.sort();
+        if in_step && excerpts != moved {
             return Err(format!("the fragment of {} would change: nothing was changed", old.stem));
         }
-        let text = if in_step { Entry::stamped(&old.text, Some(&digest_sorted(moved)))? } else { old.text.clone() };
+        let digest = after.fragment(&old.entry.front.alloy, &assembly.texts)?;
+        let text = if in_step { Entry::stamped(&old.text, Some(&digest))? } else { old.text.clone() };
         entries.push((path, text, in_step));
     }
     write(store, lock, locale, &settings_text, &files, &entries)

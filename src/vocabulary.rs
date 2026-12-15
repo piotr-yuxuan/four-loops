@@ -11,7 +11,7 @@ use serde::Deserialize;
 
 use crate::adapter::Kind;
 
-/// A word to avoid, as an English entry lists it under `avoid`: `"word"`, `"word: sense"`, or a
+/// A word to avoid, as an entry lists it under `avoid`: `"word"`, `"word: sense"`, or a
 /// table that also says what to use instead, where the word is free and where it is judged.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Avoid {

@@ -1,8 +1,8 @@
 //! The store's policy, its integrity and the commands that settle records, through the binary
 //! on scratch projects: every cell of the table of the plan's decision 7, tampering found by
 //! `check`, `restore` from HEAD, `write` undone when refused, line endings, `ack`, `decision
-//! settle` and `difference close`. The settings' root names a module that does not exist, so
-//! that no Alloy runs.
+//! settle` and `difference close`. The specification is one signature, which Alloy checks
+//! once for the whole run, since the tests share a cache.
 
 mod common;
 
@@ -21,8 +21,8 @@ const ENTRY: &str = "+++\nconcept = \"Relation\"\ntier = \"kernel\"\n+++\n\n# Re
 const CODE: &str = "[concept.Relation]\nhome = [\"Relation\"]\n";
 const BASELINE: &str =
     "[[accepted]]\nrule = \"homeless\"\nname = \"Old\"\n\n[[accepted]]\nrule = \"retired\"\nname = \"Holder\"\n";
-/// A module of the specification other than the settings' root, `spec/concepts.als`.
-const SPEC: &str = "module kernel\n\nsig Relation {}\n";
+/// The specification: one signature, which needs no entry, so that the store passes its check.
+const SPEC: &str = "--@ four-loops/aux\nsig Relation {}\n";
 const SHRINKS: &str = "the baseline only shrinks: four-loops sweep --write-baseline on an open store accepts \
                        current violations, for the owner to approve";
 const LOCK: &str = ".concepts/concepts.lock";
@@ -36,16 +36,17 @@ enum State {
 /// A project whose store holds a file of every kind, adopted and committed, in a state: HEAD
 /// holds the texts against which the policy compares a change.
 fn project(state: State) -> Project {
+    common::alloy();
     let project = Project::new();
-    project.ok(&["init"]);
+    project.ok(&["init", "--locale", "en-GB"]);
     let files = [
         ("decisions/R1.toml", RULING),
         ("decisions/Q1.toml", QUESTION),
         ("differences/D1.toml", DIFFERENCE),
-        ("en/relation.md", ENTRY),
+        ("relation.en-GB.md", ENTRY),
         ("code.toml", CODE),
         ("baseline.toml", BASELINE),
-        ("spec/kernel.als", SPEC),
+        ("kernel.als", SPEC),
     ];
     for (path, text) in files {
         project.write(&format!(".concepts/{path}"), text);
@@ -102,23 +103,23 @@ fn today() -> String {
 fn the_specification_changes_only_while_open_citing_an_accepted_ruling() {
     let edited = SPEC.replace("{}", "{ columns: set Relation }");
     let open = project(State::Open);
-    assert!(attempt(&open, &["write", "spec/kernel.als"], &edited).is_err(), "no ruling cited");
-    assert_eq!(attempt(&open, &["write", "spec/kernel.als", "--decision", "R1"], &edited), Ok(()));
+    assert!(attempt(&open, &["write", "kernel.als"], &edited).is_err(), "no ruling cited");
+    assert_eq!(attempt(&open, &["write", "kernel.als", "--decision", "R1"], &edited), Ok(()));
     let frozen = project(State::Frozen);
-    assert!(attempt(&frozen, &["write", "spec/kernel.als", "--decision", "R1"], &edited).is_err());
-    assert!(attempt(&frozen, &["write", "spec/view.als", "--decision", "R1"], SPEC).is_err());
-    assert!(delete(&frozen, "spec/kernel.als").is_err());
+    assert!(attempt(&frozen, &["write", "kernel.als", "--decision", "R1"], &edited).is_err());
+    assert!(attempt(&frozen, &["write", "view.als", "--decision", "R1"], SPEC).is_err());
+    assert!(delete(&frozen, "kernel.als").is_err());
 }
 
 #[test]
 fn translations_change_only_while_open() {
     let redrafted = ENTRY.replace("A named set of rows.", "A named set of rows with named columns.");
     let open = project(State::Open);
-    assert_eq!(attempt(&open, &["write", "en/relation.md"], &redrafted), Ok(()));
+    assert_eq!(attempt(&open, &["write", "relation.en-GB.md"], &redrafted), Ok(()));
     let frozen = project(State::Frozen);
-    assert!(attempt(&frozen, &["write", "en/relation.md"], &redrafted).is_err());
-    assert!(attempt(&frozen, &["write", "en/view.md"], &ENTRY.replace("Relation", "View")).is_err());
-    assert!(delete(&frozen, "en/relation.md").is_err());
+    assert!(attempt(&frozen, &["write", "relation.en-GB.md"], &redrafted).is_err());
+    assert!(attempt(&frozen, &["write", "view.en-GB.md"], &ENTRY.replace("Relation", "View")).is_err());
+    assert!(delete(&frozen, "relation.en-GB.md").is_err());
 }
 
 /// A store is frozen only when it passes its check (`docs/reference/commands.md`): a change not
@@ -127,10 +128,10 @@ fn translations_change_only_while_open() {
 #[test]
 fn freeze_refuses_a_store_whose_check_fails() {
     let project = project(State::Open);
-    project.write(".concepts/en/relation.md", &ENTRY.replace("rows", "tuples"));
+    project.write(".concepts/relation.en-GB.md", &ENTRY.replace("rows", "tuples"));
     let refused = attempt(&project, &["freeze"], "").unwrap_err();
-    assert!(refused.contains("en/relation.md was edited outside four-loops"), "{refused}");
-    project.ok(&["restore", "en/relation.md"]);
+    assert!(refused.contains("relation.en-GB.md was edited outside four-loops"), "{refused}");
+    project.ok(&["restore", "relation.en-GB.md"]);
     assert_eq!(attempt(&project, &["write", "code.toml"], "[concept.Ghost]\nhome = [\"Ghost\"]\n"), Ok(()));
     let refused = attempt(&project, &["freeze"], "").unwrap_err();
     assert!(refused.contains("code.toml binds Ghost"), "{refused}");
@@ -145,9 +146,9 @@ fn freeze_refuses_a_store_whose_check_fails() {
 #[test]
 fn an_entry_named_unchanged_is_an_edit_that_only_an_open_store_records() {
     let open = project(State::Open);
-    assert_eq!(attempt(&open, &["adopt", "en/relation.md"], ""), Ok(()));
+    assert_eq!(attempt(&open, &["adopt", "relation.en-GB.md"], ""), Ok(()));
     let frozen = project(State::Frozen);
-    assert!(attempt(&frozen, &["adopt", "en/relation.md"], "").is_err());
+    assert!(attempt(&frozen, &["adopt", "relation.en-GB.md"], "").is_err());
 }
 
 /// An entry is approved against the specification as it is, so the specification's changes
@@ -155,16 +156,16 @@ fn an_entry_named_unchanged_is_an_edit_that_only_an_open_store_records() {
 #[test]
 fn an_entry_is_approved_only_against_a_recorded_specification() {
     let project = project(State::Open);
-    project.write(".concepts/spec/kernel.als", &SPEC.replace("{}", "{ columns: set Relation }"));
+    project.write(".concepts/kernel.als", &SPEC.replace("{}", "{ columns: set Relation }"));
     // An entry that translates declarations is stamped from the specification.
     let translating = ENTRY.replace("tier = \"kernel\"\n", "tier = \"kernel\"\nalloy = [\"Relation\"]\n");
-    project.write(".concepts/en/relation.md", &translating);
-    let refused = attempt(&project, &["adopt", "en/relation.md"], "").unwrap_err();
-    assert!(refused.contains("spec/kernel.als"), "{refused}");
+    project.write(".concepts/relation.en-GB.md", &translating);
+    let refused = attempt(&project, &["adopt", "relation.en-GB.md"], "").unwrap_err();
+    assert!(refused.contains("kernel.als"), "{refused}");
     // A provisional entry translates nothing, so no specification stamps it.
-    project.ok(&["restore", "en/relation.md"]);
-    assert_eq!(attempt(&project, &["adopt", "en/relation.md"], ""), Ok(()));
-    let both = ["adopt", "spec/kernel.als", "en/relation.md", "--decision", "R1"];
+    project.ok(&["restore", "relation.en-GB.md"]);
+    assert_eq!(attempt(&project, &["adopt", "relation.en-GB.md"], ""), Ok(()));
+    let both = ["adopt", "kernel.als", "relation.en-GB.md", "--decision", "R1"];
     assert_eq!(attempt(&project, &both, ""), Ok(()));
 }
 
@@ -225,8 +226,8 @@ const CLASSES: [&str; 4] = ["code-defect", "definition-defect", "aspiration", "i
 fn a_frozen_store_names_the_two_roles_of_a_difference() {
     let frozen = project(State::Frozen);
     let refusals = [
-        attempt(&frozen, &["write", "spec/kernel.als", "--decision", "R1"], &SPEC.replace("{}", "{ c: set Relation }")),
-        attempt(&frozen, &["write", "en/relation.md"], &ENTRY.replace("rows", "tuples")),
+        attempt(&frozen, &["write", "kernel.als", "--decision", "R1"], &SPEC.replace("{}", "{ c: set Relation }")),
+        attempt(&frozen, &["write", "relation.en-GB.md"], &ENTRY.replace("rows", "tuples")),
         attempt(&frozen, &["decision", "new", "--id", "R2", "--title", "A view is a relation"], ""),
         attempt(&frozen, &["write", "four-loops.toml"], "[spec]\nscope = 4\n"),
     ];
@@ -328,7 +329,8 @@ fn settings_and_boilerplate_change_only_while_open() {
         let project = project(state);
         let readme = format!("{}\nSee `four-loops --help`.\n", project.read(".concepts/README.md"));
         let ignored = format!("{}notes/\n", project.read(".concepts/.gitignore"));
-        let changes = [("four-loops.toml", "[spec]\nscope = 4\n"), ("README.md", &readme), (".gitignore", &ignored)];
+        let settings = "locale = \"en-GB\"\n[spec]\nscope = 4\n";
+        let changes = [("four-loops.toml", settings), ("README.md", &readme), (".gitignore", &ignored)];
         for (path, text) in changes {
             assert_eq!(attempt(&project, &["write", path], text).is_ok(), accepted, "{state:?}: {path}");
         }
@@ -359,7 +361,8 @@ fn settings_code_and_a_baseline_that_do_not_parse_are_refused() {
 fn the_header_opens_every_toml_file_that_four_loops_writes() {
     let header = "# SPDX-License-Identifier: EUPL-1.2";
     let project = project(State::Open);
-    assert_eq!(attempt(&project, &["write", "four-loops.toml"], &format!("header = \"{header}\"\n")), Ok(()));
+    let settings = format!("header = \"{header}\"\nlocale = \"en-GB\"\n");
+    assert_eq!(attempt(&project, &["write", "four-loops.toml"], &settings), Ok(()));
     project.ok(&["decision", "new", "--id", "R2", "--title", "A relation's columns are named"]);
     project.write("src/lib.rs", "pub struct Fresh;\n");
     project.ok(&["sweep", "--write-baseline"]);
@@ -385,19 +388,20 @@ fn the_lock_is_replaced_whole() {
 }
 
 /// Settings that parse but would not serve are refused when adopted: a header with a line
-/// that is not a comment, a scope or a timeout below 1, a confirming scope below the scope, a
-/// solver other than those the checks' reference lists.
+/// that is not a comment, no locale or one that is no BCP 47 tag, a scope or a timeout below
+/// 1, a confirming scope below the scope, a solver other than those the checks' reference
+/// lists.
 #[test]
 fn settings_that_would_not_serve_are_refused() {
     let project = project(State::Open);
     let unfit = [
-        "header = \"# SPDX-License-Identifier: EUPL-1.2\\nEUPL-1.2\"\n",
-        "[spec]\nscope = 0\n",
-        "[spec]\nscope = 4\nconfirm_scope = 3\n",
-        "[alloy]\ntimeout = 0\n",
-        "[alloy]\nsolver = \"lingeling\"\n",
-        "[spec]\nroot = \"model/concepts.als\"\n",
-        "[spec]\nroot = \"spec/../../outside.als\"\n",
+        "locale = \"en-GB\"\nheader = \"# SPDX-License-Identifier: EUPL-1.2\\nEUPL-1.2\"\n",
+        "locale = \"en-GB\"\n[spec]\nscope = 0\n",
+        "locale = \"en-GB\"\n[spec]\nscope = 4\nconfirm_scope = 3\n",
+        "locale = \"en-GB\"\n[alloy]\ntimeout = 0\n",
+        "locale = \"en-GB\"\n[alloy]\nsolver = \"lingeling\"\n",
+        "locale = \"english\"\n",
+        "[spec]\nscope = 1\n",
     ];
     for text in unfit {
         assert!(attempt(&project, &["write", "four-loops.toml"], text).is_err(), "{text}");
@@ -405,7 +409,7 @@ fn settings_that_would_not_serve_are_refused() {
         assert!(attempt(&project, &["adopt", "four-loops.toml"], "").is_err(), "{text}, edited by hand");
         project.ok(&["restore", "four-loops.toml"]);
     }
-    let fit = "header = \"# SPDX-License-Identifier: EUPL-1.2\\n# Copyright\"\n\n\
+    let fit = "header = \"# SPDX-License-Identifier: EUPL-1.2\\n# Copyright\"\nlocale = \"en-GB\"\n\n\
                [spec]\nscope = 1\nconfirm_scope = 1\n\n[alloy]\nsolver = \"sat4j\"\ntimeout = 1\n";
     assert_eq!(attempt(&project, &["write", "four-loops.toml"], fit), Ok(()));
 }
@@ -416,10 +420,10 @@ fn settings_that_would_not_serve_are_refused() {
 fn a_header_that_cannot_open_the_lock_refuses_before_any_stamp() {
     let project = project(State::Open);
     let entry = ENTRY.replace("tier = \"kernel\"\n", "tier = \"kernel\"\ndigest = \"sha256:00\"\n");
-    project.write(".concepts/en/relation.md", &entry);
+    project.write(".concepts/relation.en-GB.md", &entry);
     project.write(".concepts/four-loops.toml", "header = \"EUPL-1.2\"\n");
-    assert!(attempt(&project, &["adopt", "en/relation.md"], "").is_err());
-    assert_eq!(project.read(".concepts/en/relation.md"), entry);
+    assert!(attempt(&project, &["adopt", "relation.en-GB.md"], "").is_err());
+    assert_eq!(project.read(".concepts/relation.en-GB.md"), entry);
 }
 
 #[test]
@@ -436,7 +440,7 @@ fn only_the_tool_writes_the_lock() {
 #[test]
 fn adopt_starts_a_lock_only_where_head_holds_none() {
     let project = Project::new();
-    project.ok(&["init"]);
+    project.ok(&["init", "--locale", "en-GB"]);
     project.ok(&["freeze"]);
     project.commit("Freeze the store");
     std::fs::remove_file(project.root().join(LOCK)).unwrap();
@@ -510,7 +514,7 @@ fn restore_changes_no_file_when_one_of_them_cannot_be_restored() {
     assert!(attempt(&project, &["restore", "decisions/R1.toml", "decisions/R2.toml"], "").is_err());
     assert_eq!(project.read(".concepts/decisions/R1.toml"), "tampered\n");
     // Neither recorded nor present: there is nothing to restore, and nothing changes.
-    assert!(attempt(&project, &["restore", "decisions/R1.toml", "en/absent.md"], "").is_err());
+    assert!(attempt(&project, &["restore", "decisions/R1.toml", "absent.en-GB.md"], "").is_err());
     assert_eq!(project.read(".concepts/decisions/R1.toml"), "tampered\n");
 }
 
@@ -539,7 +543,7 @@ fn restore_refuses_a_file_that_is_not_managed() {
 #[test]
 fn restore_reads_head_for_a_store_below_the_repository_root() {
     let project = Project::new();
-    project.ok(&["--root", "service", "init"]);
+    project.ok(&["--root", "service", "init", "--locale", "en-GB"]);
     project.write("service/.concepts/decisions/R1.toml", RULING);
     project.ok(&["--root", "service", "adopt"]);
     project.commit("Adopt the store");
@@ -551,11 +555,11 @@ fn restore_reads_head_for_a_store_below_the_repository_root() {
 #[test]
 fn write_puts_the_file_back_when_refused() {
     let project = project(State::Frozen);
-    let entry = project.read(".concepts/en/relation.md");
-    assert!(attempt(&project, &["write", "en/relation.md"], &ENTRY.replace("rows", "tuples")).is_err());
-    assert_eq!(project.read(".concepts/en/relation.md"), entry);
-    assert!(attempt(&project, &["write", "spec/view.als", "--decision", "R1"], SPEC).is_err());
-    assert!(!project.root().join(".concepts/spec/view.als").exists(), "a new file goes");
+    let entry = project.read(".concepts/relation.en-GB.md");
+    assert!(attempt(&project, &["write", "relation.en-GB.md"], &ENTRY.replace("rows", "tuples")).is_err());
+    assert_eq!(project.read(".concepts/relation.en-GB.md"), entry);
+    assert!(attempt(&project, &["write", "view.als", "--decision", "R1"], SPEC).is_err());
+    assert!(!project.root().join(".concepts/view.als").exists(), "a new file goes");
     assert_eq!(project.run(&["check"], "").code(), 0, "nothing is left changed");
 }
 

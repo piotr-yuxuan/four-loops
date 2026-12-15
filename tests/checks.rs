@@ -17,13 +17,13 @@ use common::Project;
 fn store(spec: &str, settings: &str) -> Project {
     common::alloy();
     let project = Project::new();
-    project.ok(&["init"]);
-    project.write(".concepts/spec/concepts.als", spec);
+    project.ok(&["init", "--locale", "en-GB"]);
+    project.write(".concepts/concepts.als", spec);
     project.write(".concepts/four-loops.toml", settings);
     project
 }
 
-const SETTINGS: &str = "[spec]\nroot = \"spec/concepts.als\"\nscope = 3\nconfirm_scope = 5\n";
+const SETTINGS: &str = "locale = \"en-GB\"\n[spec]\nscope = 3\nconfirm_scope = 5\n";
 
 /// The lines of `four-loops check` that report the Alloy checks: an area that names a check.
 fn verdicts(project: &Project, extra: &[&str]) -> Vec<String> {
@@ -42,7 +42,7 @@ fn verdicts(project: &Project, extra: &[&str]) -> Vec<String> {
 #[test]
 fn a_sound_specification_passes_every_check() {
     let project = store(
-        "module concepts\nsig Relation { columns: set Column }\nsig Column {}\n\
+        "sig Relation { columns: set Column }\nsig Column {}\n\
          fact OneHome { all c: Column | lone columns.c }\n\
          fun base: set Relation { Relation - columns.Column.~columns }\n\
          assert Homes { all c: Column | lone columns.c }\ncheck Homes for 3\n",
@@ -53,7 +53,7 @@ fn a_sound_specification_passes_every_check() {
 
 #[test]
 fn a_contradiction_is_found_and_its_facts_named() {
-    let project = store("module concepts\nsig A {}\nfact Some { some A }\nfact None { no A }\n", SETTINGS);
+    let project = store("sig A {}\nfact Some { some A }\nfact None { no A }\n", SETTINGS);
     let found = verdicts(&project, &[]);
     assert_eq!(found.len(), 1, "{found:#?}");
     assert!(
@@ -65,7 +65,7 @@ fn a_contradiction_is_found_and_its_facts_named() {
 
 #[test]
 fn a_vacuous_concept_is_named() {
-    let project = store("module concepts\nsig A {}\nsig B { f: set A }\nfact { no B }\n", SETTINGS);
+    let project = store("sig A {}\nsig B { f: set A }\nfact { no B }\n", SETTINGS);
     let found = verdicts(&project, &[]);
     assert!(
         found.iter().any(|line| line.starts_with("error: not vacuous: B: no instance has it non-empty, up to scope 5"))
@@ -76,14 +76,14 @@ fn a_vacuous_concept_is_named() {
 
 #[test]
 fn a_concept_that_needs_more_atoms_than_the_scope_is_not_vacuous() {
-    let spec = "module concepts\nsig A {}\nsig B { s: set A }\nfact { all b: B | #b.s = 4 }\n";
+    let spec = "sig A {}\nsig B { s: set A }\nfact { all b: B | #b.s = 4 }\n";
     let found = verdicts(&store(spec, SETTINGS), &[]);
     assert!(!found.iter().any(|line| line.contains("not vacuous")), "scope 5 refutes the failure at 3: {found:#?}");
 }
 
 #[test]
 fn a_term_defined_twice_is_found_and_only_it() {
-    let spec = "module concepts\nsig A { f, g: set A }\n\
+    let spec = "sig A { f, g: set A }\n\
                 fun reach: A -> A { ^f }\nfun reachAgain: A -> A { f + f.^f }\n";
     let found = verdicts(&store(spec, SETTINGS), &[]);
     let distinct: Vec<&String> = found.iter().filter(|line| line.starts_with("error: distinct:")).collect();
@@ -96,7 +96,7 @@ fn a_term_defined_twice_is_found_and_only_it() {
 
 #[test]
 fn a_derivable_field_is_found_beside_a_free_one() {
-    let spec = "module concepts\nsig B {}\nsig A { f, g, h: set B }\nfact Same { all a: A | a.g = a.f }\n";
+    let spec = "sig B {}\nsig A { f, g, h: set B }\nfact Same { all a: A | a.g = a.f }\n";
     let found = verdicts(&store(spec, SETTINGS), &[]);
     let derivable: Vec<&String> = found.iter().filter(|line| line.starts_with("error: independent:")).collect();
     assert_eq!(derivable.len(), 2, "f and g each fix the other: {found:#?}");
@@ -106,7 +106,7 @@ fn a_derivable_field_is_found_beside_a_free_one() {
 
 #[test]
 fn a_subset_signature_that_a_fact_fixes_is_derivable() {
-    let spec = "module concepts\nsig C {}\nsig B { r: set C }\nsig A in B {}\nfact Defined { A = r.C }\n";
+    let spec = "sig C {}\nsig B { r: set C }\nsig A in B {}\nfact Defined { A = r.C }\n";
     let found = verdicts(&store(spec, SETTINGS), &[]);
     assert!(
         found.iter().any(|line| line.starts_with("error: independent: A: fixed by the other concepts")),
@@ -117,7 +117,7 @@ fn a_subset_signature_that_a_fact_fixes_is_derivable() {
 
 #[test]
 fn a_failing_assertion_shows_its_counterexample_and_expect_turns_it_round() {
-    let spec = "module concepts\nsig A { f: set A }\nassert Symmetric { f = ~f }\n";
+    let spec = "sig A { f: set A }\nassert Symmetric { f = ~f }\n";
     let failing = store(&format!("{spec}check Symmetric for 3\n"), SETTINGS);
     let found = verdicts(&failing, &[]);
     assert!(
@@ -130,7 +130,7 @@ fn a_failing_assertion_shows_its_counterexample_and_expect_turns_it_round() {
 
 #[test]
 fn a_temporal_module_gets_consistency_and_assertions_only() {
-    let spec = "module concepts\nsig Node {}\nvar sig Active in Node {}\nfact Grow { always Active in Active' }\n\
+    let spec = "sig Node {}\nvar sig Active in Node {}\nfact Grow { always Active in Active' }\n\
                 assert Kept { always all n: Active | after n in Active }\ncheck Kept for 3 but 4 steps\n";
     let project = store(spec, SETTINGS);
     assert_eq!(verdicts(&project, &[]), Vec::<String>::new());
@@ -140,7 +140,7 @@ fn a_temporal_module_gets_consistency_and_assertions_only() {
 
 #[test]
 fn shortcuts_change_the_runs_and_not_the_verdicts() {
-    let spec = "module concepts\nsig B {}\nsig A { f, g, h: set B }\nfact Same { all a: A | a.g = a.f }\n\
+    let spec = "sig B {}\nsig A { f, g, h: set B }\nfact Same { all a: A | a.g = a.f }\n\
                 fun all1: A -> B { f + h }\nfun all2: A -> B { h + g }\n";
     let shortcuts = verdicts(&store(spec, SETTINGS), &[]);
     let alone = verdicts(&store(spec, &format!("{SETTINGS}shortcuts = false\n")), &[]);
@@ -150,7 +150,7 @@ fn shortcuts_change_the_runs_and_not_the_verdicts() {
 
 #[test]
 fn symbolic_bounds_give_the_same_outcomes_with_more_clauses() {
-    let spec = "module concepts\nsig B {}\nsig A { f, g: set B, next: lone A }\nsig C in A {}\n\
+    let spec = "sig B {}\nsig A { f, g: set B, next: lone A }\nsig C in A {}\n\
                 fact { all a: A | a.g in a.f and a not in a.^next }\nfun firsts: set A { A - A.next }\n\
                 assert Acyclic { no a: A | a in a.^next }\ncheck Acyclic for 3\n";
     let off = store(spec, SETTINGS);
@@ -169,7 +169,7 @@ fn symbolic_bounds_give_the_same_outcomes_with_more_clauses() {
 fn a_fact_of_the_first_state_does_not_fix_a_variable_relation_for_good() {
     // The counterexample of the sibling study's verification: with symbolic bounds off and
     // partial-instance inference on, `Pending = Msg` would fix Pending in every state.
-    let spec = "module concepts\nabstract sig Msg {}\none sig M1, M2 extends Msg {}\nvar sig Pending in Msg {}\n\
+    let spec = "abstract sig Msg {}\none sig M1, M2 extends Msg {}\nvar sig Pending in Msg {}\n\
                 fact init { Pending = Msg }\nrun Drains { eventually no Pending } for 3\n\
                 assert Stays { always some Pending }\ncheck Stays for 3\n";
     let found = verdicts(&store(spec, SETTINGS), &[]);
@@ -181,7 +181,7 @@ fn a_fact_of_the_first_state_does_not_fix_a_variable_relation_for_good() {
 fn shortcuts_keep_separating_until_no_instance_can() {
     // Each field contains the next: telling them all apart takes several instances, which
     // the joint search must keep finding rather than stop after its first.
-    let spec = "module concepts\nsig B {}\nsig A { a, b, c, d, e, f: set B }\n\
+    let spec = "sig B {}\nsig A { a, b, c, d, e, f: set B }\n\
                 fact { all x: A | x.a in x.b and x.b in x.c and x.c in x.d and x.d in x.e and x.e in x.f }\n";
     let shortcuts = store(spec, SETTINGS);
     let alone = store(spec, &format!("{SETTINGS}shortcuts = false\n"));
@@ -203,7 +203,7 @@ fn shortcuts_keep_separating_until_no_instance_can() {
 
 #[test]
 fn a_command_past_its_deadline_is_undecided_and_never_cached() {
-    let spec = "module concepts\nsig A { r: set A }\n\
+    let spec = "sig A { r: set A }\n\
                 run Heavy { some a: A | a not in a.^r and #A = 40 and all b: A | some b.r } for 80 but 7 int\n";
     let project = store(spec, &format!("{SETTINGS}[alloy]\ntimeout = 1\n"));
     for _ in 0..2 {
@@ -223,14 +223,14 @@ fn a_command_past_its_deadline_is_undecided_and_never_cached() {
 
 #[test]
 fn a_subset_signature_whose_name_starts_like_the_keyword_is_still_checked() {
-    let spec = "module concepts\nsig B {}\nsig signal in B {}\nsig sigma in B {}\n";
+    let spec = "sig B {}\nsig signal in B {}\nsig sigma in B {}\n";
     let found = verdicts(&store(spec, SETTINGS), &[]);
     assert_eq!(found, Vec::<String>::new());
 }
 
 #[test]
 fn facts_that_need_more_atoms_than_the_scope_are_not_a_contradiction() {
-    let found = verdicts(&store("module concepts\nsig A {}\nfact Four { #A = 4 }\n", SETTINGS), &[]);
+    let found = verdicts(&store("sig A {}\nfact Four { #A = 4 }\n", SETTINGS), &[]);
     assert!(!found.iter().any(|line| line.contains("consistent")), "scope 5 holds four atoms: {found:#?}");
 }
 
@@ -238,10 +238,10 @@ fn facts_that_need_more_atoms_than_the_scope_are_not_a_contradiction() {
 fn a_consistency_check_whose_confirming_run_passes_its_deadline_is_undecided() {
     // The facts need four atoms, so scope 3 holds no instance; scope 80 holds one, but the
     // closure over 80 atoms takes far longer than the second that the deadline gives.
-    let spec = "module concepts\nsig A { r: set A }\n\
+    let spec = "sig A { r: set A }\n\
                 fact Chain { some disj a, b, c, d: A | b in a.r and c in b.r and d in c.r and a not in a.^r }\n\
                 fact Total { all x: A | some x.r }\n";
-    let settings = "[spec]\nroot = \"spec/concepts.als\"\nscope = 3\nconfirm_scope = 80\n\n[alloy]\ntimeout = 1\n";
+    let settings = "locale = \"en-GB\"\n[spec]\nscope = 3\nconfirm_scope = 80\n\n[alloy]\ntimeout = 1\n";
     let project = store(spec, settings);
     let run = project.run(&["check"], "");
     let output = run.stdout();
@@ -260,17 +260,17 @@ fn open(project: &Project) -> bool {
 /// redraft, keeps it open.
 #[test]
 fn an_entry_out_of_step_keeps_the_store_open() {
-    let project = store("module concepts\n\nsig Book {}\n", SETTINGS);
+    let project = store("sig Book {}\n", SETTINGS);
     let entry = "+++\nconcept = \"Book\"\ntier = \"kernel\"\nalloy = [\"Book\"]\n+++\n\n# Book\n\nA book.\n";
-    project.write(".concepts/en/book.md", entry);
+    project.write(".concepts/book.en-GB.md", entry);
     project.ok(&["decision", "new", "--id", "R1", "--title", "A book is a concept"]);
     project.ok(&["adopt", "--decision", "R1"]);
-    let changed = "module concepts\n\nsig Book { next: lone Book }\n";
-    let write = project.run(&["write", "spec/concepts.als", "--decision", "R1"], changed);
+    let changed = "sig Book { next: lone Book }\n";
+    let write = project.run(&["write", "concepts.als", "--decision", "R1"], changed);
     assert_eq!(write.code(), 0, "{}", write.stderr());
     let run = project.run(&["freeze"], "");
     assert_eq!(run.code(), 1, "{}{}", run.stdout(), run.stderr());
-    assert!(run.stderr().contains("en/book.md is out of step"), "{}", run.stderr());
+    assert!(run.stderr().contains("book.en-GB.md is out of step"), "{}", run.stderr());
     assert!(open(&project));
 }
 
@@ -280,7 +280,7 @@ fn an_entry_out_of_step_keeps_the_store_open() {
 /// need, replaces Alloy's default one, which would find no instance at scope 3.
 #[test]
 fn a_store_whose_check_is_undecided_cannot_be_frozen() {
-    let spec = "module concepts\n--@ aux\nsig A { r: set A }\n\
+    let spec = "--@ aux\nsig A { r: set A }\n\
                 fact Chain { some disj a, b, c, d: A | b in a.r and c in b.r and d in c.r and a not in a.^r }\n\
                 fact Total { all x: A | some x.r }\nrun Chain {} for 4\n";
     let project = store(spec, SETTINGS);
@@ -288,7 +288,7 @@ fn a_store_whose_check_is_undecided_cannot_be_frozen() {
     project.ok(&["adopt", "--decision", "R1"]);
     let check = project.run(&["check"], "");
     assert_eq!(check.code(), 0, "the store passes first:\n{}", check.stdout());
-    let settings = "[spec]\nroot = \"spec/concepts.als\"\nscope = 3\nconfirm_scope = 80\n\n[alloy]\ntimeout = 1\n";
+    let settings = "locale = \"en-GB\"\n[spec]\nscope = 3\nconfirm_scope = 80\n\n[alloy]\ntimeout = 1\n";
     project.write(".concepts/four-loops.toml", settings);
     project.ok(&["adopt", "four-loops.toml"]);
     let run = project.run(&["freeze"], "");
@@ -304,23 +304,9 @@ fn check(project: &Project) -> (String, String) {
     (output, summary)
 }
 
-const SOME_A: &str = "module c\nsig A {}\nsig B {}\nfact { some A }\n";
-
-/// A project whose settings, edited by hand and not adopted, name a root module outside
-/// `spec/`, `model/c.als`: `adopt` refuses such settings, yet `check` reads the settings as
-/// they are, and must still read that root and the modules beside it.
-fn outside() -> Project {
-    common::alloy();
-    let project = Project::new();
-    project.ok(&["init"]);
-    project.write(".concepts/model/c.als", SOME_A);
-    project.write(".concepts/four-loops.toml", &SETTINGS.replace("spec/concepts.als", "model/c.als"));
-    project
-}
-
 #[test]
 fn an_adoption_that_cannot_stamp_every_entry_stamps_none() {
-    let project = store("module concepts\nsig Relation {}\nsig View {}\n", SETTINGS);
+    let project = store("sig Relation {}\nsig View {}\n", SETTINGS);
     let ruling = "id = \"R1\"\nkind = \"ruling\"\nstatus = \"accepted\"\ntitle = \"The kernel\"\n";
     project.write(".concepts/decisions/R1.toml", ruling);
     project.ok(&["adopt", "--decision", "R1"]);
@@ -328,16 +314,16 @@ fn an_adoption_that_cannot_stamp_every_entry_stamps_none() {
         "+++\nconcept = \"Relation\"\ntier = \"kernel\"\nalloy = [\"Relation\"]\n+++\n\n# Relation\n\nRows.\n";
     // It translates a declaration that the specification lacks, so no fragment stamps it.
     let view = "+++\nconcept = \"View\"\ntier = \"kernel\"\nalloy = [\"Nothing\"]\n+++\n\n# View\n\nA query.\n";
-    project.write(".concepts/en/relation.md", relation);
-    project.write(".concepts/en/view.md", view);
-    let run = project.run(&["adopt", "en/relation.md", "en/view.md"], "");
+    project.write(".concepts/relation.en-GB.md", relation);
+    project.write(".concepts/view.en-GB.md", view);
+    let run = project.run(&["adopt", "relation.en-GB.md", "view.en-GB.md"], "");
     assert_ne!(run.code(), 0, "{}", run.stdout());
-    assert_eq!(project.read(".concepts/en/relation.md"), relation, "stamped alone:\n{}", run.stderr());
+    assert_eq!(project.read(".concepts/relation.en-GB.md"), relation, "stamped alone:\n{}", run.stderr());
 }
 
 #[test]
 fn tampering_is_found_after_a_cached_check_and_a_changed_setting_misses_the_cache() {
-    let project = store("module concepts\nsig A { f: set A }\n", SETTINGS);
+    let project = store("sig A { f: set A }\n", SETTINGS);
     let (output, summary) = check(&project);
     assert!(summary.ends_with(", ran"), "{output}");
     let (output, summary) = check(&project);
@@ -352,33 +338,6 @@ fn tampering_is_found_after_a_cached_check_and_a_changed_setting_misses_the_cach
     project.write(".concepts/four-loops.toml", &SETTINGS.replace("scope = 3", "scope = 4"));
     let (output, summary) = check(&project);
     assert!(summary.ends_with(", ran"), "{output}");
-}
-
-#[test]
-fn an_edit_of_a_root_outside_spec_runs_alloy_again() {
-    let project = outside();
-    assert_eq!(verdicts(&project, &[]), Vec::<String>::new());
-    project.write(".concepts/model/c.als", &format!("{SOME_A}fact {{ no A }}\n"));
-    let (output, summary) = check(&project);
-    assert!(
-        output.contains("error: consistent: the specification: no instance satisfies every fact"),
-        "the contradiction is found:\n{output}"
-    );
-    assert!(summary.ends_with(", ran"), "not from the cache:\n{output}");
-}
-
-#[test]
-fn a_root_outside_spec_is_checked_without_a_spec_folder() {
-    let project = outside();
-    // git keeps no empty folder, so a clone of this store has no `spec/`.
-    std::fs::remove_dir(project.root().join(".concepts/spec")).unwrap();
-    let run = project.run(&["check"], "");
-    let output = run.stdout();
-    assert!(
-        output.lines().any(|line| line.starts_with("alloy:") && line.ends_with(", ran")),
-        "the root is checked:\n{output}\n{}",
-        run.stderr()
-    );
 }
 
 /// The lines of `four-loops check` of one area and level, such as `error: decisions`.
@@ -401,7 +360,7 @@ fn a_namespaced_decision_must_exist() {
 fn a_namespaced_aux_needs_no_entry() {
     let project = store("--@ four-loops/aux\nsig A {}\nsig B {}\n", SETTINGS);
     let untranslated = lines(&project, "error: translations");
-    assert!(untranslated.iter().any(|line| line.contains("B has no English entry")), "{untranslated:?}");
+    assert!(untranslated.iter().any(|line| line.contains("B has no entry")), "{untranslated:?}");
     assert!(!untranslated.iter().any(|line| line.contains("A has no")), "{untranslated:?}");
 }
 
@@ -432,4 +391,64 @@ fn an_unknown_name_in_the_namespace_is_an_error() {
     assert!(error.contains("concepts.als:5: "), "{error}");
     assert!(error.contains("`four-loops/decisoin`") && error.contains("`four-loops/decision`"), "{error}");
     assert!(lines(&project, "warning: annotations").is_empty(), "no short form here");
+}
+
+/// An entry of a concept, translating one declaration, with its summary.
+fn entry(concept: &str, alloy: &str, summary: &str) -> String {
+    format!("+++\nconcept = \"{concept}\"\ntier = \"kernel\"\nalloy = [\"{alloy}\"]\n+++\n\n# {concept}\n\n{summary}\n")
+}
+
+#[test]
+fn a_store_in_pairs_passes_every_check() {
+    let project = store("-- Relation.\nsig Relation {}\n", SETTINGS);
+    project.write(".concepts/relation.en-GB.md", &entry("Relation", "Relation", "A named set of rows."));
+    project.write(
+        ".concepts/column.als",
+        "sig Column { of: one Relation }\n\nfact Owned { all r: Relation | some of.r }\n",
+    );
+    project.write(".concepts/column.en-GB.md", &entry("Column", "Column", "A part of a relation (`Owned`)."));
+    project.ok(&["decision", "new", "--id", "R1", "--title", "Columns belong to relations"]);
+    project.ok(&["adopt", "--decision", "R1"]);
+    let run = project.run(&["check"], "");
+    let output = run.stdout();
+    assert_eq!(run.code(), 0, "{output}\n{}", run.stderr());
+    assert!(output.lines().any(|line| line.starts_with("alloy: ") && line.contains(" checks passed")), "{output}");
+    assert!(output.contains("passed: the store is open"), "{output}");
+}
+
+#[test]
+fn an_entry_in_another_locale_is_an_error() {
+    let project = store("--@ four-loops/aux\nsig Relation {}\n", SETTINGS);
+    project.write(".concepts/relation.fr-FR.md", &entry("Relation", "Relation", "Un ensemble nommé de lignes."));
+    let foreign = lines(&project, "error: translations");
+    assert!(
+        foreign.iter().any(|line| line.contains("relation.fr-FR.md is in another locale than the store's, `en-GB`")),
+        "{foreign:?}"
+    );
+}
+
+#[test]
+fn an_untranslated_concept_is_told_where_its_entry_goes() {
+    let project = store("sig Relation {}\n", SETTINGS);
+    project.write(".concepts/book.als", "-- Book.\nsig Book {}\n");
+    let untranslated = lines(&project, "error: translations");
+    let told = "Book has no entry: write `book.en-GB.md` beside `book.als`, or mark it `--@ four-loops/aux`";
+    assert!(untranslated.iter().any(|line| line.ends_with(told)), "{untranslated:?}");
+    assert!(untranslated.iter().all(|line| !line.contains("en/")), "{untranslated:?}");
+}
+
+#[test]
+fn an_assembled_error_names_the_file_as_written() {
+    let project = store("sig A {}\n", SETTINGS);
+    project.write(".concepts/b.als", "-- B.\nsig B { f: one Nope }\n");
+    let errors = lines(&project, "error: specification");
+    assert!(errors.iter().any(|line| line.contains("b.als:2:") && line.contains("Nope")), "{errors:?}");
+    assert!(errors.iter().all(|line| !line.contains("specification.als")), "{errors:?}");
+    // An unsat core names its facts where they were written, in two files.
+    project.write(".concepts/b.als", "-- B.\nfact Some { some A }\n");
+    project.write(".concepts/c.als", "\n\nfact None { no A }\n");
+    let found = verdicts(&project, &[]);
+    let [contradiction] = found.as_slice() else { panic!("one contradiction: {found:#?}") };
+    assert!(contradiction.contains("b.als:2") && contradiction.contains("c.als:3"), "{contradiction}");
+    assert!(!contradiction.contains("specification.als"), "{contradiction}");
 }

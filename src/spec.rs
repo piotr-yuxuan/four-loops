@@ -1,6 +1,6 @@
 //! The specification as the runner describes it: its declarations with their source spans and
 //! the names they reference, the annotations that four-loops reads in its comments, the
-//! fragments that English entries translate, and what no entry covers yet.
+//! fragments that entries translate, and what no entry covers yet.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -187,10 +187,12 @@ impl Description {
         sigs.chain(fields).chain(functions).collect()
     }
 
-    /// The fragment that an entry translates, as one digest of its excerpts.
+    /// The fragment that an entry translates, as one digest of its excerpts, sorted: where its
+    /// declarations sit, in one file or several, does not change it.
     pub fn fragment(&self, names: &[String], texts: &BTreeMap<String, String>) -> Result<String, String> {
-        let text: String = self.excerpts(names, texts)?.iter().map(|excerpt| format!("{excerpt}\n")).collect();
-        Ok(digest(text.as_bytes()))
+        let mut excerpts = self.excerpts(names, texts)?;
+        excerpts.sort();
+        Ok(digest(excerpts.iter().map(|excerpt| format!("{excerpt}\n")).collect::<String>().as_bytes()))
     }
 
     /// The excerpts of the fragment that an entry translates, by meaning, in the order of
@@ -234,7 +236,7 @@ impl Description {
     }
 }
 
-/// A finding of the coverage of the specification by its English entries.
+/// A finding of the coverage of the specification by its entries.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Coverage {
     /// A concept of the specification that no entry translates.
@@ -381,6 +383,18 @@ mod tests {
     }
 
     #[test]
+    fn a_fragment_does_not_depend_on_where_its_declarations_sit() {
+        let description = description();
+        let one = description.fragment(&["A".into()], &texts()).unwrap();
+        // The fact moved to a file of its own, above the signature: the same fragment.
+        let mut moved = description.clone();
+        moved.facts[0].span = Span { file: "/s/f.als".into(), line: 1, column: 1, end_line: 1, end_column: 17 };
+        let mut two = texts();
+        two.insert("/s/f.als".into(), "fact F { some A }\n".into());
+        assert_eq!(moved.fragment(&["A".into()], &two).unwrap(), one);
+    }
+
+    #[test]
     fn coverage_finds_untranslated_unknown_and_stale_entries() {
         let description = description();
         let entry = |alloy: &str, digest: Option<String>| {
@@ -393,12 +407,12 @@ mod tests {
         };
         assert_eq!(coverage(&description, &[], &texts()), [Coverage::Untranslated("A".into())]);
         let fresh = description.fragment(&["A".into()], &texts()).unwrap();
-        let entries = [("en/a.md".to_owned(), entry("A", Some(fresh)).unwrap())];
+        let entries = [("a.en-GB.md".to_owned(), entry("A", Some(fresh)).unwrap())];
         assert!(coverage(&description, &entries, &texts()).is_empty());
-        let stale = [("en/a.md".to_owned(), entry("A", Some("sha256:0".into())).unwrap())];
-        assert_eq!(coverage(&description, &stale, &texts()), [Coverage::Stale { entry: "en/a.md".into() }]);
-        let unknown = [("en/z.md".to_owned(), entry("Z", None).unwrap())];
+        let stale = [("a.en-GB.md".to_owned(), entry("A", Some("sha256:0".into())).unwrap())];
+        assert_eq!(coverage(&description, &stale, &texts()), [Coverage::Stale { entry: "a.en-GB.md".into() }]);
+        let unknown = [("z.en-GB.md".to_owned(), entry("Z", None).unwrap())];
         let findings = coverage(&description, &unknown, &texts());
-        assert!(findings.contains(&Coverage::Unknown { entry: "en/z.md".into(), name: "Z".into() }));
+        assert!(findings.contains(&Coverage::Unknown { entry: "z.en-GB.md".into(), name: "Z".into() }));
     }
 }

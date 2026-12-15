@@ -38,9 +38,9 @@ const CLOSING: &str =
 /// of `SOURCE`, committed.
 fn project() -> Project {
     let project = Project::new();
-    project.ok(&["init"]);
-    project.write(".concepts/en/relation.md", RELATION);
-    project.write(".concepts/en/edge.md", EDGE);
+    project.ok(&["init", "--locale", "en-GB"]);
+    project.write(".concepts/relation.en-GB.md", RELATION);
+    project.write(".concepts/edge.en-GB.md", EDGE);
     project.ok(&["adopt"]);
     project.write("src/lib.rs", SOURCE);
     project.commit("Store and code");

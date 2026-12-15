@@ -53,7 +53,7 @@ fn the_store_of_static_sql_lineage_passes_every_check() {
 #[test]
 fn a_second_definition_of_the_lineage_is_found_and_only_it() {
     let project = example();
-    let spec = project.root().join(".concepts/spec/kernel.als");
+    let spec = project.root().join(".concepts/lineage.als");
     let text = std::fs::read_to_string(&spec).unwrap();
     let planted = format!("{text}\nfun lineagePairs: Column -> Column {{ lineageKind.Kind }}\n");
     std::fs::write(&spec, planted).unwrap();

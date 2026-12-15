@@ -22,8 +22,8 @@ const SOURCE: &str =
 /// the source files given, by path.
 fn project(code: &str, sources: &[(&str, &str)]) -> Project {
     let project = Project::new();
-    project.ok(&["init"]);
-    project.write(".concepts/en/relation.md", RELATION);
+    project.ok(&["init", "--locale", "en-GB"]);
+    project.write(".concepts/relation.en-GB.md", RELATION);
     project.write(".concepts/code.toml", code);
     project.ok(&["adopt"]);
     for (path, text) in sources {

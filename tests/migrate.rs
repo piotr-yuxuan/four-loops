@@ -110,3 +110,118 @@ fn a_store_of_several_modules_is_refused_unchanged() {
     let message = refused(&project);
     assert!(message.contains("a store of one module migrates"), "{message}");
 }
+
+/// The number that the summary of the Alloy checks gives before a label, such as 4 in
+/// `independent 4`.
+fn runs(output: &str, label: &str) -> usize {
+    let line = output.lines().find(|line| line.starts_with("runs:")).unwrap_or_else(|| panic!("no runs:\n{output}"));
+    let runs = line.trim_start_matches("runs: ").split("; ").next().unwrap_or_default();
+    runs.split(", ").find_map(|part| part.strip_prefix(&format!("{label} "))).map_or(0, |n| n.parse().unwrap())
+}
+
+/// The store of layout 1 checked with four-loops before pairs: 9 of 9 checks, 2 commands, one
+/// consistency and one non-vacuity run, 4 independence runs and one pair of the same type.
+/// Each paragraph lands as the plan's decision 6 says.
+#[test]
+fn a_store_of_layout_1_moves_to_pairs_and_checks_alike() {
+    let project = fixture();
+    project.ok(&["migrate", "--locale", "en-GB"]);
+    let placed: [(&str, &[&str]); 5] = [
+        ("relation.als", &["open util/ordering[Step] as order\n\n/*", "A small kernel of lineage", "sig Relation {}"]),
+        ("column.als", &["sig Column", "fact ColumnsOfRelations"]),
+        ("kind.als", &["abstract sig Kind {}", "one sig Copy, Derive extends Kind {}", "sig Step {}"]),
+        ("edge.als", &["sig Edge", "fact EdgeEnds", "fact EdgesAcrossRelations", "assert NoLoop", "check NoLoop"]),
+        ("edge.als", &["run Lineage { some Edge } for 3"]),
+    ];
+    for (file, texts) in placed {
+        let text = project.read(&format!(".concepts/{file}"));
+        let missing: Vec<&&str> = texts.iter().filter(|expected| !text.contains(**expected)).collect();
+        assert!(missing.is_empty() && !text.contains("module "), "{file} lacks {missing:?}:\n{text}");
+    }
+    let absent = [".concepts/lineage.als", ".concepts/spec", ".concepts/en"].map(|path| project.root().join(path));
+    assert!(absent.iter().all(|path| !path.exists()), "no file for a provisional entry, no spec/ nor en/");
+    assert!(project.root().join(".concepts/lineage.en-GB.md").is_file(), "a provisional entry moves alone");
+    let settings = project.read(".concepts/four-loops.toml");
+    assert!(settings.contains("locale = \"en-GB\"") && !settings.contains("root"), "{settings}");
+    let run = project.run(&["check"], "");
+    let output = run.stdout();
+    assert_eq!(run.code(), 0, "{output}\n{}", run.stderr());
+    assert!(output.lines().any(|line| line.starts_with("alloy: 9 of 9 checks passed")), "{output}");
+    let counts = ["asserted", "consistent", "independent", "not vacuous"].map(|label| runs(&output, label));
+    assert_eq!(counts, [2, 1, 4, 1], "{output}");
+    assert!(output.contains("pairs: 1 of the same type"), "{output}");
+}
+
+#[test]
+fn an_entry_in_step_is_restamped_and_a_stale_one_stays_stale() {
+    let project = fixture();
+    let kernel = project.read(".concepts/spec/kernel.als");
+    project.write(".concepts/spec/kernel.als", &kernel.replace("e.parent != e.child }", "e.parent not in e.child }"));
+    relock(&project, "open");
+    let migrated = project.ok(&["migrate", "--locale", "en-GB"]);
+    assert!(migrated.lines().any(|line| line == "wrote edge.en-GB.md"), "{migrated}");
+    for stem in ["relation", "column", "kind"] {
+        assert!(migrated.lines().any(|line| line == format!("wrote {stem}.en-GB.md, restamped")), "{migrated}");
+    }
+    let stale: Vec<String> = (project.run(&["check"], "").stdout().lines())
+        .filter(|line| line.contains("is out of step"))
+        .map(str::to_owned)
+        .collect();
+    let [edge] = stale.as_slice() else { panic!("Edge alone is out of step: {stale:?}") };
+    assert!(edge.contains("edge.en-GB.md is out of step"), "{edge}");
+}
+
+#[test]
+fn a_readme_written_by_init_is_replaced_and_another_kept() {
+    let project = fixture();
+    let fresh = Project::new();
+    fresh.ok(&["init", "--locale", "en-GB"]);
+    let migrated = project.ok(&["migrate", "--locale", "en-GB"]);
+    assert!(migrated.contains("wrote README.md"), "{migrated}");
+    assert_eq!(project.read(".concepts/README.md"), fresh.read(".concepts/README.md"), "as `init` writes it now");
+    let edited = fixture();
+    let own = "# Concepts\n\nOur own words.\n";
+    edited.write(".concepts/README.md", own);
+    relock(&edited, "open");
+    let migrated = edited.ok(&["migrate", "--locale", "en-GB"]);
+    assert!(migrated.contains("kept README.md"), "{migrated}");
+    assert_eq!(edited.read(".concepts/README.md"), own);
+}
+
+/// Every command but `migrate` refuses the layout before pairs, and says how to move it; the
+/// hook, which cannot read such a store, refuses an edit of it and lets the rest through.
+#[test]
+fn every_command_but_migrate_refuses_layout_1() {
+    let project = fixture();
+    let commands: [&[&str]; 10] = [
+        &["check"],
+        &["adopt"],
+        &["restore", "en/edge.md"],
+        &["freeze"],
+        &["open"],
+        &["sweep"],
+        &["diff", "HEAD"],
+        &["decision", "new", "--id", "R2", "--title", "A second ruling"],
+        &["home", "add", "Edge", "Edge"],
+        &["write", "en/edge.md"],
+    ];
+    for command in commands {
+        let run = project.run(command, "+++\n");
+        assert_eq!(run.code(), 2, "{command:?}: {}\n{}", run.stdout(), run.stderr());
+        assert!(run.stderr().contains("`four-loops migrate --locale <tag>`"), "{command:?}: {}", run.stderr());
+    }
+    let edit = |file: &str| {
+        let input = serde_json::json!({
+            "session_id": "migrate-tests",
+            "cwd": project.root(),
+            "hook_event_name": "PreToolUse",
+            "tool_name": "Write",
+            "tool_input": {"file_path": project.root().join(file), "content": "pub struct Shelf;\n"},
+        });
+        project.run(&["hook", "claude"], &input.to_string()).stdout()
+    };
+    let store = edit(".concepts/en/shelf.md");
+    assert!(store.contains("\"permissionDecision\":\"deny\"") && store.contains("migrate"), "{store}");
+    let code = edit("src/shelf.rs");
+    assert!(!code.contains("deny") && code.contains("does not read"), "{code}");
+}

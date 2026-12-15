@@ -8,19 +8,20 @@
 //! its opens blanked, so that every line of a file keeps its order and an offset of its own.
 
 use std::collections::BTreeMap;
+use std::fs;
 use std::path::{Path, PathBuf};
 
 use crate::spec::{Description, Span};
-use crate::store;
+use crate::store::{self, Store};
 
 /// The first line of the assembled module.
 const HEADER: &str = "module specification";
 
-/// A run of the module's lines that came from one file, from its line `line` on.
+/// Where a run of the module's lines came from: from the module's line `start` on, one
+/// file's lines from its line `line` on, until the next run.
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Segment {
     start: usize,
-    len: usize,
     file: String,
     line: usize,
 }
@@ -78,7 +79,7 @@ impl Assembly {
                     Some("open") => {
                         if !opened.contains(&trimmed) {
                             opened.push(trimmed);
-                            opens.push(Segment { start: 0, len: 1, file: path.clone(), line: index + 1 });
+                            opens.push(Segment { start: 0, file: path.clone(), line: index + 1 });
                         }
                         lines.push("");
                     }
@@ -99,7 +100,7 @@ impl Assembly {
         let mut segments = opens;
         for (path, lines) in bodies {
             let start = text.lines().count() + 1;
-            segments.push(Segment { start, len: lines.len(), file: path.to_owned(), line: 1 });
+            segments.push(Segment { start, file: path.to_owned(), line: 1 });
             text.extend(lines.iter().map(|line| format!("{line}\n")));
         }
         let all: String = texts.iter().map(|(path, text)| format!("{path}\n{text}\n")).collect();
@@ -108,9 +109,37 @@ impl Assembly {
         Ok(Assembly { text, file, texts, digest, segments })
     }
 
+    /// The module of a store's files, `*.als` at its top, to be written under `folder`; None
+    /// when the store has no specification yet.
+    pub fn read(store: &Store, folder: &Path) -> Result<Option<Assembly>, String> {
+        let Ok(items) = fs::read_dir(&store.dir) else { return Ok(None) };
+        let mut texts = BTreeMap::new();
+        for item in items {
+            let path = item.map_err(|error| error.to_string())?.path();
+            if path.is_file() && path.extension().is_some_and(|extension| extension == "als") {
+                let text = fs::read_to_string(&path).map_err(|error| format!("{}: {error}", path.display()))?;
+                texts.insert(path.to_string_lossy().into_owned(), text);
+            }
+        }
+        if texts.is_empty() { Ok(None) } else { Assembly::new(texts, folder).map(Some) }
+    }
+
+    /// Writes the module where the runner reads it, unless it is there already.
+    pub fn write(&self) -> Result<(), String> {
+        if self.file.is_file() {
+            return Ok(());
+        }
+        let folder = self.file.parent().expect("the module lies in a folder of its own");
+        fs::create_dir_all(folder)
+            .and_then(|()| store::put(&self.file, self.text.as_bytes()))
+            .map_err(|error| error.to_string())
+    }
+
     /// The file and line that a line of the module came from; None for the module's header.
+    /// A line past the module's end, where a parser reports an unclosed paragraph, is past the
+    /// last file's end.
     fn place(&self, line: usize) -> Option<(&str, usize)> {
-        let segment = self.segments.iter().find(|s| s.start <= line && line < s.start + s.len)?;
+        let segment = self.segments.iter().rev().find(|segment| segment.start <= line)?;
         Some((&segment.file, segment.line + line - segment.start))
     }
 
@@ -190,14 +219,20 @@ mod tests {
     fn a_span_maps_back_to_its_file_and_line() {
         let assembly = assembly();
         let module = assembly.file.to_string_lossy().into_owned();
-        // The column's signature: lines 12 to 14 of the module, 5 to 7 of `b.als`.
-        assert_eq!(assembly.place(12), Some(("/s/b.als", 5)));
-        assert_eq!(assembly.place(14), Some(("/s/b.als", 7)));
-        assert_eq!(assembly.place(7), Some(("/s/a.als", 4)));
-        // Each open maps to where it was first written.
-        assert_eq!(assembly.place(2), Some(("/s/a.als", 2)));
-        assert_eq!(assembly.place(3), Some(("/s/b.als", 2)));
-        assert_eq!(assembly.place(1), None);
+        // The column's signature: lines 12 to 14 of the module, 5 to 7 of `b.als`; each open
+        // where it was first written; a line past the end, past the last file's end.
+        let places = [
+            (12, Some(("/s/b.als", 5))),
+            (14, Some(("/s/b.als", 7))),
+            (7, Some(("/s/a.als", 4))),
+            (2, Some(("/s/a.als", 2))),
+            (3, Some(("/s/b.als", 2))),
+            (15, Some(("/s/b.als", 8))),
+            (1, None),
+        ];
+        for (line, place) in places {
+            assert_eq!(assembly.place(line), place, "line {line} of the module");
+        }
         let error = format!("{module}:13:7: The name \"Relatoin\" cannot be found.");
         assert_eq!(assembly.message(&error), "/s/b.als:6:7: The name \"Relatoin\" cannot be found.");
         let core = format!("conflict: {module}:7 sig Relation; {module}:12 sig Column");

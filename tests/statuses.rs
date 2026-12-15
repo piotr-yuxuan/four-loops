@@ -14,14 +14,14 @@ use common::Project;
 fn store(spec: &str) -> Project {
     common::alloy();
     let project = Project::new();
-    project.ok(&["init"]);
-    project.write(".concepts/spec/concepts.als", spec);
+    project.ok(&["init", "--locale", "en-GB"]);
+    project.write(".concepts/concepts.als", spec);
     project
 }
 
 #[test]
 fn java_that_does_not_run_is_a_finding_of_the_check() {
-    let project = store("module concepts\nsig A {}\n");
+    let project = store("sig A {}\n");
     let run = project.shell("JAVA_HOME=/nonexistent four-loops check");
     assert_eq!(run.code(), 1, "{}\n{}", run.stdout(), run.stderr());
     let finding = "error: specification: cannot run /nonexistent/bin/";
@@ -30,7 +30,7 @@ fn java_that_does_not_run_is_a_finding_of_the_check() {
 
 #[test]
 fn a_specification_that_does_not_parse_is_a_finding_of_the_check() {
-    let run = store("module concepts\nsig A {\n").run(&["check"], "");
+    let run = store("sig A {\n").run(&["check"], "");
     assert_eq!(run.code(), 1, "{}\n{}", run.stdout(), run.stderr());
     let finding = |line: &str| line.starts_with("error: specification: ") && line.contains("concepts.als:");
     assert!(run.stdout().lines().any(finding), "the error names its file and position:\n{}", run.stdout());
@@ -38,7 +38,7 @@ fn a_specification_that_does_not_parse_is_a_finding_of_the_check() {
 
 #[test]
 fn the_check_cannot_start_without_a_jar_or_with_natives_that_are_no_folder() {
-    let project = store("module concepts\nsig A {}\n");
+    let project = store("sig A {}\n");
     for line in [
         "unset FOUR_LOOPS_ALLOY_JAR; four-loops check",
         "FOUR_LOOPS_ALLOY_JAR=/nonexistent/alloy6.jar four-loops check",

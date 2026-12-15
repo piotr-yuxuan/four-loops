@@ -1,5 +1,5 @@
-//! English entries: one Markdown file per concept under `en/`, opened by TOML front matter
-//! between `+++` lines.
+//! Entries: one Markdown file per concept, `<stem>.<locale>.md` beside its `<stem>.als`,
+//! opened by TOML front matter between `+++` lines.
 //!
 //! An entry translates declarations of the specification. It records the digest of the
 //! fragment it translates when it is approved, so that a change to the specification leaves

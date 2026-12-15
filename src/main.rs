@@ -30,7 +30,11 @@ struct Cli {
 #[derive(Subcommand)]
 enum Verb {
     /// Create `.concepts/` at the project's root, open.
-    Init,
+    Init {
+        /// The locale of the entries, a BCP 47 tag such as `en-GB` or `en-US`.
+        #[arg(long)]
+        locale: String,
+    },
     /// Check the store: its integrity, records and translations, and the specification with Alloy.
     Check {
         /// Run Alloy again, even when the cache holds this specification's results.
@@ -237,9 +241,9 @@ fn run(cli: Cli) -> Result<bool, String> {
         return claude(&std::env::current_dir().unwrap_or_default());
     }
     let current = std::env::current_dir().map_err(|error| error.to_string())?;
-    if let Verb::Init = cli.command {
+    if let Verb::Init { locale } = &cli.command {
         let store = Store::at(cli.root.as_deref().unwrap_or(&current));
-        change::init(&store)?;
+        change::init(&store, locale)?;
         println!("created {}", store.dir.display());
         return Ok(true);
     }
@@ -249,6 +253,10 @@ fn run(cli: Cli) -> Result<bool, String> {
     };
     if !store.dir.is_dir() {
         return Err(format!("{} holds no `.concepts/`", store.root.display()));
+    }
+    // Only the migration reads the layout before pairs: the lock says why the rest cannot.
+    if store.before_pairs() && !matches!(cli.command, Verb::Migrate { .. }) {
+        store.lock()?;
     }
     let relative =
         |path: &Path| store.relative(path, &current).ok_or(format!("{} is not in the store", path.display()));
@@ -264,7 +272,7 @@ fn run(cli: Cli) -> Result<bool, String> {
         }
     };
     match cli.command {
-        Verb::Init | Verb::Hook { .. } => unreachable!("handled above"),
+        Verb::Init { .. } | Verb::Hook { .. } => unreachable!("handled above"),
         Verb::Check { fresh } => check(&store, fresh, today),
         Verb::Adopt { paths, decision } => {
             let paths = paths.iter().map(|p| relative(p)).collect::<Result<Vec<_>, _>>()?;
