@@ -394,19 +394,26 @@ fn difference(new: NewDifference) -> Result<Difference, String> {
     })
 }
 
-/// `four-loops check`: prints each finding, then a summary of the Alloy checks.
+/// `four-loops check`: prints each finding, then a summary of the Alloy checks of each
+/// assembly, named after its store when there are several.
 fn check(store: &Store, fresh: bool, today: Datetime) -> Result<bool, String> {
     let outcome = check::run(store, &check::Options { fresh, today })?;
     for finding in &outcome.findings {
         let level = if finding.level == Level::Error { "error" } else { "warning" };
         println!("{level}: {}: {}", finding.area, finding.message);
     }
-    if let Some(report) = &outcome.alloy {
+    let several = outcome.alloy.len() > 1;
+    for check::Checked { store, report, cached } in &outcome.alloy {
+        let name = match (several, store.as_str()) {
+            (false, _) => String::new(),
+            (true, "") => "the root: ".to_owned(),
+            (true, folder) => format!("{folder}: "),
+        };
         let passed = report.verdicts.iter().filter(|v| v.passed).count();
-        let source = if outcome.cached { "cached" } else { "ran" };
+        let source = if *cached { "cached" } else { "ran" };
         let runs: Vec<String> = report.runs.iter().map(|(kind, n)| format!("{kind} {n}")).collect();
         println!(
-            "alloy: {passed} of {} checks passed in {} ms, {}, {source}",
+            "alloy: {name}{passed} of {} checks passed in {} ms, {}, {source}",
             report.verdicts.len(),
             report.milliseconds,
             report.solver
@@ -419,9 +426,10 @@ fn check(store: &Store, fresh: bool, today: Datetime) -> Result<bool, String> {
     }
     let state = store.lock()?.state;
     let errors = outcome.findings.iter().filter(|f| f.level == Level::Error).count();
-    if let Some(report) = outcome.alloy.as_ref().filter(|report| report.undecided > 0) {
+    let undecided: usize = outcome.alloy.iter().map(|checked| checked.report.undecided).sum();
+    if undecided > 0 {
         // Undecided is neither a pass nor a defect found: a status of its own, for CI to tell apart.
-        println!("undecided: {} commands passed their deadline; raise `timeout` or lower `scope`", report.undecided);
+        println!("undecided: {undecided} commands passed their deadline; raise `timeout` or lower `scope`");
         std::process::exit(3);
     }
     println!(

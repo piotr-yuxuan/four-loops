@@ -476,3 +476,255 @@ fn a_file_without_entry_and_an_entry_without_file_are_silent() {
     project.write(".concepts/columns.en-GB.md", &entry("columns", "Relation.columns", "A relation's columns."));
     assert_eq!(lines(&project, "warning: translations"), Vec::<String>::new());
 }
+
+/// A project whose root store holds one specification and whose domains' stores hold the
+/// files given, by path from the project's root, none adopted: the check reports their
+/// integrity too, which these tests leave aside.
+fn domains(root: &str, files: &[(&str, &str)]) -> Project {
+    let project = store(root, SETTINGS);
+    for (path, text) in files {
+        project.write(path, text);
+    }
+    project
+}
+
+/// The lines of a check's output that start with a prefix.
+fn starting<'a>(output: &'a str, prefix: &str) -> Vec<&'a str> {
+    output.lines().filter(|line| line.starts_with(prefix)).collect()
+}
+
+const RELATION: &str = "sig Relation {}\nassert Same { all r: Relation | r = r }\ncheck Same for 3\n";
+const ENGINE: &str = "src/engine/.concepts/plan.als";
+const ANSWER: &str = "src/answer/.concepts/answer.als";
+/// A file of ties at the root, which ties the engine and the answer.
+const TIES: &str = ".concepts/ties.als";
+
+/// A domain's store is checked in an assembly of its own, with the root's files, whose `check`
+/// commands it does not run again; its facts can make a root's signature vacuous, which the
+/// root's assembly alone does not show. Each assembly has its summary line, named.
+#[test]
+fn a_domain_is_checked_with_the_root() {
+    let plan = "sig Plan { reads: set Relation }\nfact Empty { no Relation }\n";
+    let project = domains(RELATION, &[(ENGINE, plan)]);
+    let output = project.run(&["check"], "").stdout();
+    let vacuous = starting(&output, "error: not vacuous: Relation: ");
+    let [vacuous] = vacuous.as_slice() else { panic!("one line for Relation: {output}") };
+    assert!(vacuous.ends_with(" (in src/engine)"), "{output}");
+    assert!(starting(&output, "error: specification:").is_empty(), "the engine names the root's Relation: {output}");
+    let summaries = starting(&output, "alloy: ");
+    assert!(
+        summaries[0].starts_with("alloy: the root: ") && summaries[1].starts_with("alloy: src/engine: "),
+        "{output}"
+    );
+    let runs: Vec<&str> = output.lines().skip_while(|line| !line.starts_with("alloy: src/engine: ")).collect();
+    assert!(
+        runs[1].starts_with("runs: ") && !runs[1].contains("asserted"),
+        "the root's check is not run again: {output}"
+    );
+}
+
+/// A file of ties at the root is checked in the assembly of each domain it ties, with the
+/// other's files, and never in the root's alone, which holds neither.
+#[test]
+fn a_tie_is_checked_with_both_domains_and_never_with_the_root_alone() {
+    let ties = "--@ four-loops/domains: src/engine, src/answer\nassert Never { no Plan }\ncheck Never for 3\n";
+    let project = domains(RELATION, &[(ENGINE, "sig Plan {}\n"), (ANSWER, "sig Answer {}\n"), (TIES, ties)]);
+    let output = project.run(&["check"], "").stdout();
+    assert!(starting(&output, "error: specification:").is_empty(), "the root's assembly holds no tie: {output}");
+    let never = starting(&output, "error: asserted: Never: a counterexample exists");
+    let [never] = never.as_slice() else { panic!("one line for Never: {output}") };
+    assert!(never.ends_with(" (in src/answer, src/engine)"), "{output}");
+}
+
+/// A nested domain's assembly takes the files of ties that name one of its stores.
+#[test]
+fn a_nested_domain_takes_the_ties_of_its_stores() {
+    let ties = "--@ four-loops/domains: src/engine, src/answer\nfact NoPlan { no Plan }\n";
+    let files = [
+        (ENGINE, "sig Plan {}\n"),
+        ("src/engine/step/.concepts/step.als", "sig Step { of: one Plan }\n"),
+        (ANSWER, "sig Answer {}\n"),
+        (TIES, ties),
+    ];
+    let output = domains(RELATION, &files).run(&["check"], "").stdout();
+    let vacuous = starting(&output, "error: not vacuous: Plan: ");
+    let [vacuous] = vacuous.as_slice() else { panic!("one line for Plan: {output}") };
+    assert!(vacuous.ends_with(" (in src/answer, src/engine, src/engine/step)"), "{output}");
+}
+
+/// A name of `four-loops/domains` is a folder below the file's store that holds a store.
+#[test]
+fn a_tie_that_names_no_domain_is_an_error() {
+    let ties = "--@ four-loops/domains: src/engine, src/nowhere\nfact Some { some Plan }\n";
+    let output = domains(RELATION, &[(ENGINE, "sig Plan {}\n"), (TIES, ties)]).run(&["check"], "").stdout();
+    let told = "error: ties: ties.als: `four-loops/domains` names src/nowhere, which holds no store of its own below \
+                this file's";
+    assert!(output.lines().any(|line| line == told), "{output}");
+    assert!(!output.contains("names src/engine,"), "{output}");
+}
+
+/// A file of ties holds one set of domains, read above each fact and assertion, and the
+/// annotation stands above nothing else.
+#[test]
+fn a_file_of_ties_with_two_sets_is_an_error() {
+    let ties = "--@ four-loops/domains: src/engine, src/answer\nfact Both { some Plan }\n\n\
+                --@ four-loops/domains: src/engine\nfact One { some Answer }\n\n\
+                --@ four-loops/aux\n--@ four-loops/domains: src/engine\nsig Link {}\n";
+    let files = [(ENGINE, "sig Plan {}\n"), (ANSWER, "sig Answer {}\n"), (TIES, ties)];
+    let output = domains(RELATION, &files).run(&["check"], "").stdout();
+    let errors = starting(&output, "error: ties: ");
+    let two = "error: ties: ties.als:5: every fact and assertion of a file of ties names the same domains, here \
+               src/answer, src/engine";
+    assert!(errors.contains(&two), "{output}");
+    let misplaced = "error: ties: ties.als:8: `four-loops/domains` stands above a fact or an assertion only";
+    assert!(errors.contains(&misplaced), "{output}");
+    assert!(!output.contains("ties.als:2:"), "the first set is the file's: {output}");
+}
+
+/// A file of ties that stands in a store above the nearest common one of its domains is
+/// advised to move there; one in that store is not.
+#[test]
+fn a_tie_far_above_its_domains_is_advised() {
+    let ties = "--@ four-loops/domains: src/lib/engine, src/lib/answer\nfact Some { some Plan }\n";
+    let files = [
+        ("src/lib/.concepts/library.als", "sig Library {}\n"),
+        ("src/lib/engine/.concepts/plan.als", "sig Plan {}\n"),
+        ("src/lib/answer/.concepts/answer.als", "sig Answer {}\n"),
+        (TIES, ties),
+    ];
+    let project = domains(RELATION, &files);
+    let output = project.run(&["check"], "").stdout();
+    let advice = "warning: ties: ties.als: its domains meet in src/lib/.concepts/: move it there";
+    assert!(output.lines().any(|line| line == advice), "{output}");
+    std::fs::remove_file(project.root().join(TIES)).unwrap();
+    project.write("src/lib/.concepts/ties.als", &ties.replace("src/lib/", ""));
+    let output = project.run(&["check"], "").stdout();
+    assert!(starting(&output, "warning: ties:").is_empty(), "{output}");
+    assert!(starting(&output, "error: ties:").is_empty(), "{output}");
+}
+
+/// Sibling domains may each declare a name, until a tie assembles them into one module: then
+/// Alloy's error is followed by the file of ties and the remedy.
+#[test]
+fn a_name_that_two_tied_domains_declare_is_explained() {
+    let files = [(ENGINE, "sig Plan {}\n"), ("src/answer/.concepts/plan.als", "sig Plan { reads: set Relation }\n")];
+    let project = domains(RELATION, &files);
+    let output = project.run(&["check"], "").stdout();
+    assert!(starting(&output, "error: specification:").is_empty(), "untied, each is its own: {output}");
+    project.write(TIES, "--@ four-loops/domains: src/engine, src/answer\nfact Some { some Plan }\n");
+    let output = project.run(&["check"], "").stdout();
+    let errors = starting(&output, "error: specification: ");
+    let [error] = errors.as_slice() else { panic!("one error, shared: {output}") };
+    assert!(error.contains("\"Plan\" is already the name of"), "{error}");
+    let remedy = "; ties.als assemble its domains into one module, where a name is declared once: rename one of the \
+                  two, or move the shared declaration to a store above both (in src/answer, src/engine)";
+    assert!(error.ends_with(remedy), "{error}");
+}
+
+/// A domain uses its own concepts and those of the stores above it: a sibling's, without a tie,
+/// cannot be found; with one, its own file still may not name them, only a fact of ties.
+#[test]
+fn a_domain_that_uses_a_sibling_without_a_tie_is_an_error() {
+    let files = [(ENGINE, "sig Plan { answers: set Answer }\n"), (ANSWER, "sig Answer {}\n")];
+    let project = domains(RELATION, &files);
+    let output = project.run(&["check"], "").stdout();
+    let reason = "a domain uses its own concepts and those of the stores above it; a fact of ties names both";
+    let errors = starting(&output, "error: specification: ");
+    let [error] = errors.as_slice() else { panic!("one error: {output}") };
+    assert!(error.contains("plan.als:1:") && error.contains("The name \"Answer\" cannot be found"), "{error}");
+    assert!(error.ends_with(&format!("; {reason} (in src/engine)")), "{error}");
+    project.write(TIES, "--@ four-loops/domains: src/engine, src/answer\nfact Some { some Plan }\n");
+    let output = project.run(&["check"], "").stdout();
+    let told =
+        format!("error: domains: {ENGINE}:1: Plan names Answer, which the store of src/answer declares: {reason}");
+    assert!(output.lines().any(|line| line == told), "{output}");
+}
+
+/// The root's assembly holds no domain's file: a root file that names a domain's declaration
+/// cannot find it, and the check says why.
+#[test]
+fn the_root_that_uses_a_domain_is_an_error_with_its_reason() {
+    let project = domains("sig Relation { plans: set Plan }\n", &[(ENGINE, "sig Plan {}\n")]);
+    let output = project.run(&["check"], "").stdout();
+    let errors = starting(&output, "error: specification: ");
+    let [error] = errors.as_slice() else { panic!("one error: {output}") };
+    assert!(error.contains("The name \"Plan\" cannot be found"), "{error}");
+    assert!(error.ends_with("; a domain may use the root's concepts, never the reverse (in the root)"), "{error}");
+}
+
+/// A concept's name is unique among a file's stores: a domain cannot redefine one of a store
+/// above it, while siblings may share one.
+#[test]
+fn a_concept_redefined_below_is_an_error() {
+    let project = domains("sig Relation {}\n", &[(ENGINE, "sig Plan {}\n")]);
+    project.write(".concepts/concepts.en-GB.md", &entry("Relation", "Relation", "Rows."));
+    project.write("src/engine/.concepts/relation.als", "sig Relation {}\n");
+    project.write("src/engine/.concepts/relation.en-GB.md", &entry("Relation", "Relation", "Rows again."));
+    let output = project.run(&["check"], "").stdout();
+    let told = "error: domains: src/engine/.concepts/relation.en-GB.md: Relation is a concept of the root's store \
+                already: a domain cannot redefine a concept of a store above it";
+    assert!(output.lines().any(|line| line == told), "{output}");
+    assert!(output.contains("\"Relation\" is already the name of"), "Alloy agrees: {output}");
+}
+
+/// A file of ties declares no concept: a signature or a parameterless function there needs
+/// `--@ four-loops/aux`.
+#[test]
+fn a_tie_declares_no_concept() {
+    let ties = "--@ four-loops/domains: src/engine, src/answer\nfact Some { some Plan + Answer }\n\nsig Link {}\n";
+    let files = [(ENGINE, "sig Plan {}\n"), (ANSWER, "sig Answer {}\n"), (TIES, ties)];
+    let project = domains(RELATION, &files);
+    let output = project.run(&["check"], "").stdout();
+    let told = "error: ties: ties.als:4: a file of ties declares no concept: mark Link `--@ four-loops/aux`, or move \
+                it to its store";
+    assert!(output.lines().any(|line| line == told), "{output}");
+    project.write(TIES, &ties.replace("sig Link", "--@ four-loops/aux\nsig Link"));
+    let output = project.run(&["check"], "").stdout();
+    assert!(starting(&output, "error: ties:").is_empty(), "{output}");
+}
+
+/// A failure of the root's files, which every assembly holds, prints once, with the names of
+/// the assemblies that found it.
+#[test]
+fn a_failure_of_the_root_prints_once() {
+    let project = domains("sig A {}\nsig B { f: set A }\nfact { no B }\n", &[(ENGINE, "sig Plan {}\n")]);
+    let output = project.run(&["check"], "").stdout();
+    let vacuous = starting(&output, "error: not vacuous: B: ");
+    let [vacuous] = vacuous.as_slice() else { panic!("one line for B: {output}") };
+    assert!(vacuous.ends_with(" (in the root, src/engine)"), "{output}");
+}
+
+/// The cache keys each assembly by its digest: an unchanged one starts no JVM, while a changed
+/// one runs.
+#[test]
+fn an_unchanged_assembly_comes_from_the_cache() {
+    let project = domains(RELATION, &[(ENGINE, "sig Plan { reads: set Relation }\n")]);
+    let summaries = |project: &Project| {
+        let output = project.run(&["check"], "").stdout();
+        starting(&output, "alloy: ").into_iter().map(str::to_owned).collect::<Vec<_>>()
+    };
+    let first = summaries(&project);
+    assert_eq!(first.len(), 2, "{first:?}");
+    let again = summaries(&project);
+    assert!(again.iter().all(|line| line.ends_with(", cached")), "{again:?}");
+    project.write(ENGINE, "sig Plan { reads: set Relation, writes: set Relation }\n");
+    let changed = summaries(&project);
+    assert!(changed[0].starts_with("alloy: the root: ") && changed[0].ends_with(", cached"), "{changed:?}");
+    assert!(changed[1].starts_with("alloy: src/engine: ") && changed[1].ends_with(", ran"), "{changed:?}");
+}
+
+/// An entry is stamped and checked in its own store's assembly: a domain's fact that names a
+/// root's signature leaves the root's entry in step, and the domain's entry is in step with
+/// its own.
+#[test]
+fn an_entry_is_stamped_and_checked_in_its_own_stores_assembly() {
+    let plan = "sig Plan { reads: set Relation }\nfact Read { all r: Relation | some reads.r }\n";
+    let project = domains("sig Relation {}\n", &[(ENGINE, plan)]);
+    project.write(".concepts/concepts.en-GB.md", &entry("Relation", "Relation", "Rows."));
+    project.write("src/engine/.concepts/plan.en-GB.md", &entry("Plan", "Plan", "An order (`Read`)."));
+    project.ok(&["decision", "new", "--id", "R1", "--title", "Plans read relations"]);
+    project.ok(&["adopt", "--decision", "R1"]);
+    let run = project.run(&["check"], "");
+    assert_eq!(run.code(), 0, "{}", run.stdout());
+    assert!(starting(&run.stdout(), "error: translations").is_empty(), "{}", run.stdout());
+}

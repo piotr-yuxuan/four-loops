@@ -113,8 +113,9 @@ pub struct Annotation {
 /// another tool's: `--@ four-loops/decision: R12`.
 pub const NAMESPACE: &str = "four-loops/";
 
-/// The names that four-loops reads in its namespace.
-pub const NAMES: [&str; 2] = ["decision", "aux"];
+/// The names that four-loops reads in its namespace: `domains` names the domains that a fact
+/// or an assertion of a file of ties ties together.
+pub const NAMES: [&str; 3] = ["decision", "aux", "domains"];
 
 /// The names that four-loops also reads without the namespace, as stores written before it
 /// do, for a while: `--@ decision: R12`, `--@ aux`. Frozen: a name added to `NAMES` later

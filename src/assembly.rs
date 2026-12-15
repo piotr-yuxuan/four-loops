@@ -6,13 +6,17 @@
 //! module's. Its `open` lines, of Alloy's library, stand in its head, before its first
 //! paragraph; the assembly writes each open once, in their first order, then each file with
 //! its opens blanked, so that every line of a file keeps its order and an offset of its own.
+//!
+//! Each store has an assembly of its own: its files and those of the stores above it, with
+//! the files of ties that name one of those stores and the files of the other domains that
+//! each such file ties, with their stores; the root's holds no file of ties.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use crate::spec::{Description, Span};
-use crate::store::{self, Store};
+use crate::spec::{Annotation, Description, Span};
+use crate::store::{self, Stores};
 
 /// The first line of the assembled module.
 const HEADER: &str = "module specification";
@@ -38,6 +42,9 @@ pub struct Assembly {
     pub texts: BTreeMap<String, String>,
     /// The digest of the files' paths and texts.
     pub digest: String,
+    /// The files of the stores above the one assembled, whose `check` commands, which held
+    /// with fewer facts, are not run again here.
+    pub settled: BTreeSet<String>,
     segments: Vec<Segment>,
 }
 
@@ -122,22 +129,7 @@ impl Assembly {
         // files, is never read with this one's map of lines.
         let named = store::digest(text.as_bytes());
         let file = folder.join("assembled").join(&named[7..23]).join("specification.als");
-        Ok(Assembly { text, file, texts, digest, segments })
-    }
-
-    /// The module of a store's files, `*.als` at its top, to be written under `folder`; None
-    /// when the store has no specification yet.
-    pub fn read(store: &Store, folder: &Path) -> Result<Option<Assembly>, String> {
-        let Ok(items) = fs::read_dir(&store.dir) else { return Ok(None) };
-        let mut texts = BTreeMap::new();
-        for item in items {
-            let path = item.map_err(|error| error.to_string())?.path();
-            if path.is_file() && path.extension().is_some_and(|extension| extension == "als") {
-                let text = fs::read_to_string(&path).map_err(|error| format!("{}: {error}", path.display()))?;
-                texts.insert(path.to_string_lossy().into_owned(), text);
-            }
-        }
-        if texts.is_empty() { Ok(None) } else { Assembly::new(texts, folder).map(Some) }
+        Ok(Assembly { text, file, texts, digest, settled: BTreeSet::new(), segments })
     }
 
     /// Writes the module where the runner reads it, whole, through a temporary file.
@@ -196,6 +188,126 @@ impl Assembly {
         }
         mapped.push_str(rest);
         mapped
+    }
+}
+
+/// The domains that an annotation `four-loops/domains: <folder>, ...` names in a file of the
+/// store of `folder`, each by its folder from the project's root: a name is a folder below the
+/// file's store's.
+pub fn domains(folder: &str, annotation: &Annotation) -> BTreeSet<String> {
+    let names = annotation.value.split(',').map(|name| name.trim().trim_matches('/')).filter(|name| !name.is_empty());
+    names.map(|name| if folder.is_empty() { name.to_owned() } else { format!("{folder}/{name}") }).collect()
+}
+
+/// The files of the specification of a project's stores, `*.als` at the top of each, read
+/// once, and the files of ties among them: those that hold a line `--@ four-loops/domains:`.
+pub struct Sources {
+    pub stores: Stores,
+    /// Each file, by absolute path, with its store's folder and its text.
+    files: BTreeMap<String, (String, String)>,
+    /// Each file of ties, by absolute path, with the domains that it ties, by folder from the
+    /// project's root: each name of its lines `--@ four-loops/domains:`, read from its store's.
+    pub ties: BTreeMap<String, BTreeSet<String>>,
+}
+
+impl Sources {
+    pub fn read(stores: &Stores) -> Result<Sources, String> {
+        let mut files = BTreeMap::new();
+        for (folder, store) in stores.all() {
+            let Ok(items) = fs::read_dir(&store.dir) else { continue };
+            for item in items {
+                let path = item.map_err(|error| error.to_string())?.path();
+                if path.is_file() && path.extension().is_some_and(|extension| extension == "als") {
+                    let text = fs::read_to_string(&path).map_err(|error| format!("{}: {error}", path.display()))?;
+                    files.insert(path.to_string_lossy().into_owned(), (folder.to_owned(), text));
+                }
+            }
+        }
+        let ties = (files.iter())
+            .filter_map(|(path, (folder, text))| {
+                let named = text.lines().filter_map(Annotation::read).filter(|annotation| annotation.is("domains"));
+                let domains: BTreeSet<String> = named.flat_map(|annotation| domains(folder, &annotation)).collect();
+                (!domains.is_empty()).then(|| (path.clone(), domains))
+            })
+            .collect();
+        Ok(Sources { stores: stores.clone(), files, ties })
+    }
+
+    /// The folder of the store that holds a file of the specification.
+    pub fn store_of(&self, file: &str) -> Option<&str> {
+        self.files.get(file).map(|(folder, _)| folder.as_str())
+    }
+
+    /// A store's own files, its files of ties left out.
+    pub fn own<'a>(&'a self, folder: &'a str) -> impl Iterator<Item = &'a String> + 'a {
+        let files = self.files.iter().filter(move |(path, (at, _))| at == folder && !self.ties.contains_key(*path));
+        files.map(|(path, _)| path)
+    }
+
+    /// The assembly of a store, by its folder, to be written under `cache`: its own files and
+    /// those of the stores above it; the files of ties that name one of those stores; and, for
+    /// each, the files of each other domain that it ties, with its stores, though not those of
+    /// a tie of theirs. The files of the stores above are settled. None when the store has no
+    /// file of its own.
+    pub fn assembly(&self, folder: &str, cache: &Path) -> Result<Option<Assembly>, String> {
+        if self.own(folder).next().is_none() {
+            return Ok(None);
+        }
+        let chain: Vec<&str> = self.stores.of(folder).into_iter().map(|(at, _)| at).collect();
+        let ties: Vec<(&String, &BTreeSet<String>)> = self
+            .ties
+            .iter()
+            .filter(|(_, domains)| domains.iter().any(|domain| chain.contains(&domain.as_str())))
+            .collect();
+        let tied = ties.iter().flat_map(|(_, domains)| domains.iter().flat_map(|domain| self.stores.of(domain)));
+        let stores: BTreeSet<&str> = chain.iter().copied().chain(tied.map(|(at, _)| at)).collect();
+        let files = stores.iter().flat_map(|at| self.own(at)).chain(ties.iter().map(|(path, _)| *path));
+        let texts = files.map(|path| (path.clone(), self.files[path].1.clone())).collect();
+        let mut assembly = Assembly::new(texts, cache)?;
+        let above = &chain[..chain.len() - 1];
+        assembly.settled = above.iter().flat_map(|at| self.own(at)).cloned().collect();
+        Ok(Some(assembly))
+    }
+
+    /// The managed path of a file of the specification, for messages.
+    pub fn name(&self, file: &str) -> String {
+        let root = self.stores.root();
+        root.relative(Path::new(file), &root.root).unwrap_or_else(|| file.to_owned())
+    }
+
+    /// What the text of the files of ties says wrong: an error for each name that holds no
+    /// store of its own strictly below the file's, and for each line `four-loops/domains` that
+    /// stands above anything but a fact or an assertion; advice for a file of ties in another
+    /// store than the nearest common one of its domains, which is where they belong.
+    pub fn ties(&self) -> (Vec<String>, Vec<String>) {
+        let (mut errors, mut advice) = (Vec::new(), Vec::new());
+        let known: BTreeSet<&str> = self.stores.all().map(|(folder, _)| folder).collect();
+        for (path, domains) in &self.ties {
+            let (folder, text) = &self.files[path];
+            let name = self.name(path);
+            let strangers = domains.iter().filter(|domain| *domain == folder || !known.contains(domain.as_str()));
+            errors.extend(strangers.map(|domain| {
+                format!(
+                    "{name}: `four-loops/domains` names {domain}, which holds no store of its own below this file's"
+                )
+            }));
+            let words = keywords(text);
+            let misplaced = (text.lines().enumerate())
+                .filter(|(_, line)| Annotation::read(line).is_some_and(|annotation| annotation.is("domains")))
+                .filter(|(at, _)| !matches!(words[at + 1..].iter().find_map(|word| *word), Some("fact" | "assert")));
+            errors.extend(misplaced.map(|(at, _)| {
+                format!("{name}:{}: `four-loops/domains` stands above a fact or an assertion only", at + 1)
+            }));
+            let mut common = known
+                .iter()
+                .filter(|store| domains.iter().all(|domain| *domain != **store && store::covers(store, domain)));
+            let common = common.next_back().copied().unwrap_or_default();
+            if common != folder {
+                let there = Path::new(common).join(store::DIR);
+                advice.push(format!("{name}: its domains meet in {}/: move it there", there.display()));
+            }
+        }
+        (errors, advice)
     }
 }
 

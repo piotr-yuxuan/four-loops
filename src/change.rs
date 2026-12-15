@@ -8,7 +8,7 @@ use std::process::Command;
 
 use toml::value::Datetime;
 
-use crate::assembly::Assembly;
+use crate::assembly::Sources;
 use crate::check::{self, Level};
 use crate::records::{self, Decision, DecisionKind, DecisionStatus, Difference};
 use crate::spec;
@@ -124,7 +124,7 @@ pub fn adopt(store: &Store, paths: &[String], decision: Option<&str>, today: Dat
     // The lock opens with the header, which settings not adopted may hold: one that cannot open
     // it refuses the change before any entry is stamped.
     settings.header()?;
-    let (stamped, advice) = stamp(store, &changes, &every)?;
+    let (stamped, advice) = stamp(&stores, &changes, &every)?;
     let current = stores.digests().map_err(|error| error.to_string())?;
     let paths: std::collections::BTreeSet<&str> =
         changes.iter().map(Change::path).chain(stamped.iter().map(String::as_str)).collect();
@@ -197,11 +197,12 @@ fn authorise(store: &Store, decision: Option<&str>, today: Datetime) -> Result<(
     }
 }
 
-/// Stamps each changed entry with the digest of the fragment it translates, and
-/// returns the entries stamped, with the advice of `spec::citations` on each. The fragment is
-/// read from the specification as it is, so each change to it among `every` change of the
-/// store must be adopted with the entries.
-fn stamp(store: &Store, changes: &[Change], every: &[Change]) -> Result<(Vec<String>, Vec<String>), String> {
+/// Stamps each changed entry with the digest of the fragment it translates, in its own store's
+/// assembly, and returns the entries stamped, with the advice of `spec::citations` on each. The
+/// fragment is read from the specification as it is, so each change to it among `every` change
+/// of the stores must be adopted with the entries.
+fn stamp(stores: &Stores, changes: &[Change], every: &[Change]) -> Result<(Vec<String>, Vec<String>), String> {
+    let store = stores.root();
     let changed = changes.iter().filter(|c| !matches!(c, Change::Deleted(_))).map(|c| c.path().to_owned());
     let mut targets: Vec<String> = changed.filter(|path| Kind::at(path) == Some(Kind::Translation)).collect();
     targets.sort();
@@ -227,23 +228,26 @@ fn stamp(store: &Store, changes: &[Change], every: &[Change]) -> Result<(Vec<Str
             change.path()
         ));
     }
-    let assembly = Assembly::read(store, &store.cache())?;
-    let description = match &assembly {
-        Some(assembly) => Some(check::analyse(store, assembly, false, false)?.0),
-        None => None,
-    };
+    let sources = Sources::read(stores)?;
+    let mut described = std::collections::BTreeMap::new();
+    for folder in read.iter().map(|(path, _, _)| store::located(path).0) {
+        if !described.contains_key(folder) {
+            let assembly = sources.assembly(folder, &store.cache())?;
+            let description = assembly.as_ref().map(|assembly| check::analyse(store, assembly, false, false));
+            described.insert(folder, assembly.zip(description.transpose()?.map(|(description, _, _)| description)));
+        }
+    }
+    let described = |path: &str| described[store::located(path).0].as_ref();
     // Every entry is stamped before any is written: one that cannot be stamped changes none.
     let mut stamped = Vec::new();
     let advice = (read.iter())
-        .filter_map(|(path, _, entry)| description.as_ref().and_then(|d| spec::citations(d, path, entry)))
+        .filter_map(|(path, _, entry)| described(path).and_then(|(_, d)| spec::citations(d, path, entry)))
         .collect();
     for (path, text, entry) in &read {
-        let digest = match (&description, &assembly, entry.provisional()) {
-            (_, _, true) => None,
-            (Some(description), Some(assembly), false) => {
-                Some(description.fragment(&entry.front.alloy, &assembly.texts)?)
-            }
-            _ => return Err(format!("{path} translates declarations, but the store has no specification")),
+        let digest = match (described(path), entry.provisional()) {
+            (_, true) => None,
+            (Some((assembly, description)), false) => Some(description.fragment(&entry.front.alloy, &assembly.texts)?),
+            (None, false) => return Err(format!("{path} translates declarations, but the store has no specification")),
         };
         stamped.push((path, Entry::stamped(text, digest.as_deref()).map_err(|error| format!("{path}: {error}"))?));
     }

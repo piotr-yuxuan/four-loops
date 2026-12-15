@@ -24,7 +24,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::alloy::{Exec, Runner, Setup, TIMEOUT};
-use crate::spec::Description;
+use crate::spec::{CommandInfo, Description};
 use crate::store::SpecSettings;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -148,6 +148,9 @@ pub struct Context<'a> {
     pub scratch: &'a Path,
     pub description: &'a Description,
     pub settings: &'a SpecSettings,
+    /// The files whose `check` commands are not run again: those of the stores above the one
+    /// whose assembly is checked, whose assertions held with fewer facts.
+    pub settled: &'a BTreeSet<String>,
 }
 
 /// A run of the checks: the runner with the specification loaded as `main`, and what the
@@ -538,10 +541,13 @@ impl<'a> Checks<'a> {
 
     /// The specification's own commands, one request each: a run expects an instance and a
     /// check none, unless the command says otherwise with `expect`. A command past its
-    /// deadline is undecided, and the others still run.
+    /// deadline is undecided, and the others still run. A `check` of a settled file is left
+    /// out.
     fn asserted(&mut self) -> Result<(), String> {
         let commands = self.context.description.commands.clone();
-        for (index, command) in commands.iter().enumerate() {
+        let settled = |command: &&CommandInfo| command.check && self.context.settled.contains(&command.span.file);
+        let commands: Vec<(usize, &CommandInfo)> = commands.iter().enumerate().filter(|(_, c)| !settled(c)).collect();
+        for (index, command) in commands {
             *self.report.runs.entry(Kind::Asserted.word().to_owned()).or_default() += 1;
             let answer = match self.runner.command("main", index) {
                 Ok(answer) => answer,
