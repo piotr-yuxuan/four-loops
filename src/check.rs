@@ -307,8 +307,8 @@ fn named(outcome: &mut Outcome, shared: Shared, several: bool) {
 
 /// Checks each store's specification in its own assembly, its entries against it, and adds
 /// the concepts that each store's files declare; the failures of the verdicts, which come
-/// last, are returned with whether several assemblies ran, or None when no store has a
-/// specification.
+/// last, are returned with whether there are several assemblies, or None when no assembly
+/// could be written.
 fn specifications(
     outcome: &mut Outcome,
     read: &Read,
@@ -322,11 +322,11 @@ fn specifications(
     let built: Vec<(&str, Result<Assembly, String>)> = (sources.stores.all())
         .filter_map(|(folder, _)| sources.assembly(folder, &cache).transpose().map(|assembly| (folder, assembly)))
         .collect();
-    if built.is_empty() {
-        return Ok(None);
-    }
     // No jar, or a folder of natives that is not one, is the environment's, not the store's.
-    Setup::from_environment(&store.settings()?.alloy, &cache)?;
+    let written = built.iter().any(|(_, assembly)| assembly.is_ok());
+    if written {
+        Setup::from_environment(&store.settings()?.alloy, &cache)?;
+    }
     let (mut errors, mut failures, mut described) = (Shared::new(), Shared::new(), Vec::new());
     for (folder, assembly) in &built {
         let analysed = assembly.clone().and_then(|assembly| analyse(store, &assembly, read.fresh, true));
@@ -352,7 +352,7 @@ fn specifications(
     }
     explain(&mut errors, &built, sources, &described);
     named(outcome, errors, built.len() > 1);
-    Ok(Some((failures, built.len() > 1)))
+    Ok(written.then_some((failures, built.len() > 1)))
 }
 
 /// The findings of one store's assembly: its own entries' coverage and the annotations of its
@@ -429,10 +429,10 @@ fn explain(
         let ties: BTreeSet<String> =
             texts.filter(|file| sources.ties.contains_key(*file)).map(|file| sources.name(file)).collect();
         if message.contains("is already the name of") && !ties.is_empty() {
-            let verb = if ties.len() == 1 { "assembles" } else { "assemble" };
+            let (verb, tie) = if ties.len() == 1 { ("assembles", "it ties") } else { ("assemble", "they tie") };
             let ties: Vec<String> = ties.into_iter().collect();
             message.push_str(&format!(
-                "; {} {verb} the domains that it ties into one module, where a name is declared once: rename one \
+                "; {} {verb} the domains that {tie} into one module, where a name is declared once: rename one \
                  of the two, or move the shared declaration to a store above both",
                 ties.join(", ")
             ));
