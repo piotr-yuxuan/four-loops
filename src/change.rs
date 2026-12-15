@@ -81,7 +81,7 @@ pub fn adopt(store: &Store, paths: &[String], decision: Option<&str>, today: Dat
     let mut changes: Vec<Change> = every.iter().filter(|change| named(change.path())).cloned().collect();
     // A named entry that has not changed is approved again: an edit, which the policy judges.
     let again: Vec<Change> = (paths.iter())
-        .filter(|path| Kind::of(path) == Some(Kind::Translation) && !changes.iter().any(|c| c.path() == *path))
+        .filter(|path| Kind::at(path) == Some(Kind::Translation) && !changes.iter().any(|c| c.path() == *path))
         .map(|path| Change::Edited(path.clone()))
         .collect();
     changes.extend(again);
@@ -89,7 +89,7 @@ pub fn adopt(store: &Store, paths: &[String], decision: Option<&str>, today: Dat
         return Ok(vec!["nothing to adopt".into()]);
     }
     for change in &changes {
-        if Kind::of(change.path()).is_none() {
+        if Kind::at(change.path()).is_none() {
             return Err(format!("{} has no place in the store", change.path()));
         }
         let before = committed(store, change.path())?.and_then(|content| String::from_utf8(content).ok());
@@ -99,7 +99,7 @@ pub fn adopt(store: &Store, paths: &[String], decision: Option<&str>, today: Dat
         }
     }
     validate_records(store, &changes, today)?;
-    let spec_changed = changes.iter().any(|change| Kind::of(change.path()) == Some(Kind::Spec));
+    let spec_changed = changes.iter().any(|change| Kind::at(change.path()) == Some(Kind::Spec));
     if spec_changed {
         authorise(store, decision, today)?;
         lock.spec_decision = decision.map(str::to_owned);
@@ -124,10 +124,10 @@ pub fn adopt(store: &Store, paths: &[String], decision: Option<&str>, today: Dat
 
 /// The changed records and settings must parse, and the records and settings hold no problem.
 fn validate_records(store: &Store, changes: &[Change], today: Datetime) -> Result<(), String> {
-    let touched = |kind: Kind| changes.iter().any(|change| Kind::of(change.path()) == Some(kind));
+    let touched = |kind: Kind| changes.iter().any(|change| Kind::at(change.path()) == Some(kind));
     // A file removed has nothing left to parse; a removed record may still be cited.
     let written = |kind: Kind| {
-        changes.iter().any(|change| !matches!(change, Change::Deleted(_)) && Kind::of(change.path()) == Some(kind))
+        changes.iter().any(|change| !matches!(change, Change::Deleted(_)) && Kind::at(change.path()) == Some(kind))
     };
     if written(Kind::Settings) {
         let problems = store.settings()?.problems();
@@ -188,7 +188,7 @@ fn authorise(store: &Store, decision: Option<&str>, today: Datetime) -> Result<(
 /// store must be adopted with the entries.
 fn stamp(store: &Store, changes: &[Change], every: &[Change]) -> Result<(Vec<String>, Vec<String>), String> {
     let changed = changes.iter().filter(|c| !matches!(c, Change::Deleted(_))).map(|c| c.path().to_owned());
-    let mut targets: Vec<String> = changed.filter(|path| Kind::of(path) == Some(Kind::Translation)).collect();
+    let mut targets: Vec<String> = changed.filter(|path| Kind::at(path) == Some(Kind::Translation)).collect();
     targets.sort();
     targets.dedup();
     if targets.is_empty() {
@@ -204,7 +204,7 @@ fn stamp(store: &Store, changes: &[Change], every: &[Change]) -> Result<(Vec<Str
     // specification, which must then be the one recorded or adopted with them.
     let translating: Vec<&str> = read.iter().filter(|(_, _, e)| !e.provisional()).map(|(p, _, _)| p.as_str()).collect();
     let unadopted =
-        every.iter().find(|change| Kind::of(change.path()) == Some(Kind::Spec) && !changes.contains(change));
+        every.iter().find(|change| Kind::at(change.path()) == Some(Kind::Spec) && !changes.contains(change));
     if let (Some(change), false) = (unadopted, translating.is_empty()) {
         return Err(format!(
             "{} would be stamped from a specification not adopted: adopt {} in the same call, or restore it",
@@ -247,7 +247,7 @@ pub fn write(
     decision: Option<&str>,
     today: Datetime,
 ) -> Result<Vec<String>, String> {
-    if Kind::of(path).is_none() {
+    if Kind::at(path).is_none() {
         return Err(format!("{path} has no place in the store"));
     }
     let file = store.path(path);
@@ -323,7 +323,7 @@ fn committed(store: &Store, path: &str) -> Result<Option<Vec<u8>>, String> {
 /// records, or no file for one that the lock does not record. A path that is no managed file,
 /// such as the lock or the cache, has no recorded version: it is refused, and nothing changes.
 pub fn restore(store: &Store, paths: &[String]) -> Result<Vec<String>, String> {
-    if let Some(path) = paths.iter().find(|path| Kind::of(path).is_none()) {
+    if let Some(path) = paths.iter().find(|path| Kind::at(path).is_none()) {
         return Err(format!("{path} is not a managed file of the store: four-loops records no version of it"));
     }
     let lock = store.lock()?;

@@ -134,7 +134,7 @@ pub fn run(store: &Store, options: &Options) -> Result<Outcome, String> {
     let lock = store.lock()?;
     let digests = store.digests().map_err(|error| error.to_string())?;
     // A file with no place in the store is neither adopted nor restored: it is named below.
-    let managed = store::changes(&lock.files, &digests).into_iter().filter(|change| Kind::of(change.path()).is_some());
+    let managed = store::changes(&lock.files, &digests).into_iter().filter(|change| Kind::at(change.path()).is_some());
     let outside = managed.map(|change| {
         let what = match &change {
             store::Change::Added(_) => "was added",
@@ -147,7 +147,7 @@ pub fn run(store: &Store, options: &Options) -> Result<Outcome, String> {
         )
     });
     outcome.extend(Level::Error, "integrity", outside);
-    let placeless = digests.keys().filter(|path| Kind::of(path).is_none());
+    let placeless = digests.keys().filter(|path| Kind::at(path).is_none());
     let placeless = placeless.map(|path| format!("{path} has no place in the store: move it out of `.concepts/`"));
     outcome.extend(Level::Error, "integrity", placeless);
     let settings = store.settings()?;

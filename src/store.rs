@@ -3,6 +3,13 @@
 //! Every file of the store but the lock is managed: the lock records its digest, so that an
 //! edit made outside the tool is found. The state, open or frozen, decides which changes the
 //! tool records. This module reads the store and decides; `main.rs` performs the effects.
+//!
+//! A project has one root store, the topmost `.concepts/` at or below its repository's root,
+//! and may have domain stores below it, each beside a domain's code and named by its folder
+//! from the project's root, such as `src/engine`. The root store alone holds the settings,
+//! the lock, the records and the cache, which serve every store. A managed file of the root
+//! store is named by its path in the store, `relation.als`; a domain's by its path from the
+//! project's root, `src/engine/.concepts/edge.als`.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -287,11 +294,18 @@ pub enum Kind {
     Boilerplate,
 }
 
+/// Whether a path is plain: no `.` or `..`, which could leave its folder, and no empty part.
+fn plain(path: &str) -> bool {
+    !path.contains('\\') && !path.split('/').any(|part| matches!(part, "" | "." | ".."))
+}
+
 impl Kind {
-    /// The kind of a managed file, or None for a file that has no place in the store.
-    pub fn of(path: &str) -> Option<Kind> {
-        // A managed file is named by a plain path: no `.` or `..`, which could leave its folder.
-        if path.contains('\\') || path.split('/').any(|part| matches!(part, "" | "." | "..")) {
+    /// The kind of a file of a store by its path in the store, the root store's or a domain's,
+    /// or None for a file that has no place there: a domain's store holds only the
+    /// specification, entries and `code.toml`.
+    pub fn of(path: &str, root: bool) -> Option<Kind> {
+        // A managed file is named by a plain path.
+        if !plain(path) {
             return None;
         }
         let (folder, name) = path.split_once('/').unwrap_or(("", path));
@@ -301,7 +315,7 @@ impl Kind {
         // An entry names its locale after its concept's stem: `relation.en-GB.md`.
         let entry = (stem(".md").and_then(|stem| stem.rsplit_once('.')))
             .is_some_and(|(stem, tag)| !stem.is_empty() && is_locale(tag));
-        match (folder, name) {
+        let kind = match (folder, name) {
             ("decisions", _) if flat(".toml") => Some(Kind::Decision),
             ("differences", _) if flat(".toml") => Some(Kind::Difference),
             ("", SETTINGS) => Some(Kind::Settings),
@@ -311,7 +325,96 @@ impl Kind {
             ("", _) if stem(".als").is_some() => Some(Kind::Spec),
             ("", _) if entry => Some(Kind::Translation),
             _ => None,
-        }
+        };
+        kind.filter(|kind| root || matches!(kind, Kind::Spec | Kind::Translation | Kind::Code))
+    }
+
+    /// The kind of a managed file, by its managed path, or None for a file that has no place.
+    pub fn at(managed: &str) -> Option<Kind> {
+        let (folder, path) = located(managed);
+        (folder.is_empty() || plain(folder)).then(|| Kind::of(path, folder.is_empty())).flatten()
+    }
+}
+
+/// A managed path's store, by the folder that holds it from the project's root, `""` for the
+/// root store, and its path in that store: `src/engine/.concepts/edge.als` gives `src/engine`
+/// and `edge.als`; `relation.als`, the root store's, gives `""` and itself.
+pub fn located(managed: &str) -> (&str, &str) {
+    managed.split_once(&format!("/{DIR}/")).unwrap_or(("", managed))
+}
+
+/// The managed path of a file at `path` in the store of `folder`: `located`'s inverse.
+pub fn managed(folder: &str, path: &str) -> String {
+    if folder.is_empty() { path.to_owned() } else { format!("{folder}/{DIR}/{path}") }
+}
+
+/// Whether the store of `folder` covers a path from the project's root, a file's or a
+/// folder's: the root store covers every path, a domain's those in its folder.
+pub fn covers(folder: &str, path: &str) -> bool {
+    folder.is_empty() || path.strip_prefix(folder).is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
+}
+
+/// The stores of a project: its root store, and the domain stores below it, each by its folder
+/// from the project's root; the root store's folder is `""`.
+#[derive(Debug, Clone)]
+pub struct Stores {
+    stores: BTreeMap<String, Store>,
+}
+
+impl Stores {
+    /// The stores of the project whose root store is given: the domains whose files its lock
+    /// records, and, when `walk`, those that a walk of the tree finds, which the lock may not
+    /// record yet. The walk leaves out what git ignores and the repositories nested in the
+    /// tree, as a git root ends the search for a store.
+    pub fn read(root: &Store, walk: bool) -> Stores {
+        let recorded = root.lock().map(|lock| lock.files).unwrap_or_default();
+        let mut folders: BTreeSet<String> = recorded.keys().map(|path| located(path).0.to_owned()).collect();
+        let tree = || {
+            let mut walk = ignore::WalkBuilder::new(&root.root);
+            walk.hidden(false).filter_entry(|item| {
+                let directory = item.file_type().is_some_and(|kind| kind.is_dir());
+                item.file_name() != ".git" && !(directory && item.depth() > 0 && item.path().join(".git").exists())
+            });
+            let stores = walk.build().filter_map(Result::ok);
+            stores.filter(|item| item.file_name() == DIR && item.path().is_dir()).filter_map(|item| {
+                let folder = item.path().parent()?.strip_prefix(&root.root).ok()?;
+                Some(folder.to_string_lossy().replace('\\', "/"))
+            })
+        };
+        folders.extend(walk.then(tree).into_iter().flatten());
+        folders.insert(String::new());
+        let at = |folder: &String| if folder.is_empty() { root.clone() } else { Store::at(&root.root.join(folder)) };
+        Stores { stores: folders.iter().map(|folder| (folder.clone(), at(folder))).collect() }
+    }
+
+    /// The project's root store.
+    pub fn root(&self) -> &Store {
+        &self.stores[""]
+    }
+
+    /// Every store, by its folder, a store before those below it: the root first.
+    pub fn all(&self) -> impl Iterator<Item = (&str, &Store)> {
+        self.stores.iter().map(|(folder, store)| (folder.as_str(), store))
+    }
+
+    /// The stores of a file or a folder, by its path from the project's root: the root, then
+    /// every domain store on its path, its nearest last.
+    pub fn of(&self, path: &str) -> Vec<(&str, &Store)> {
+        self.all().filter(|(folder, _)| covers(folder, path)).collect()
+    }
+
+    /// The folder of the nearest store of a path from the project's root.
+    pub fn nearest(&self, path: &str) -> &str {
+        self.of(path).last().map_or("", |(folder, _)| folder)
+    }
+
+    /// Whether two definitions of one type's name, in the files at `a` and `b`, are twins that
+    /// a home cannot tell apart: when the files' nearest stores lie on one path, one being the
+    /// other or above it, or when a store above both claims the type, among the stores whose
+    /// homes name it, `homes`. Definitions in sibling domains are not.
+    pub fn related(&self, a: &str, b: &str, homes: &[&str]) -> bool {
+        let (x, y) = (self.nearest(a), self.nearest(b));
+        covers(x, y) || covers(y, x) || homes.iter().any(|home| covers(home, a) && covers(home, b))
     }
 }
 
@@ -343,7 +446,7 @@ const SHRINKS: &str = "the baseline only shrinks: four-loops sweep --write-basel
 /// record whose only change is that it is pending no more.
 pub fn refusal(state: State, change: &Change, before: Option<&str>, after: Option<&str>) -> Option<String> {
     let path = change.path();
-    let kind = Kind::of(path)?;
+    let kind = Kind::at(path)?;
     let added = matches!(change, Change::Added(_));
     let question = |text: &str| {
         toml::from_str::<Decision>(text)
@@ -441,12 +544,21 @@ pub fn file_digest(content: &[u8]) -> String {
 }
 
 impl Store {
-    /// The store of the nearest folder at or above `start` that holds `.concepts/`.
+    /// The project's root store, from any folder of the project: the topmost folder at or above
+    /// `start` that holds `.concepts/`, the stores below it being domains.
     pub fn find(start: &Path) -> Option<Store> {
         // A git root ends the search: a worktree nested in another checkout's folder, as
         // `.worktree/` holds them, is a project of its own, with or without a store.
-        let root = start.ancestors().find(|folder| folder.join(DIR).is_dir() || folder.join(".git").exists())?;
-        root.join(DIR).is_dir().then(|| Store::at(root))
+        let mut root = None;
+        for folder in start.ancestors() {
+            if folder.join(DIR).is_dir() {
+                root = Some(folder);
+            }
+            if folder.join(".git").exists() {
+                break;
+            }
+        }
+        root.map(Store::at)
     }
 
     /// The store of a project's root, whether or not it exists yet.
@@ -468,14 +580,34 @@ impl Store {
         self.dir.join(relative)
     }
 
-    /// A path relative to `.concepts/`, from a path given on the command line or by a hook:
-    /// absolute, relative to the current folder, to the project's root, or to the store.
+    /// The file of a managed path, this store being the project's root store: the path of one
+    /// of its own files in it, a domain's from the project's root.
+    pub fn file(&self, managed: &str) -> PathBuf {
+        match located(managed) {
+            ("", path) => self.path(path),
+            _ => self.root.join(managed),
+        }
+    }
+
+    /// The managed path of a path given on the command line or by a hook, this store being the
+    /// project's root store: absolute, relative to the current folder, to the project's root,
+    /// or to this store; the first of them that lies in a store whose folder exists, so that
+    /// from `src/engine`, `.concepts/edge.als` names the domain's file and `edge.als` this
+    /// store's.
     pub fn relative(&self, path: &Path, current: &Path) -> Option<String> {
         let absolute = if path.is_absolute() { path.to_path_buf() } else { current.join(path) };
         let candidates = [absolute, self.root.join(path), self.dir.join(path)];
+        let (dir, inside) = (format!("{DIR}/"), format!("/{DIR}/"));
         candidates.iter().find_map(|candidate| {
             let normal = normalise(candidate);
-            normal.strip_prefix(normalise(&self.dir)).ok().map(|relative| relative.to_string_lossy().replace('\\', "/"))
+            let relative = normal.strip_prefix(normalise(&self.root)).ok()?.to_string_lossy().replace('\\', "/");
+            let (folder, file) = match relative.strip_prefix(&dir) {
+                Some(file) => ("", file),
+                None => relative.split_once(&inside)?,
+            };
+            // A store holds no store: a file named so would read as a domain's.
+            let exists = folder.is_empty() || self.root.join(folder).is_dir();
+            (!file.is_empty() && !file.contains(&inside) && exists).then(|| managed(folder, file))
         })
     }
 
@@ -584,7 +716,8 @@ impl Store {
     pub fn entries(&self) -> (Vec<(String, Entry)>, Problems) {
         let mut entries = Vec::new();
         let mut problems = Vec::new();
-        let texts = self.texts("", "md").into_iter().filter(|(path, _)| Kind::of(path) == Some(Kind::Translation));
+        let texts =
+            self.texts("", "md").into_iter().filter(|(path, _)| Kind::of(path, true) == Some(Kind::Translation));
         for (relative, text) in texts {
             match Entry::read(&text) {
                 Ok(entry) => entries.push((relative, entry)),
@@ -724,7 +857,22 @@ mod tests {
             ("x\\y.als", None),
         ];
         for (path, kind) in layout {
-            assert_eq!(Kind::of(path), kind, "{path}");
+            assert_eq!(Kind::of(path, true), kind, "{path}");
+        }
+        // A domain's store holds only the specification, entries and `code.toml`.
+        let domain = [
+            ("edge.als", Some(Kind::Spec)),
+            ("edge.en-GB.md", Some(Kind::Translation)),
+            ("code.toml", Some(Kind::Code)),
+            ("four-loops.toml", None),
+            ("baseline.toml", None),
+            ("README.md", None),
+            (".gitignore", None),
+            ("decisions/R1.toml", None),
+            ("differences/D1.toml", None),
+        ];
+        for (path, kind) in domain {
+            assert_eq!(Kind::of(path, false), kind, "{path} in a domain");
         }
     }
 
@@ -877,6 +1025,102 @@ mod tests {
         fs::create_dir_all(root.join("src/deep")).unwrap();
         assert_eq!(Store::find(&root.join("src/deep")).map(|store| store.root), Some(root.to_path_buf()));
         assert!(Store::find(&root.join(".worktree/plan/src")).is_none(), "a worktree is a project of its own");
+    }
+
+    /// A project in a scratch folder: a git repository, a root store, and a store in each of
+    /// the domain folders given.
+    fn project(domains: &[&str]) -> (tempfile::TempDir, Store) {
+        let folder = tempfile::tempdir().unwrap();
+        fs::create_dir_all(folder.path().join(".git")).unwrap();
+        for domain in std::iter::once(&"").chain(domains) {
+            fs::create_dir_all(folder.path().join(domain).join(DIR)).unwrap();
+        }
+        let store = Store::at(folder.path());
+        (folder, store)
+    }
+
+    #[test]
+    fn a_file_has_the_root_and_the_domains_on_its_path() {
+        let (_folder, store) = project(&["src/engine", "src/engine/plan", "src/engine-x", "src/answer"]);
+        fs::create_dir_all(store.root.join("src/engine/plan/deep")).unwrap();
+        let stores = Stores::read(&store, true);
+        let folders = |path: &str| stores.of(path).into_iter().map(|(folder, _)| folder).collect::<Vec<_>>();
+        assert_eq!(folders("src/engine/plan/deep/a.rs"), ["", "src/engine", "src/engine/plan"]);
+        assert_eq!(folders("src/engine-x/a.rs"), ["", "src/engine-x"]);
+        assert_eq!(folders("src/engine"), ["", "src/engine"]);
+        assert_eq!(folders("README.md"), [""]);
+        assert_eq!(stores.nearest("src/engine/plan/deep/a.rs"), "src/engine/plan");
+        assert_eq!(stores.nearest("src/main.rs"), "");
+        // From any of its folders, the project's store is the root's, the topmost.
+        let found = Store::find(&store.root.join("src/engine/plan/deep")).map(|store| store.root);
+        assert_eq!(found, Some(store.root.clone()));
+        // Without a walk, the domains are those whose files the lock records.
+        assert_eq!(Stores::read(&store, false).all().count(), 1);
+        let files = BTreeMap::from([("src/answer/.concepts/plan.als".to_owned(), "sha256:0".to_owned())]);
+        fs::write(store.path(LOCK), toml::to_string(&Lock { files, ..Lock::default() }).unwrap()).unwrap();
+        let recorded = Stores::read(&store, false);
+        assert_eq!(recorded.all().map(|(folder, _)| folder).collect::<Vec<_>>(), ["", "src/answer"]);
+    }
+
+    #[test]
+    fn a_managed_path_names_its_store() {
+        let places = [
+            ("src/engine/.concepts/edge.als", ("src/engine", "edge.als")),
+            ("relation.als", ("", "relation.als")),
+            ("decisions/R1.toml", ("", "decisions/R1.toml")),
+        ];
+        for (path, (folder, file)) in places {
+            assert_eq!((located(path), managed(folder, file).as_str()), ((folder, file), path), "{path}");
+        }
+        let kinds = [
+            ("src/engine/.concepts/edge.en-GB.md", Some(Kind::Translation)),
+            ("src/engine/.concepts/code.toml", Some(Kind::Code)),
+            ("src/engine/.concepts/four-loops.toml", None),
+            ("src/engine/.concepts/decisions/R1.toml", None),
+            // A domain's folder is a plain path, as a file's is.
+            ("../x/.concepts/edge.als", None),
+            ("four-loops.toml", Some(Kind::Settings)),
+        ];
+        for (path, kind) in kinds {
+            assert_eq!(Kind::at(path), kind, "{path}");
+        }
+        let (_folder, store) = project(&["src/engine"]);
+        let engine = store.root.join("src/engine");
+        assert_eq!(store.file("src/engine/.concepts/edge.als"), engine.join(".concepts/edge.als"));
+        assert_eq!(store.file("relation.als"), store.dir.join("relation.als"));
+        // A bare name is the root store's wherever it is typed; from a domain's folder,
+        // `.concepts/` is the domain's; a domain's file is named from the project's root, from
+        // anywhere in it; a store's folder exists, so that no typo makes up a domain.
+        let from_root = "src/engine/.concepts/edge.als";
+        let absolute = engine.join(".concepts/edge.als").to_string_lossy().into_owned();
+        let given = [
+            ("edge.als", engine.clone(), Some("edge.als")),
+            (".concepts/edge.als", engine.clone(), Some(from_root)),
+            (".concepts/edge.als", store.root.clone(), Some("edge.als")),
+            (from_root, store.root.clone(), Some(from_root)),
+            (from_root, store.root.join("src"), Some(from_root)),
+            (absolute.as_str(), store.root.clone(), Some(from_root)),
+            ("src/engin/.concepts/edge.als", store.root.clone(), None),
+        ];
+        for (path, current, expected) in given {
+            assert_eq!(store.relative(Path::new(path), &current).as_deref(), expected, "{path} from {current:?}");
+        }
+    }
+
+    #[test]
+    fn stores_on_one_path_are_related_and_siblings_are_not() {
+        let (_folder, store) = project(&["src/engine", "src/engine/plan", "src/answer"]);
+        let stores = Stores::read(&store, true);
+        // One store, a store and one above it, however far: related.
+        assert!(stores.related("src/engine/a.rs", "src/engine/b.rs", &[]));
+        assert!(stores.related("src/engine/a.rs", "src/main.rs", &[]));
+        assert!(stores.related("src/main.rs", "src/engine/plan/a.rs", &[]));
+        assert!(stores.related("src/engine/plan/a.rs", "src/engine/a.rs", &[]));
+        // Siblings: not, unless a home of a store above both names the type.
+        assert!(!stores.related("src/engine/a.rs", "src/answer/a.rs", &[]));
+        assert!(!stores.related("src/engine/plan/a.rs", "src/answer/a.rs", &[]));
+        assert!(stores.related("src/engine/a.rs", "src/answer/a.rs", &[""]));
+        assert!(!stores.related("src/engine/a.rs", "src/answer/a.rs", &["src/engine"]), "not above both");
     }
 
     #[test]
