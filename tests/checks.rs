@@ -380,3 +380,54 @@ fn a_root_outside_spec_is_checked_without_a_spec_folder() {
         run.stderr()
     );
 }
+
+/// The lines of `four-loops check` of one area and level, such as `error: decisions`.
+fn lines(project: &Project, prefix: &str) -> Vec<String> {
+    let output = project.run(&["check"], "").stdout();
+    output.lines().filter(|line| line.starts_with(&format!("{prefix}: "))).map(str::to_owned).collect()
+}
+
+#[test]
+fn a_namespaced_decision_must_exist() {
+    let project = store("--@ four-loops/aux\nsig A {}\n--@ four-loops/decision: R9\nfact F { some A }\n", SETTINGS);
+    let cited = lines(&project, "error: decisions");
+    assert!(cited.iter().any(|line| line.ends_with("concepts.als:4 cites R9, which no record holds")), "{cited:?}");
+    project.ok(&["decision", "new", "--id", "R9", "--title", "A exists"]);
+    let cited = lines(&project, "error: decisions");
+    assert!(!cited.iter().any(|line| line.contains("R9")), "{cited:?}");
+}
+
+#[test]
+fn a_namespaced_aux_needs_no_entry() {
+    let project = store("--@ four-loops/aux\nsig A {}\nsig B {}\n", SETTINGS);
+    let untranslated = lines(&project, "error: translations");
+    assert!(untranslated.iter().any(|line| line.contains("B has no English entry")), "{untranslated:?}");
+    assert!(!untranslated.iter().any(|line| line.contains("A has no")), "{untranslated:?}");
+}
+
+#[test]
+fn a_short_form_still_checks_and_warns_once_per_file() {
+    let spec = "--@ aux\nsig A {}\n--@ decision: R1\nfact F { some A }\n--@ decision: R1\nfact G { lone A }\n";
+    let project = store(spec, SETTINGS);
+    project.ok(&["decision", "new", "--id", "R1", "--title", "One A"]);
+    project.ok(&["adopt", "--decision", "R1"]);
+    let run = project.run(&["check"], "");
+    assert_eq!(run.code(), 0, "the short forms still check:\n{}\n{}", run.stdout(), run.stderr());
+    let output = run.stdout();
+    let warned: Vec<&str> = output.lines().filter(|line| line.starts_with("warning: annotations: ")).collect();
+    let [warning] = warned.as_slice() else { panic!("one warning for the file: {warned:?}") };
+    assert!(warning.contains("concepts.als: "), "{warning}");
+    assert!(warning.contains("(3)"), "{warning}");
+    assert!(warning.contains("`--@ four-loops/decision:`") && warning.contains("`--@ four-loops/aux`"), "{warning}");
+}
+
+#[test]
+fn an_unknown_name_in_the_namespace_is_an_error() {
+    let spec = "--@ four-loops/decisoin: R1\n--@ other/thing\n--@ note: x\n--@ four-loops/aux\nsig A {}\n";
+    let project = store(spec, SETTINGS);
+    let unknown = lines(&project, "error: annotations");
+    let [error] = unknown.as_slice() else { panic!("one error, for the name in the namespace: {unknown:?}") };
+    assert!(error.contains("concepts.als:5: "), "{error}");
+    assert!(error.contains("`four-loops/decisoin`") && error.contains("`four-loops/decision`"), "{error}");
+    assert!(lines(&project, "warning: annotations").is_empty(), "no short form here");
+}
