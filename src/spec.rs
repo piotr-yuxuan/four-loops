@@ -187,10 +187,17 @@ impl Description {
         sigs.chain(fields).chain(functions).collect()
     }
 
-    /// The fragment that an entry translates, as one digest: the text of each declaration it
-    /// names (a signature with its fields) and of every fact and assertion that references
-    /// one of them. `texts` gives each file's text.
+    /// The fragment that an entry translates, as one digest of its excerpts.
     pub fn fragment(&self, names: &[String], texts: &BTreeMap<String, String>) -> Result<String, String> {
+        let text: String = self.excerpts(names, texts)?.iter().map(|excerpt| format!("{excerpt}\n")).collect();
+        Ok(digest(text.as_bytes()))
+    }
+
+    /// The excerpts of the fragment that an entry translates, by meaning, in the order of
+    /// their spans: the text of each declaration it names (a signature with its fields) and
+    /// of every fact and assertion that references one of them. `texts` gives each file's
+    /// text.
+    pub fn excerpts(&self, names: &[String], texts: &BTreeMap<String, String>) -> Result<Vec<String>, String> {
         let declarations = self.declarations();
         let mut subjects: BTreeSet<String> = names.iter().cloned().collect();
         for sig in self.sigs.iter().filter(|sig| names.contains(&sig.name)) {
@@ -205,13 +212,11 @@ impl Description {
         }
         let paragraphs = self.facts.iter().chain(&self.assertions);
         spans.extend(paragraphs.filter(|p| p.refs.iter().any(|r| subjects.contains(r))).map(|p| p.span.clone()));
-        let mut text = String::new();
-        for span in &spans {
+        let read = |span: &Span| {
             let file = texts.get(&span.file).ok_or(format!("the text of {} was not read", span.file))?;
-            text.push_str(&canonical(excerpt(file, span)));
-            text.push('\n');
-        }
-        Ok(digest(text.as_bytes()))
+            Ok(canonical(excerpt(file, span)))
+        };
+        spans.iter().map(read).collect()
     }
 
     /// The signatures and parameterless functions that an entry must cover: every one but
