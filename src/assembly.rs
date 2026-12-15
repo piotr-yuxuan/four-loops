@@ -121,6 +121,8 @@ impl Assembly {
         // Named after its own text, so that a module written by another version, or for other
         // files, is never read with this one's map of lines.
         let named = store::digest(text.as_bytes());
+        // Absolute, as the runner names it in every position, which `locate` compares.
+        let folder = std::path::absolute(folder).unwrap_or_else(|_| folder.to_path_buf());
         let file = folder.join("assembled").join(&named[7..23]).join("specification.als");
         Ok(Assembly { text, file, texts, digest, segments })
     }
@@ -223,6 +225,8 @@ mod tests {
         assert_eq!(assembly.text, expected);
         assert!(assembly.file.starts_with("/cache/assembled"), "{}", assembly.file.display());
         assert!(assembly.file.ends_with("specification.als"));
+        let relative = Assembly::new(BTreeMap::from([("/s/a.als".to_owned(), FIRST.to_owned())]), Path::new("cache"));
+        assert!(relative.unwrap().file.is_absolute(), "a cache named relative to the current folder");
         let swapped =
             BTreeMap::from([("/s/a.als".to_owned(), SECOND.to_owned()), ("/s/b.als".to_owned(), FIRST.to_owned())]);
         assert_ne!(Assembly::new(swapped, Path::new("/cache")).unwrap().digest, assembly.digest);
