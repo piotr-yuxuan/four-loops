@@ -819,3 +819,35 @@ fn a_cache_that_does_not_read_is_parsed_again() {
     let cache = project.read(".concepts/.cache/bearers.json");
     assert!(serde_json::from_str::<Value>(&cache).is_ok(), "written anew: {cache}");
 }
+
+/// A text that the cache holds is not parsed again, and a cache that another build wrote is
+/// not read: with the cache's bearers of `src/legacy.rs` renamed, the name no longer stands
+/// there, until the cache claims another build.
+#[test]
+fn a_text_in_the_cache_is_not_parsed_again_by_the_same_build() {
+    let project = project();
+    project.write("src/legacy.rs", "pub fn node_count() -> usize {\n    0\n}\n");
+    let moved =
+        add(&project, "src/relation.rs", "pub fn relations_of() {}\n", "pub fn node_count() -> usize {\n    0\n}\n");
+    informed(cached(&project, &moved));
+    let path = ".concepts/.cache/bearers.json";
+    project.write(path, &project.read(path).replace("\"node_count\"", "\"edge_total\""));
+    denied(cached(&project, &moved));
+    let mut cache: Value = serde_json::from_str(&project.read(path)).unwrap();
+    cache["build"] = json!("another build");
+    project.write(path, &cache.to_string());
+    informed(cached(&project, &moved));
+}
+
+/// The cache keeps the last tree read: a file removed from the tree leaves it.
+#[test]
+fn a_deleted_file_leaves_the_cache() {
+    let project = project();
+    project.write("src/gone.rs", "pub fn vanishing_name() {}\n");
+    let input = add(&project, "src/other.rs", "pub fn other() {}\n", "pub fn helper() {}\n");
+    cached(&project, &input);
+    assert!(project.read(".concepts/.cache/bearers.json").contains("vanishing_name"));
+    std::fs::remove_file(project.root().join("src/gone.rs")).unwrap();
+    cached(&project, &input);
+    assert!(!project.read(".concepts/.cache/bearers.json").contains("vanishing_name"));
+}

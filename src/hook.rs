@@ -139,7 +139,8 @@ pub fn before(edit: &Edit, context: &Context, read: impl Fn(&Path) -> Option<Str
         let steers = added.iter().any(|d| d.kind.is_item() && !d.test && !d.fixed);
         let concepts = if steers { context.vocabulary.concepts_of_path(&path) } else { Vec::new() };
         let violations = context.declarations(&path, added.iter().copied());
-        (guidance::guide(context, &path, (&added, &after), violations), concepts)
+        let edited = guidance::Edited { path: &path, text: &new, after: &after, added: &added };
+        (guidance::guide(context, &edited, violations), concepts)
     } else if context.worded(&path) {
         // A retired name counts by the lines that hold it: a line moved or changed is not new.
         // Uses on lines left unchanged, wherever they moved, are matched first, so that those left

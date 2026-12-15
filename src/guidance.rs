@@ -32,13 +32,22 @@ pub struct Bearers {
 const CACHE: &str = "bearers.json";
 
 /// The bearers that a call parsed, kept for the next: the declarations that bear names in
-/// each adapted file, by the digest of its text, which alone decides them, with the version
-/// of four-loops that read them. Keyed so, the cache is right whichever project or worktree
-/// shares it, as `FOUR_LOOPS_CACHE` may make several.
+/// each adapted file, by the digest of its text, with the build of four-loops that read them,
+/// which together decide them. Keyed so, the cache is right whichever project or worktree
+/// shares it, as `FOUR_LOOPS_CACHE` may make several, though not faster for that.
 #[derive(Default, Serialize, Deserialize)]
 struct Parsed {
-    version: String,
+    build: String,
     texts: BTreeMap<String, Vec<Declaration>>,
+}
+
+/// An edit as the guidance reads it: the edited file's path, its text and its declarations
+/// once the edit is made, and the declarations that the edit adds.
+pub struct Edited<'a> {
+    pub path: &'a str,
+    pub text: &'a str,
+    pub after: &'a [Declaration],
+    pub added: &'a [&'a Declaration],
 }
 
 /// A name in the concepts' own words: each retired name that these verdicts name replaced by
@@ -62,23 +71,34 @@ fn place((path, declaration): &(String, Declaration)) -> String {
 }
 
 impl Bearers {
-    /// The bearers of the tree, the file at `edited` read from `after`, its declarations once
-    /// the edit is made, so that a name that the edit replaces bears nothing.
+    /// The bearers of the tree, the edited file's as the edit leaves it, so that a name that
+    /// the edit replaces bears nothing.
     ///
-    /// Every adapted file is read, but only one whose digest the store's cache does not hold
-    /// is parsed; the cache is then written whole through `store::put`, so that two hooks at
-    /// once leave the one or the other. A cache that does not read, or that another version
-    /// wrote, is parsed again; one that cannot be written costs the next call a parse.
-    pub fn read(context: &Context, edited: &str, after: &[Declaration]) -> Bearers {
+    /// Every other adapted file is read, but only one whose digest the store's cache does not
+    /// hold is parsed. The edited file's text after the edit goes into the cache as it is, so
+    /// that the next call finds the file there once the edit is made. The cache is then written
+    /// whole, through `store::put`, when its texts differ, so that two hooks at once leave the
+    /// one or the other. The build that read a cache is this executable, by its version, size
+    /// and time, so that a rebuild never reads another build's cache; when the executable
+    /// cannot be found, no cache is read or written. A cache that does not read is parsed
+    /// again, and one that cannot be written costs the next call a parse.
+    pub fn read(context: &Context, edited: &Edited) -> Bearers {
         let bears = |d: &Declaration| !d.test && !matches!(d.kind, Kind::Parameter | Kind::Local);
-        let (cache, version) = (context.store.cache().join(CACHE), env!("CARGO_PKG_VERSION"));
-        let cached = (fs::read(&cache).ok())
-            .and_then(|bytes| serde_json::from_slice::<Parsed>(&bytes).ok())
-            .filter(|cached| cached.version == version)
+        let cache = context.store.cache().join(CACHE);
+        let executable = std::env::current_exe().and_then(fs::metadata).ok();
+        let build = executable.and_then(|metadata| {
+            Some(format!("{} {} {:?}", env!("CARGO_PKG_VERSION"), metadata.len(), metadata.modified().ok()?))
+        });
+        let cached = (build.as_ref())
+            .and_then(|build| Some((build, serde_json::from_slice::<Parsed>(&fs::read(&cache).ok()?).ok()?)))
+            .filter(|(build, cached)| cached.build == **build)
+            .map(|(_, cached)| cached)
             .unwrap_or_default();
-        let mut parsed = Parsed { version: version.to_owned(), texts: BTreeMap::new() };
+        let after: Vec<Declaration> = edited.after.iter().filter(|d| bears(d)).cloned().collect();
+        let mut parsed = Parsed { build: build.clone().unwrap_or_default(), texts: BTreeMap::new() };
+        parsed.texts.insert(store::digest(edited.text.as_bytes()), after.clone());
         let paths: Vec<(String, String)> = (sweep::files(context))
-            .filter(|(path, _)| context.adapted(path))
+            .filter(|(path, _)| path != edited.path && context.adapted(path))
             .map(|(path, text)| {
                 let digest = store::digest(text.as_bytes());
                 let known = cached.texts.get(&digest).cloned();
@@ -88,13 +108,13 @@ impl Bearers {
                 (path, digest)
             })
             .collect();
-        if parsed.texts != cached.texts {
+        if build.is_some() && parsed.texts != cached.texts {
             let written = serde_json::to_vec(&parsed).map_err(std::io::Error::other);
             let _ = fs::create_dir_all(context.store.cache()).and(written).and_then(|bytes| store::put(&cache, &bytes));
         }
-        let others = paths.into_iter().filter(|(path, _)| path != edited);
-        let files = others.map(|(path, digest)| (path, parsed.texts.get(&digest).cloned().unwrap_or_default()));
-        let files = files.chain([(edited.to_owned(), after.iter().filter(|d| bears(d)).cloned().collect())]);
+        let others =
+            paths.into_iter().map(|(path, digest)| (path, parsed.texts.get(&digest).cloned().unwrap_or_default()));
+        let files = others.chain([(edited.path.to_owned(), after)]);
         let declared = files.flat_map(|(path, declarations): (String, Vec<Declaration>)| {
             declarations.into_iter().map(move |declaration| (path.clone(), declaration))
         });
@@ -223,19 +243,14 @@ impl Bearers {
 /// rejected word in an item that stands already in another file, by its kind, scope and name,
 /// advises rather than refuses, since the edit moves or copies it. Then each added name that a
 /// verdict names, and each added item, gets one line of advice when there is more to say, and
-/// each concept that rejects a word of them one line, after them. `after` holds the file's
-/// declarations once the edit is made.
-pub fn guide(
-    context: &Context,
-    path: &str,
-    (added, after): (&[&Declaration], &[Declaration]),
-    mut violations: Vec<Violation>,
-) -> Vec<Violation> {
-    let named: Vec<&Declaration> = added.iter().copied().filter(|d| !d.test && !d.fixed).collect();
+/// each concept that rejects a word of them one line, after them.
+pub fn guide(context: &Context, edited: &Edited, mut violations: Vec<Violation>) -> Vec<Violation> {
+    let path = edited.path;
+    let named: Vec<&Declaration> = edited.added.iter().copied().filter(|d| !d.test && !d.fixed).collect();
     if violations.is_empty() && !named.iter().any(|d| d.kind.is_item()) {
         return violations;
     }
-    let bearers = Bearers::read(context, path, after);
+    let bearers = Bearers::read(context, edited);
     let elsewhere = |d: &Declaration| {
         let key = (d.kind, &d.scope, &d.name);
         bearers.declared.iter().find(|(at, other)| at != path && (other.kind, &other.scope, &other.name) == key)
