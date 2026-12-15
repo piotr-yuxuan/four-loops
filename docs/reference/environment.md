@@ -8,7 +8,7 @@ four-loops reads these variables. `nix develop` in this repository sets the firs
 | `JAVA_HOME` | the same | A JDK 17 or later: four-loops compiles its runner with its `javac`. Without it, `java` and `javac` are taken from the `PATH`. |
 | `LD_LIBRARY_PATH` | the native solvers, on some JDKs | Alloy's JNI solvers link `libstdc++`. nixpkgs' JDK 21 finds it by itself; others, such as Temurin on NixOS, need its folder here. |
 | `FOUR_LOOPS_ALLOY_NATIVE` | faster solving | A folder holding `libminisat.so`, `libglucose.so` and `libminisatprover.so` built with optimisation, as `scripts/build-native-solvers.sh` builds them; its MiniSat also runs variable elimination, MiniSat's preprocessing, on a problem that a plain search does not decide within a budget. Each file that exists replaces the jar's own build, which is compiled without optimisation and never preprocesses. |
-| `FOUR_LOOPS_CACHE` | every command that runs Alloy | The folder of the compiled runner and of cached results, instead of `.concepts/.cache/`. |
+| `FOUR_LOOPS_CACHE` | every command that runs Alloy, and the hook | The folder of the compiled runner and of cached results, the hook's bearers among them, instead of `.concepts/.cache/`. |
 
 The hook, `four-loops hook claude`, reads no variable: it finds the store from the edited
 file's path, or from the `cwd` of its input for a shell command, and never starts a JVM.

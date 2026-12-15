@@ -17,7 +17,7 @@ is reported by `four-loops check` as made outside the tool.
   en/*.md            the English translation, one entry per concept
   decisions/<id>.toml  one record per decision
   differences/<id>.toml  one record per known difference between code and specification
-  .cache/            compiled runner and cached results, ignored by git
+  .cache/            compiled runner, cached results and the hook's bearers, ignored by git
 ```
 
 Unknown keys are errors in every TOML file. A record's file is named after its identifier:

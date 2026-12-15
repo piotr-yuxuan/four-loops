@@ -86,8 +86,15 @@ leaves it, so that its places are lines of the file after the edit, and adds wha
   concept's `paths` claim, while the other stands outside them, the rename of the other, after
   its file's concept or its file, that would leave the word to its concept.
 
-The sweep gives none of this. On a tree of 5,300 lines, the guided answer takes about 30 ms,
-against 5 ms without guidance.
+The sweep gives none of this.
+
+The hook keeps the declarations that it parsed in the store's cache, `bearers.json`, by the
+digest of each file's text, so that the next call parses only a file whose text changed; the
+edited file is always read from the edit. The cache is written whole after a call that parsed
+a file, and a cache that does not read, that another version of four-loops wrote, or that
+cannot be written, costs a parse and never fails the call. On a tree of 5,300 lines, a guided
+answer takes about 10 ms with the cache and 33 ms without it, against 5 ms without guidance;
+on a tree of 47,000 lines, about 30 ms with it and 230 ms without it.
 
 ## Words
 
