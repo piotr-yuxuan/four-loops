@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use clap::{Args, Parser, Subcommand, ValueEnum};
-use four_loops::{change, check, diff, hook, records, rules, store, sweep, wordnet};
+use four_loops::{change, check, diff, hook, migrate, records, rules, store, sweep, wordnet};
 use toml::value::Datetime;
 
 use four_loops::check::Level;
@@ -82,6 +82,13 @@ enum Verb {
     },
     /// The store's change by meaning since a git revision.
     Diff { revision: String },
+    /// Move a store of `spec/` and `en/` to pairs, `<stem>.als` beside `<stem>.<locale>.md`,
+    /// verifying that nothing changes meaning.
+    Migrate {
+        /// The locale of the entries, a BCP 47 tag such as `en-GB` or `en-US`.
+        #[arg(long)]
+        locale: String,
+    },
     /// Look a word up in the wordnet that `FOUR_LOOPS_WORDNET` names, to inspire an author.
     Wordnet {
         /// A word or a phrase, such as a concept's name.
@@ -289,6 +296,7 @@ fn run(cli: Cli) -> Result<bool, String> {
             print!("{text}");
             true
         }),
+        Verb::Migrate { locale } => report(migrate::run(&store, &locale)),
         Verb::Wordnet { word } => wordnet::run(store, &word).map(|text| {
             print!("{text}");
             true

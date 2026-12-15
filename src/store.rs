@@ -42,6 +42,10 @@ pub struct Settings {
     /// `# SPDX-License-Identifier: ...`; each line starts with `#`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub header: Option<String>,
+    /// The locale of the store's entries, a BCP 47 tag such as `en-GB`, which names each entry
+    /// `<stem>.<locale>.md`.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub locale: String,
     #[serde(default)]
     pub spec: SpecSettings,
     #[serde(default)]
@@ -117,6 +121,25 @@ fn default_solver() -> String {
 
 fn default_timeout() -> u32 {
     60
+}
+
+/// Whether a tag names a locale as BCP 47 writes one by convention: a language of two or three
+/// lowercase letters, then optionally a script of four letters with an initial capital, then
+/// optionally a region of two capitals or three digits. Variants and extensions are not read.
+pub fn is_locale(tag: &str) -> bool {
+    let all = |text: &str, test: fn(&char) -> bool| text.chars().all(|c| test(&c));
+    let language = |s: &str| (2..=3).contains(&s.len()) && all(s, char::is_ascii_lowercase);
+    let script = |s: &str| {
+        s.len() == 4 && s.starts_with(|c: char| c.is_ascii_uppercase()) && all(&s[1..], char::is_ascii_lowercase)
+    };
+    let region =
+        |s: &str| (s.len() == 2 && all(s, char::is_ascii_uppercase)) || (s.len() == 3 && all(s, char::is_ascii_digit));
+    match tag.split('-').collect::<Vec<_>>().as_slice() {
+        [first] => language(first),
+        [first, second] => language(first) && (script(second) || region(second)),
+        [first, second, third] => language(first) && script(second) && region(third),
+        _ => false,
+    }
 }
 
 /// The solvers that `[alloy] solver` may name, by Alloy's identifier.

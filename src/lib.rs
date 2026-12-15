@@ -11,6 +11,7 @@ pub mod checks;
 pub mod diff;
 pub mod guidance;
 pub mod hook;
+pub mod migrate;
 pub mod records;
 pub mod rules;
 pub mod spec;

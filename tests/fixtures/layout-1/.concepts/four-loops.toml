@@ -1,0 +1,4 @@
+[spec]
+root = "spec/kernel.als"
+scope = 3
+confirm_scope = 5
