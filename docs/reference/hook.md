@@ -89,8 +89,8 @@ leaves it, so that its places are lines of the file after the edit, and adds wha
 The sweep gives none of this.
 
 The hook keeps the declarations that it parsed in the store's cache, `bearers.json`, by the
-digest of each file's text and the build of four-loops that read them (its version, and its
-executable's size and time), so that the next call parses only a file whose text changed;
+digest of each file's text and the build that read them (four-loops' version, and the
+sources of its adapter and grammar), so that the next call parses only a file whose text changed;
 the edited file is read from the edit, and its text after the edit is kept, so that the next
 call finds it once the edit is made. The cache is written whole when the tree's texts differ
 from those it holds, so that it keeps the last tree read; a cache that does not read, that

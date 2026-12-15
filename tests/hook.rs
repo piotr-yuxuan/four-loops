@@ -834,6 +834,8 @@ fn a_text_in_the_cache_is_not_parsed_again_by_the_same_build() {
     project.write(path, &project.read(path).replace("\"node_count\"", "\"edge_total\""));
     denied(cached(&project, &moved));
     let mut cache: Value = serde_json::from_str(&project.read(path)).unwrap();
+    // The build is more than the version, which a change of the adapter may leave as it was.
+    assert_ne!(cache["build"], json!(env!("CARGO_PKG_VERSION")), "{cache}");
     cache["build"] = json!("another build");
     project.write(path, &cache.to_string());
     informed(cached(&project, &moved));

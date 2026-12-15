@@ -31,6 +31,13 @@ pub struct Bearers {
 /// The file of the store's cache that keeps the bearers of the tree between calls.
 const CACHE: &str = "bearers.json";
 
+/// What decides the declarations that a text bears, so that a cache that another build of them
+/// wrote is never read: four-loops' version, the sources of the adapter and of this module,
+/// whose filter keeps the bearers, and the lock file, which pins tree-sitter's grammar. Taken
+/// from the sources, not from the executable, whose time Nix sets to one second past the epoch.
+const BUILD: [&str; 4] =
+    [env!("CARGO_PKG_VERSION"), include_str!("adapter.rs"), include_str!("guidance.rs"), include_str!("../Cargo.lock")];
+
 /// The bearers that a call parsed, kept for the next: the declarations that bear names in
 /// each adapted file, by the digest of its text, with the build of four-loops that read them,
 /// which together decide them. Keyed so, the cache is right whichever project or worktree
@@ -77,25 +84,20 @@ impl Bearers {
     /// Every other adapted file is read, but only one whose digest the store's cache does not
     /// hold is parsed. The edited file's text after the edit goes into the cache as it is, so
     /// that the next call finds the file there once the edit is made. The cache is then written
-    /// whole, through `store::put`, when its texts differ, so that two hooks at once leave the
-    /// one or the other. The build that read a cache is this executable, by its version, size
-    /// and time, so that a rebuild never reads another build's cache; when the executable
-    /// cannot be found, no cache is read or written. A cache that does not read is parsed
-    /// again, and one that cannot be written costs the next call a parse.
+    /// whole, through `store::put`, when its texts differ, which an edit's new text makes so
+    /// on nearly every call, and two hooks at once leave the one or the other. A cache that
+    /// another `BUILD` wrote, or that does not read, is parsed again, and one that cannot be
+    /// written costs the next call a parse.
     pub fn read(context: &Context, edited: &Edited) -> Bearers {
         let bears = |d: &Declaration| !d.test && !matches!(d.kind, Kind::Parameter | Kind::Local);
         let cache = context.store.cache().join(CACHE);
-        let executable = std::env::current_exe().and_then(fs::metadata).ok();
-        let build = executable.and_then(|metadata| {
-            Some(format!("{} {} {:?}", env!("CARGO_PKG_VERSION"), metadata.len(), metadata.modified().ok()?))
-        });
-        let cached = (build.as_ref())
-            .and_then(|build| Some((build, serde_json::from_slice::<Parsed>(&fs::read(&cache).ok()?).ok()?)))
-            .filter(|(build, cached)| cached.build == **build)
-            .map(|(_, cached)| cached)
+        let build = store::digest(BUILD.concat().as_bytes());
+        let cached = (fs::read(&cache).ok())
+            .and_then(|bytes| serde_json::from_slice::<Parsed>(&bytes).ok())
+            .filter(|cached| cached.build == build)
             .unwrap_or_default();
         let after: Vec<Declaration> = edited.after.iter().filter(|d| bears(d)).cloned().collect();
-        let mut parsed = Parsed { build: build.clone().unwrap_or_default(), texts: BTreeMap::new() };
+        let mut parsed = Parsed { build, texts: BTreeMap::new() };
         parsed.texts.insert(store::digest(edited.text.as_bytes()), after.clone());
         let paths: Vec<(String, String)> = (sweep::files(context))
             .filter(|(path, _)| path != edited.path && context.adapted(path))
@@ -108,7 +110,7 @@ impl Bearers {
                 (path, digest)
             })
             .collect();
-        if build.is_some() && parsed.texts != cached.texts {
+        if parsed.texts != cached.texts {
             let written = serde_json::to_vec(&parsed).map_err(std::io::Error::other);
             let _ = fs::create_dir_all(context.store.cache()).and(written).and_then(|bytes| store::put(&cache, &bytes));
         }
