@@ -616,8 +616,9 @@ fn a_name_that_two_tied_domains_declare_is_explained() {
     let errors = starting(&output, "error: specification: ");
     let [error] = errors.as_slice() else { panic!("one error, shared: {output}") };
     assert!(error.contains("\"Plan\" is already the name of"), "{error}");
-    let remedy = "; ties.als assemble its domains into one module, where a name is declared once: rename one of the \
-                  two, or move the shared declaration to a store above both (in src/answer, src/engine)";
+    let remedy = "; ties.als assembles the domains that it ties into one module, where a name is declared once: \
+                  rename one of the two, or move the shared declaration to a store above both (in src/answer, \
+                  src/engine)";
     assert!(error.ends_with(remedy), "{error}");
 }
 

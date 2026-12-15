@@ -429,10 +429,11 @@ fn explain(
         let ties: BTreeSet<String> =
             texts.filter(|file| sources.ties.contains_key(*file)).map(|file| sources.name(file)).collect();
         if message.contains("is already the name of") && !ties.is_empty() {
+            let verb = if ties.len() == 1 { "assembles" } else { "assemble" };
             let ties: Vec<String> = ties.into_iter().collect();
             message.push_str(&format!(
-                "; {} assemble its domains into one module, where a name is declared once: rename one of the two, or \
-                 move the shared declaration to a store above both",
+                "; {} {verb} the domains that it ties into one module, where a name is declared once: rename one \
+                 of the two, or move the shared declaration to a store above both",
                 ties.join(", ")
             ));
         }
