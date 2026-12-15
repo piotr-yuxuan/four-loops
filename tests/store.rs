@@ -875,3 +875,23 @@ fn a_difference_names_a_domain_concept_and_a_shared_name_by_its_folder() {
     assert!(elsewhere.contains("names Relation of src/engine, which that store does not define"), "{elsewhere}");
     assert!(new("D4", "src/engine: Ghost").unwrap_err().contains("names the concept src/engine: Ghost"));
 }
+
+/// `four-loops concepts [path]` lists the stores of a file or a folder, by default the current
+/// one, the root's first, each by its folder, then each of its entries' concept, tier, path and
+/// summary: a sibling domain's are left out (`docs/reference/commands.md`).
+#[test]
+fn concepts_lists_the_root_then_the_domain_for_a_path() {
+    let project = domain(State::Open);
+    std::fs::create_dir_all(project.root().join("src/answer")).unwrap();
+    let answer = PLAN.replace("Plan", "Answer");
+    assert_eq!(attempt(&project, &["write", "src/answer/.concepts/answer.en-GB.md"], &answer), Ok(()));
+    let root = ".concepts/\n  Relation, kernel, .concepts/relation.en-GB.md: A named set of rows.\n";
+    let engine =
+        "src/engine/.concepts/\n  Plan, kernel, src/engine/.concepts/plan.en-GB.md: The order in which writes run.\n";
+    let status = project.git(&["status", "--porcelain", "--ignored"]);
+    assert_eq!(project.ok(&["concepts", "src/engine/plan.rs"]), format!("{root}{engine}"));
+    let here = project.shell("cd src/engine && four-loops concepts");
+    assert_eq!((here.code(), here.stdout()), (0, format!("{root}{engine}")), "{}", here.stderr());
+    assert_eq!(project.ok(&["concepts"]), root);
+    assert_eq!(project.git(&["status", "--porcelain", "--ignored"]), status, "it writes nothing");
+}

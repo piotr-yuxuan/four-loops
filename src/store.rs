@@ -850,7 +850,7 @@ pub fn put(file: &Path, content: &[u8]) -> std::io::Result<()> {
 }
 
 /// A path with `.` and `..` resolved without touching the file system.
-fn normalise(path: &Path) -> PathBuf {
+pub fn normalise(path: &Path) -> PathBuf {
     let mut normal = PathBuf::new();
     for component in path.components() {
         match component {

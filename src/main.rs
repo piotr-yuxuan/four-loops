@@ -93,6 +93,12 @@ enum Verb {
         #[arg(long)]
         locale: String,
     },
+    /// The stores of a file or a folder and their entries, the root's first: the entries to
+    /// read before working there.
+    Concepts {
+        /// A file or a folder of the project; by default the current folder.
+        path: Option<PathBuf>,
+    },
     /// Look a word up in the wordnet that `FOUR_LOOPS_WORDNET` names, to inspire an author.
     Wordnet {
         /// A word or a phrase, such as a concept's name.
@@ -327,6 +333,7 @@ fn run(cli: Cli) -> Result<bool, String> {
             true
         }),
         Verb::Migrate { locale } => report(migrate::run(&store, &locale)),
+        Verb::Concepts { path } => concepts(&store, &current.join(path.unwrap_or_default())),
         Verb::Wordnet { word } => wordnet::run(Stores::read(&store, false), &here, &word).map(|text| {
             print!("{text}");
             true
@@ -438,6 +445,24 @@ fn check(store: &Store, fresh: bool, today: Datetime) -> Result<bool, String> {
         if state == State::Open { "open" } else { "frozen" }
     );
     Ok(outcome.passed())
+}
+
+/// `four-loops concepts`: prints the stores of a file or a folder, the root's first, each by its
+/// folder, then each of its entries' concept, tier, path and summary. It reads the stores that
+/// the lock records, as the hook does, and writes nothing.
+fn concepts(store: &Store, path: &Path) -> Result<bool, String> {
+    let normal = store::normalise(path);
+    let inside = normal.strip_prefix(&store.root).map_err(|_| format!("{} is not in the project", path.display()))?;
+    let stores = Stores::read(store, false);
+    for (folder, at) in stores.of(&inside.to_string_lossy().replace('\\', "/")) {
+        let dir = Path::new(folder).join(store::DIR);
+        println!("{}/", dir.display());
+        for (file, entry) in at.entries().0 {
+            let tier = format!("{:?}", entry.front.tier).to_lowercase();
+            println!("  {}, {tier}, {}: {}", entry.front.concept, dir.join(file).display(), entry.summary());
+        }
+    }
+    Ok(true)
 }
 
 /// `four-loops sweep`: prints each advice, each failing violation and each entry of the
