@@ -713,3 +713,32 @@ fn an_edit_with_nothing_to_say_still_says_nothing() {
         edit(&project, "src/relation.rs", "pub fn relations_of() {}", "pub fn relations_of() {\n    let count = 1;\n}");
     assert_eq!(answer(&project, &local), None);
 }
+
+/// A concept that avoids `car` for itself and `retired` for `decommissioned`.
+const VEHICLE: &str = "+++\nconcept = \"Vehicle\"\ntier = \"kernel\"\n\
+    avoid = [\"car\", { word = \"retired\", use = [\"decommissioned\"] }]\n+++\n\n\
+    # Vehicle\n\nSomething that the fleet runs.\n";
+
+/// Two names that the store's words make one are shown to each other, whichever comes second,
+/// in the same file or in two: `retired_cars` reads `decommissioned_vehicles`.
+#[test]
+fn names_that_the_stores_words_make_one_are_shown_to_each_other() {
+    let project = project();
+    project.write(".concepts/en/vehicle.md", VEHICLE);
+    project.ok(&["adopt"]);
+    project.write("src/fleet.rs", "pub fn retired_cars() {}\n");
+    for path in ["src/other.rs", "src/fleet.rs"] {
+        let last = project.read(path).lines().last().unwrap().to_owned() + "\n";
+        let input = add(&project, path, &last, "pub fn decommissioned_vehicles() {}\n");
+        let context = informed(answer(&project, &input));
+        let reads =
+            "`retired_cars` (function) at src/fleet.rs:1 reads `decommissioned_vehicles` in the concepts' own words";
+        assert!(context.contains(reads), "{path}: {context}");
+    }
+    project.write("src/fleet.rs", "pub fn decommissioned_vehicles() {}\n");
+    let input = add(&project, "src/other.rs", "pub fn other() {}\n", "pub fn retired_cars() {}\n");
+    let context = informed(answer(&project, &input));
+    let borne = "`decommissioned_vehicles`, which `decommissioned_vehicles` (function) at src/fleet.rs:1 bears already";
+    assert!(context.contains(borne), "{context}");
+    assert!(!context.contains("reads `decommissioned_vehicles`"), "said once: {context}");
+}
