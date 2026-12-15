@@ -10,9 +10,9 @@ use std::path::{Path, PathBuf};
 use serde_json::{Value, json};
 
 use crate::adapter;
+use crate::guidance;
 use crate::rules::{Context, Rule, Violation};
 use crate::store::{self, Store};
-use crate::translation::Entry;
 
 /// What the hook answers.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -138,7 +138,8 @@ pub fn before(edit: &Edit, context: &Context, read: impl Fn(&Path) -> Option<Str
         // member of a trait implementation.
         let steers = added.iter().any(|d| d.kind.is_item() && !d.test && !d.fixed);
         let concepts = if steers { context.vocabulary.concepts_of_path(&path) } else { Vec::new() };
-        (context.declarations(&path, added), concepts)
+        let violations = context.declarations(&path, added.iter().copied());
+        (guidance::guide(context, &path, &added, violations), concepts)
     } else if context.worded(&path) {
         // A retired name counts by the lines that hold it: a line moved or changed is not new.
         // Uses on lines left unchanged, wherever they moved, are matched first, so that those left
@@ -162,7 +163,8 @@ pub fn before(edit: &Edit, context: &Context, read: impl Fn(&Path) -> Option<Str
         return Outcome::Deny(refusals.into_iter().map(|v| v.message).chain(advice).collect::<Vec<_>>().join("\n"));
     }
     let steering = concepts.into_iter().map(|concept| {
-        let summary = context.entries.iter().find(|e| e.front.concept == concept).map_or("", Entry::summary);
+        let entry = context.entries.iter().find(|(_, e)| e.front.concept == concept);
+        let summary = entry.map_or("", |(_, entry)| entry.summary());
         let operations: String = (context.code.concept.get(concept).into_iter())
             .flat_map(|binding| &binding.operations)
             .map(|operation| format!("\n  - {operation}"))

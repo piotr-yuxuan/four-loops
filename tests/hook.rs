@@ -585,3 +585,127 @@ fn an_allow_that_names_no_concept_is_reported() {
         run.stdout()
     );
 }
+
+/// Relation's entry with `node` written as a table, in place of the bare word.
+fn with_node(project: &Project, table: &str) {
+    let entry = RELATION.replace("avoid = [\"node\",", &format!("avoid = [{table},"));
+    project.write(".concepts/en/relation.md", &entry);
+    project.ok(&["adopt"]);
+}
+
+/// Names inside an item only ever advise: a bare rejected word in a field of a file that its
+/// concept claims, which at an item would refuse, advises, with the name in the concept's
+/// own words.
+#[test]
+fn a_word_at_a_field_advises_and_never_refuses() {
+    let project = project();
+    let input =
+        edit(&project, "src/relation.rs", "pub struct Relation;", "pub struct Relation {\n    node_count: usize,\n}");
+    let context = informed(answer(&project, &input));
+    assert!(context.contains("`node_count` uses `node`, which Relation rejects"), "{context}");
+    assert!(context.contains("`relation_count`, which no declaration bears yet"), "{context}");
+}
+
+/// By default a rejected word is not judged in parameters and locals, where it often keeps
+/// its ordinary sense; a table's `roles` judges it there.
+#[test]
+fn a_local_is_judged_only_where_roles_say_so() {
+    let project = project();
+    let body = |project: &Project| {
+        edit(project, "src/relation.rs", "pub fn relations_of() {}", "pub fn relations_of() {\n    let node = 1;\n}")
+    };
+    assert_eq!(answer(&project, &body(&project)), None);
+    with_node(&project, "{ word = \"node\", roles = [\"local\"] }");
+    let context = informed(answer(&project, &body(&project)));
+    assert!(context.contains("`node` uses `node`") && context.contains("`relation`"), "{context}");
+}
+
+/// A retired name refuses at an item and advises inside one, naming its ruling and the name
+/// that replaces it.
+#[test]
+fn a_retired_name_at_a_parameter_advises() {
+    let project = project();
+    let input = edit(&project, "src/relation.rs", "pub fn relations_of() {}", "pub fn relations_of(holder: u8) {}");
+    let context = informed(answer(&project, &input));
+    assert!(context.contains("`holder` uses `Holder`, which R1 retired for `Piece`"), "{context}");
+    assert!(context.contains("`piece`, which no declaration bears yet"), "{context}");
+}
+
+/// A word that its entry allows in the files of a concept is silent there, and judged as
+/// before elsewhere.
+#[test]
+fn an_allowed_concepts_files_hear_nothing_of_the_word() {
+    let project = project();
+    with_node(&project, "{ word = \"node\", allow = [\"Relation\"] }");
+    let here = add(&project, "src/relation.rs", "pub fn relations_of() {}\n", "pub fn node_count() {}\n");
+    let context = informed(answer(&project, &here));
+    assert!(!context.contains("rejects"), "only the concept's steer: {context}");
+    let there = add(&project, "src/other.rs", "pub fn other() {}\n", "pub fn node_count() {}\n");
+    let context = informed(answer(&project, &there));
+    assert!(context.contains("`node_count` uses `node`, which Relation rejects"), "{context}");
+}
+
+/// The name in the concept's own words says whether a declaration of the tree bears it, and
+/// where; the concept is shown with its entry and the place of its home's type.
+#[test]
+fn a_suggested_name_says_whether_it_is_free_or_borne() {
+    let project = project();
+    let input = add(&project, "src/other.rs", "pub fn other() {}\n", "pub fn node_count() {}\n");
+    let context = informed(answer(&project, &input));
+    assert!(context.contains("`relation_count`, which no declaration bears yet"), "{context}");
+    assert!(context.contains("Relation (.concepts/en/relation.md): A named set of rows"), "{context}");
+    assert!(context.contains("Its home: `Relation` (struct) at src/relation.rs:1"), "{context}");
+    project.write("src/other.rs", "pub fn other() {}\n\npub struct RelationCount;\n");
+    let context = informed(answer(&project, &input));
+    assert!(context.contains("`RelationCount` (struct) at src/other.rs:3 bears already"), "{context}");
+}
+
+/// An item whose name stands already in another file is moved or copied by the edit: a bare
+/// rejected word in it advises, naming the other place, where a new name is refused.
+#[test]
+fn a_name_moved_from_another_file_advises_rather_than_refuses() {
+    let project = project();
+    project.write("src/legacy.rs", "pub fn node_count() -> usize {\n    0\n}\n");
+    let moved =
+        add(&project, "src/relation.rs", "pub fn relations_of() {}\n", "pub fn node_count() -> usize {\n    0\n}\n");
+    let context = informed(answer(&project, &moved));
+    assert!(context.contains("src/legacy.rs:1") && context.contains("moves or copies"), "{context}");
+    let new = add(&project, "src/relation.rs", "pub fn relations_of() {}\n", "pub fn node_total() {}\n");
+    denied(answer(&project, &new));
+}
+
+/// A type added under a name that a type of another file bears is shown that type, since a
+/// home names a type by its name alone.
+#[test]
+fn a_type_named_elsewhere_is_named_with_its_place() {
+    let project = project();
+    let input = add(&project, "src/other.rs", "pub fn other() {}\n", "pub struct Relation;\n");
+    let context = informed(answer(&project, &input));
+    assert!(context.contains("`Relation` (struct) at src/relation.rs:1, in the home of Relation,"), "{context}");
+    assert!(context.contains("defined twice"), "{context}");
+}
+
+/// A concept's own name, added in that concept's files while a type of another file bears it,
+/// suggests renaming the other, after the concept or the file that holds it.
+#[test]
+fn a_concepts_own_name_suggests_renaming_the_bearer_elsewhere() {
+    let project = project();
+    project.write("src/relation.rs", "pub fn relations_of() {}\n");
+    project.write("src/other.rs", "pub struct Relation;\n");
+    let input = add(&project, "src/relation.rs", "pub fn relations_of() {}\n", "pub struct Relation;\n");
+    let context = informed(answer(&project, &input));
+    let rename = "if the type at src/other.rs:1 is no Relation, renaming it there to `OtherRelation`, which no \
+                  declaration bears yet, would leave the word to its concept";
+    assert!(context.contains(rename), "{context}");
+}
+
+/// Guidance comes only with something to say: a new name with no verdict, outside every
+/// concept's files, and a local with an ordinary name, still get silence.
+#[test]
+fn an_edit_with_nothing_to_say_still_says_nothing() {
+    let project = project();
+    assert_eq!(answer(&project, &add(&project, "src/other.rs", "pub fn other() {}\n", "pub fn helper() {}\n")), None);
+    let local =
+        edit(&project, "src/relation.rs", "pub fn relations_of() {}", "pub fn relations_of() {\n    let count = 1;\n}");
+    assert_eq!(answer(&project, &local), None);
+}

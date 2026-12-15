@@ -1,0 +1,168 @@
+//! What the hook tells an agent of the names that an edit adds, beyond the rule that a name
+//! breaks: the name in the concepts' own words and whether a declaration bears it already,
+//! where each concept that the name touches stands, and the type of another file that bears
+//! the name, from a move to the rename that would leave a concept its word.
+//!
+//! The guidance reads every adapted file of the tree, a parse of each, so the hook asks for it
+//! only when an edit adds a name that a verdict names, or a type. The sweep gives none.
+
+use std::path::Path;
+
+use crate::adapter::{self, Declaration, Kind};
+use crate::rules::{Context, Rule, Violation};
+use crate::store;
+use crate::sweep;
+use crate::vocabulary::{self, Verdict};
+
+/// The declarations of the tree whose names other code uses: items, fields and variants
+/// outside tests, each with its file's path. Parameters and locals bear no such name.
+pub struct Bearers(Vec<(String, Declaration)>);
+
+/// Where a declaration stands, as the guidance names it.
+fn place((path, declaration): &(String, Declaration)) -> String {
+    format!("`{}` ({}) at {path}:{}", declaration.name, declaration.kind.word(), declaration.line)
+}
+
+impl Bearers {
+    pub fn read(context: &Context) -> Bearers {
+        let adapted = sweep::files(context).filter(|(path, _)| context.adapted(path));
+        let declared = adapted.flat_map(|(path, text)| {
+            let named = adapter::declarations(&text).into_iter();
+            let named = named.filter(|d| !d.test && !matches!(d.kind, Kind::Parameter | Kind::Local));
+            named.map(move |declaration| (path.clone(), declaration))
+        });
+        Bearers(declared.collect())
+    }
+
+    /// The declarations whose names have the words of `name`, whatever their case.
+    pub fn bearing(&self, name: &str) -> impl Iterator<Item = &(String, Declaration)> {
+        let words = vocabulary::words(name);
+        self.0.iter().filter(move |(_, declaration)| vocabulary::words(&declaration.name) == words)
+    }
+
+    /// Advice on a name that verdicts name, in a file of these concepts: the name with each
+    /// retired name and rejected word replaced, and whether a declaration bears it already;
+    /// then each concept that rejects one of its words, with its entry, its summary and where
+    /// the types of its home stand.
+    pub fn words(&self, context: &Context, concepts: &[&str], declaration: &Declaration) -> Option<String> {
+        let verdicts = context.vocabulary.judged(&declaration.name, declaration.kind, concepts);
+        if verdicts.is_empty() {
+            return None;
+        }
+        let replacements: Vec<(Vec<String>, &str)> = (verdicts.iter())
+            .filter_map(|verdict| match verdict {
+                Verdict::Retired(retired) => Some((vocabulary::words(&retired.name), retired.replaced_by.as_deref()?)),
+                Verdict::Rejected(rejected) | Verdict::Advised(rejected) => {
+                    Some((rejected.words.clone(), rejected.instead.first()?.as_str()))
+                }
+            })
+            .collect();
+        let pairs: Vec<(&[String], &str)> = replacements.iter().map(|(words, by)| (words.as_slice(), *by)).collect();
+        let renamed = vocabulary::renamed(&declaration.name, &pairs);
+        let borne: Vec<String> = self.bearing(&renamed).take(3).map(place).collect();
+        let changed = vocabulary::words(&renamed) != vocabulary::words(&declaration.name);
+        let suggestion = changed.then(|| match borne.as_slice() {
+            [] => format!("In the concepts' own words: `{renamed}`, which no declaration bears yet."),
+            _ => format!(
+                "In the concepts' own words: `{renamed}`, which {} bears already: reuse it, or choose another name.",
+                borne.join(", ")
+            ),
+        });
+        let mut rejecting: Vec<&str> = (verdicts.iter())
+            .filter_map(|verdict| match verdict {
+                Verdict::Rejected(rejected) | Verdict::Advised(rejected) => Some(rejected.concept.as_str()),
+                Verdict::Retired(_) => None,
+            })
+            .collect();
+        rejecting.dedup();
+        let lines: Vec<String> =
+            suggestion.into_iter().chain(rejecting.into_iter().map(|c| self.concept(context, c))).collect();
+        (!lines.is_empty()).then(|| lines.join(" "))
+    }
+
+    /// A concept as the guidance shows it: its entry, its summary, and where the types of its
+    /// home stand, the first four.
+    pub fn concept(&self, context: &Context, concept: &str) -> String {
+        let entry = context.entries.iter().find(|(_, entry)| entry.front.concept == concept);
+        let about =
+            entry.map_or_else(String::new, |(path, entry)| format!(" ({}/{path}): {}", store::DIR, entry.summary()));
+        let homes = context.code.concept.get(concept).map_or(&[][..], |binding| binding.home.as_slice());
+        let types = homes.iter().filter_map(|home| self.0.iter().find(|(_, d)| d.kind.is_type() && d.name == *home));
+        let places: Vec<String> = types.take(4).map(place).collect();
+        let home = if places.is_empty() { String::new() } else { format!(" Its home: {}.", places.join(", ")) };
+        format!("{concept}{about}{home}")
+    }
+
+    /// Advice on an added type whose name a type of another file bears: where, and that the
+    /// sweep would report the two. When the name is a concept's own and the file one of that
+    /// concept's, and the other type stands outside them, the rename of the other that would
+    /// leave the word to its concept.
+    pub fn twins(&self, context: &Context, path: &str, declaration: &Declaration) -> Option<String> {
+        let twin = (self.0.iter())
+            .filter(|_| declaration.kind.is_type())
+            .find(|(at, d)| at != path && d.kind.is_type() && d.name == declaration.name)?;
+        let home =
+            context.vocabulary.home_of(&declaration.name).map(|c| format!(", in the home of {c},")).unwrap_or_default();
+        let found = format!(
+            "{}{home} is a type already: a home names a type by its name alone, so the sweep would report the two as \
+             defined twice. If this edit moves it, remove that one; else reuse it, or name this one for what it is here.",
+            place(twin)
+        );
+        let words = vocabulary::words(&declaration.name);
+        let theirs = context.vocabulary.concepts_of_path(&twin.0);
+        let owner = (context.vocabulary.concepts_of_path(path).into_iter())
+            .find(|concept| vocabulary::words(concept) == words && !theirs.contains(concept));
+        let rename = owner.map(|concept| {
+            let stem = Path::new(&twin.0).file_stem().map_or(String::new(), |stem| stem.to_string_lossy().into_owned());
+            let there = theirs.first().map_or(stem, |c| (*c).to_owned());
+            let renamed = vocabulary::renamed(&declaration.name, &[(&words, &format!("{there} {concept}"))]);
+            let free = if self.bearing(&renamed).next().is_none() { "which no declaration bears yet" } else { "which a declaration bears" };
+            format!(
+                " `{}` is the name of the concept {concept}, whose files these are: if the type at {}:{} is no {concept}, \
+                 renaming it there to `{renamed}`, {free}, would leave the word to its concept.",
+                declaration.name, twin.0, twin.1.line
+            )
+        });
+        Some(found + &rename.unwrap_or_default())
+    }
+}
+
+/// The violations of the names that an edit adds to the file at `path`, guided. A bare
+/// rejected word in an item that stands already in another file, by its kind, scope and name,
+/// advises rather than refuses, since the edit moves or copies it. Then each added name that a
+/// verdict names, and each added type, gets one line of advice when there is more to say.
+pub fn guide(context: &Context, path: &str, added: &[&Declaration], mut violations: Vec<Violation>) -> Vec<Violation> {
+    let named: Vec<&Declaration> = added.iter().copied().filter(|d| !d.test && !d.fixed).collect();
+    if violations.is_empty() && !named.iter().any(|d| d.kind.is_type()) {
+        return violations;
+    }
+    let bearers = Bearers::read(context);
+    let elsewhere = |d: &Declaration| {
+        let key = (d.kind, &d.scope, &d.name);
+        bearers.0.iter().find(|(at, other)| at != path && (other.kind, &other.scope, &other.name) == key)
+    };
+    for violation in violations.iter_mut().filter(|v| v.rule == Rule::Rejected) {
+        let moved = (named.iter())
+            .filter(|d| (d.line, &d.name) == (violation.line, &violation.name))
+            .find_map(|d| elsewhere(d));
+        if let Some((at, other)) = moved {
+            violation.rule = Rule::Advised;
+            let note = format!(
+                " It stands already at {at}:{}, so this edit moves or copies it: rename both when you can.",
+                other.line
+            );
+            violation.message.push_str(&note);
+        }
+    }
+    let concepts = context.vocabulary.concepts_of_path(path);
+    for declaration in named {
+        let advice = [bearers.words(context, &concepts, declaration), bearers.twins(context, path, declaration)];
+        let lines: Vec<String> = advice.into_iter().flatten().collect();
+        if !lines.is_empty() {
+            let (line, name) = (declaration.line, &declaration.name);
+            let message = format!("{path}:{line}: `{name}`: {}", lines.join(" "));
+            violations.push(Violation { path: path.into(), line, rule: Rule::Advised, name: name.clone(), message });
+        }
+    }
+    violations
+}

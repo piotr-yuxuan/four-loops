@@ -56,7 +56,8 @@ pub struct Context {
     pub store: Store,
     pub code: Code,
     pub vocabulary: Vocabulary,
-    pub entries: Vec<Entry>,
+    /// Each entry with its path in the store.
+    pub entries: Vec<(String, Entry)>,
     excluded: GlobSet,
     words: GlobSet,
 }
@@ -66,7 +67,7 @@ impl Context {
         store.lock()?;
         let code = store.code()?;
         let vocabulary = store.vocabulary()?;
-        let entries = store.entries().0.into_iter().map(|(_, entry)| entry).collect();
+        let entries = store.entries().0;
         let set = |globs: &[String]| -> Result<GlobSet, String> {
             let mut builder = GlobSetBuilder::new();
             for glob in globs {
