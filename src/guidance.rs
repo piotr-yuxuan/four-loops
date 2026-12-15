@@ -98,7 +98,7 @@ impl Bearers {
             .filter(|cached| cached.build == build)
             .unwrap_or_default();
         let mut parsed = Parsed { build, texts: BTreeMap::new() };
-        let given: Vec<(String, Vec<Declaration>)> = (given.iter())
+        let given_bearers: Vec<(String, Vec<Declaration>)> = (given.iter())
             .map(|(path, text, declarations)| {
                 let bearing: Vec<Declaration> = declarations.iter().filter(|d| bears(d)).cloned().collect();
                 parsed.texts.insert(store::digest(text.as_bytes()), bearing.clone());
@@ -106,7 +106,7 @@ impl Bearers {
             })
             .collect();
         let paths: Vec<(String, String)> = (sweep::files(context))
-            .filter(|(path, _)| !given.iter().any(|(given, _)| given == path) && context.adapted(path))
+            .filter(|(path, _)| !given_bearers.iter().any(|(given, _)| given == path) && context.adapted(path))
             .map(|(path, text)| {
                 let digest = store::digest(text.as_bytes());
                 let known = cached.texts.get(&digest).cloned();
@@ -122,7 +122,7 @@ impl Bearers {
         }
         let others =
             paths.into_iter().map(|(path, digest)| (path, parsed.texts.get(&digest).cloned().unwrap_or_default()));
-        let files = others.chain(given);
+        let files = others.chain(given_bearers);
         let declared = files.flat_map(|(path, declarations): (String, Vec<Declaration>)| {
             declarations.into_iter().map(move |declaration| (path.clone(), declaration))
         });
