@@ -820,3 +820,32 @@ fn a_store_not_yet_adopted_is_reported() {
     assert_eq!(run.code(), 0, "{}", run.stdout());
     assert!(!run.stdout().contains("does not record yet"), "{}", run.stdout());
 }
+
+/// `home add` finds the concept among the stores and writes the `code.toml` of the one that has
+/// it, a domain's holding its concepts alone, opened by the root's header; when two have a
+/// concept of that name, it asks for `--domain` (`docs/reference/commands.md`).
+#[test]
+fn home_add_finds_a_domain_concept_and_asks_when_two_have_it() {
+    let project = domain(State::Open);
+    let header = "# SPDX-License-Identifier: EUPL-1.2";
+    let settings = format!("header = \"{header}\"\nlocale = \"en-GB\"\n");
+    assert_eq!(attempt(&project, &["write", "four-loops.toml"], &settings), Ok(()));
+    let added = project.ok(&["home", "add", "Plan", "PlanStep"]);
+    assert!(added.contains("adopted src/engine/.concepts/code.toml"), "{added}");
+    let code = project.read("src/engine/.concepts/code.toml");
+    assert_eq!(code, format!("{header}\n[concept.Plan]\nhome = [\"PlanStep\"]\n"));
+    assert!(!project.read(".concepts/code.toml").contains("PlanStep"), "the root's is left alone");
+    std::fs::create_dir_all(project.root().join("src/answer")).unwrap();
+    assert_eq!(attempt(&project, &["write", "src/answer/.concepts/plan.en-GB.md"], PLAN), Ok(()));
+    let asked = attempt(&project, &["home", "add", "Plan", "Step"], "").unwrap_err();
+    assert!(
+        asked.contains("Plan is a concept of several stores, src/answer, src/engine: add `--domain <folder>`"),
+        "{asked}"
+    );
+    assert_eq!(attempt(&project, &["home", "add", "Plan", "Step", "--domain", "src/answer"], ""), Ok(()));
+    assert!(project.read("src/answer/.concepts/code.toml").ends_with("[concept.Plan]\nhome = [\"Step\"]\n"));
+    // A domain's `code.toml` holds its concepts alone: `[rust]` is the root's.
+    let rust = "[rust]\nroots = [\"src\"]\n";
+    let refused = attempt(&project, &["write", "src/answer/.concepts/code.toml"], rust).unwrap_err();
+    assert!(refused.contains("a domain's code.toml holds only `[concept.*]`, not `rust`"), "{refused}");
+}

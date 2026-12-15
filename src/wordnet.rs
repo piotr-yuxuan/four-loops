@@ -19,7 +19,7 @@ use quick_xml::events::{BytesRef, BytesStart, Event};
 
 use crate::guidance::Bearers;
 use crate::rules::Context;
-use crate::store::Store;
+use crate::store::Stores;
 use crate::vocabulary;
 
 /// The variable that names the wordnet's file.
@@ -345,15 +345,18 @@ impl fmt::Display for Lookup {
 }
 
 /// `four-loops wordnet <word>`: the look-up of a word in the wordnet that `FOUR_LOOPS_WORDNET`
-/// names, against the names that an `avoid` would judge, the tree's bearers through the
-/// store's cache less the members that a trait names, and against the store's entries.
-pub fn run(store: Store, word: &str) -> Result<String, String> {
+/// names, from a folder, by its path from the project's root: against the names that an
+/// `avoid` would judge, the bearers of the files that the folder's stores meet, through the
+/// root store's cache, less the members that a trait names; and against the entries of the
+/// folder's stores.
+pub fn run(stores: Stores, folder: &str, word: &str) -> Result<String, String> {
     let file = std::env::var_os(VARIABLE)
         .ok_or_else(|| format!("{VARIABLE} names no wordnet: fetch one, such as {RELEASE}, and name its file"))?;
     let wordnet = Wordnet::read(Path::new(&file)).map_err(|error| format!("{error}; a wordnet such as {RELEASE}"))?;
-    let context = Context::read(store)?;
+    let context = Context::read(stores, folder)?;
     let bearers = Bearers::read(&context, &[]);
-    let names = bearers.declarations().iter().filter(|(_, declaration)| !declaration.fixed);
+    let met = |at: &str| context.stores.related(folder, at, &[]);
+    let names = bearers.declarations().iter().filter(|(at, declaration)| !declaration.fixed && met(at));
     let names: Vec<Vec<String>> = names.map(|(_, declaration)| vocabulary::words(&declaration.name)).collect();
     Ok(Lookup::of(&wordnet, word, &names, &context).to_string())
 }

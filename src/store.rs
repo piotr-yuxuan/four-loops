@@ -417,6 +417,23 @@ impl Stores {
         covers(x, y) || covers(y, x) || homes.iter().any(|home| covers(home, a) && covers(home, b))
     }
 
+    /// A store's `code.toml`, by the store's folder: the root's whole; a domain's holds only
+    /// `[concept.*]`, whose `paths` are relative to the domain's folder, `[rust]` and `[words]`
+    /// being the root's.
+    pub fn code(&self, folder: &str) -> Result<Code, String> {
+        let store = self.stores.get(folder).ok_or(format!("{folder} holds no store of the project"))?;
+        if !folder.is_empty() && store.path(CODE).exists() {
+            let table: toml::Table = read_toml(&store.path(CODE))?;
+            if let Some(key) = table.keys().find(|key| *key != "concept") {
+                let path = managed(folder, CODE);
+                return Err(format!(
+                    "{path}: a domain's code.toml holds only `[concept.*]`, not `{key}`, which is the root's"
+                ));
+            }
+        }
+        store.code()
+    }
+
     /// The digest of every managed file of every store, by its managed path; a domain's store
     /// whose folder is gone has none.
     pub fn digests(&self) -> std::io::Result<BTreeMap<String, String>> {
@@ -735,13 +752,6 @@ impl Store {
             }
         }
         (entries, problems)
-    }
-
-    /// The vocabulary that the hook and the sweep check names against.
-    pub fn vocabulary(&self) -> Result<Vocabulary, String> {
-        let (entries, _) = self.entries();
-        let (decisions, _) = self.records::<Decision>("decisions", |d| &d.id);
-        vocabulary(&entries, &decisions, &self.code()?)
     }
 
     /// The texts of the files of one folder of the store, `""` for its top, with one

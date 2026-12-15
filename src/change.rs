@@ -114,7 +114,7 @@ pub fn adopt(store: &Store, paths: &[String], decision: Option<&str>, today: Dat
             return Err(reason);
         }
     }
-    validate_records(store, &changes, today)?;
+    validate_records(&stores, &changes, today)?;
     let spec_changed = changes.iter().any(|change| Kind::at(change.path()) == Some(Kind::Spec));
     if spec_changed {
         authorise(store, decision, today)?;
@@ -139,7 +139,8 @@ pub fn adopt(store: &Store, paths: &[String], decision: Option<&str>, today: Dat
 }
 
 /// The changed records and settings must parse, and the records and settings hold no problem.
-fn validate_records(store: &Store, changes: &[Change], today: Datetime) -> Result<(), String> {
+fn validate_records(stores: &Stores, changes: &[Change], today: Datetime) -> Result<(), String> {
+    let store = stores.root();
     let touched = |kind: Kind| changes.iter().any(|change| Kind::at(change.path()) == Some(kind));
     // A file removed has nothing left to parse; a removed record may still be cited.
     let written = |kind: Kind| {
@@ -151,9 +152,10 @@ fn validate_records(store: &Store, changes: &[Change], today: Datetime) -> Resul
             return Err(problems.join("\n"));
         }
     }
-    if written(Kind::Code) {
-        store.code()?;
-    }
+    // Each store's `code.toml`, a domain's holding its concepts alone.
+    let codes = changes.iter().filter(|change| !matches!(change, Change::Deleted(_)));
+    let mut codes = codes.filter(|change| Kind::at(change.path()) == Some(Kind::Code));
+    codes.try_for_each(|change| stores.code(store::located(change.path()).0).map(drop))?;
     if written(Kind::Baseline) {
         store::read_toml::<crate::sweep::Baseline>(&store.path(store::BASELINE))?;
     }
@@ -473,20 +475,46 @@ pub fn close(store: &Store, id: &str, by: &str, today: Datetime) -> Result<Vec<S
     write(store, &format!("differences/{id}.toml"), &text, None, today)
 }
 
-/// Adds a type to a concept's home in `code.toml`.
-pub fn add_home(store: &Store, concept: &str, name: &str, today: Datetime) -> Result<Vec<String>, String> {
-    let mut code = store.code()?;
-    let (entries, _) = store.entries();
-    if !entries.iter().any(|(_, entry)| entry.front.concept == concept) && !code.concept.contains_key(concept) {
-        return Err(format!(
-            "{concept} is not a concept of the store: a new concept enters the specification first, through a decision"
-        ));
-    }
+/// Adds a type to a concept's home in the `code.toml` of the store that has the concept, found
+/// among the stores that the lock records; `domain` names its folder when several have one of
+/// that name. A domain's `code.toml` holds its concepts alone, opened by the root's header.
+pub fn add_home(
+    store: &Store,
+    concept: &str,
+    name: &str,
+    domain: Option<&str>,
+    today: Datetime,
+) -> Result<Vec<String>, String> {
+    let stores = Stores::read(store, false);
+    let has = |folder: &str, at: &Store| {
+        at.entries().0.iter().any(|(_, entry)| entry.front.concept == concept)
+            || stores.code(folder).is_ok_and(|code| code.concept.contains_key(concept))
+    };
+    let having: Vec<&str> = stores.all().filter(|(folder, at)| has(folder, at)).map(|(folder, _)| folder).collect();
+    let folder = match (domain, having.as_slice()) {
+        (Some(domain), _) if having.contains(&domain) => domain,
+        (Some(domain), _) => return Err(format!("{concept} is not a concept of the store of {domain}")),
+        (None, [folder]) => *folder,
+        (None, []) => {
+            return Err(format!(
+                "{concept} is not a concept of the store: a new concept enters the specification first, through a \
+                 decision"
+            ));
+        }
+        (None, _) => {
+            let folders = having.join(", ");
+            return Err(format!("{concept} is a concept of several stores, {folders}: add `--domain <folder>`"));
+        }
+    };
+    let mut code = stores.code(folder)?;
     let binding = code.concept.entry(concept.to_owned()).or_default();
     if binding.home.iter().any(|home| home == name) {
         return Ok(vec![format!("{name} is in the home of {concept} already")]);
     }
     binding.home.push(name.to_owned());
-    let text = store.serialise(&code)?;
-    write(store, store::CODE, &text, None, today)
+    let text = match folder {
+        "" => store.serialise(&code)?,
+        _ => store.serialise(&std::collections::BTreeMap::from([("concept", &code.concept)]))?,
+    };
+    write(store, &store::managed(folder, store::CODE), &text, None, today)
 }

@@ -14,7 +14,7 @@ use toml::value::Datetime;
 
 use four_loops::check::Level;
 use four_loops::records::{Decision, DecisionKind, DecisionStatus, Difference, DifferenceClass, Disposition};
-use four_loops::store::{State, Store};
+use four_loops::store::{State, Store, Stores};
 
 #[derive(Parser)]
 #[command(name = "four-loops", version, about = "Keep a project's concepts clean while coding agents write its code")]
@@ -203,8 +203,15 @@ enum DispositionArg {
 
 #[derive(Subcommand)]
 enum HomeVerb {
-    /// Add a type to a concept's home.
-    Add { concept: String, name: String },
+    /// Add a type to a concept's home, in the `code.toml` of the store that has the concept.
+    Add {
+        concept: String,
+        name: String,
+        /// The folder of the domain whose concept it is, from the project's root, when several
+        /// stores have one of that name.
+        #[arg(long)]
+        domain: Option<String>,
+    },
 }
 
 fn main() -> ExitCode {
@@ -269,6 +276,10 @@ fn run(cli: Cli) -> Result<bool, String> {
     }
     let relative =
         |path: &Path| store.relative(path, &current).ok_or(format!("{} is not in the store", path.display()));
+    // The current folder, by its path from the project's root; the root's outside it.
+    let here = current
+        .strip_prefix(&store.root)
+        .map_or_else(|_| String::new(), |path| path.to_string_lossy().replace('\\', "/"));
     let today = today();
     let report = |result: Result<Vec<String>, String>| match result {
         Ok(lines) => {
@@ -307,14 +318,16 @@ fn run(cli: Cli) -> Result<bool, String> {
         Verb::Difference(DifferenceVerb::New(new)) => {
             report(difference(new).and_then(|d| change::new_difference(&store, d, today)))
         }
-        Verb::Home(HomeVerb::Add { concept, name }) => report(change::add_home(&store, &concept, &name, today)),
+        Verb::Home(HomeVerb::Add { concept, name, domain }) => {
+            report(change::add_home(&store, &concept, &name, domain.as_deref(), today))
+        }
         Verb::Sweep { write_baseline, prune } => sweep(store, write_baseline, prune, today),
         Verb::Diff { revision } => diff::run(&store, &revision).map(|text| {
             print!("{text}");
             true
         }),
         Verb::Migrate { locale } => report(migrate::run(&store, &locale)),
-        Verb::Wordnet { word } => wordnet::run(store, &word).map(|text| {
+        Verb::Wordnet { word } => wordnet::run(Stores::read(&store, false), &here, &word).map(|text| {
             print!("{text}");
             true
         }),
@@ -423,8 +436,7 @@ fn check(store: &Store, fresh: bool, today: Datetime) -> Result<bool, String> {
 /// baseline that no longer occurs. `--write-baseline` first accepts every violation but
 /// advice, and `--prune` first removes the entries that no longer occur, through the store.
 fn sweep(store: Store, write_baseline: bool, prune: bool, today: Datetime) -> Result<bool, String> {
-    let context = rules::Context::read(store.clone())?;
-    let violations = sweep::violations(&context);
+    let violations = sweep::violations(&Stores::read(&store, false))?;
     let path = store.path(store::BASELINE);
     let mut baseline: sweep::Baseline =
         if path.exists() { store::read_toml(&path)? } else { sweep::Baseline::default() };

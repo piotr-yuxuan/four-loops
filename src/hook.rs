@@ -12,7 +12,7 @@ use serde_json::{Value, json};
 use crate::adapter;
 use crate::guidance;
 use crate::rules::{Context, Rule, Violation};
-use crate::store::{self, Store};
+use crate::store::{self, Store, Stores};
 
 /// What the hook answers.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -85,11 +85,15 @@ impl Edit {
     }
 }
 
-/// The store that holds a file, or the current folder for a shell command, read for the hook:
-/// None when no store holds it, an error when the store does not read.
+/// The stores of a file, or the root's for a shell command, read for the hook from the root's
+/// lock and the folders on the file's path, never by a walk of the tree: None when no store
+/// holds it, an error when the stores do not read.
 pub fn context(edit: &Edit, current: &Path) -> Option<Result<Context, String>> {
     let start = edit.file().and_then(Path::parent).unwrap_or(current);
-    Store::find(start).map(Context::read)
+    let store = Store::find(start)?;
+    let inside = edit.file().and_then(|file| file.strip_prefix(&store.root).ok());
+    let path = inside.map_or_else(String::new, |path| path.to_string_lossy().replace('\\', "/"));
+    Some(Context::read(Stores::read(&store, false), &path))
 }
 
 /// The decision when the store does not read: refuse an edit of the store, which four-loops

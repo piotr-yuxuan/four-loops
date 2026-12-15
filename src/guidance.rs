@@ -91,7 +91,7 @@ impl Bearers {
     /// written costs the next call a parse.
     pub fn read(context: &Context, given: &[(&str, &str, &[Declaration])]) -> Bearers {
         let bears = |d: &Declaration| !d.test && !matches!(d.kind, Kind::Parameter | Kind::Local);
-        let cache = context.store.cache().join(CACHE);
+        let cache = context.stores.root().cache().join(CACHE);
         let build = store::digest(BUILD.concat().as_bytes());
         let cached = (fs::read(&cache).ok())
             .and_then(|bytes| serde_json::from_slice::<Parsed>(&bytes).ok())
@@ -118,7 +118,8 @@ impl Bearers {
             .collect();
         if parsed.texts != cached.texts {
             let written = serde_json::to_vec(&parsed).map_err(std::io::Error::other);
-            let _ = fs::create_dir_all(context.store.cache()).and(written).and_then(|bytes| store::put(&cache, &bytes));
+            let root = context.stores.root();
+            let _ = fs::create_dir_all(root.cache()).and(written).and_then(|bytes| store::put(&cache, &bytes));
         }
         let others =
             paths.into_iter().map(|(path, digest)| (path, parsed.texts.get(&digest).cloned().unwrap_or_default()));
@@ -134,10 +135,18 @@ impl Bearers {
         &self.declared
     }
 
-    /// The declarations named `name` exactly: a field `relation` does not bear a type
-    /// `Relation`, which Rust keeps apart by its case.
-    pub fn bearing(&self, name: &str) -> impl Iterator<Item = &(String, Declaration)> {
-        self.declared.iter().filter(move |(_, declaration)| declaration.name == name)
+    /// The declarations named `name` exactly that the file at `path` meets: a field `relation`
+    /// does not bear a type `Relation`, which Rust keeps apart by its case, and a sibling
+    /// domain's declaration, which `Stores::related` tells apart, bears nothing here.
+    pub fn bearing<'a>(
+        &'a self,
+        context: &'a Context,
+        path: &'a str,
+        name: &'a str,
+    ) -> impl Iterator<Item = &'a (String, Declaration)> {
+        let homes = context.homing(name);
+        (self.declared.iter())
+            .filter(move |(at, declaration)| declaration.name == name && context.stores.related(path, at, &homes))
     }
 
     /// Advice on a name that verdicts name, in a file of these concepts: the name with each
@@ -146,12 +155,13 @@ impl Bearers {
     pub fn renaming<'a>(
         &self,
         context: &'a Context,
+        path: &str,
         concepts: &[&str],
         declaration: &Declaration,
     ) -> (Option<String>, Vec<&'a str>) {
         let verdicts = context.vocabulary.judged(&declaration.name, declaration.kind, concepts);
         let renamed = canonical(&declaration.name, &verdicts);
-        let borne: Vec<String> = self.bearing(&renamed).take(3).map(place).collect();
+        let borne: Vec<String> = self.bearing(context, path, &renamed).take(3).map(place).collect();
         let changed = !verdicts.is_empty() && vocabulary::words(&renamed) != vocabulary::words(&declaration.name);
         let suggestion = changed.then(|| match borne.as_slice() {
             [] => format!("In the concepts' own words: `{renamed}`, which no declaration bears yet."),
@@ -169,12 +179,18 @@ impl Bearers {
         (suggestion, rejecting)
     }
 
-    /// Advice on an added item whose name, in the concepts' own words, is that of another
-    /// declaration of its role in the words of its own file's concepts: two names that the
-    /// store's words make one, such as `retired_cars` and `decommissioned_vehicles` where
-    /// `car` and `retired` are avoided. A declaration that has that name already is left to
-    /// `renaming`, which says so.
-    pub fn synonyms(&self, context: &Context, concepts: &[&str], declaration: &Declaration) -> Option<String> {
+    /// Advice on an added item, in the file at `path`, whose name, in the concepts' own words,
+    /// is that of another declaration of its role in the words of its own file's concepts: two
+    /// names that the store's words make one, such as `retired_cars` and
+    /// `decommissioned_vehicles` where `car` and `retired` are avoided; never a sibling
+    /// domain's. A declaration that has that name already is left to `renaming`, which says so.
+    pub fn synonyms(
+        &self,
+        context: &Context,
+        path: &str,
+        concepts: &[&str],
+        declaration: &Declaration,
+    ) -> Option<String> {
         let ours =
             canonical(&declaration.name, &context.vocabulary.judged(&declaration.name, declaration.kind, concepts));
         let words = vocabulary::words(&ours);
@@ -188,11 +204,12 @@ impl Bearers {
         });
         let same: Vec<String> = (self.declared.iter().zip(readings))
             .filter(|_| declaration.kind.is_item())
-            .filter(|((_, d), reading)| {
+            .filter(|((at, d), reading)| {
                 Role::of(d.kind) == role
                     && d.name != declaration.name
                     && vocabulary::words(&d.name) != words
                     && **reading == words
+                    && context.stores.related(path, at, &[])
             })
             .take(3)
             .map(|(bearer, _)| place(bearer))
@@ -209,7 +226,7 @@ impl Bearers {
     /// home stand, the first four.
     pub fn concept(&self, context: &Context, concept: &str) -> String {
         let about = (context.entry(concept))
-            .map_or_else(String::new, |(path, entry)| format!(" ({}/{path}): {}", store::DIR, entry.summary()));
+            .map_or_else(String::new, |(path, entry)| format!(" ({path}): {}", entry.summary()));
         let homes = context.code.concept.get(concept).map_or(&[][..], |binding| binding.home.as_slice());
         let types =
             homes.iter().filter_map(|home| self.declared.iter().find(|(_, d)| d.kind.is_type() && d.name == *home));
@@ -218,14 +235,14 @@ impl Bearers {
         format!("{concept}{about}{home}")
     }
 
-    /// Advice on an added type whose name a type of another file bears: where, and that the
-    /// sweep would report the two. When the name is a concept's own and the file one of that
-    /// concept's, and the other type stands outside them, the rename of the other that would
-    /// leave the word to its concept.
+    /// Advice on an added type whose name a type of another file bears, a twin that
+    /// `Stores::related` makes one: where, and that the sweep would report the two. When the
+    /// name is a concept's own and the file one of that concept's, and the other type stands
+    /// outside them, the rename of the other that would leave the word to its concept.
     pub fn twins(&self, context: &Context, path: &str, declaration: &Declaration) -> Option<String> {
-        let twin = (self.declared.iter())
+        let twin = (self.bearing(context, path, &declaration.name))
             .filter(|_| declaration.kind.is_type())
-            .find(|(at, d)| at != path && d.kind.is_type() && d.name == declaration.name)?;
+            .find(|(at, d)| at != path && d.kind.is_type())?;
         let home =
             context.vocabulary.home_of(&declaration.name).map(|c| format!(", in the home of {c},")).unwrap_or_default();
         let found = format!(
@@ -241,7 +258,7 @@ impl Bearers {
             let stem = Path::new(&twin.0).file_stem().map_or(String::new(), |stem| stem.to_string_lossy().into_owned());
             let there = theirs.first().map_or(stem, |c| (*c).to_owned());
             let renamed = vocabulary::renamed(&declaration.name, &[(&words, &format!("{there} {concept}"))]);
-            let free = if self.bearing(&renamed).next().is_none() { "which no declaration bears yet" } else { "which a declaration bears" };
+            let free = if self.bearing(context, &twin.0, &renamed).next().is_none() { "which no declaration bears yet" } else { "which a declaration bears" };
             format!(
                 " `{}` is the name of the concept {concept}, whose files these are: if the type at {}:{} is no {concept}, \
                  renaming it there to `{renamed}`, {free}, would leave the word to its concept.",
@@ -284,10 +301,10 @@ pub fn guide(context: &Context, edited: &Edited, mut violations: Vec<Violation>)
     let concepts = context.vocabulary.concepts_of_path(path);
     let mut rejecting = Vec::new();
     for declaration in named {
-        let (renaming, rejected) = bearers.renaming(context, &concepts, declaration);
+        let (renaming, rejected) = bearers.renaming(context, path, &concepts, declaration);
         rejecting.extend(rejected);
-        let advice =
-            [renaming, bearers.synonyms(context, &concepts, declaration), bearers.twins(context, path, declaration)];
+        let synonyms = bearers.synonyms(context, path, &concepts, declaration);
+        let advice = [renaming, synonyms, bearers.twins(context, path, declaration)];
         let lines: Vec<String> = advice.into_iter().flatten().collect();
         if !lines.is_empty() {
             let (line, name) = (declaration.line, &declaration.name);
