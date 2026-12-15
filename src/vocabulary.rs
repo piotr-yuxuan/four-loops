@@ -7,35 +7,45 @@
 use std::collections::BTreeMap;
 
 use globset::{Glob, GlobSet, GlobSetBuilder};
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 
 use crate::adapter::Kind;
 
 /// A word to avoid, as an English entry lists it under `avoid`: `"word"`, `"word: sense"`, or a
 /// table that also says what to use instead, where the word is free and where it is judged.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
-#[serde(untagged)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Avoid {
     Text(String),
     Table(AvoidTable),
 }
 
+impl<'de> Deserialize<'de> for Avoid {
+    /// A string, or else a table, whose error names the key or the role it does not know,
+    /// where an untagged enum would say only that no variant matched.
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Avoid, D::Error> {
+        match toml::Value::deserialize(deserializer)? {
+            toml::Value::String(text) => Ok(Avoid::Text(text)),
+            value => value.try_into().map(Avoid::Table).map_err(serde::de::Error::custom),
+        }
+    }
+}
+
 /// An avoided word written as a table.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AvoidTable {
     pub word: String,
     /// The sense in which the word is avoided; with one, the word only advises.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     pub sense: Option<String>,
     /// The words to use instead; by default, for a word without a sense, the concept's name.
-    #[serde(default, rename = "use", skip_serializing_if = "Vec::is_empty")]
+    #[serde(default, rename = "use")]
     pub instead: Vec<String>,
     /// The concepts in whose files the word is free, since it means something else there.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(default)]
     pub allow: Vec<String>,
     /// The roles at which the word is judged; by default every role but parameters and locals.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     pub roles: Option<Vec<Role>>,
 }
 
@@ -68,7 +78,7 @@ impl Avoid {
 }
 
 /// What a name names, as an avoided word's `roles` lists it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Role {
     /// A struct, enum, union, trait or type alias.
@@ -402,9 +412,11 @@ mod tests {
         assert!(source.instead.is_empty());
         assert_eq!(statement.instead, ["write"]);
         assert_eq!(output.allow, ["Write"]);
-        // A key or a role that the format does not know is an error, not a word.
-        assert!(avoided("avoid = [{ word = \"node\", instead = [\"relation\"] }]").is_err());
-        assert!(avoided("avoid = [{ word = \"node\", roles = [\"variable\"] }]").is_err());
+        // A key or a role that the format does not know is an error that names it.
+        let key = avoided("avoid = [{ word = \"node\", instead = [\"relation\"] }]").unwrap_err().to_string();
+        assert!(key.contains("unknown field `instead`"), "{key}");
+        let role = avoided("avoid = [{ word = \"node\", roles = [\"variable\"] }]").unwrap_err().to_string();
+        assert!(role.contains("unknown variant `variable`"), "{role}");
     }
 
     #[test]
