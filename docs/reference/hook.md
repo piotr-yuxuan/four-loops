@@ -68,7 +68,8 @@ reports as tampering.
 ## Guidance
 
 When an edit adds a name that a verdict names, or an item, the hook reads the declarations of
-every adapted file, items and names inside them outside tests, and adds what it knows:
+every adapted file, items and names inside them outside tests, the edited file as the edit
+leaves it, so that its places are lines of the file after the edit, and adds what it knows:
 
 - the name with each retired name replaced by its replacement and each rejected word by the
   first word of its `use`, in the name's case and number, and whether a declaration of the

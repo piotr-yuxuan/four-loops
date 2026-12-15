@@ -445,7 +445,7 @@ mod tests {
         let (node, link, schema) = (words("node"), words("link"), words("information schema"));
         type Case<'a> = (&'a str, Vec<(&'a [String], &'a str)>, &'a str);
         let model = words("model");
-        let cases: [Case; 12] = [
+        let cases: [Case; 13] = [
             ("NodeList", vec![(&node, "relation")], "RelationList"),
             ("all_nodes", vec![(&node, "relation")], "all_relations"),
             ("MAX_NODES", vec![(&node, "relation")], "MAX_RELATIONS"),
@@ -458,6 +458,9 @@ mod tests {
             ("Nodal", vec![(&node, "relation")], "Nodal"),
             ("RelationModel", vec![(&model, "relation")], "Relation"),
             ("rows_rows", vec![(&model, "relation")], "rows_rows"),
+            // Once a phrase is replaced, every repeated word is kept once, not only the
+            // replacement's: a suggestion, where `rows_rows` is no likelier than `rows`.
+            ("rows_rows_node", vec![(&node, "relation")], "rows_relation"),
         ];
         for (name, replacements, expected) in cases {
             assert_eq!(renamed(name, &replacements), expected, "{name}");
