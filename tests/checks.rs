@@ -407,7 +407,9 @@ fn a_namespaced_aux_needs_no_entry() {
 
 #[test]
 fn a_short_form_still_checks_and_warns_once_per_file() {
-    let spec = "--@ aux\nsig A {}\n--@ decision: R1\nfact F { some A }\n--@ decision: R1\nfact G { lone A }\n";
+    // The atoms of an enumeration share their line, and the annotation above it counts once.
+    let spec = "--@ aux\nsig A {}\n--@ decision: R1\nfact F { some A }\n--@ decision: R1\nfact G { lone A }\n\
+                --@ aux\nabstract sig K {}\n--@ aux\none sig K1, K2 extends K {}\n";
     let project = store(spec, SETTINGS);
     project.ok(&["decision", "new", "--id", "R1", "--title", "One A"]);
     project.ok(&["adopt", "--decision", "R1"]);
@@ -417,7 +419,7 @@ fn a_short_form_still_checks_and_warns_once_per_file() {
     let warned: Vec<&str> = output.lines().filter(|line| line.starts_with("warning: annotations: ")).collect();
     let [warning] = warned.as_slice() else { panic!("one warning for the file: {warned:?}") };
     assert!(warning.contains("concepts.als: "), "{warning}");
-    assert!(warning.contains("(3)"), "{warning}");
+    assert!(warning.contains("(5)"), "{warning}");
     assert!(warning.contains("`--@ four-loops/decision:`") && warning.contains("`--@ four-loops/aux`"), "{warning}");
 }
 

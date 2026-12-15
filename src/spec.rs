@@ -115,7 +115,8 @@ pub const NAMESPACE: &str = "four-loops/";
 pub const NAMES: [&str; 2] = ["decision", "aux"];
 
 /// The names that four-loops also reads without the namespace, as stores written before it
-/// do, for a while: `--@ decision: R12`, `--@ aux`.
+/// do, for a while: `--@ decision: R12`, `--@ aux`. Frozen: a name added to `NAMES` later
+/// has no short form, since no store wrote it before the namespace.
 pub const SHORT: [&str; 2] = ["decision", "aux"];
 
 impl Annotation {
