@@ -78,17 +78,18 @@ fn place((path, declaration): &(String, Declaration)) -> String {
 }
 
 impl Bearers {
-    /// The bearers of the tree, the edited file's as the edit leaves it, so that a name that
-    /// the edit replaces bears nothing.
+    /// The bearers of the tree, each file that the caller gives read from its path, its text
+    /// and its declarations rather than from the disk: the hook gives the edited file as the
+    /// edit leaves it, so that a name that the edit replaces bears nothing.
     ///
     /// Every other adapted file is read, but only one whose digest the store's cache does not
-    /// hold is parsed. The edited file's text after the edit goes into the cache as it is, so
-    /// that the next call finds the file there once the edit is made. The cache is then written
+    /// hold is parsed. A given file's text goes into the cache as it is, so that the next call
+    /// finds an edited file there once the edit is made. The cache is then written
     /// whole, through `store::put`, when its texts differ, which an edit's new text makes so
     /// on nearly every call, and two hooks at once leave the one or the other. A cache that
     /// another `BUILD` wrote, or that does not read, is parsed again, and one that cannot be
     /// written costs the next call a parse.
-    pub fn read(context: &Context, edited: &Edited) -> Bearers {
+    pub fn read(context: &Context, given: &[(&str, &str, &[Declaration])]) -> Bearers {
         let bears = |d: &Declaration| !d.test && !matches!(d.kind, Kind::Parameter | Kind::Local);
         let cache = context.store.cache().join(CACHE);
         let build = store::digest(BUILD.concat().as_bytes());
@@ -96,11 +97,16 @@ impl Bearers {
             .and_then(|bytes| serde_json::from_slice::<Parsed>(&bytes).ok())
             .filter(|cached| cached.build == build)
             .unwrap_or_default();
-        let after: Vec<Declaration> = edited.after.iter().filter(|d| bears(d)).cloned().collect();
         let mut parsed = Parsed { build, texts: BTreeMap::new() };
-        parsed.texts.insert(store::digest(edited.text.as_bytes()), after.clone());
+        let given: Vec<(String, Vec<Declaration>)> = (given.iter())
+            .map(|(path, text, declarations)| {
+                let bearing: Vec<Declaration> = declarations.iter().filter(|d| bears(d)).cloned().collect();
+                parsed.texts.insert(store::digest(text.as_bytes()), bearing.clone());
+                ((*path).to_owned(), bearing)
+            })
+            .collect();
         let paths: Vec<(String, String)> = (sweep::files(context))
-            .filter(|(path, _)| path != edited.path && context.adapted(path))
+            .filter(|(path, _)| !given.iter().any(|(given, _)| given == path) && context.adapted(path))
             .map(|(path, text)| {
                 let digest = store::digest(text.as_bytes());
                 let known = cached.texts.get(&digest).cloned();
@@ -116,11 +122,16 @@ impl Bearers {
         }
         let others =
             paths.into_iter().map(|(path, digest)| (path, parsed.texts.get(&digest).cloned().unwrap_or_default()));
-        let files = others.chain([(edited.path.to_owned(), after)]);
+        let files = others.chain(given);
         let declared = files.flat_map(|(path, declarations): (String, Vec<Declaration>)| {
             declarations.into_iter().map(move |declaration| (path.clone(), declaration))
         });
         Bearers { declared: declared.collect(), readings: OnceCell::new() }
+    }
+
+    /// The bearers, each with its file's path.
+    pub fn declarations(&self) -> &[(String, Declaration)] {
+        &self.declared
     }
 
     /// The declarations named `name` exactly: a field `relation` does not bear a type
@@ -252,7 +263,7 @@ pub fn guide(context: &Context, edited: &Edited, mut violations: Vec<Violation>)
     if violations.is_empty() && !named.iter().any(|d| d.kind.is_item()) {
         return violations;
     }
-    let bearers = Bearers::read(context, edited);
+    let bearers = Bearers::read(context, &[(edited.path, edited.text, edited.after)]);
     let elsewhere = |d: &Declaration| {
         let key = (d.kind, &d.scope, &d.name);
         bearers.declared.iter().find(|(at, other)| at != path && (other.kind, &other.scope, &other.name) == key)
