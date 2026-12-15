@@ -19,8 +19,8 @@ use four_loops::store::{State, Store};
 #[derive(Parser)]
 #[command(name = "four-loops", version, about = "Keep a project's concepts clean while coding agents write its code")]
 struct Cli {
-    /// The project's root, which holds `.concepts/`; by default the nearest at or above the
-    /// current folder.
+    /// The project's root, which holds its root store, `.concepts/`; by default the topmost at
+    /// or above the current folder, the stores below it being domains.
     #[arg(long, global = true)]
     root: Option<PathBuf>,
     #[command(subcommand)]
@@ -253,6 +253,15 @@ fn run(cli: Cli) -> Result<bool, String> {
     };
     if !store.dir.is_dir() {
         return Err(format!("{} holds no `.concepts/`", store.root.display()));
+    }
+    // A project's root store is its topmost: one below it is a domain's, which has no lock.
+    if let Some(root) = Store::find(&store.root).filter(|found| found.root != store.root) {
+        return Err(format!(
+            "{} holds a domain's store of the project at {}: give `--root {}`, or none",
+            store.root.display(),
+            root.root.display(),
+            root.root.display()
+        ));
     }
     // Only the migration reads the layout before pairs: the lock says why the rest cannot.
     if store.before_pairs() && !matches!(cli.command, Verb::Migrate { .. }) {

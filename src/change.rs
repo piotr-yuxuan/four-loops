@@ -12,7 +12,7 @@ use crate::assembly::Assembly;
 use crate::check::{self, Level};
 use crate::records::{self, Decision, DecisionKind, DecisionStatus, Difference};
 use crate::spec;
-use crate::store::{self, Change, Kind, Lock, State, Store};
+use crate::store::{self, Change, Kind, Lock, State, Store, Stores};
 use crate::translation::Entry;
 
 /// The files of a store that `init` writes, and their text.
@@ -34,10 +34,25 @@ pub const README: &str = "# Concepts\n\n\
     - `four-loops decision settle`, `four-loops difference close` and `four-loops ack` settle records;\n\
     - `four-loops freeze` and `four-loops open` set the state.\n";
 
-/// Creates a store at a project's root, its entries in a locale.
+/// Creates a store at a project's root, its entries in a locale; refused where a store lies
+/// above or below, since a project's root store is its topmost and the others are domains.
 pub fn init(store: &Store, locale: &str) -> Result<(), String> {
     if store.dir.exists() {
         return Err(format!("{} exists already", store.dir.display()));
+    }
+    if let Some(above) = Store::find(&store.root) {
+        return Err(format!(
+            "{} lies above: this folder is in its project, whose domains' stores `four-loops write \
+             <folder>/.concepts/<file>` begins from the project's root",
+            above.dir.display()
+        ));
+    }
+    if let Some((folder, _)) = Stores::read(store, true).all().find(|(folder, _)| !folder.is_empty()) {
+        return Err(format!(
+            "{folder}/{} lies below: a project's root store is its topmost, the stores below it its domains; \
+             run `four-loops init` in a folder that holds no store",
+            store::DIR
+        ));
     }
     if !store::is_locale(locale) {
         return Err(format!("`{locale}` is no locale as BCP 47 writes one, such as `en-GB` or `en-US`"));
@@ -75,7 +90,8 @@ pub fn adopt(store: &Store, paths: &[String], decision: Option<&str>, today: Dat
             store.path(store::LOCK).display()
         ));
     };
-    let current = store.digests().map_err(|error| error.to_string())?;
+    let stores = Stores::read(store, true);
+    let current = stores.digests().map_err(|error| error.to_string())?;
     let every = store::changes(&lock.files, &current);
     let named = |path: &str| paths.is_empty() || paths.iter().any(|given| given == path);
     let mut changes: Vec<Change> = every.iter().filter(|change| named(change.path())).cloned().collect();
@@ -93,7 +109,7 @@ pub fn adopt(store: &Store, paths: &[String], decision: Option<&str>, today: Dat
             return Err(format!("{} has no place in the store", change.path()));
         }
         let before = committed(store, change.path())?.and_then(|content| String::from_utf8(content).ok());
-        let after = fs::read_to_string(store.path(change.path())).ok();
+        let after = fs::read_to_string(store.file(change.path())).ok();
         if let Some(reason) = store::refusal(lock.state, change, before.as_deref(), after.as_deref()) {
             return Err(reason);
         }
@@ -109,7 +125,7 @@ pub fn adopt(store: &Store, paths: &[String], decision: Option<&str>, today: Dat
     // it refuses the change before any entry is stamped.
     settings.header()?;
     let (stamped, advice) = stamp(store, &changes, &every)?;
-    let current = store.digests().map_err(|error| error.to_string())?;
+    let current = stores.digests().map_err(|error| error.to_string())?;
     let paths: std::collections::BTreeSet<&str> =
         changes.iter().map(Change::path).chain(stamped.iter().map(String::as_str)).collect();
     for path in &paths {
@@ -196,7 +212,7 @@ fn stamp(store: &Store, changes: &[Change], every: &[Change]) -> Result<(Vec<Str
     }
     let mut read = Vec::new();
     for path in &targets {
-        let text = fs::read_to_string(store.path(path)).map_err(|error| format!("{path}: {error}"))?;
+        let text = fs::read_to_string(store.file(path)).map_err(|error| format!("{path}: {error}"))?;
         let entry = Entry::read(&text).map_err(|error| format!("{path}: {error}"))?;
         read.push((path, text, entry));
     }
@@ -233,13 +249,14 @@ fn stamp(store: &Store, changes: &[Change], every: &[Change]) -> Result<(Vec<Str
         stamped.push((path, Entry::stamped(text, digest.as_deref()).map_err(|error| format!("{path}: {error}"))?));
     }
     for (path, text) in stamped {
-        store::put(&store.path(path), text.as_bytes()).map_err(|error| format!("{path}: {error}"))?;
+        store::put(&store.file(path), text.as_bytes()).map_err(|error| format!("{path}: {error}"))?;
     }
     Ok((targets, advice))
 }
 
-/// Writes a file of the store from a text, then adopts it; on refusal the file returns to
-/// what it was, or goes when it was new. Both writes go through a temporary file.
+/// Writes a file of a store from a text, then adopts it; on refusal the file returns to what it
+/// was, or goes when it was new, with the folder that the write made for it, such as a domain's
+/// first file's store. Both writes go through a temporary file.
 pub fn write(
     store: &Store,
     path: &str,
@@ -250,17 +267,17 @@ pub fn write(
     if Kind::at(path).is_none() {
         return Err(format!("{path} has no place in the store"));
     }
-    let file = store.path(path);
+    let file = store.file(path);
     let before = fs::read(&file).ok();
-    if let Some(parent) = file.parent() {
-        fs::create_dir_all(parent).map_err(|error| error.to_string())?;
-    }
+    let folder = file.parent().expect("a file of a store is in a folder");
+    let made = !folder.exists();
+    fs::create_dir_all(folder).map_err(|error| error.to_string())?;
     store::put(&file, text.as_bytes()).map_err(|error| format!("{path}: {error}"))?;
     let result = adopt(store, &[path.to_owned()], decision, today);
     if result.is_err() {
         let undone = match &before {
             Some(content) => store::put(&file, content),
-            None => fs::remove_file(&file),
+            None => fs::remove_file(&file).and_then(|()| if made { fs::remove_dir(folder) } else { Ok(()) }),
         };
         undone.map_err(|error| format!("{path}: could not undo the write: {error}"))?;
     }
@@ -305,15 +322,17 @@ fn record_baseline(store: &Store, mut lock: Lock, text: &str) -> Result<Vec<Stri
     Ok(vec![format!("adopted {}", store::BASELINE)])
 }
 
-/// A file of the store as HEAD holds it, None when HEAD holds no such file. The path given
-/// to git starts with `./`, which git reads from the project's root: that root need not be
-/// the repository's.
+/// A managed file as HEAD holds it, None when HEAD holds no such file. The path given to git
+/// starts with `./`, which git reads from the project's root: that root need not be the
+/// repository's.
 fn committed(store: &Store, path: &str) -> Result<Option<Vec<u8>>, String> {
+    let file = store.file(path);
+    let relative = file.strip_prefix(&store.root).expect("a managed file is in the project");
     let output = Command::new("git")
         .arg("-C")
         .arg(&store.root)
         .arg("show")
-        .arg(format!("HEAD:./{}/{path}", store::DIR))
+        .arg(format!("HEAD:./{}", relative.to_string_lossy().replace('\\', "/")))
         .output()
         .map_err(|error| format!("cannot run git: {error}"))?;
     Ok(output.status.success().then_some(output.stdout))
@@ -331,7 +350,7 @@ pub fn restore(store: &Store, paths: &[String]) -> Result<Vec<String>, String> {
     let mut versions = Vec::new();
     for path in paths {
         let version = match lock.files.get(path) {
-            None if !store.path(path).exists() => {
+            None if !store.file(path).exists() => {
                 return Err(format!("{path} is neither recorded nor in the store: there is nothing to restore"));
             }
             None => None,
@@ -345,7 +364,7 @@ pub fn restore(store: &Store, paths: &[String]) -> Result<Vec<String>, String> {
     }
     let mut restored = Vec::new();
     for (path, version) in versions {
-        let file = store.path(path);
+        let file = store.file(path);
         match version {
             None => {
                 fs::remove_file(&file).map_err(|error| format!("{path}: {error}"))?;

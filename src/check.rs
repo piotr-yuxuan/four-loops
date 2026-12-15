@@ -20,7 +20,7 @@ const ASSEMBLY: &str = include_str!("assembly.rs");
 use crate::assembly::Assembly;
 use crate::records::{self, Decision, Difference};
 use crate::spec::{self, Coverage, Description};
-use crate::store::{self, Kind, Store};
+use crate::store::{self, Kind, Store, Stores};
 use crate::translation::Entry;
 use crate::vocabulary::Avoid;
 
@@ -128,11 +128,12 @@ pub fn analyse(
     Ok((description, Some(report), false))
 }
 
-/// Checks the store.
+/// Checks the store, and the domains' stores below it, which a walk of the tree finds.
 pub fn run(store: &Store, options: &Options) -> Result<Outcome, String> {
     let mut outcome = Outcome::default();
     let lock = store.lock()?;
-    let digests = store.digests().map_err(|error| error.to_string())?;
+    let stores = Stores::read(store, true);
+    let digests = stores.digests().map_err(|error| error.to_string())?;
     // A file with no place in the store is neither adopted nor restored: it is named below.
     let managed = store::changes(&lock.files, &digests).into_iter().filter(|change| Kind::at(change.path()).is_some());
     let outside = managed.map(|change| {
@@ -150,6 +151,15 @@ pub fn run(store: &Store, options: &Options) -> Result<Outcome, String> {
     let placeless = digests.keys().filter(|path| Kind::at(path).is_none());
     let placeless = placeless.map(|path| format!("{path} has no place in the store: move it out of `.concepts/`"));
     outcome.extend(Level::Error, "integrity", placeless);
+    let recorded: BTreeSet<&str> = lock.files.keys().map(|path| store::located(path).0).collect();
+    let unadopted = stores.all().filter(|(folder, _)| !folder.is_empty() && !recorded.contains(folder));
+    let unadopted = unadopted.map(|(folder, _)| {
+        format!(
+            "{folder}/{}/ is a store that the lock does not record yet: `four-loops adopt` records its files",
+            store::DIR
+        )
+    });
+    outcome.extend(Level::Warning, "integrity", unadopted.collect::<Vec<_>>());
     let settings = store.settings()?;
     let code = store.code()?;
     let (entries, entry_problems) = store.entries();

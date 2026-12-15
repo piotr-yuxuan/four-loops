@@ -416,6 +416,16 @@ impl Stores {
         let (x, y) = (self.nearest(a), self.nearest(b));
         covers(x, y) || covers(y, x) || homes.iter().any(|home| covers(home, a) && covers(home, b))
     }
+
+    /// The digest of every managed file of every store, by its managed path; a domain's store
+    /// whose folder is gone has none.
+    pub fn digests(&self) -> std::io::Result<BTreeMap<String, String>> {
+        let mut digests = BTreeMap::new();
+        for (folder, store) in self.all().filter(|(_, store)| store.dir.is_dir()) {
+            digests.extend(store.digests()?.into_iter().map(|(path, digest)| (managed(folder, &path), digest)));
+        }
+        Ok(digests)
+    }
 }
 
 /// The lines that end each refusal that only a frozen store gives, but that of a difference:
