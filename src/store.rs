@@ -741,33 +741,7 @@ impl Store {
     pub fn vocabulary(&self) -> Result<Vocabulary, String> {
         let (entries, _) = self.entries();
         let (decisions, _) = self.records::<Decision>("decisions", |d| &d.id);
-        let code = self.code()?;
-        let rejected = entries
-            .iter()
-            .flat_map(|(_, entry)| entry.front.avoid.iter().filter_map(|word| word.rejected(&entry.front.concept)))
-            .collect();
-        let retired = decisions
-            .iter()
-            .filter(|d| d.status == DecisionStatus::Accepted)
-            .flat_map(|d| {
-                d.retires.iter().map(|r| Retired {
-                    name: r.name.clone(),
-                    replaced_by: r.replaced_by.clone(),
-                    decision: d.id.clone(),
-                })
-            })
-            .collect();
-        let homes = code
-            .concept
-            .iter()
-            .flat_map(|(concept, binding)| binding.home.iter().map(|name| (name.clone(), concept.clone())))
-            .collect();
-        let paths: Vec<(String, String)> = code
-            .concept
-            .iter()
-            .flat_map(|(concept, binding)| binding.paths.iter().map(|path| (path.clone(), concept.clone())))
-            .collect();
-        Vocabulary::new(rejected, retired, homes, &paths)
+        vocabulary(&entries, &decisions, &self.code()?)
     }
 
     /// The texts of the files of one folder of the store, `""` for its top, with one
@@ -786,6 +760,37 @@ impl Store {
         texts.sort();
         texts
     }
+}
+
+/// The vocabulary of entries, decisions and a code binding: the words that the entries
+/// reject, the names that accepted rulings retire, and the homes and paths of the binding.
+pub fn vocabulary(entries: &[(String, Entry)], decisions: &[Decision], code: &Code) -> Result<Vocabulary, String> {
+    let rejected = entries
+        .iter()
+        .flat_map(|(_, entry)| entry.front.avoid.iter().filter_map(|word| word.rejected(&entry.front.concept)))
+        .collect();
+    let retired = decisions
+        .iter()
+        .filter(|d| d.status == DecisionStatus::Accepted)
+        .flat_map(|d| {
+            d.retires.iter().map(|r| Retired {
+                name: r.name.clone(),
+                replaced_by: r.replaced_by.clone(),
+                decision: d.id.clone(),
+            })
+        })
+        .collect();
+    let homes = code
+        .concept
+        .iter()
+        .flat_map(|(concept, binding)| binding.home.iter().map(|name| (name.clone(), concept.clone())))
+        .collect();
+    let paths: Vec<(String, String)> = code
+        .concept
+        .iter()
+        .flat_map(|(concept, binding)| binding.paths.iter().map(|path| (path.clone(), concept.clone())))
+        .collect();
+    Vocabulary::new(rejected, retired, homes, &paths)
 }
 
 /// A TOML file read into a value, or why it cannot be.
