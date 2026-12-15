@@ -39,16 +39,20 @@ exits with status 2, which Claude Code reads as a refusal.
 
 An *item* is a function, struct, enum, union, trait, type alias, constant, static, module or
 macro that an edit adds, counted by kind, scope and name: a declaration moved within a file is
-not new. Items in test code (`#[cfg(test)]`, `#[test]` and the like) and the members of trait
-implementations, whose names the trait fixes, are never judged.
+not new. A *name inside an item* is a named field, an enum's variant, a parameter or a `let`
+binding whose pattern is one identifier, counted the same way; closure parameters without a
+type, destructuring patterns, and `match` and `for` bindings are not read. Test code
+(`#[cfg(test)]`, `#[test]` and the like) and the members of trait implementations, whose names
+the trait fixes, are never judged.
 
 | Rule | Applies to | Decision |
 |---|---|---|
 | store | an edit of any file under `.concepts/` | refuse, naming the route that keeps the rest of the file byte for byte: copy it out of `.concepts/`, edit the copy, then run `four-loops write <path> < copy`, with `--decision <id>` for the specification |
-| retired | an item whose name holds a name that a ruling retired, as consecutive words | refuse, naming the replacement and the ruling |
+| retired | an item whose name holds a name that a ruling retired, as consecutive words | refuse, naming the replacement and the ruling; inside an item, inform |
 | homeless | a struct, enum, union, trait or type alias that no concept's home names (when `[rust] homes`) | refuse: `four-loops home add <Concept> <Type>` if it serves an existing concept; otherwise the specification changes first, which a frozen store defers, and meanwhile the need is recorded as a `definition-defect` |
-| rejected | an item whose name holds a word that a concept's entry lists under `avoid` without a sense, in a file that the concept's `paths` claim | refuse |
-| advised | the same word elsewhere, or a word listed with a sense | inform |
+| rejected | an item whose name holds a word that a concept's entry lists under `avoid` without a sense, in a file that the concept's `paths` claim, unless an item of that kind, scope and name stands already in another adapted file, which the edit then moves or copies | refuse |
+| advised | the same word elsewhere, or moved, or inside an item, or a word listed with a sense; never in a parameter or a local unless the word's `roles` name them, nor in the files of a concept that the word's `allow` names | inform |
+| guidance | an added name that a verdict names, or an added type | inform, after the verdicts: see [Guidance](#guidance) |
 | steer | an item added to a file that a concept's `paths` claim | inform: the concept's summary line and its operations |
 | retired in text | a retired name brought into a file under `[words] paths`, counted by the lines that hold it, so that a line moved or changed is not new | refuse, naming the lines that bring the name in: a line left unchanged, wherever it moved, stands first for one that held it already |
 | shell | a command that redirects to, or runs `tee`, `rm`, `touch`, `truncate` on a path under `.concepts/`; `cp`, `mv`, `install`, `ln` into it; `sed -i` on it; `git checkout` or `git restore` of it, or run in it through `-C` or `--work-tree`; or `four-loops open`, `ack` or `sweep --write-baseline` | refuse |
@@ -60,6 +64,25 @@ that no such line follows, such as the shift of `$((1<<2))`, leaves out nothing.
 is evidence, not prevention: it reads neither the commands in backticks nor the argument of
 `bash -c`, and an agent with a shell can always write a file, which the store's check then
 reports as tampering.
+
+## Guidance
+
+When an edit adds a name that a verdict names, or a type, the hook reads the declarations of
+every adapted file, items and names inside them outside tests, and adds what it knows:
+
+- the name with each retired name replaced by its replacement and each rejected word by the
+  first word of its `use`, in the name's case and number, and whether a declaration of the
+  tree is named so already, with its place: a bare word's `use` is by default its concept's
+  name; a word with a sense and no `use` suggests nothing;
+- once per edit, each concept that rejects a word of the added names: its entry, its summary
+  and where the first four types of its home stand;
+- for an added type that a type of another file names: its place, and that the sweep would
+  report the two as defined twice; and when the name is a concept's own, added in a file that
+  concept's `paths` claim, while the other stands outside them, the rename of the other, after
+  its file's concept or its file, that would leave the word to its concept.
+
+The sweep gives none of this. On a tree of 5,300 lines, the guided answer takes about 30 ms,
+against 5 ms without guidance.
 
 ## Words
 
