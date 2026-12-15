@@ -230,6 +230,11 @@ impl Vocabulary {
         self.homes.get(type_name).map(String::as_str)
     }
 
+    /// The words that the concepts reject, as their entries list them.
+    pub fn rejected(&self) -> &[Rejected] {
+        &self.rejected
+    }
+
     /// The concepts whose paths match a path relative to the project's root.
     pub fn concepts_of_path(&self, path: &str) -> Vec<&str> {
         self.paths.iter().filter(|(set, _)| set.is_match(path)).map(|(_, concept)| concept.as_str()).collect()

@@ -20,7 +20,6 @@ use quick_xml::events::{BytesRef, BytesStart, Event};
 use crate::guidance::Bearers;
 use crate::rules::Context;
 use crate::store::Store;
-use crate::translation::{Entry, Front};
 use crate::vocabulary;
 
 /// The variable that names the wordnet's file.
@@ -72,6 +71,8 @@ struct Reading {
     synsets: HashMap<String, Synset>,
     /// The text of the definition being read.
     definition: Option<String>,
+    /// The first entry closed without a `Lemma`, which WN-LMF requires.
+    lemmaless: Option<String>,
 }
 
 /// The attribute `name` of an element, its entities resolved, or why it is missing.
@@ -142,6 +143,9 @@ impl Reading {
         match name {
             "LexicalEntry" => {
                 if let Some((id, written, synsets)) = self.entry.take() {
+                    if written.is_empty() {
+                        self.lemmaless.get_or_insert(id.clone());
+                    }
                     self.words.entry(written.to_lowercase()).or_default().extend(synsets);
                     self.written.insert(id, written);
                 }
@@ -161,6 +165,9 @@ impl Reading {
         let (label, version) = (self.credit.clone())
             .filter(|_| self.lexicons == 1)
             .ok_or_else(|| format!("is not WN-LMF of one lexicon: it holds {}", self.lexicons))?;
+        if let Some(id) = &self.lemmaless {
+            return Err(format!("is not WN-LMF: the entry `{id}` has no `Lemma`"));
+        }
         let mut synsets = HashMap::new();
         for (id, synset) in self.synsets {
             let resolve = |member: &String| {
@@ -244,19 +251,18 @@ pub enum Mark {
 }
 
 impl Mark {
-    /// The mark of a synonym's words against every entry of the store: avoided first, then a
-    /// concept's name.
-    pub fn of(words: &[String], entries: &[(String, Entry)]) -> Mark {
-        let fronts = || entries.iter().map(|(_, entry)| &entry.front);
-        let avoids = |front: &&Front| {
-            let rejected = front.avoid.iter().filter_map(|avoid| avoid.rejected(&front.concept));
-            rejected.into_iter().any(|rejected| rejected.words == words)
-        };
-        if let Some(front) = fronts().find(avoids) {
-            return Mark::AvoidedBy(front.concept.clone());
+    /// The mark of a synonym's words against the store: a word that an entry avoids, with a
+    /// sense or not, as the vocabulary reads the entries; else a concept's name.
+    pub fn of(words: &[String], context: &Context) -> Mark {
+        let avoided = context.vocabulary.rejected().iter().find(|rejected| rejected.words == words);
+        if let Some(rejected) = avoided {
+            return Mark::AvoidedBy(rejected.concept.clone());
         }
-        let named = fronts().find(|front| vocabulary::words(&front.concept) == words);
-        named.map_or(Mark::New, |front| Mark::Concept(front.concept.clone()))
+        let concepts = context.entries.iter().map(|(_, entry)| &entry.front.concept);
+        concepts
+            .into_iter()
+            .find(|concept| vocabulary::words(concept) == words)
+            .map_or(Mark::New, |c| Mark::Concept(c.clone()))
     }
 }
 
@@ -281,16 +287,19 @@ pub struct Lookup {
 
 impl Lookup {
     /// The look-up of a word in a wordnet, against the words of the project's names and the
-    /// store's entries. A phrase with no sense is looked up by its last word.
-    pub fn of(wordnet: &Wordnet, word: &str, names: &[Vec<String>], entries: &[(String, Entry)]) -> Lookup {
-        let senses = wordnet.senses(word);
-        let last = word.split_whitespace().last().filter(|last| senses.is_empty() && *last != word.trim());
+    /// store. The word is looked up as written, else as its words, as a name splits into them
+    /// (`BaseRelation` as `base relation`), else by its last word.
+    pub fn of(wordnet: &Wordnet, word: &str, names: &[Vec<String>], context: &Context) -> Lookup {
+        let phrase = vocabulary::words(word).join(" ");
+        let written = wordnet.senses(word.trim());
+        let senses = if written.is_empty() { wordnet.senses(&phrase) } else { written };
+        let last = phrase.rsplit(' ').next().filter(|last| senses.is_empty() && *last != phrase);
         let fallback = last.map(str::to_owned);
         let senses = fallback.as_deref().map_or(senses, |last| wordnet.senses(last));
         let counted = |synonym: &String| {
             let words = vocabulary::words(synonym);
             let count = names.iter().filter(|name| vocabulary::position(name, &words).is_some()).count();
-            Synonym { word: synonym.clone(), names: count, mark: Mark::of(&words, entries) }
+            Synonym { word: synonym.clone(), names: count, mark: Mark::of(&words, context) }
         };
         let senses = senses.into_iter().map(|sense| {
             let mut synonyms: Vec<Synonym> = sense.synonyms.iter().map(counted).collect();
@@ -346,7 +355,7 @@ pub fn run(store: Store, word: &str) -> Result<String, String> {
     let bearers = Bearers::read(&context, &[]);
     let names = bearers.declarations().iter().filter(|(_, declaration)| !declaration.fixed);
     let names: Vec<Vec<String>> = names.map(|(_, declaration)| vocabulary::words(&declaration.name)).collect();
-    Ok(Lookup::of(&wordnet, word, &names, &context.entries).to_string())
+    Ok(Lookup::of(&wordnet, word, &names, &context).to_string())
 }
 
 #[cfg(test)]
@@ -420,6 +429,10 @@ mod tests {
                 "`ghost`, which no entry is",
             ),
             (lexicon(credit, entry), "a sense of `y`, which no synset is"),
+            (
+                lexicon(credit, "<LexicalEntry id=\"bare\"><Sense id=\"s\" synset=\"y\"/></LexicalEntry>"),
+                "`bare` has no `Lemma`",
+            ),
         ];
         for (text, reason) in cases {
             let folder = written(&[("odd.xml", text.as_bytes())]);

@@ -17,8 +17,9 @@ const RELATION: &str = "+++\nconcept = \"Relation\"\ntier = \"kernel\"\navoid = 
 const EDGE: &str = "+++\nconcept = \"Edge\"\ntier = \"kernel\"\navoid = [{ word = \"link\", use = [\"edge\"] }]\n\
     +++\n\n# Edge\n\nA pair of columns.\n";
 
-/// Five names that hold `table` and that an `avoid` would judge: a struct, a field, a variant,
-/// a function in the plural, and a function that a trait declares. And four that it would
+/// Six names that hold `table` and that an `avoid` would judge: a struct, a field, a variant,
+/// a function in the plural, a function that a trait declares, and a struct that holds the
+/// phrase `source table`, its only name. And four that it would
 /// not: a local, a parameter, the member of a trait implementation, and test code.
 const SOURCE: &str = "pub struct TableName {\n    pub table: u8,\n}\n\n\
     pub enum Shape {\n    Table,\n    Graph,\n}\n\n\
@@ -26,6 +27,7 @@ const SOURCE: &str = "pub struct TableName {\n    pub table: u8,\n}\n\n\
     pub fn widen(table: u8) -> u8 {\n    table\n}\n\n\
     pub trait Laid {\n    fn laid_table(&self);\n}\n\n\
     impl Laid for TableName {\n    fn laid_table(&self) {}\n}\n\n\
+    pub struct SourceTable;\n\n\
     #[cfg(test)]\nmod tests {\n    fn table_fixture() {}\n}\n";
 
 /// The line that ends every look-up.
@@ -63,7 +65,7 @@ fn every_sense_prints_with_its_synonyms_by_count() {
     let project = project();
     let expected = "relation in Synthetic Wordnet 1: 2 senses\n\
         (n) a named set of rows, as a query reads it\n\
-        \x20 table: 5 names, new\n\
+        \x20 table: 6 names, new\n\
         \x20 dataset: 0 names, avoided by Relation\n\
         (n) a person connected to another by blood & marriage, or kin's kin\n\
         \x20 kinsman: 0 names, new\n\
@@ -77,12 +79,12 @@ fn every_sense_prints_with_its_synonyms_by_count() {
 fn a_synonym_is_counted_in_the_names_an_avoid_would_judge() {
     let project = project();
     let output = printed(&project, "relation");
-    assert!(output.contains("  table: 5 names, new\n"), "{output}");
+    assert!(output.contains("  table: 6 names, new\n"), "{output}");
     // One name more of each kind that counts, and of each that does not.
     let more = format!("{SOURCE}\npub fn table() {{\n    let tables = 2;\n}}\n");
     project.write("src/lib.rs", &more);
     let output = printed(&project, "relation");
-    assert!(output.contains("  table: 6 names, new\n"), "{output}");
+    assert!(output.contains("  table: 7 names, new\n"), "{output}");
 }
 
 #[test]
@@ -102,14 +104,20 @@ fn a_synonym_is_marked_against_the_whole_store() {
 fn a_phrase_is_looked_up_whole_else_by_its_last_word() {
     let project = project();
     let whole = "base relation in Synthetic Wordnet 1: 1 sense\n(n) a relation that no write fills\n\
-        \x20 source table: 0 names, new\n";
+        \x20 source table: 1 name, new\n";
     assert_eq!(printed(&project, "base relation"), format!("{whole}{CLOSING}"));
     let output = printed(&project, "derived relation");
     assert!(
         output.starts_with("derived relation, looked up as relation, in Synthetic Wordnet 1: 2 senses\n"),
         "{output}"
     );
-    assert!(output.contains("  table: 5 names, new\n"), "{output}");
+    assert!(output.contains("  table: 6 names, new\n"), "{output}");
+    // A name's words, as a concept's name or an identifier writes them, look up alike.
+    for name in ["BaseRelation", "base_relation", " base relation "] {
+        assert!(printed(&project, name).contains("  source table: 1 name, new\n"), "{name}");
+    }
+    let camel = printed(&project, "DerivedRelation");
+    assert!(camel.starts_with("DerivedRelation, looked up as relation, in Synthetic Wordnet 1: 2 senses\n"), "{camel}");
 }
 
 #[test]
