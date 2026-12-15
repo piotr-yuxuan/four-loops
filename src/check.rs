@@ -162,15 +162,20 @@ pub fn run(store: &Store, options: &Options) -> Result<Outcome, String> {
     outcome.extend(Level::Warning, "integrity", unadopted.collect::<Vec<_>>());
     let settings = store.settings()?;
     let code = store.code()?;
-    let (entries, entry_problems) = store.entries();
+    let (entries, entry_problems) = stores.entries();
     let (decisions, decision_problems) = store.records::<Decision>("decisions", |d| &d.id);
     let (differences, difference_problems) = store.records::<Difference>("differences", |d| &d.id);
     let unread = entry_problems.iter().chain(&decision_problems).chain(&difference_problems);
     outcome.extend(Level::Error, "records", unread.map(|(path, problem)| format!("{path}: {problem}")));
     let ruled = records::decision_problems(&decisions).into_iter();
     outcome.extend(Level::Error, "decisions", ruled.map(|problem| format!("{}: {}", problem.id, problem.message)));
-    let mut concepts: BTreeSet<String> = entries.iter().map(|(_, entry)| entry.front.concept.clone()).collect();
-    // The concepts that an avoided word's `allow` names, each of which an entry must translate.
+    let mut concepts = store::concepts(&entries);
+    // The concepts that an avoided word's `allow` names, each of which an entry of its store or
+    // of a store below must translate.
+    let defines = |folder: &str, concept: &str| {
+        let below = |path: &str| store::covers(folder, store::located(path).0);
+        entries.iter().any(|(path, entry)| entry.front.concept == concept && below(path))
+    };
     let allowed = entries.iter().flat_map(|(path, entry)| {
         let tables = entry.front.avoid.iter().filter_map(|avoid| match avoid {
             Avoid::Table(table) => Some(table),
@@ -178,7 +183,8 @@ pub fn run(store: &Store, options: &Options) -> Result<Outcome, String> {
         });
         tables.flat_map(move |table| table.allow.iter().map(move |concept| (path, &table.word, concept)))
     });
-    let strangers = allowed.filter(|(_, _, concept)| !concepts.contains(*concept)).map(|(path, word, concept)| {
+    let strangers = allowed.filter(|(path, _, concept)| !defines(store::located(path).0, concept));
+    let strangers = strangers.map(|(path, word, concept)| {
         format!("{path}: `{word}` is allowed in the files of {concept}, which no entry translates")
     });
     outcome.extend(Level::Error, "records", strangers.collect::<Vec<_>>());
@@ -197,8 +203,12 @@ pub fn run(store: &Store, options: &Options) -> Result<Outcome, String> {
         Setup::from_environment(&settings.alloy, &store.cache())?;
         match analyse(store, &assembly, options.fresh, true) {
             Ok((description, report, cached)) => {
-                concepts.extend(description.declarations().keys().map(|name| name.to_string()));
-                specification(&mut outcome, &description, &entries, &decisions, &assembly.texts, locale);
+                for name in description.declarations().keys() {
+                    concepts.entry(name.to_string()).or_default().insert(String::new());
+                }
+                let own: Vec<(String, Entry)> =
+                    entries.iter().filter(|(path, _)| store::located(path).0.is_empty()).cloned().collect();
+                specification(&mut outcome, &description, &own, &decisions, &assembly.texts, locale);
                 outcome.alloy = report;
                 outcome.cached = cached;
             }
@@ -223,7 +233,7 @@ pub fn run(store: &Store, options: &Options) -> Result<Outcome, String> {
     let pending = decisions.iter().filter(|d| d.pending).map(|d| &d.id);
     let pending = pending.chain(differences.iter().filter(|d| d.pending).map(|d| &d.id));
     outcome.extend(Level::Warning, "records", pending.map(|id| format!("{id} awaits the owner's acknowledgement")));
-    let unbound = code.concept.keys().filter(|concept| !concepts.contains(*concept));
+    let unbound = code.concept.keys().filter(|concept| !concepts.get(*concept).is_some_and(|at| at.contains("")));
     let unbound = unbound.map(|concept| format!("code.toml binds {concept}, which the store does not define"));
     outcome.extend(Level::Error, "code", unbound);
     let verdicts = outcome.alloy.iter().flat_map(|report| &report.verdicts);

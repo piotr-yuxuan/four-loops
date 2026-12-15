@@ -849,3 +849,29 @@ fn home_add_finds_a_domain_concept_and_asks_when_two_have_it() {
     let refused = attempt(&project, &["write", "src/answer/.concepts/code.toml"], rust).unwrap_err();
     assert!(refused.contains("a domain's code.toml holds only `[concept.*]`, not `rust`"), "{refused}");
 }
+
+/// A difference names a concept of any store; a name that several stores define is written
+/// `<folder>: <name>`, and the bare name is then an error asking for that form
+/// (`docs/reference/store.md`).
+#[test]
+fn a_difference_names_a_domain_concept_and_a_shared_name_by_its_folder() {
+    let project = domain(State::Open);
+    let new = |id: &str, concept: &str| {
+        let args = ["difference", "new", "--id", id, "--concept", concept, "--class", "code-defect", "--summary", "s"];
+        attempt(&project, &args, "")
+    };
+    assert_eq!(new("D2", "Plan"), Ok(()), "a domain's concept");
+    std::fs::create_dir_all(project.root().join("src/answer")).unwrap();
+    assert_eq!(attempt(&project, &["write", "src/answer/.concepts/plan.en-GB.md"], PLAN), Ok(()));
+    let shared = "names Plan, which several stores define, src/answer, src/engine: write `<folder>: Plan`";
+    let check = project.run(&["check"], "");
+    assert_eq!(check.code(), 1, "{}", check.stdout());
+    assert!(check.stdout().contains(&format!("error: differences: D2: {shared}")), "{}", check.stdout());
+    let qualified = project.read(".concepts/differences/D2.toml").replace("\"Plan\"", "\"src/engine: Plan\"");
+    assert_eq!(attempt(&project, &["write", "differences/D2.toml"], &qualified), Ok(()));
+    assert!(new("D3", "Plan").unwrap_err().contains(shared));
+    assert_eq!(new("D3", "src/answer: Plan"), Ok(()));
+    let elsewhere = new("D4", "src/engine: Relation").unwrap_err();
+    assert!(elsewhere.contains("names Relation of src/engine, which that store does not define"), "{elsewhere}");
+    assert!(new("D4", "src/engine: Ghost").unwrap_err().contains("names the concept src/engine: Ghost"));
+}

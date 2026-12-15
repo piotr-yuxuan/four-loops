@@ -167,10 +167,7 @@ fn validate_records(stores: &Stores, changes: &[Change], today: Datetime) -> Res
     problems.extend(difference_problems);
     let mut messages: Vec<String> = problems.into_iter().map(|(path, problem)| format!("{path}: {problem}")).collect();
     messages.extend(records::decision_problems(&decisions).into_iter().map(|p| format!("{}: {}", p.id, p.message)));
-    let (entries, _) = store.entries();
-    let mut concepts: std::collections::BTreeSet<String> =
-        entries.iter().map(|(_, e)| e.front.concept.clone()).collect();
-    concepts.extend(entries.iter().flat_map(|(_, e)| e.front.alloy.iter().cloned()));
+    let concepts = store::concepts(&stores.entries().0);
     let differing = records::difference_problems(&differences, &decisions, &concepts, today);
     messages.extend(differing.into_iter().map(|p| format!("{}: {}", p.id, p.message)));
     if messages.is_empty() { Ok(()) } else { Err(messages.join("\n")) }

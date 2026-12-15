@@ -434,6 +434,17 @@ impl Stores {
         store.code()
     }
 
+    /// The entries of every store, each by its managed path, and those that do not read.
+    pub fn entries(&self) -> (Vec<(String, Entry)>, Problems) {
+        let (mut entries, mut problems) = (Vec::new(), Vec::new());
+        for (folder, store) in self.all() {
+            let (read, unread) = store.entries();
+            entries.extend(read.into_iter().map(|(path, entry)| (managed(folder, &path), entry)));
+            problems.extend(unread.into_iter().map(|(path, problem)| (managed(folder, &path), problem)));
+        }
+        (entries, problems)
+    }
+
     /// The digest of every managed file of every store, by its managed path; a domain's store
     /// whose folder is gone has none.
     pub fn digests(&self) -> std::io::Result<BTreeMap<String, String>> {
@@ -770,6 +781,22 @@ impl Store {
         texts.sort();
         texts
     }
+}
+
+/// The concepts of the stores, each with the folders of the stores that define it: those that
+/// records may name.
+pub type Concepts = BTreeMap<String, BTreeSet<String>>;
+
+/// The concepts that entries define, by their managed paths: each entry's concept and the
+/// declarations that it translates, with its store's folder.
+pub fn concepts(entries: &[(String, Entry)]) -> Concepts {
+    let mut concepts = Concepts::new();
+    for (path, entry) in entries {
+        for name in std::iter::once(&entry.front.concept).chain(&entry.front.alloy) {
+            concepts.entry(name.clone()).or_default().insert(located(path).0.to_owned());
+        }
+    }
+    concepts
 }
 
 /// The vocabulary of entries, decisions and a code binding: the words that the entries
