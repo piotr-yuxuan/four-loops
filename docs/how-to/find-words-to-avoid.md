@@ -3,7 +3,7 @@
 This guide helps the author of a concept, an agent or a person, choose the words that its
 English entry lists under `avoid`. It looks the concept's name up in an English wordnet,
 which shows each sense of the name with its synonyms, how often the project's names use each,
-and what the store already says of it. The wordnet only inspires: the hook never reads it,
+and what the stores already say of it. The wordnet only inspires: the hook never reads it,
 and judges only the words that you record.
 
 You need a store and a wordnet in WN-LMF, the Global Wordnet Association's format.
@@ -43,6 +43,12 @@ The hook judges only the words that entries list under `avoid`, which `four-loop
 
 This output comes from the synthetic wordnet of four-loops' tests; Open English WordNet gives
 more senses, and longer definitions.
+
+The look-up reads the stores of the current folder. From the project's root, it marks and
+counts against the root store, the whole store when the project has no domain; for a
+domain's concept, run it from the domain's folder, such as `src/lending`, where it reads the
+root's store and the domain's, and counts the names of the files that they meet, a sibling
+domain's left out.
 
 - Read the definitions first, and keep only the senses that your concept means. A dictionary
   gives every sense of a word, so most of its synonyms belong to senses the project does not

@@ -38,7 +38,8 @@ listed below. A rule that several places must agree on lives in one function or 
 ```
 src/lib.rs           the library: the modules below, public, which the command line drives
 src/main.rs          the command line: subcommands, exit statuses, output
-src/store.rs         the concept store: layout, settings, locale, lock, state and its policy
+src/store.rs         the concept store: layout, settings, locale, lock, state and its policy;
+                     a project's stores, the root's and the domains', and managed paths
 src/change.rs        the commands that change the store: init, adopt, write, restore,
                      freeze, open, records, homes
 src/check.rs         the store's check: integrity, records, translations, the cache
@@ -46,8 +47,9 @@ src/records.rs       decision records and difference records
 src/translation.rs   entries, `<concept>.<locale>.md`: front matter, digests, in step
 src/spec.rs          the specification as the runner describes it: declarations, spans,
                      references, annotations, fragments, coverage, citations
-src/assembly.rs      the store's `.als` files assembled into one module, and every place
-                     that the runner reports mapped back to the file that was written
+src/assembly.rs      each store's `.als` files, with the stores above it and its ties,
+                     assembled into one module, and every place that the runner reports
+                     mapped back to the file that was written
 src/migrate.rs       the move of a store from `spec/` and `en/` to pairs, verified
 src/alloy.rs         the Java runner: finding Java and the jar, compiling, the protocol
 src/checks.rs        the Alloy checks: consistent, not vacuous, distinct, independent,

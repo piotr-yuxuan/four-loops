@@ -5,8 +5,8 @@ says, with its class and its disposition, keeps the record valid while the diffe
 closes it once the code or the specification has caught up.
 
 You need a store that defines the concepts concerned: `--concept` takes the concept of an English
-entry or a name that the specification declares. Recording works in either state of the store;
-closing needs an open store.
+entry or a name that the specification declares, of the root's store or of a domain's. Recording
+works in either state of the store; closing needs an open store.
 
 ## Choose the role, the class and the disposition
 
@@ -43,6 +43,9 @@ adopted differences/late-fee-on-undue-loans.toml
 
 - Repeat `--concept` for each concept concerned, and `--evidence` for each place where the
   difference shows: a test, a file, a review.
+- A name that several stores define, such as two sibling domains' `Plan`, is given with the
+  folder of the store meant, `--concept "src/lending: Plan"`: the bare name is refused then,
+  and `four-loops check` reports a record that names it so.
 - The identifier names the file, `.concepts/differences/<id>.toml`: a letter or a digit, then letters,
   digits, `.`, `_` or `-`. Where two branches may record differences at once, choose one that
   cannot collide, such as a slug followed by a date.

@@ -3,7 +3,9 @@
 The store is the folder `.concepts/` at a project's root. Every file in it but the cache is
 plain text, committed to git. The files of the layout below are managed, but the lock and
 the cache: the lock records the digest of each, and a change that four-loops did not record
-is reported by `four-loops check` as made outside the tool.
+is reported by `four-loops check` as made outside the tool. A project may also keep a
+domain's concepts in a store of their own beside the domain's code
+([Domain stores](#domain-stores)).
 
 ```
 .concepts/
@@ -33,6 +35,74 @@ a letter or a digit, then letters, digits, `.`, `_` or `-`, for a decision and a
 alike; `decision new`, `difference new` and `adopt` refuse any other, and `check` reports it.
 Where two branches may record decisions at once, prefer identifiers that cannot collide, such
 as a date and a slug.
+
+## Domain stores
+
+A project's root store is the topmost `.concepts/` at or below its repository's root; every
+other `.concepts/` below it is a domain's store, named by its folder from the project's root,
+such as `src/engine`. Domain stores may nest.
+
+```
+.concepts/                    the root store: a few seminal concepts, and everything below
+  four-loops.toml, concepts.lock, decisions/, differences/, ...
+  relation.als, relation.en-GB.md
+  ties.als                    a file of ties: facts that tie src/engine to src/answer
+src/engine/.concepts/         the engine's store
+  plan.als, plan.en-GB.md
+  code.toml                   only [concept.*], its paths read from src/engine
+src/answer/.concepts/         the answering domain's store
+  answer.als, answer.en-GB.md
+```
+
+- **One of each at the root.** The settings, the lock, the cache, the baseline, the README,
+  `.gitignore`, `decisions/` and `differences/` stand in the root store alone, and serve
+  every store: the root's `locale` names every entry's locale, its `header` opens every TOML
+  file that four-loops writes in a domain, and its state, open or frozen, governs every
+  store. A domain's store holds pairs, files of ties and optionally `code.toml`; anything
+  else in it has no place.
+- **A domain's store begins with its first file**, written from the project's root:
+  `four-loops write src/engine/.concepts/plan.en-GB.md < plan.en-GB.md`. The root's lock
+  records it. `four-loops check` also finds, by a walk of the tree that leaves out what git
+  ignores, a store that the lock does not record yet, and warns of it.
+- **A file's stores** are the root and every domain store on its path; its *nearest* store is
+  the last of them. A store's avoided words, homes, `allow` and `paths` apply to the files that
+  it covers alone; the names that the root's rulings retire apply everywhere.
+- **A concept's name is unique among a file's stores**: a domain cannot redefine a concept of
+  a store above it, an error of `check`; sibling domains may each have a concept of one name.
+- **A domain uses its own concepts and those of the stores above it**, never a sibling's,
+  unless a file of ties names both ([Files of ties](#files-of-ties)). The root never uses a
+  domain's.
+
+### Paths
+
+A root store's file is named by its path in the store, as before: `relation.als`. A domain's
+is named by its path from the project's root, `src/engine/.concepts/plan.als`, in the lock and
+in every message. `adopt`, `write` and `restore` take these, and also a path from the current
+folder, or an absolute one: a bare `plan.als` is the root store's wherever it is typed, while
+from `src/engine`, `.concepts/plan.als` names the domain's. A domain's folder must exist.
+
+### Files of ties
+
+Facts that tie domains together live in a store above them, in files of their own: a fact or
+an assertion annotated `--@ four-loops/domains: <folder>, ...`, each folder relative to the
+file's store and holding a store of its own below it.
+
+```alloy
+--@ four-loops/domains: src/engine, src/answer
+fact EachPlanAnswers { all p: Plan | some p.answers }
+```
+
+- A file that holds one is a file of ties: every fact and assertion in it names the same
+  domains, and it declares no concept, so that a signature or a parameterless function there
+  is marked `--@ four-loops/aux`. `four-loops/domains` stands above a fact or an assertion
+  only.
+- Its domains are checked together, in the assembly of each of them, and never in the root's
+  alone ([checks.md](checks.md)).
+- It belongs in the nearest store above all its domains; in another, `check` advises moving it
+  there. A name that holds no store below the file's store is an error.
+- Two domains that a file of ties joins cannot declare one name: the tie assembles them into
+  one module, where Alloy refuses the second, and `check` names the file of ties and the
+  remedy: rename one of the two, or move the shared declaration to a store above both.
 
 ## four-loops.toml
 
@@ -189,7 +259,7 @@ ruling's `retires` makes each name refused for good by the hook and the sweep.
 
 ```toml
 id = "pivot-for-column"
-concepts = ["Edge"]        # concept names, or names of the specification
+concepts = ["Edge"]        # concept names, or names of the specification, of any store
 class = "code-defect"      # code-defect, definition-defect, aspiration, intended-gap
 summary = """What differs."""
 evidence = ["tests/protocol/catalogue.rs"]
@@ -203,6 +273,9 @@ pending = true
 
 The check fails on a concept or a ruling that does not exist, an acceptance past its date, a
 defect of the definition without a ruling, and permanence for anything but an intended gap.
+A difference may name a concept of any store; a name that several stores define, such as two
+sibling domains' `Plan`, is written `<folder>: <name>`, `src/engine: Plan`, and the bare name
+is then an error asking for that form.
 
 A difference plays one of two roles, which its class gives:
 
@@ -238,6 +311,10 @@ paths = ["src/book.rs"]
 other code should act on it (`name` or `Type::name`, then what it does), and `paths` the files
 that are its home, as globs relative to the project's root.
 
+A domain's `code.toml` holds only `[concept.*]`, for the domain's own concepts, whose `paths`
+are relative to the domain's folder: `paths = ["plan.rs"]` in `src/engine/.concepts/` claims
+`src/engine/plan.rs`. `[rust]` and `[words]` are the root's, and serve every store.
+
 ## baseline.toml
 
 ```toml
@@ -262,10 +339,14 @@ spec_decision = "L1"
 
 [files]
 "loan.als" = "sha256:..."
+"src/lending/.concepts/fine.als" = "sha256:..."
 ```
 
 `version` is the layout's: 2 for pairs; a lock of version 1 records a store written before
-them, which `four-loops migrate` alone reads. `state` is `open` while concepts and outlines are worked on, `frozen` while plans are
+them, which `four-loops migrate` alone reads. `[files]` names each file of the root store by
+its path in it, and each of a domain's store by its path from the project's root: the root's
+lock records every store, and the domains it records are those that the hook and the sweep
+know. `state` is `open` while concepts and outlines are worked on, `frozen` while plans are
 executed; `spec_decision` the ruling that authorised the specification as recorded. Digests
 read line endings as `\n`, so that a checkout with CRLF is not tampering. Only four-loops
 writes the lock, opened by the settings' `header`, and whole: through a temporary file and a
@@ -275,11 +356,11 @@ rename, so that an interruption leaves the lock as it was.
 
 | Artefact | Open | Frozen |
 |---|---|---|
-| `*.als` | through the tool, citing an accepted ruling, its checks passing | refused |
-| entries | redrafted, then approved | refused |
+| `*.als`, a domain's included | through the tool, citing an accepted ruling, its checks passing | refused |
+| entries, a domain's included | redrafted, then approved | refused |
 | `decisions/` | recorded and settled | a new open question, pending |
 | `differences/` | any change | a new difference, pending |
-| `code.toml` | any change | any change |
+| `code.toml`, a domain's included | any change | any change |
 | `baseline.toml` | removals; additions by `sweep --write-baseline` | removals |
 | `four-loops.toml`, `README.md`, `.gitignore` | any change | refused |
 | acknowledging a pending record | allowed | allowed |

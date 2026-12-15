@@ -14,6 +14,9 @@ a coding agent's edits through a hook. These pages are arranged after
 
 - [Install the hook in Claude Code](how-to/install-the-hook.md)
 - [Adopt four-loops in an existing project](how-to/adopt-in-an-existing-project.md)
+- [Point the docs at the concepts](how-to/point-the-docs-at-the-concepts.md)
+- [Add a domain](how-to/add-a-domain.md)
+- [Tie domains together](how-to/tie-domains.md)
 - [Change the specification](how-to/change-the-specification.md)
 - [Migrate a store to pairs](how-to/migrate-to-pairs.md)
 - [Retire a name](how-to/retire-a-name.md)
@@ -27,8 +30,8 @@ a coding agent's edits through a hook. These pages are arranged after
 ## Reference
 
 - [Commands](reference/commands.md): every command, its options and exit statuses.
-- [The concept store](reference/store.md): the files of `.concepts/`, their formats, and what
-  each state allows.
+- [The concept store](reference/store.md): the files of `.concepts/`, the root's and the
+  domains', their formats, and what each state allows.
 - [Checks](reference/checks.md): what Alloy checks, how, and its settings.
 - [The hook](reference/hook.md): Claude Code's contract, and every rule.
 - [Environment](reference/environment.md): the variables four-loops reads.
