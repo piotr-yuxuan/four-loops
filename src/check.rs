@@ -20,6 +20,7 @@ use crate::records::{self, Decision, Difference};
 use crate::spec::{self, Coverage, Description};
 use crate::store::{self, Kind, Store};
 use crate::translation::Entry;
+use crate::vocabulary::Avoid;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Level {
@@ -188,6 +189,18 @@ pub fn run(store: &Store, options: &Options) -> Result<Outcome, String> {
     let ruled = records::decision_problems(&decisions).into_iter();
     outcome.extend(Level::Error, "decisions", ruled.map(|problem| format!("{}: {}", problem.id, problem.message)));
     let mut concepts: BTreeSet<String> = entries.iter().map(|(_, entry)| entry.front.concept.clone()).collect();
+    // The concepts that an avoided word's `allow` names, each of which an entry must translate.
+    let allowed = entries.iter().flat_map(|(path, entry)| {
+        let tables = entry.front.avoid.iter().filter_map(|avoid| match avoid {
+            Avoid::Table(table) => Some(table),
+            Avoid::Text(_) => None,
+        });
+        tables.flat_map(move |table| table.allow.iter().map(move |concept| (path, &table.word, concept)))
+    });
+    let strangers = allowed.filter(|(_, _, concept)| !concepts.contains(*concept)).map(|(path, word, concept)| {
+        format!("{path}: `{word}` is allowed in the files of {concept}, which no entry translates")
+    });
+    outcome.extend(Level::Error, "records", strangers.collect::<Vec<_>>());
     if let Some(sources) = Sources::read(store, &settings.spec.root)? {
         // No jar, or a folder of natives that is not one, is the environment's, not the store's.
         Setup::from_environment(&settings.alloy, &store.cache())?;

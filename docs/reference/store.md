@@ -17,7 +17,7 @@ is reported by `four-loops check` as made outside the tool.
   en/*.md            the English translation, one entry per concept
   decisions/<id>.toml  one record per decision
   differences/<id>.toml  one record per known difference between code and specification
-  .cache/            compiled runner and cached results, ignored by git
+  .cache/            compiled runner, cached results and the hook's bearers, ignored by git
 ```
 
 Unknown keys are errors in every TOML file. A record's file is named after its identifier:
@@ -91,8 +91,28 @@ A copy that members can borrow.
 | `concept` | The concept's name, as people say it. |
 | `tier` | `kernel`, `part` (of a kernel concept), `derived` (a function of the specification) or `context` (words on which nothing depends). |
 | `alloy` | The declarations it translates: a signature, a field as `Sig.field`, a function or a predicate. Empty or absent: a provisional entry, English only, not yet formalised. |
-| `avoid` | Words to avoid for this concept: `word`, or `word: sense` for a word that is avoided in one sense only, which then only advises. |
+| `avoid` | Words to avoid for this concept: `word`, or `word: sense` for a word that is avoided in one sense only, which then only advises, or a table (below). |
 | `digest` | Written by four-loops when the entry is approved: the digest of the fragment it translates. Never written by hand. |
+
+An avoided word written as a table says more than the string forms, each key but `word`
+optional:
+
+```toml
+avoid = [
+  "object",
+  { word = "output", allow = ["Write"] },
+  { word = "node", use = ["relation"], roles = ["type", "function", "field"] },
+  { word = "source", sense = "for a base relation", use = ["base relation"] },
+]
+```
+
+| Key | Meaning |
+|---|---|
+| `word` | The word or phrase. |
+| `sense` | As in `word: sense`: the word only advises. |
+| `use` | The words to use instead, the first suggested by the hook; by default, for a word without a sense, the concept's name. |
+| `allow` | Concepts in whose files, as `code.toml`'s `paths` claim them, the word is not judged, since it means something else there. `check` reports a concept that no entry translates. |
+| `roles` | Where the word is judged, among `type` (struct, enum, union, trait, type alias), `function`, `constant` (and static), `module`, `macro`, `field`, `variant`, `parameter` and `local`; by default every role but `parameter` and `local`. |
 
 The first line of the body that is not a heading is the entry's summary: the hook shows it to
 agents. Every signature but enumeration atoms, and every parameterless function, must be

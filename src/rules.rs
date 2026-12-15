@@ -31,7 +31,8 @@ pub struct Violation {
 pub enum Rule {
     Retired,
     Rejected,
-    /// A rejected word with a sense: advice, never a refusal or a failure.
+    /// Advice, never a refusal or a failure: a rejected word with a sense, a rejected word
+    /// outside its concept's files, or any verdict on a name inside an item.
     Advised,
     Homeless,
     /// A type's name defined more than once outside tests, which a home cannot tell apart.
@@ -55,7 +56,8 @@ pub struct Context {
     pub store: Store,
     pub code: Code,
     pub vocabulary: Vocabulary,
-    pub entries: Vec<Entry>,
+    /// Each entry with its path in the store.
+    pub entries: Vec<(String, Entry)>,
     excluded: GlobSet,
     words: GlobSet,
 }
@@ -65,7 +67,7 @@ impl Context {
         store.lock()?;
         let code = store.code()?;
         let vocabulary = store.vocabulary()?;
-        let entries = store.entries().0.into_iter().map(|(_, entry)| entry).collect();
+        let entries = store.entries().0;
         let set = |globs: &[String]| -> Result<GlobSet, String> {
             let mut builder = GlobSetBuilder::new();
             for glob in globs {
@@ -91,14 +93,21 @@ impl Context {
             && !self.excluded.is_match(path)
     }
 
+    /// A concept's entry, with its path in the store.
+    pub fn entry(&self, concept: &str) -> Option<&(String, Entry)> {
+        self.entries.iter().find(|(_, entry)| entry.front.concept == concept)
+    }
+
     /// Whether the word checks read a file that the adapter does not.
     pub fn worded(&self, path: &str) -> bool {
         self.words.is_match(path)
     }
 
     /// The violations of declarations, test code and the members that a trait names left out.
-    /// A rejected word refuses only in a file that the paths of the concept rejecting it
-    /// claim, and advises elsewhere, where the word may well have another sense.
+    /// A rejected word refuses only at an item in a file that the paths of the concept
+    /// rejecting it claim, and advises elsewhere, where the word may well have another sense;
+    /// it is judged where its roles say. A retired name refuses at an item; at a field, a
+    /// variant, a parameter or a local, every verdict advises.
     pub fn declarations<'a>(
         &self,
         path: &str,
@@ -114,13 +123,14 @@ impl Context {
                 name: declaration.name.clone(),
                 message: format!("{path}:{}: `{}` {message}", declaration.line, declaration.name),
             };
-            for verdict in self.vocabulary.verdicts(&declaration.name) {
+            let item = declaration.kind.is_item();
+            for verdict in self.vocabulary.judged(&declaration.name, declaration.kind, &concepts) {
                 found.push(match verdict {
-                    Verdict::Retired(retired) => at(Rule::Retired, match &retired.replaced_by {
+                    Verdict::Retired(retired) => at(if item { Rule::Retired } else { Rule::Advised }, match &retired.replaced_by {
                         Some(by) => format!("uses `{}`, which {} retired for `{by}`: name it with `{by}`.", retired.name, retired.decision),
                         None => format!("uses `{}`, which {} retired: choose a name of the vocabulary.", retired.name, retired.decision),
                     }),
-                    Verdict::Rejected(rejected) if concepts.contains(&rejected.concept.as_str()) => at(Rule::Rejected, format!(
+                    Verdict::Rejected(rejected) if item && concepts.contains(&rejected.concept.as_str()) => at(Rule::Rejected, format!(
                         "uses `{}`, a word that {} rejects (its English entry lists it under `avoid`), in a file of \
                          {}: use the concept's own words.",
                         rejected.phrase(),

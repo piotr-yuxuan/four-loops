@@ -53,6 +53,7 @@ src/vocabulary.rs    words: splitting names, rejected words, retired names, home
 src/adapter.rs       the Rust adapter: declarations of a source file, by tree-sitter
 src/rules.rs         the rules that names follow, which the hook and the sweep apply
 src/hook.rs          Claude Code's hook protocol, and its decisions
+src/guidance.rs      what the hook adds of a name: its replacement, its bearers, its twins
 src/sweep.rs         the whole tree checked against the vocabulary, and the baseline
 src/diff.rs          the store's change by meaning between a revision and the work tree
 java/                the runner, one Java file embedded in the binary, and Kodkod's

@@ -563,3 +563,293 @@ fn the_sweep_names_the_places_of_a_type_defined_twice_in_path_order() {
     assert!(line.starts_with("error: src/b.rs:1: "), "{output}");
     assert!(line.contains(&places.join(", ")), "{output}");
 }
+
+/// An avoided word may be a table; one that allows the word in the files of a concept that no
+/// entry translates is reported by the store's check, since it would never match.
+#[test]
+fn an_allow_that_names_no_concept_is_reported() {
+    let project = project();
+    let entry = RELATION.replace(
+        "avoid = [\"node\", \"source: for a base relation\"]",
+        "avoid = [\"node\", { word = \"output\", allow = [\"Nowhere\"] }]",
+    );
+    project.write(".concepts/en/relation.md", &entry);
+    project.ok(&["adopt"]);
+    let run = project.run(&["check"], "");
+    assert_ne!(run.code(), 0, "{}", run.stdout());
+    assert!(
+        run.stdout()
+            .lines()
+            .any(|line| line.starts_with("error:") && line.contains("`output`") && line.contains("Nowhere")),
+        "{}",
+        run.stdout()
+    );
+}
+
+/// Relation's entry with `node` written as a table, in place of the bare word.
+fn with_node(project: &Project, table: &str) {
+    let entry = RELATION.replace("avoid = [\"node\",", &format!("avoid = [{table},"));
+    project.write(".concepts/en/relation.md", &entry);
+    project.ok(&["adopt"]);
+}
+
+/// Names inside an item only ever advise: a bare rejected word in a field of a file that its
+/// concept claims, which at an item would refuse, advises, with the name in the concept's
+/// own words.
+#[test]
+fn a_word_at_a_field_advises_and_never_refuses() {
+    let project = project();
+    let input =
+        edit(&project, "src/relation.rs", "pub struct Relation;", "pub struct Relation {\n    node_count: usize,\n}");
+    let context = informed(answer(&project, &input));
+    assert!(context.contains("`node_count` uses `node`, which Relation rejects"), "{context}");
+    assert!(context.contains("`relation_count`, which no declaration bears yet"), "{context}");
+}
+
+/// By default a rejected word is not judged in parameters and locals, where it often keeps
+/// its ordinary sense; a table's `roles` judges it there.
+#[test]
+fn a_local_is_judged_only_where_roles_say_so() {
+    let project = project();
+    let body = |project: &Project| {
+        edit(project, "src/relation.rs", "pub fn relations_of() {}", "pub fn relations_of() {\n    let node = 1;\n}")
+    };
+    assert_eq!(answer(&project, &body(&project)), None);
+    with_node(&project, "{ word = \"node\", roles = [\"local\"] }");
+    let context = informed(answer(&project, &body(&project)));
+    assert!(context.contains("`node` uses `node`") && context.contains("`relation`"), "{context}");
+}
+
+/// A retired name refuses at an item and advises inside one, naming its ruling and the name
+/// that replaces it.
+#[test]
+fn a_retired_name_at_a_parameter_advises() {
+    let project = project();
+    let input = edit(&project, "src/relation.rs", "pub fn relations_of() {}", "pub fn relations_of(holder: u8) {}");
+    let context = informed(answer(&project, &input));
+    assert!(context.contains("`holder` uses `Holder`, which R1 retired for `Piece`"), "{context}");
+    assert!(context.contains("`piece`, which no declaration bears yet"), "{context}");
+}
+
+/// A word that its entry allows in the files of a concept is silent there, and judged as
+/// before elsewhere.
+#[test]
+fn an_allowed_concepts_files_hear_nothing_of_the_word() {
+    let project = project();
+    with_node(&project, "{ word = \"node\", allow = [\"Relation\"] }");
+    let here = add(&project, "src/relation.rs", "pub fn relations_of() {}\n", "pub fn node_count() {}\n");
+    let context = informed(answer(&project, &here));
+    assert!(!context.contains("rejects"), "only the concept's steer: {context}");
+    let there = add(&project, "src/other.rs", "pub fn other() {}\n", "pub fn node_count() {}\n");
+    let context = informed(answer(&project, &there));
+    assert!(context.contains("`node_count` uses `node`, which Relation rejects"), "{context}");
+}
+
+/// The name in the concept's own words says whether a declaration of the tree bears it, and
+/// where; the concept is shown with its entry and the place of its home's type.
+#[test]
+fn a_suggested_name_says_whether_it_is_free_or_borne() {
+    let project = project();
+    let input = add(&project, "src/other.rs", "pub fn other() {}\n", "pub fn node_count() {}\n");
+    let context = informed(answer(&project, &input));
+    assert!(context.contains("`relation_count`, which no declaration bears yet"), "{context}");
+    assert!(context.contains("Relation (.concepts/en/relation.md): A named set of rows"), "{context}");
+    assert!(context.contains("Its home: `Relation` (struct) at src/relation.rs:1"), "{context}");
+    // A declaration bears the name only as it is spelt: a type `RelationCount` does not.
+    project.write("src/other.rs", "pub fn other() {}\n\npub struct RelationCount;\n");
+    let context = informed(answer(&project, &input));
+    assert!(context.contains("`relation_count`, which no declaration bears yet"), "{context}");
+    project.write("src/other.rs", "pub fn other() {}\n\npub fn relation_count() {}\n");
+    let context = informed(answer(&project, &input));
+    // The edited file is read as the edit leaves it, with `node_count` added above.
+    assert!(context.contains("`relation_count` (function) at src/other.rs:5 bears already"), "{context}");
+}
+
+/// An item whose name stands already in another file is moved or copied by the edit: a bare
+/// rejected word in it advises, naming the other place, where a new name is refused.
+#[test]
+fn a_name_moved_from_another_file_advises_rather_than_refuses() {
+    let project = project();
+    project.write("src/legacy.rs", "pub fn node_count() -> usize {\n    0\n}\n");
+    let moved =
+        add(&project, "src/relation.rs", "pub fn relations_of() {}\n", "pub fn node_count() -> usize {\n    0\n}\n");
+    let context = informed(answer(&project, &moved));
+    assert!(context.contains("src/legacy.rs:1") && context.contains("moves or copies"), "{context}");
+    let new = add(&project, "src/relation.rs", "pub fn relations_of() {}\n", "pub fn node_total() {}\n");
+    denied(answer(&project, &new));
+}
+
+/// A type added under a name that a type of another file bears is shown that type, since a
+/// home names a type by its name alone.
+#[test]
+fn a_type_named_elsewhere_is_named_with_its_place() {
+    let project = project();
+    let input = add(&project, "src/other.rs", "pub fn other() {}\n", "pub struct Relation;\n");
+    let context = informed(answer(&project, &input));
+    assert!(context.contains("`Relation` (struct) at src/relation.rs:1, in the home of Relation,"), "{context}");
+    assert!(context.contains("defined twice"), "{context}");
+}
+
+/// A concept's own name, added in that concept's files while a type of another file bears it,
+/// suggests renaming the other, after the concept or the file that holds it.
+#[test]
+fn a_concepts_own_name_suggests_renaming_the_bearer_elsewhere() {
+    let project = project();
+    project.write("src/relation.rs", "pub fn relations_of() {}\n");
+    project.write("src/other.rs", "pub struct Relation;\n");
+    let input = add(&project, "src/relation.rs", "pub fn relations_of() {}\n", "pub struct Relation;\n");
+    let context = informed(answer(&project, &input));
+    let rename = "if the type at src/other.rs:1 is no Relation, renaming it there to `OtherRelation`, which no \
+                  declaration bears yet, would leave the word to its concept";
+    assert!(context.contains(rename), "{context}");
+}
+
+/// Guidance comes only with something to say: a new name with no verdict, outside every
+/// concept's files, and a local with an ordinary name, still get silence.
+#[test]
+fn an_edit_with_nothing_to_say_still_says_nothing() {
+    let project = project();
+    assert_eq!(answer(&project, &add(&project, "src/other.rs", "pub fn other() {}\n", "pub fn helper() {}\n")), None);
+    let local =
+        edit(&project, "src/relation.rs", "pub fn relations_of() {}", "pub fn relations_of() {\n    let count = 1;\n}");
+    assert_eq!(answer(&project, &local), None);
+}
+
+/// A concept that avoids `car` for itself and `retired` for `decommissioned`.
+const VEHICLE: &str = "+++\nconcept = \"Vehicle\"\ntier = \"kernel\"\n\
+    avoid = [\"car\", { word = \"retired\", use = [\"decommissioned\"] }]\n+++\n\n\
+    # Vehicle\n\nSomething that the fleet runs.\n";
+
+/// Two names that the store's words make one are shown to each other, whichever comes second,
+/// in the same file or in two: `retired_cars` reads `decommissioned_vehicles`.
+#[test]
+fn names_that_the_stores_words_make_one_are_shown_to_each_other() {
+    let project = project();
+    project.write(".concepts/en/vehicle.md", VEHICLE);
+    project.ok(&["adopt"]);
+    project.write("src/fleet.rs", "pub fn retired_cars() {}\n");
+    for path in ["src/other.rs", "src/fleet.rs"] {
+        let last = project.read(path).lines().last().unwrap().to_owned() + "\n";
+        let input = add(&project, path, &last, "pub fn decommissioned_vehicles() {}\n");
+        let context = informed(answer(&project, &input));
+        let reads =
+            "`retired_cars` (function) at src/fleet.rs:1 reads `decommissioned_vehicles` in the concepts' own words";
+        assert!(context.contains(reads), "{path}: {context}");
+    }
+    project.write("src/fleet.rs", "pub fn decommissioned_vehicles() {}\n");
+    let input = add(&project, "src/other.rs", "pub fn other() {}\n", "pub fn retired_cars() {}\n");
+    let context = informed(answer(&project, &input));
+    let borne = "`decommissioned_vehicles`, which `decommissioned_vehicles` (function) at src/fleet.rs:1 bears already";
+    assert!(context.contains(borne), "{context}");
+    assert!(!context.contains("reads `decommissioned_vehicles`"), "said once: {context}");
+}
+
+/// The guidance reads the edited file as the edit leaves it: renaming a name in place to the
+/// one that the store's words give it is not told that the old name reads the same.
+#[test]
+fn a_name_renamed_in_place_is_not_its_own_synonym() {
+    let project = project();
+    project.write(".concepts/en/vehicle.md", VEHICLE);
+    project.ok(&["adopt"]);
+    project.write("src/fleet.rs", "pub fn retired_cars() {}\n");
+    let rename = edit(&project, "src/fleet.rs", "pub fn retired_cars() {}", "pub fn decommissioned_vehicles() {}");
+    assert_eq!(answer(&project, &rename), None);
+}
+
+/// Only an item of the same kind and scope moves: a free function's name standing elsewhere
+/// as a method, or as a type, leaves the refusal in place. What the hook lets through as a
+/// copy, the sweep still fails, since it judges every file as it stands.
+#[test]
+fn a_name_of_another_kind_or_scope_elsewhere_still_refuses() {
+    let project = project();
+    project.write(
+        "src/legacy.rs",
+        "pub struct Row;\n\nimpl Row {\n    pub fn node_count() {}\n}\n\npub struct NodeCount;\n",
+    );
+    let free = add(&project, "src/relation.rs", "pub fn relations_of() {}\n", "pub fn node_count() {}\n");
+    denied(answer(&project, &free));
+    project.write("src/other.rs", "pub fn other() {}\n\npub fn node_count() {}\n");
+    informed(answer(&project, &free));
+    project.write("src/relation.rs", &format!("{SOURCE}\npub fn node_count() {{}}\n"));
+    let sweep = project.run(&["sweep"], "");
+    assert_ne!(sweep.code(), 0, "{}", sweep.stdout());
+    assert!(
+        sweep.stdout().lines().any(|line| line.starts_with("error: src/relation.rs") && line.contains("node_count")),
+        "{}",
+        sweep.stdout()
+    );
+}
+
+/// The hook's answer to an input, with the store's own cache folder, `.concepts/.cache/`, as a
+/// project has it, rather than the folder that every test of the run shares.
+fn cached(project: &Project, input: &Value) -> Option<Value> {
+    project.write("input.json", &input.to_string());
+    let run = project.shell("FOUR_LOOPS_CACHE=.concepts/.cache four-loops hook claude < input.json");
+    assert_eq!(run.code(), 0, "{}", run.stderr());
+    let stdout = run.stdout();
+    (!stdout.trim().is_empty()).then(|| serde_json::from_str(&stdout).expect("one JSON object"))
+}
+
+/// The bearers that a guided edit parsed are kept in the store's cache for the next call, and
+/// the cache never answers for a file that changed since, even to a text of the same length:
+/// a name that stood in another file and no longer does is refused again.
+#[test]
+fn a_cached_tree_follows_every_change_to_its_files() {
+    let project = project();
+    project.write("src/legacy.rs", "pub fn node_count() -> usize {\n    0\n}\n");
+    let moved =
+        add(&project, "src/relation.rs", "pub fn relations_of() {}\n", "pub fn node_count() -> usize {\n    0\n}\n");
+    informed(cached(&project, &moved));
+    assert!(project.root().join(".concepts/.cache/bearers.json").is_file());
+    project.write("src/legacy.rs", "pub fn edge_count() -> usize {\n    0\n}\n");
+    denied(cached(&project, &moved));
+}
+
+/// A cache that does not read is parsed again and written anew, and the hook answers as it
+/// would without one.
+#[test]
+fn a_cache_that_does_not_read_is_parsed_again() {
+    let project = project();
+    project.write(".concepts/.cache/bearers.json", "{ not a cache");
+    project.write("src/legacy.rs", "pub fn node_count() -> usize {\n    0\n}\n");
+    let moved =
+        add(&project, "src/relation.rs", "pub fn relations_of() {}\n", "pub fn node_count() -> usize {\n    0\n}\n");
+    let context = informed(cached(&project, &moved));
+    assert!(context.contains("src/legacy.rs:1"), "{context}");
+    let cache = project.read(".concepts/.cache/bearers.json");
+    assert!(serde_json::from_str::<Value>(&cache).is_ok(), "written anew: {cache}");
+}
+
+/// A text that the cache holds is not parsed again, and a cache that another build wrote is
+/// not read: with the cache's bearers of `src/legacy.rs` renamed, the name no longer stands
+/// there, until the cache claims another build.
+#[test]
+fn a_text_in_the_cache_is_not_parsed_again_by_the_same_build() {
+    let project = project();
+    project.write("src/legacy.rs", "pub fn node_count() -> usize {\n    0\n}\n");
+    let moved =
+        add(&project, "src/relation.rs", "pub fn relations_of() {}\n", "pub fn node_count() -> usize {\n    0\n}\n");
+    informed(cached(&project, &moved));
+    let path = ".concepts/.cache/bearers.json";
+    project.write(path, &project.read(path).replace("\"node_count\"", "\"edge_total\""));
+    denied(cached(&project, &moved));
+    let mut cache: Value = serde_json::from_str(&project.read(path)).unwrap();
+    // The build is more than the version, which a change of the adapter may leave as it was.
+    assert_ne!(cache["build"], json!(env!("CARGO_PKG_VERSION")), "{cache}");
+    cache["build"] = json!("another build");
+    project.write(path, &cache.to_string());
+    informed(cached(&project, &moved));
+}
+
+/// The cache keeps the last tree read: a file removed from the tree leaves it.
+#[test]
+fn a_deleted_file_leaves_the_cache() {
+    let project = project();
+    project.write("src/gone.rs", "pub fn vanishing_name() {}\n");
+    let input = add(&project, "src/other.rs", "pub fn other() {}\n", "pub fn helper() {}\n");
+    cached(&project, &input);
+    assert!(project.read(".concepts/.cache/bearers.json").contains("vanishing_name"));
+    std::fs::remove_file(project.root().join("src/gone.rs")).unwrap();
+    cached(&project, &input);
+    assert!(!project.read(".concepts/.cache/bearers.json").contains("vanishing_name"));
+}

@@ -14,7 +14,7 @@ use sha2::{Digest, Sha256};
 
 use crate::records::{Decision, DecisionKind, DecisionStatus, Difference};
 use crate::translation::Entry;
-use crate::vocabulary::{Rejected, Retired, Vocabulary};
+use crate::vocabulary::{Retired, Vocabulary};
 
 pub const DIR: &str = ".concepts";
 pub const LOCK: &str = "concepts.lock";
@@ -570,9 +570,7 @@ impl Store {
         let code = self.code()?;
         let rejected = entries
             .iter()
-            .flat_map(|(_, entry)| {
-                entry.front.avoid.iter().filter_map(|word| Rejected::read(word, &entry.front.concept))
-            })
+            .flat_map(|(_, entry)| entry.front.avoid.iter().filter_map(|word| word.rejected(&entry.front.concept)))
             .collect();
         let retired = decisions
             .iter()

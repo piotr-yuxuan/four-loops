@@ -39,25 +39,26 @@ impl Accepted {
     }
 }
 
-/// The violations of the tree, in path and line order: the rules' in every file under the
-/// project's root that the adapter or the word checks read, files that git ignores left out;
-/// then those of `code.toml` against the adapted files' declarations outside tests: a type's
-/// name defined twice, a home that names no type, an operation that names no function.
+/// Every file under the project's root that the adapter or the word checks read, files that
+/// git ignores and the store left out, by its path relative to the root, with its text.
+pub fn files(context: &Context) -> impl Iterator<Item = (String, String)> + '_ {
+    let walk =
+        ignore::WalkBuilder::new(&context.store.root).hidden(false).filter_entry(|e| e.file_name() != ".git").build();
+    walk.filter_map(Result::ok).filter(|item| item.file_type().is_some_and(|t| t.is_file())).filter_map(|item| {
+        let path = context.project_path(item.path()).filter(|path| !path.starts_with(".concepts/"))?;
+        let read = context.adapted(&path) || context.worded(&path);
+        read.then(|| fs::read_to_string(item.path()).ok().map(|text| (path, text))).flatten()
+    })
+}
+
+/// The violations of the tree, in path and line order: the rules' in every file that `files`
+/// gives; then those of `code.toml` against the adapted files' declarations outside tests: a
+/// type's name defined twice, a home that names no type, an operation that names no function.
 pub fn violations(context: &Context) -> Vec<Violation> {
     let mut violations = Vec::new();
     let mut declared: Vec<(String, Declaration)> = Vec::new();
-    let walk =
-        ignore::WalkBuilder::new(&context.store.root).hidden(false).filter_entry(|e| e.file_name() != ".git").build();
-    for item in walk.filter_map(Result::ok).filter(|item| item.file_type().is_some_and(|t| t.is_file())) {
-        let Some(path) = context.project_path(item.path()).filter(|path| !path.starts_with(".concepts/")) else {
-            continue;
-        };
-        let adapted = context.adapted(&path);
-        if !adapted && !context.worded(&path) {
-            continue;
-        }
-        let Ok(text) = fs::read_to_string(item.path()) else { continue };
-        if adapted {
+    for (path, text) in files(context) {
+        if context.adapted(&path) {
             let declarations = adapter::declarations(&text);
             violations.extend(context.declarations(&path, &declarations));
             declared.extend(declarations.into_iter().filter(|d| !d.test).map(|d| (path.clone(), d)));
