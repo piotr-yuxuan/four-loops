@@ -41,9 +41,24 @@ pub struct Assembly {
     segments: Vec<Segment>,
 }
 
-/// The first word of a line that is not a comment, such as `open` or `module`.
-fn keyword(line: &str) -> Option<&str> {
-    line.split_whitespace().next()
+/// The first word of each line of an Alloy text that starts outside a comment, such as
+/// `open`, `module` or `sig`; None for a blank line or one that a comment holds. A block comment
+/// is open after a line whose last `/*`, before any `--` or `//`, follows its last `*/`.
+pub fn keywords(text: &str) -> Vec<Option<&str>> {
+    let mut block = false;
+    let mut words = Vec::new();
+    for line in text.lines() {
+        let trimmed = line.trim();
+        let comment = block || ["--", "//", "/*"].iter().any(|mark| trimmed.starts_with(mark));
+        let code =
+            if block { line } else { line.split("--").next().unwrap_or(line).split("//").next().unwrap_or(line) };
+        block = match (code.rfind("/*"), code.rfind("*/")) {
+            (Some(opened), closed) => closed.is_none_or(|closed| opened > closed),
+            (None, closed) => block && closed.is_none(),
+        };
+        words.push(trimmed.split_whitespace().next().filter(|_| !comment));
+    }
+    words
 }
 
 impl Assembly {
@@ -55,14 +70,9 @@ impl Assembly {
         let mut opened: Vec<&str> = Vec::new();
         let mut bodies: Vec<(&str, Vec<&str>)> = Vec::new();
         for (path, text) in &texts {
-            let (mut head, mut block) = (true, false);
+            let mut head = true;
             let mut lines = Vec::new();
-            for (index, line) in text.lines().enumerate() {
-                let trimmed = line.trim();
-                let comment = block || trimmed.is_empty() || ["--", "//", "/*"].iter().any(|m| trimmed.starts_with(m));
-                block =
-                    if block { !trimmed.contains("*/") } else { trimmed.starts_with("/*") && !trimmed.contains("*/") };
-                let word = keyword(trimmed).filter(|_| !comment);
+            for ((index, line), word) in text.lines().enumerate().zip(keywords(text)) {
                 match word {
                     Some("module") => {
                         return Err(format!(
@@ -77,14 +87,15 @@ impl Assembly {
                         ));
                     }
                     Some("open") => {
-                        if !opened.contains(&trimmed) {
-                            opened.push(trimmed);
+                        let open = line.trim();
+                        if !opened.contains(&open) {
+                            opened.push(open);
                             opens.push(Segment { start: 0, file: path.clone(), line: index + 1 });
                         }
                         lines.push("");
                     }
                     _ => {
-                        head &= comment;
+                        head &= word.is_none();
                         lines.push(line);
                     }
                 }
@@ -105,7 +116,10 @@ impl Assembly {
         }
         let all: String = texts.iter().map(|(path, text)| format!("{path}\n{text}\n")).collect();
         let digest = store::digest(all.as_bytes());
-        let file = folder.join("assembled").join(&digest[7..23]).join("specification.als");
+        // Named after its own text, so that a module written by another version, or for other
+        // files, is never read with this one's map of lines.
+        let named = store::digest(text.as_bytes());
+        let file = folder.join("assembled").join(&named[7..23]).join("specification.als");
         Ok(Assembly { text, file, texts, digest, segments })
     }
 
@@ -124,11 +138,8 @@ impl Assembly {
         if texts.is_empty() { Ok(None) } else { Assembly::new(texts, folder).map(Some) }
     }
 
-    /// Writes the module where the runner reads it, unless it is there already.
+    /// Writes the module where the runner reads it, whole, through a temporary file.
     pub fn write(&self) -> Result<(), String> {
-        if self.file.is_file() {
-            return Ok(());
-        }
         let folder = self.file.parent().expect("the module lies in a folder of its own");
         fs::create_dir_all(folder)
             .and_then(|()| store::put(&self.file, self.text.as_bytes()))
@@ -248,8 +259,8 @@ mod tests {
         let late = BTreeMap::from([("/s/a.als".to_owned(), "sig A {}\nopen util/integer\n".to_owned())]);
         let error = Assembly::new(late, Path::new("/cache")).unwrap_err();
         assert!(error.starts_with("/s/a.als:2: ") && error.contains("`open`"), "{error}");
-        // In a comment, the words are prose.
-        let prose = "/*\nmodule docs say\nopen questions\n*/\nsig A {}\n-- open later\n";
+        // In a comment, the words are prose, also in a block that opens after a paragraph.
+        let prose = "/*\nmodule docs say\nopen questions\n*/\nsig A {}\n-- open later\nfact F {} /*\nmodule x\n*/\n";
         let commented = BTreeMap::from([("/s/a.als".to_owned(), prose.to_owned())]);
         assert!(Assembly::new(commented, Path::new("/cache")).is_ok());
     }

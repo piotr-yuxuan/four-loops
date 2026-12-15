@@ -225,3 +225,51 @@ fn every_command_but_migrate_refuses_layout_1() {
     let code = edit("src/shelf.rs");
     assert!(!code.contains("deny") && code.contains("does not read"), "{code}");
 }
+
+#[test]
+fn a_root_that_opens_another_module_is_refused_unchanged() {
+    let project = fixture();
+    // Named `x/kernel`, the root opens `other` from the store's top, beside `spec/`.
+    let kernel = project.read(".concepts/spec/kernel.als").replace("module kernel", "module x/kernel");
+    project.write(".concepts/spec/kernel.als", &kernel.replace("as order\n", "as order\nopen other\n"));
+    project.write(".concepts/other.als", "module other\n\nsig Other {}\n");
+    relock(&project, "open");
+    let message = refused(&project);
+    assert!(message.contains("the root module opens another module of the store"), "{message}");
+}
+
+#[test]
+fn a_module_with_parameters_is_refused_unchanged() {
+    let project = fixture();
+    let kernel = project.read(".concepts/spec/kernel.als").replace("module kernel", "module kernel[exactly Step]");
+    project.write(".concepts/spec/kernel.als", &kernel);
+    relock(&project, "open");
+    let message = refused(&project);
+    assert!(message.contains("takes parameters"), "{message}");
+}
+
+/// The verification itself: the fixture's module placed as the migration places it reads as it
+/// did; with a fact dropped from its file, it is refused before anything is written.
+#[test]
+fn a_placement_that_would_change_a_meaning_is_refused() {
+    use four_loops::alloy::{Runner, Setup};
+    use four_loops::migrate;
+    use four_loops::spec::Description;
+    common::alloy();
+    let cache = tempfile::tempdir().unwrap();
+    let setup = Setup::from_environment(&four_loops::store::AlloySettings::default(), cache.path()).unwrap();
+    let mut runner = Runner::start(&setup).unwrap();
+    let kernel = Path::new(FIXTURE).join("spec/kernel.als");
+    let before: Description = serde_json::from_value(runner.load("before", &kernel).unwrap()).unwrap();
+    let texts: BTreeMap<String, String> =
+        before.files.iter().map(|file| (file.clone(), std::fs::read_to_string(&kernel).unwrap())).collect();
+    let named: BTreeMap<String, String> =
+        ["Relation", "Column", "Kind", "Edge"].map(|name| (name.to_owned(), name.to_lowercase())).into();
+    let text = &texts[&before.files[0]];
+    let mut files = migrate::place(text, &before, &named, "kernel");
+    assert!(migrate::verify(&mut runner, cache.path(), (&before, &texts), &files).is_ok());
+    let edge = files["edge"].replace("fact EdgeEnds { all e: Edge | e.parent != e.child }", "");
+    files.insert("edge".into(), edge);
+    let refused = migrate::verify(&mut runner, cache.path(), (&before, &texts), &files).map(drop).unwrap_err();
+    assert!(refused.contains("would change a meaning") && refused.contains("fact EdgeEnds"), "{refused}");
+}

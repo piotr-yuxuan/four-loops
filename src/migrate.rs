@@ -12,7 +12,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use crate::alloy::{Runner, Setup};
-use crate::assembly::Assembly;
+use crate::assembly::{self, Assembly};
 use crate::spec::{self, Description};
 use crate::store::{self, AlloySettings, Lock, Store};
 use crate::translation::Entry;
@@ -170,15 +170,12 @@ pub fn place(
     let stems = stems(&groups, named, module);
     let lines: Vec<&str> = text.lines().collect();
     let head = groups.first().map_or(lines.len(), |group| group.start - 1);
-    let (mut block, mut opens, mut kept) = (false, Vec::new(), Vec::new());
-    for (index, line) in lines.iter().enumerate() {
-        let trimmed = line.trim();
-        let comment = block || ["--", "//", "/*"].iter().any(|mark| trimmed.starts_with(mark));
-        block = if block { !trimmed.contains("*/") } else { trimmed.starts_with("/*") && !trimmed.contains("*/") };
-        match trimmed.split_whitespace().next().filter(|_| index < head && !comment) {
+    let (mut opens, mut kept) = (Vec::new(), Vec::new());
+    for ((index, line), word) in lines.iter().enumerate().zip(assembly::keywords(text)) {
+        match word.filter(|_| index < head) {
             Some("module") => kept.push(None),
             Some("open") => {
-                opens.push(trimmed.to_owned());
+                opens.push(line.trim().to_owned());
                 kept.push(None);
             }
             _ => kept.push(Some(long_form(line))),
@@ -233,86 +230,132 @@ fn first_difference(
     missing.or(added).unwrap_or_else(|| "a paragraph would be repeated".into())
 }
 
-/// Moves a store of layout 1 to pairs in the locale `locale`, and says what it wrote.
-pub fn run(store: &Store, locale: &str) -> Result<Vec<String>, String> {
-    if !store::is_locale(locale) {
-        return Err(format!("`{locale}` is no locale as BCP 47 writes one, such as `en-GB` or `en-US`"));
+/// A store of layout 1 as the migration reads it: its lock, its settings, as text and as Alloy's,
+/// its root module's path and text, and its entries.
+struct Layout1 {
+    lock: Lock,
+    settings: String,
+    alloy: AlloySettings,
+    root: String,
+    text: String,
+    olds: Vec<Old>,
+}
+
+impl Layout1 {
+    /// Reads a store of layout 1, or says why the migration cannot move it: a lock of another
+    /// version, files that differ from the lock, modules other than the root, or a root that
+    /// takes parameters.
+    fn read(store: &Store) -> Result<Layout1, String> {
+        let lock: Lock = store::read_toml(&store.path(store::LOCK))?;
+        if lock.version != 1 {
+            return Err("the store is in pairs already: there is nothing to migrate".into());
+        }
+        let changed = store::changes(&lock.files, &store.digests().map_err(|error| error.to_string())?);
+        if let Some(change) = changed.first() {
+            let path = change.path();
+            return Err(format!(
+                "{path} differs from the lock, and the migration moves recorded text only: adopt or restore it first"
+            ));
+        }
+        let settings = fs::read_to_string(store.path(store::SETTINGS)).unwrap_or_default();
+        let table: toml::Table = toml::from_str(&settings).map_err(|error| format!("{}: {error}", store::SETTINGS))?;
+        let root = (table.get("spec").and_then(toml::Value::as_table))
+            .and_then(|spec| spec.get("root"))
+            .and_then(toml::Value::as_str)
+            .unwrap_or("spec/concepts.als")
+            .to_owned();
+        let alloy = table.get("alloy").cloned().map_or(Ok(AlloySettings::default()), toml::Value::try_into);
+        let alloy = alloy.map_err(|error| error.to_string())?;
+        if lock.files.keys().any(|path| path.starts_with("spec/") && *path != root) {
+            return Err(format!(
+                "spec/ holds modules other than its root, {root}: a store of one module migrates, so merge them into the \
+                 root first"
+            ));
+        }
+        let text = fs::read_to_string(store.path(&root)).map_err(|error| format!("{root}: {error}"))?;
+        let words: Vec<(&str, Option<&str>)> = text.lines().zip(assembly::keywords(&text)).collect();
+        let header = words.iter().find(|(_, word)| *word == Some("module"));
+        if header.is_some_and(|(line, _)| line.contains('[')) {
+            return Err(format!("{root} takes parameters: a module with parameters does not migrate"));
+        }
+        // Alloy's library is opened as `util/...`; any other open is a module of the store.
+        let mut opens = words.iter().filter(|(_, word)| *word == Some("open"));
+        if let Some((line, _)) =
+            opens.find(|(line, _)| !line.split_whitespace().nth(1).is_some_and(|m| m.starts_with("util/")))
+        {
+            return Err(format!(
+                "the root module opens another module of the store, `{}`: a store of one module migrates",
+                line.trim()
+            ));
+        }
+        let mut olds = Vec::new();
+        for path in lock.files.keys().filter(|path| path.starts_with("en/")) {
+            let text = fs::read_to_string(store.path(path)).map_err(|error| format!("{path}: {error}"))?;
+            let entry = Entry::read(&text).map_err(|error| format!("{path}: {error}"))?;
+            let stem = path.trim_start_matches("en/").trim_end_matches(".md").to_owned();
+            olds.push(Old { stem, text, entry });
+        }
+        Ok(Layout1 { lock, settings, alloy, root, text, olds })
     }
-    let lock: Lock = store::read_toml(&store.path(store::LOCK))?;
-    if lock.version != 1 {
-        return Err("the store is in pairs already: there is nothing to migrate".into());
-    }
-    let changed = store::changes(&lock.files, &store.digests().map_err(|error| error.to_string())?);
-    if let Some(change) = changed.first() {
-        let path = change.path();
-        return Err(format!(
-            "{path} differs from the lock, and the migration moves recorded text only: adopt or restore it first"
-        ));
-    }
-    let settings_text = fs::read_to_string(store.path(store::SETTINGS)).unwrap_or_default();
-    let table: toml::Table = toml::from_str(&settings_text).map_err(|error| format!("{}: {error}", store::SETTINGS))?;
-    let spec_table = table.get("spec").and_then(toml::Value::as_table);
-    let root =
-        spec_table.and_then(|spec| spec.get("root")).and_then(toml::Value::as_str).unwrap_or("spec/concepts.als");
-    let alloy: AlloySettings = table
-        .get("alloy")
-        .cloned()
-        .map_or(Ok(AlloySettings::default()), toml::Value::try_into)
-        .map_err(|error| error.to_string())?;
-    let modules: Vec<&String> = lock.files.keys().filter(|path| path.starts_with("spec/")).collect();
-    if modules.iter().any(|path| path.as_str() != root) {
-        return Err(format!(
-            "spec/ holds modules other than its root, {root}: a store of one module migrates, so merge them into the root first"
-        ));
-    }
-    let root_file = store.path(root);
-    let text = fs::read_to_string(&root_file).map_err(|error| format!("{root}: {error}"))?;
-    let mut olds = Vec::new();
-    for path in lock.files.keys().filter(|path| path.starts_with("en/")) {
-        let text = fs::read_to_string(store.path(path)).map_err(|error| format!("{path}: {error}"))?;
-        let entry = Entry::read(&text).map_err(|error| format!("{path}: {error}"))?;
-        let stem = path.trim_start_matches("en/").trim_end_matches(".md").to_owned();
-        olds.push(Old { stem, text, entry });
-    }
-    let setup = Setup::from_environment(&alloy, &store.cache())?;
-    let mut runner = Runner::start(&setup)?;
-    let before: Description =
-        serde_json::from_value(runner.load("before", &root_file)?).map_err(|error| error.to_string())?;
-    if before.files.len() > 1 {
-        return Err("the root module opens another module of the store: a store of one module migrates".into());
-    }
-    let before_texts: BTreeMap<String, String> = before.files.iter().map(|file| (file.clone(), text.clone())).collect();
-    let named: BTreeMap<String, String> = (olds.iter())
-        .flat_map(|old| {
-            old.entry.front.alloy.iter().filter(|name| !name.contains('.')).map(|name| (name.clone(), old.stem.clone()))
-        })
-        .rev()
-        .collect();
-    let module = Path::new(root).file_stem().map_or("specification".into(), |stem| stem.to_string_lossy().into_owned());
-    let files = place(&text, &before, &named, &module);
-    // The new files, assembled and described in a scratch folder of the cache.
-    fs::create_dir_all(store.cache()).map_err(|error| error.to_string())?;
-    let scratch = tempfile::tempdir_in(store.cache()).map_err(|error| error.to_string())?;
+}
+
+/// The description of the new files, assembled in a scratch folder of `cache`, with their
+/// assembly; or why they would not mean what the module meant, every paragraph read with its
+/// text and its annotations.
+pub fn verify(
+    runner: &mut Runner,
+    cache: &Path,
+    before: (&Description, &BTreeMap<String, String>),
+    files: &BTreeMap<String, String>,
+) -> Result<(Description, Assembly), String> {
+    fs::create_dir_all(cache).map_err(|error| error.to_string())?;
+    let scratch = tempfile::tempdir_in(cache).map_err(|error| error.to_string())?;
     let mut texts = BTreeMap::new();
-    for (stem, text) in &files {
+    for (stem, text) in files {
         let file = scratch.path().join(format!("{stem}.als"));
         fs::write(&file, text).map_err(|error| error.to_string())?;
         texts.insert(file.to_string_lossy().into_owned(), text.clone());
     }
-    let assembly = Assembly::new(texts, &store.cache())?;
+    let assembly = Assembly::new(texts, cache)?;
     assembly.write()?;
     let loaded = runner.load("after", &assembly.file).map_err(|error| assembly.message(&error))?;
     let after = assembly.locate(serde_json::from_value(loaded).map_err(|error| error.to_string())?);
-    let (meant, means) = (meanings(&before, &before_texts), meanings(&after, &assembly.texts));
+    let (meant, means) = (meanings(before.0, before.1), meanings(&after, &assembly.texts));
     if meant != means {
         return Err(format!(
             "the migration would change a meaning ({}): nothing was changed",
             first_difference(&meant, &means)
         ));
     }
+    Ok((after, assembly))
+}
+
+/// Moves a store of layout 1 to pairs in the locale `locale`, and says what it wrote.
+pub fn run(store: &Store, locale: &str) -> Result<Vec<String>, String> {
+    if !store::is_locale(locale) {
+        return Err(format!("`{locale}` is no locale as BCP 47 writes one, such as `en-GB` or `en-US`"));
+    }
+    let layout = Layout1::read(store)?;
+    let setup = Setup::from_environment(&layout.alloy, &store.cache())?;
+    let mut runner = Runner::start(&setup)?;
+    let root_file = store.path(&layout.root);
+    let before: Description =
+        serde_json::from_value(runner.load("before", &root_file)?).map_err(|error| error.to_string())?;
+    let text = &layout.text;
+    let before_texts: BTreeMap<String, String> = before.files.iter().map(|file| (file.clone(), text.clone())).collect();
+    let named: BTreeMap<String, String> = (layout.olds.iter())
+        .flat_map(|old| {
+            old.entry.front.alloy.iter().filter(|name| !name.contains('.')).map(|name| (name.clone(), old.stem.clone()))
+        })
+        .rev()
+        .collect();
+    let module =
+        Path::new(&layout.root).file_stem().map_or("specification".into(), |s| s.to_string_lossy().into_owned());
+    let files = place(text, &before, &named, &module);
+    let (after, assembly) = verify(&mut runner, &store.cache(), (&before, &before_texts), &files)?;
     let mut entries = Vec::new();
     let mut advice = Vec::new();
-    for old in &olds {
+    for old in &layout.olds {
         let path = format!("{}.{locale}.md", old.stem);
         if old.entry.provisional() {
             entries.push((path, old.text.clone(), false));
@@ -333,13 +376,15 @@ pub fn run(store: &Store, locale: &str) -> Result<Vec<String>, String> {
         advice.extend(spec::citations(&after, &path, &old.entry));
         entries.push((path, text, in_step));
     }
-    let mut lines = write(store, lock, locale, &settings_text, &files, &entries)?;
+    let mut lines = write(store, layout.lock, locale, &layout.settings, &files, &entries)?;
     lines.extend(advice);
     Ok(lines)
 }
 
-/// Writes the store in pairs, removes layout 1 and records the lock; on a failure to write a
-/// new file, removes those it wrote, so that the store is as it was.
+/// Writes the store in pairs, records the lock, then removes layout 1. A failure to write a file
+/// puts back every file as it was, and the store stays in layout 1; once the lock is recorded,
+/// the store reads in pairs, and a folder of layout 1 that could not be removed has no place in
+/// it, which `check` names.
 fn write(
     store: &Store,
     lock: Lock,
@@ -363,26 +408,33 @@ fn write(
     if replaced {
         writes.push(("README.md".to_owned(), crate::change::README.to_owned()));
     }
-    let mut written: Vec<PathBuf> = Vec::new();
+    // Each file written, with what it held before, if anything, to put back on a failure.
+    let mut written: Vec<(PathBuf, Option<Vec<u8>>)> = Vec::new();
     for (path, text) in &writes {
         let file = store.path(path);
         let before = fs::read(&file).ok();
         if let Err(error) = store::put(&file, text.as_bytes()) {
-            written.iter().for_each(|file| drop(fs::remove_file(file)));
+            for (file, before) in written {
+                drop(match before {
+                    Some(content) => store::put(&file, &content),
+                    None => fs::remove_file(&file),
+                });
+            }
             return Err(format!("{path}: {error}: nothing was changed"));
         }
-        if before.is_none() {
-            written.push(file);
-        }
+        written.push((file, before));
     }
-    for folder in [SPEC, EN] {
-        let folder = store.path(folder);
-        if folder.exists() {
-            fs::remove_dir_all(&folder).map_err(|error| format!("{}: {error}", folder.display()))?;
-        }
+    let current = store.digests().map_err(|error| error.to_string())?;
+    let recorded = current.into_iter().filter(|(path, _)| !path.starts_with("spec/") && !path.starts_with("en/"));
+    store.write_lock(&Lock { version: 2, files: recorded.collect(), ..lock })?;
+    for folder in [SPEC, EN].map(|folder| store.path(folder)).iter().filter(|folder| folder.exists()) {
+        fs::remove_dir_all(folder).map_err(|error| {
+            format!(
+                "{}: {error}: the store is in pairs, and the folder has no place in it; remove it",
+                folder.display()
+            )
+        })?;
     }
-    let lock = Lock { version: 2, files: store.digests().map_err(|error| error.to_string())?, ..lock };
-    store.write_lock(&lock)?;
     let mut lines: Vec<String> = files.keys().map(|stem| format!("wrote {stem}.als")).collect();
     lines.extend(entries.iter().map(|(path, _, restamped)| {
         let how = if *restamped { ", restamped" } else { "" };
@@ -395,7 +447,7 @@ fn write(
         "kept README.md, which was not the one `init` wrote".into()
     });
     lines.push(
-        "removed spec/ and en/, and recorded the lock, version 2: review the change with git and commit it".into(),
+        "recorded the lock, version 2, and removed spec/ and en/: review the change with git and commit it".into(),
     );
     Ok(lines)
 }
