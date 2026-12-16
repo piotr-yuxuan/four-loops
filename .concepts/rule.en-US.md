@@ -18,6 +18,7 @@ concept claiming its file rejects outright.
 The kernel judges types alone, takes homes as required, and asks of a retired name only its
 words, where the hook and the sweep judge every item, read `[rust] homes`, and ask for
 consecutive words, singular or plural; a rejected word's sense, `allow` and `roles` are left to
-prose. `hook claude` applies the rules to each edit, refusing or advising, and `sweep` to the
+prose, and so are the sweep's two rules on `code.toml`, a home or an operation that names no
+code. `hook claude` applies the rules to each edit, refusing or advising, and `sweep` to the
 tree. More in [the hook's reference](../docs/reference/hook.md) and
 [words and names](../docs/explanation/words-and-names.md).
