@@ -255,7 +255,7 @@ fn specification(
     for finding in spec::coverage(description, entries, texts) {
         let message = match finding {
             Coverage::Untranslated(name) => {
-                format!("{name} has no English entry: write one under en/, or mark it `--@ aux`")
+                format!("{name} has no English entry: write one under en/, or mark it `--@ four-loops/aux`")
             }
             Coverage::Unknown { entry, name } => {
                 format!("{entry} translates {name}, which the specification does not declare")
@@ -274,18 +274,32 @@ fn specification(
     let ids: BTreeSet<&str> = decisions.iter().map(|d| d.id.as_str()).collect();
     let declarations = description.sigs.iter().map(|s| &s.span).chain(description.functions.iter().map(|f| &f.span));
     let paragraphs = declarations.chain(description.facts.iter().chain(&description.assertions).map(|p| &p.span));
-    for span in paragraphs {
-        let text = texts.get(&span.file).map(String::as_str).unwrap_or("");
-        for annotation in spec::annotations(text, span.line).into_iter().filter(|a| a.key == "decision") {
-            for id in annotation.value.split(',').map(str::trim).filter(|id| !ids.contains(id)) {
-                outcome.add(
-                    Level::Error,
-                    "decisions",
-                    format!("{}:{} cites {id}, which no record holds", span.file, span.line),
-                );
+    // Each place once: the atoms of an enumeration share their line, and its annotations.
+    let places: BTreeSet<(&str, usize)> = paragraphs.map(|span| (span.file.as_str(), span.line)).collect();
+    let mut short: BTreeMap<&str, usize> = BTreeMap::new();
+    for (file, line) in places {
+        let text = texts.get(file).map(String::as_str).unwrap_or("");
+        for annotation in spec::annotations(text, line) {
+            *short.entry(file).or_default() += usize::from(spec::SHORT.contains(&annotation.key.as_str()));
+            if annotation.key.strip_prefix(spec::NAMESPACE).is_some_and(|name| !spec::NAMES.contains(&name)) {
+                let known = spec::NAMES.map(|name| format!("`{}{name}`", spec::NAMESPACE)).join(", ");
+                let message = format!("{file}:{line}: four-loops reads no `{}`, but {known}", annotation.key);
+                outcome.add(Level::Error, "annotations", message);
+            }
+            let cited = annotation.value.split(',').map(str::trim);
+            for id in cited.filter(|id| annotation.is("decision") && !ids.contains(id)) {
+                outcome.add(Level::Error, "decisions", format!("{file}:{line} cites {id}, which no record holds"));
             }
         }
     }
+    let short = short.into_iter().filter(|(_, count)| *count > 0).map(|(file, count)| {
+        format!(
+            "{file}: annotations in a short form, read for now ({count}): write `--@ {}decision:` and `--@ {}aux`",
+            spec::NAMESPACE,
+            spec::NAMESPACE
+        )
+    });
+    outcome.extend(Level::Warning, "annotations", short.collect::<Vec<_>>());
 }
 
 #[cfg(test)]

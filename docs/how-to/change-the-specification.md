@@ -35,7 +35,7 @@ Only an accepted ruling authorises a change to the specification: an open questi
 ## Change the specification
 
 Whoever writes the change cites the ruling on the line above each fact or assertion that states
-it: `--@ decision: L2`.
+it: `--@ four-loops/decision: L2`.
 
 **As the owner, by hand.** Edit the files under `.concepts/spec/`, then adopt them with the
 ruling:
@@ -72,7 +72,7 @@ the hook leaves its body alone.
 
 ```console
 $ four-loops check
-error: translations: Day has no English entry: write one under en/, or mark it `--@ aux`
+error: translations: Day has no English entry: write one under en/, or mark it `--@ four-loops/aux`
 error: translations: en/loan.md is out of step with the specification: redraft it, then `four-loops adopt en/loan.md`
 alloy: ...
 ...
@@ -85,7 +85,7 @@ translation:
 - *out of step*: a declaration that the entry translates changed, or a fact or assertion that
   names one of them, since the entry was last approved;
 - *has no English entry*: a new signature or parameterless function needs an entry, or the
-  annotation `--@ aux` above it if it is a helper that people need not read about;
+  annotation `--@ four-loops/aux` above it if it is a helper that people need not read about;
 - *translates `X`, which the specification does not declare*: the entry names a declaration that
   the change removed or renamed.
 

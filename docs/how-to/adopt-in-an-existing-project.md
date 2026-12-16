@@ -100,8 +100,8 @@ provisional are the specification's own baseline: formalise them later, one ruli
    adopted decisions/L1.toml
    ```
 
-3. Cite the ruling on the line above each fact that states it, `--@ decision: L1`, and give each
-   formalised entry the declarations it translates, such as `alloy = ["Book"]`.
+3. Cite the ruling on the line above each fact that states it, `--@ four-loops/decision: L1`,
+   and give each formalised entry the declarations it translates, such as `alloy = ["Book"]`.
 
 4. Adopt every change, citing the ruling, then check:
 

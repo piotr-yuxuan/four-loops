@@ -35,7 +35,7 @@ sig Member {}
 -- Loan: one book lent to one member.
 sig Loan { book: one Book, member: one Member }
 
---@ decision: L1
+--@ four-loops/decision: L1
 fact OneLoanPerBook { all b: Book | lone book.b }
 
 -- on loan: the books that a loan holds.
@@ -57,7 +57,7 @@ root = "spec/library.als"
 ```console
 $ four-loops check
 ...
-error: translations: Book has no English entry: write one under en/, or mark it `--@ aux`
+error: translations: Book has no English entry: write one under en/, or mark it `--@ four-loops/aux`
 ...
 error: decisions: .../library.als:13 cites L1, which no record holds
 error: authorised: the recorded specification cites no accepted ruling: adopt it with `--decision <id>`

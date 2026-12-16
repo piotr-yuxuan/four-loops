@@ -107,6 +107,25 @@ pub struct Annotation {
     pub value: String,
 }
 
+/// The namespace of the annotations that four-loops reads, so that they never clash with
+/// another tool's: `--@ four-loops/decision: R12`.
+pub const NAMESPACE: &str = "four-loops/";
+
+/// The names that four-loops reads in its namespace.
+pub const NAMES: [&str; 2] = ["decision", "aux"];
+
+/// The names that four-loops also reads without the namespace, as stores written before it
+/// do, for a while: `--@ decision: R12`, `--@ aux`. Frozen: a name added to `NAMES` later
+/// has no short form, since no store wrote it before the namespace.
+pub const SHORT: [&str; 2] = ["decision", "aux"];
+
+impl Annotation {
+    /// Whether the annotation is four-loops' `name`, in its namespace or in its short form.
+    pub fn is(&self, name: &str) -> bool {
+        self.key.strip_prefix(NAMESPACE) == Some(name) || (self.key == name && SHORT.contains(&name))
+    }
+}
+
 /// The annotations right above a line of a text: the comment lines that touch it, read
 /// upwards until a line that is not a comment.
 pub fn annotations(text: &str, line: usize) -> Vec<Annotation> {
@@ -196,11 +215,11 @@ impl Description {
     }
 
     /// The signatures and parameterless functions that an entry must cover: every one but
-    /// enumeration atoms and declarations annotated `--@ aux`.
+    /// enumeration atoms and declarations annotated `--@ four-loops/aux`.
     pub fn concepts(&self, texts: &BTreeMap<String, String>) -> Vec<&str> {
         let aux = |span: &Span| {
             let text = texts.get(&span.file).map(String::as_str).unwrap_or("");
-            annotations(text, span.line).iter().any(|a| a.key == "aux")
+            annotations(text, span.line).iter().any(|a| a.is("aux"))
         };
         let sigs =
             self.sigs.iter().filter(|sig| !sig.enumerated(&self.sigs) && !aux(&sig.span)).map(|sig| sig.name.as_str());
@@ -316,6 +335,22 @@ mod tests {
         assert_eq!(annotations(TEXT, 5), [Annotation { key: "decision".into(), value: "R1".into() }]);
         assert_eq!(annotations(TEXT, 8), [Annotation { key: "aux".into(), value: String::new() }]);
         assert!(annotations(TEXT, 10).is_empty());
+    }
+
+    #[test]
+    fn an_annotation_is_read_in_the_namespace_and_in_its_short_form() {
+        let annotation = |key: &str| Annotation { key: key.into(), value: String::new() };
+        for (key, name) in
+            [("four-loops/decision", "decision"), ("decision", "decision"), ("four-loops/aux", "aux"), ("aux", "aux")]
+        {
+            assert!(annotation(key).is(name), "{key} is {name}");
+        }
+        for (key, name) in
+            [("other/decision", "decision"), ("four-loops/decisions", "decision"), ("domains", "domains")]
+        {
+            assert!(!annotation(key).is(name), "{key} is not {name}");
+        }
+        assert!(!annotation("four-loops/aux").is("decision"));
     }
 
     #[test]
