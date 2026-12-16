@@ -499,9 +499,9 @@ const ANSWER: &str = "src/answer/.concepts/answer.als";
 /// A file of ties at the root, which ties the engine and the answer.
 const TIES: &str = ".concepts/ties.als";
 
-/// A domain's store is checked in an assembly of its own, with the root's files, whose `check`
-/// commands it does not run again; its facts can make a root's signature vacuous, which the
-/// root's assembly alone does not show. Each assembly has its summary line, named.
+/// A domain's store is checked in an assembly of its own, with the root's files, whose commands
+/// it runs again; its facts can make a root's signature vacuous, which the root's assembly alone
+/// does not show. Each assembly has its summary line, named.
 #[test]
 fn a_domain_is_checked_with_the_root() {
     let plan = "sig Plan { reads: set Relation }\nfact Empty { no Relation }\n";
@@ -517,10 +517,20 @@ fn a_domain_is_checked_with_the_root() {
         "{output}"
     );
     let runs: Vec<&str> = output.lines().skip_while(|line| !line.starts_with("alloy: src/engine: ")).collect();
-    assert!(
-        runs[1].starts_with("runs: ") && !runs[1].contains("asserted"),
-        "the root's check is not run again: {output}"
-    );
+    assert!(runs[1].starts_with("runs: asserted 1,"), "the root's check runs again: {output}");
+}
+
+/// An assertion of the root that holds with the root's files alone may fail with a domain's:
+/// a signature that extends one of the root's adds atoms that it never counted, so the domain's
+/// assembly runs the root's commands again.
+#[test]
+fn a_root_assertion_is_checked_again_with_a_domain_that_extends_its_signature() {
+    let root = "abstract sig Edge {}\nsig Copy, Derive extends Edge {}\n\
+                assert TwoKinds { Edge = Copy + Derive }\ncheck TwoKinds for 3\n";
+    let output = domains(root, &[(ENGINE, "sig Rows extends Edge {}\n")]).run(&["check"], "").stdout();
+    let failed = starting(&output, "error: asserted: TwoKinds: a counterexample exists");
+    let [failed] = failed.as_slice() else { panic!("one line for TwoKinds: {output}") };
+    assert!(failed.ends_with(" (in src/engine)"), "the root's assembly alone holds it: {output}");
 }
 
 /// A file of ties at the root is checked in the assembly of each domain it ties, with the

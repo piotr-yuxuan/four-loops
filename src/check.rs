@@ -93,9 +93,7 @@ pub fn analyse(
     let setup = Setup::from_environment(&settings.alloy, &cache)?;
     // The checks derived depend on this version's code as much as on the specification.
     let code = [CHECKS, SPEC, ASSEMBLY].map(|source| store::digest(source.as_bytes())).join("\n");
-    // So does the choice of the commands that it leaves out, which the assembly's store makes.
-    let settled: String = assembly.settled.iter().map(|file| format!("{file}\n")).collect();
-    let derived = format!("{}\n{code}\n{:?}\n{settled}", env!("CARGO_PKG_VERSION"), settings.spec);
+    let derived = format!("{}\n{code}\n{:?}", env!("CARGO_PKG_VERSION"), settings.spec);
     let key = store::digest(format!("{}\n{}\n{derived}", assembly.digest, setup.fingerprint()).as_bytes());
     let described = store::digest(format!("{}\n{}\n{code}", assembly.digest, setup.fingerprint()).as_bytes());
     let described = cache.join(format!("describe-{}.json", &described[7..23]));
@@ -128,7 +126,6 @@ pub fn analyse(
         scratch: scratch.path(),
         description: &description,
         settings: &settings.spec,
-        settled: &assembly.settled,
     };
     let mut report = Checks::new(runner, context).run().map_err(|error| assembly.message(&error))?;
     // An unsat core names its facts by their place in the module.

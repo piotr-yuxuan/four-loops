@@ -42,9 +42,6 @@ pub struct Assembly {
     pub texts: BTreeMap<String, String>,
     /// The digest of the files' paths and texts.
     pub digest: String,
-    /// The files of the stores above the one assembled, whose `check` commands, which held
-    /// with fewer facts, are not run again here.
-    pub settled: BTreeSet<String>,
     segments: Vec<Segment>,
 }
 
@@ -131,7 +128,7 @@ impl Assembly {
         // Absolute, as the runner names it in every position, which `locate` compares.
         let folder = std::path::absolute(folder).unwrap_or_else(|_| folder.to_path_buf());
         let file = folder.join("assembled").join(&named[7..23]).join("specification.als");
-        Ok(Assembly { text, file, texts, digest, settled: BTreeSet::new(), segments })
+        Ok(Assembly { text, file, texts, digest, segments })
     }
 
     /// Writes the module where the runner reads it, whole, through a temporary file.
@@ -249,8 +246,7 @@ impl Sources {
     /// The assembly of a store, by its folder, to be written under `cache`: its own files and
     /// those of the stores above it; the files of ties that name one of those stores; and, for
     /// each, the files of each other domain that it ties, with its stores, though not those of
-    /// a tie of theirs. The files of the stores above are settled. None when the store has no
-    /// file of its own.
+    /// a tie of theirs. None when the store has no file of its own.
     pub fn assembly(&self, folder: &str, cache: &Path) -> Result<Option<Assembly>, String> {
         if self.own(folder).next().is_none() {
             return Ok(None);
@@ -265,10 +261,7 @@ impl Sources {
         let stores: BTreeSet<&str> = chain.iter().copied().chain(tied.map(|(at, _)| at)).collect();
         let files = stores.iter().flat_map(|at| self.own(at)).chain(ties.iter().map(|(path, _)| *path));
         let texts = files.map(|path| (path.clone(), self.files[path].1.clone())).collect();
-        let mut assembly = Assembly::new(texts, cache)?;
-        let above = &chain[..chain.len() - 1];
-        assembly.settled = above.iter().flat_map(|at| self.own(at)).cloned().collect();
-        Ok(Some(assembly))
+        Assembly::new(texts, cache).map(Some)
     }
 
     /// The managed path of a file of the specification, for messages.

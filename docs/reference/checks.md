@@ -17,11 +17,12 @@ Each store's specification is checked in an assembly of its own
   transitively: a tie of a tied domain is not.
 
 An entry is stamped and checked in its own store's assembly, so that a domain's fact that
-names a root's signature leaves the root's entries in step. Every check runs in every
-assembly, since a domain's facts may make a root's signature vacuous or a root's field
-derivable, but the `check` commands of the stores above a domain, whose assertions held with
-fewer facts, are not run again in its assembly. A store with no file of its own, but files of
-ties, has no assembly.
+names a root's signature leaves the root's entries in step. Every check and every command of
+the specification runs in every assembly that holds it: a domain's facts may make a root's
+signature vacuous or a root's field derivable, and a domain's signature that extends a root's,
+such as `sig Rows extends Edge {}`, may refute a root's assertion, such as
+`Edge = Copy + Derive`, that held with the root's files alone. A store with no file of its own,
+but files of ties, has no assembly.
 
 When there are several assemblies, each gets its summary line, `alloy: the root: ...` or
 `alloy: src/engine: ...`, and each failure names the assemblies that found it, once:
@@ -105,7 +106,7 @@ cached.
 ## Cache
 
 Results are cached in the root store's `.cache/` (or `FOUR_LOOPS_CACHE`), each assembly's
-apart, keyed by a digest of its files (by path and text), the files whose `check` commands it
-leaves out, the settings, the runner and the code of four-loops that phrases its requests, the
-jar, the native solvers and the version of four-loops. A check of an unchanged assembly reads
+apart, keyed by a digest of its files (by path and text), the settings, the runner and the code
+of four-loops that phrases its requests, the jar, the native solvers and the version of
+four-loops. A check of an unchanged assembly reads
 the cache and starts no JVM, while a changed one runs; `check --fresh` runs Alloy again.
