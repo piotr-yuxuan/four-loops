@@ -972,3 +972,51 @@ fn an_edit_in_a_domain_store_is_refused_with_its_path() {
     assert!(reason.contains(route) && reason.contains("byte for byte"), "{reason}");
     refuses_writing(&project, &["echo x > src/engine/.concepts/plan.en-GB.md"]);
 }
+
+/// Two types of one name in sibling domains are twins when a home of a store above both names
+/// the type: a home names a type by its name alone (`Stores::related`).
+#[test]
+fn a_home_of_a_store_above_both_makes_sibling_types_twins() {
+    let project = domains();
+    let homed = CODE.replace("home = [\"Relation\"]", "home = [\"Relation\", \"Plan\"]");
+    assert_eq!(project.run(&["write", "code.toml"], &homed).code(), 0);
+    let added = add(&project, "src/answer/plan.rs", "pub fn answer() {}\n", "pub struct Plan;");
+    let context = informed(answer(&project, &added));
+    assert!(context.contains("`Plan` (struct) at src/engine/plan.rs:1, in the home of"), "{context}");
+}
+
+/// An avoided word's `allow` names a concept of its entry's store or of a store below: the
+/// root's word is free in a domain's concept's files; a domain's `allow` of the root's concept
+/// is an error of `check`.
+#[test]
+fn an_allow_names_a_concept_of_its_store_or_below() {
+    let project = domains();
+    let relation = RELATION.replace("avoid = [", "avoid = [{ word = \"slot\", allow = [\"Plan\"] }, ");
+    assert_eq!(project.run(&["write", "relation.en-GB.md"], &relation).code(), 0);
+    let free = informed(answer(&project, &add(&project, "src/engine/plan.rs", ENGINE, "pub fn slot_count() {}")));
+    assert!(!free.contains("slot"), "{free}");
+    let elsewhere =
+        informed(answer(&project, &add(&project, "src/other.rs", "pub fn other() {}\n", "pub fn slot_count() {}")));
+    assert!(elsewhere.contains("uses `slot`, which Relation rejects"), "{elsewhere}");
+    assert_eq!(project.run(&["check"], "").code(), 0, "the root's allow names a concept below");
+    let upward = ENGINE_PLAN.replace("avoid = [", "avoid = [{ word = \"row\", allow = [\"Relation\"] }, ");
+    assert_eq!(project.run(&["write", "src/engine/.concepts/plan.en-GB.md"], &upward).code(), 0);
+    let check = project.run(&["check"], "").stdout();
+    let told = "error: records: src/engine/.concepts/plan.en-GB.md: `row` is allowed in the files of Relation, which \
+                no entry translates";
+    assert!(check.contains(told), "{check}");
+}
+
+/// The hook knows the stores that the root's lock records: one written by hand, not yet adopted,
+/// is unknown to it until `adopt` records it.
+#[test]
+fn a_store_not_yet_adopted_is_unknown_to_the_hook() {
+    let project = project();
+    project.write("src/lending/.concepts/plan.en-GB.md", ENGINE_PLAN);
+    project.write("src/lending/.concepts/code.toml", "[concept.Plan]\nhome = [\"Plan\"]\npaths = [\"plan.rs\"]\n");
+    project.write("src/lending/plan.rs", "pub fn order() {}\n");
+    let input = add(&project, "src/lending/plan.rs", "pub fn order() {}\n", "pub fn queue_writes() {}");
+    assert_eq!(answer(&project, &input), None);
+    project.ok(&["adopt"]);
+    assert!(denied(answer(&project, &input)).contains("`queue_writes` uses `queue`, a word that Plan rejects"));
+}
