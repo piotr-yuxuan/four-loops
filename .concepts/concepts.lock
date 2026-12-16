@@ -1,9 +1,27 @@
 # Managed by four-loops: do not edit. `four-loops adopt` records a change, `four-loops restore` undoes one.
 version = 2
 state = "open"
+spec_decision = "P013-R1"
 
 [files]
 ".gitignore" = "sha256:70a213afeabe5ac38ae4c88b2c7002ce5068b91a3e57a032245ab809dc6fa460"
 "README.md" = "sha256:cc392b0c5be466006e66f0f05165f7e1aadbb48551b3ce21ef4eb893a75aec8f"
+"baseline.als" = "sha256:7b2b61198521a12df2ef2b8d2246c88d8229ee8592cb4a0fbfbe80f18e35cb12"
+"baseline.en-US.md" = "sha256:c0449a3d44e772f9e1f1ac9dd76c9faa6ee8e35313bd66122005280a9f1d76ab"
 "code.toml" = "sha256:77638cca43d02747189367aed0a6069099d2397e31ffd8b9a01ce2e04a313e8f"
+"concept.als" = "sha256:f5f52c67e0e733a2433d745f109fac815fa6898ef87dde6141d3664f82c0c1ba"
+"concept.en-US.md" = "sha256:1f8d55a5dfd92af18acd5d1f1dbbc484d613b4f7ab28d434410d318dde07863d"
+"decision.als" = "sha256:2df568844285cf71c03cf733c434b64bf95f1403127031c845b3e56b0f359488"
+"decision.en-US.md" = "sha256:811cc4ac329b21def31daf0ac73c99ff2d4d8712570388e1c6b2b3843bf266d5"
+"decisions/P013-R1.toml" = "sha256:1af955835745eb9eb9e77ac07bfd2bae9645a46f648e2649a5bb447b89931ab8"
+"difference.als" = "sha256:7a41dc0e0ca7f4c1dcf3f2a6c6913fadee31777c8e04a68ae42635bb8bddc9ed"
+"difference.en-US.md" = "sha256:7ad75e54e7d0507b3b2f1f7af9796a40ce457bc71a6007fa7bed5a8b98e556ae"
 "four-loops.toml" = "sha256:33d18bdfb6d566413ce7ead655dec0843949de9ef8f1dc0ceeb0a5cf3be297f1"
+"home.als" = "sha256:d99cfe25707376419439ade59443bae5444b92b31f56142327c948ee345a84f7"
+"home.en-US.md" = "sha256:461f4fb3c08baca3ff63ba27771e33d1dbcc834d3d6e079364bc59481fc7aa60"
+"rule.als" = "sha256:62a96aae47d86eae7c2d4ac60a4f271ac68d48a839001eeeb5b40abd594d3749"
+"rule.en-US.md" = "sha256:90c03450e0d1bbadbe8601936d37bd9a194119006e5dc2a51be6c5f63d033d5f"
+"specification.als" = "sha256:49541408fbb9c58bf8bb64fe9c6ad9f10300b1f052a3a84ec2381cbb9d4eff6d"
+"specification.en-US.md" = "sha256:6f3f2c78073fcfb6b774c75fd9a28ba4b41d4ed3004414f717444e9714f9857d"
+"store.als" = "sha256:ad7dd6825ba808830005ac3da575a80223bd75f673c8a9ee21bb8e34c33a43aa"
+"store.en-US.md" = "sha256:381fdfb0626872d1350408a93118a5f04ce3adcb9a87671020002c09dcbd94f6"
