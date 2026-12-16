@@ -1,6 +1,6 @@
 # Managed by four-loops: do not edit. `four-loops adopt` records a change, `four-loops restore` undoes one.
 version = 2
-state = "open"
+state = "frozen"
 spec_decision = "P013-R1"
 
 [files]
