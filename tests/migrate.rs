@@ -10,7 +10,7 @@ use std::path::Path;
 
 use common::Project;
 
-const FIXTURE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/layout-1/.concepts");
+const FIXTURE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/layout-1/concepts");
 
 /// A project holding a copy of the store of layout 1, committed.
 fn fixture() -> Project {
