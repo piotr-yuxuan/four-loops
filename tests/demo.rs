@@ -12,7 +12,7 @@ use std::path::Path;
 
 use common::Project;
 
-const EXAMPLE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/examples/static-sql-lineage/.concepts");
+const EXAMPLE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/examples/static-sql-lineage/concepts");
 
 /// A project holding a copy of the example store.
 fn example() -> Project {

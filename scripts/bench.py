@@ -33,7 +33,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 BINARY = ROOT / "target" / "release" / "four-loops"
-EXAMPLE = ROOT / "examples" / "static-sql-lineage" / ".concepts"
+EXAMPLE = ROOT / "examples" / "static-sql-lineage" / "concepts"
 COMMIT = "69e1637"
 DEFAULT_SSL = Path.home() / "src" / "github.com" / "piotr-yuxuan" / "static-sql-lineage"
 GIT = shutil.which("git") or "/usr/bin/git"
