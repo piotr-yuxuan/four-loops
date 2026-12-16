@@ -739,3 +739,41 @@ fn an_entry_is_stamped_and_checked_in_its_own_stores_assembly() {
     assert_eq!(run.code(), 0, "{}", run.stdout());
     assert!(starting(&run.stdout(), "error: translations").is_empty(), "{}", run.stdout());
 }
+
+/// Ties are not taken transitively: a third domain, tied to one of a tie's domains by another
+/// file, is not in the assembly of the tie's other domain.
+#[test]
+fn a_tie_of_a_tied_domain_is_not_taken() {
+    let files = [
+        (ENGINE, "sig Plan {}\n"),
+        (ANSWER, "sig Answer {}\n"),
+        ("src/catalogue/.concepts/book.als", "sig Book {}\nfact NoBook { no Book }\n"),
+        (TIES, "--@ four-loops/domains: src/engine, src/answer\nfact Some { some Plan }\n"),
+        (".concepts/more-ties.als", "--@ four-loops/domains: src/answer, src/catalogue\nfact Read { some Answer }\n"),
+    ];
+    let output = domains(RELATION, &files).run(&["check"], "").stdout();
+    let vacuous = starting(&output, "error: not vacuous: Book: ");
+    let [vacuous] = vacuous.as_slice() else { panic!("one line for Book: {output}") };
+    assert!(vacuous.ends_with(" (in src/answer, src/catalogue)"), "not the engine's: {output}");
+}
+
+/// A tied domain comes into an assembly with its stores, those above it on its path, and not
+/// with a store nested below it.
+#[test]
+fn a_tied_domain_comes_with_the_stores_above_it() {
+    let files = [
+        (ENGINE, "sig Plan {}\n"),
+        ("src/engine/deep/.concepts/deep.als", "sig Deep {}\nfact NoDeep { no Deep }\n"),
+        (ANSWER, "sig Answer {}\nfact NoAnswer { no Answer }\n"),
+        ("src/answer/step/.concepts/step.als", "sig Step { of: lone Answer }\n"),
+        (TIES, "--@ four-loops/domains: src/engine, src/answer/step\nfact Some { some Plan }\n"),
+    ];
+    let output = domains(RELATION, &files).run(&["check"], "").stdout();
+    assert!(starting(&output, "error: specification:").is_empty(), "the step names its store's Answer: {output}");
+    let answer = starting(&output, "error: not vacuous: Answer: ");
+    let [answer] = answer.as_slice() else { panic!("one line for Answer: {output}") };
+    assert!(answer.ends_with(" (in src/answer, src/answer/step, src/engine, src/engine/deep)"), "{output}");
+    let deep = starting(&output, "error: not vacuous: Deep: ");
+    let [deep] = deep.as_slice() else { panic!("one line for Deep: {output}") };
+    assert!(deep.ends_with(" (in src/engine/deep)"), "no tie brings a store below its domain: {output}");
+}
