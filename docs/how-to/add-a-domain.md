@@ -71,6 +71,13 @@ working there reads: the root's, then the domain's.
 
 ## Move a concept into the domain
 
+Only a concept that nothing outside the domain uses can move into it: the root never uses a
+domain's concepts, and sibling domains do not see each other. Before moving one, find its uses:
+a fact, a field or a function of the root's files, or of another domain's, that names it. A
+concept that `src/catalogue` uses as well as `src/lending` stays at the root; or the use moves
+into a file of ties above both ([tie domains](tie-domains.md)). Moved anyway, `check` cannot
+find it where it is used: `The sig "Loan" cannot be found. (in src/catalogue)`.
+
 To move a concept of the root into a domain, write its pair in the domain's store and remove
 it from the root's, citing the ruling, in one call of `adopt` so that the specification never
 declares it twice:

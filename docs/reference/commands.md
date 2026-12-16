@@ -2,8 +2,8 @@
 
 `four-loops <command> [options]`. Every command but `init` and `hook` finds the project's
 root store, the topmost `.concepts/` at or above the current folder, below the repository's
-root, or at `--root <folder>`, which names the project's root and refuses a folder whose store
-one above makes a domain's. Paths of the store may be given as the shell sees them
+root, or at `--root <folder>`, which names the project's root and refuses a folder that lies
+below another store, which makes it a domain's. Paths of the store may be given as the shell sees them
 (`.concepts/book.en-GB.md`) or relative to the root store (`book.en-GB.md`); a domain's file
 by its path from the project's root (`src/lending/.concepts/fine.als`), from the current
 folder (`.concepts/fine.als` in `src/lending`), or absolute

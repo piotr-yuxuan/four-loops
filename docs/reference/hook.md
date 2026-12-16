@@ -52,7 +52,7 @@ the trait fixes, are never judged.
 
 | Rule | Applies to | Decision |
 |---|---|---|
-| store | an edit of any file under a `.concepts/`, the root's or a domain's | refuse, naming the route that keeps the rest of the file byte for byte: copy it out of `.concepts/`, edit the copy, then run `four-loops write <path> < copy`, a domain's file by its path from the project's root, with `--decision <id>` for the specification |
+| store | an edit of any file under a `.concepts/`, a domain's too | refuse, naming the route that keeps the rest of the file byte for byte: copy it out of `.concepts/`, edit the copy, then run `four-loops write <path> < copy`, with `--decision <id>` for the specification; a domain's file is named from the project's root |
 | retired | an item whose name holds a name that a ruling retired, as consecutive words | refuse, naming the replacement and the ruling; inside an item, inform |
 | homeless | a struct, enum, union, trait or type alias that no concept's home names (when `[rust] homes`) | refuse: `four-loops home add <Concept> <Type>` if it serves an existing concept; otherwise the specification changes first, which a frozen store defers, and meanwhile the need is recorded as a `definition-defect` |
 | rejected | an item whose name holds a word that a concept's entry lists under `avoid` without a sense, in a file that the concept's `paths` claim, unless an item of that kind, scope and name stands already in another adapted file, which the edit then moves or copies | refuse |
@@ -89,9 +89,10 @@ leaves it, so that its places are lines of the file after the edit, and adds wha
 - for an added type that a type of another file names: its place, and that the sweep would
   report the two as defined twice, when the files' nearest stores lie on one path, or when a
   home of a store above both names the type: a sibling domain's type of one name is no twin,
-  as its names are no synonyms and bear no suggestion; and when the name is a concept's own, added in a file that
-  concept's `paths` claim, while the other stands outside them, the rename of the other, after
-  its file's concept or its file, that would leave the word to its concept.
+  as its names are no synonyms and bear no suggestion; and when the name is a concept's own,
+  added in a file that concept's `paths` claim, while the other stands outside them, the
+  rename of the other, after its file's concept or its file, that would leave the word to its
+  concept.
 
 The sweep gives none of this.
 
