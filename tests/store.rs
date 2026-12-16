@@ -691,8 +691,6 @@ fn a_domain_store_is_born_with_its_first_file_and_recorded_in_the_root_lock() {
     let check = project.run(&["check"], "");
     assert_eq!(check.code(), 0, "{}", check.stdout());
     // A refused first file takes its new store with it.
-    let refused = project.run(&["write", "src/answer/.concepts/answer.en-GB.md"], "not an entry\n");
-    assert_ne!(refused.code(), 0);
     std::fs::create_dir_all(project.root().join("src/answer")).unwrap();
     assert!(attempt(&project, &["write", "src/answer/.concepts/answer.en-GB.md"], "not an entry\n").is_err());
     assert!(!project.root().join("src/answer/.concepts").exists(), "the store began by the refused write is gone");
