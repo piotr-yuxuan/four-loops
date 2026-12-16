@@ -3,10 +3,10 @@
 `four-loops <command> [options]`. Every command but `init` and `hook` finds the project's
 root store, the topmost `.concepts/` at or above the current folder, below the repository's
 root, or at `--root <folder>`, which names the project's root and refuses a folder that lies
-below another store, which makes it a domain's. Paths of the store may be given as the shell sees them
-(`.concepts/book.en-GB.md`) or relative to the root store (`book.en-GB.md`); a domain's file
-by its path from the project's root (`src/lending/.concepts/fine.als`), from the current
-folder (`.concepts/fine.als` in `src/lending`), or absolute
+below another store, which makes it a domain's. Paths of the store may be given as the shell
+sees them (`.concepts/book.en-GB.md`) or relative to the root store (`book.en-GB.md`); a
+domain's file by its path from the project's root (`src/lending/.concepts/fine.als`), from
+the current folder (`.concepts/fine.als` in `src/lending`), or absolute
 ([store.md](store.md#paths)). Every command but `migrate` refuses a store written before
 pairs, with `spec/` and `en/`, status 2, saying how to move it.
 
