@@ -87,8 +87,20 @@ fn a_synonym_is_counted_in_the_names_an_avoid_would_judge() {
     assert!(output.contains("  table: 7 names, new\n"), "{output}");
 }
 
+/// The look-up of `edge` from a folder of the project, by its path from the project's root.
+#[track_caller]
+fn edge_from(project: &Project, folder: &str) -> String {
+    let run = project.shell(&format!("cd '{folder}' && FOUR_LOOPS_WORDNET='{WORDNET}' four-loops wordnet edge"));
+    assert_eq!(run.code(), 0, "{}", run.stderr());
+    run.stdout()
+}
+
+/// A synonym is marked against the stores of the current folder, and counted in the names of
+/// the files that they meet (`docs/reference/commands.md`): from the project's root, its root
+/// store's, the whole store when it has no domain; from a domain's folder, the domain's too,
+/// a sibling domain's files left out.
 #[test]
-fn a_synonym_is_marked_against_the_whole_store() {
+fn a_synonym_is_marked_against_the_stores_of_the_current_folder() {
     let project = project();
     let output = printed(&project, "relation");
     assert!(output.contains("  dataset: 0 names, avoided by Relation\n"), "{output}");
@@ -98,6 +110,22 @@ fn a_synonym_is_marked_against_the_whole_store() {
     let link = "link in Synthetic Wordnet 1: 1 sense\n(n) a line between two points of a graph\n\
         \x20 arc: 0 names, new\n  edge: 0 names, concept Edge\n";
     assert_eq!(printed(&project, "link"), format!("{link}{CLOSING}"));
+    // Edge moves to the engine's store, beside a sibling domain whose code names an arc.
+    std::fs::remove_file(project.root().join(".concepts/edge.en-GB.md")).unwrap();
+    project.write("src/engine/.concepts/edge.en-GB.md", EDGE);
+    let answer = "+++\nconcept = \"Answer\"\ntier = \"kernel\"\n+++\n\n# Answer\n\nWhat a write gives.\n";
+    project.write("src/answer/.concepts/answer.en-GB.md", answer);
+    project.write("src/answer/lib.rs", "pub struct ArcSet;\n");
+    project.ok(&["adopt"]);
+    let sense = "edge in Synthetic Wordnet 1: 1 sense\n(n) a line between two points of a graph\n";
+    let from = [
+        (".", "  arc: 1 name, new\n  link: 0 names, new\n"),
+        ("src/engine", "  arc: 0 names, new\n  link: 0 names, avoided by Edge\n"),
+        ("src/answer", "  arc: 1 name, new\n  link: 0 names, new\n"),
+    ];
+    for (folder, synonyms) in from {
+        assert_eq!(edge_from(&project, folder), format!("{sense}{synonyms}{CLOSING}"), "from {folder}");
+    }
 }
 
 #[test]

@@ -10,6 +10,8 @@ use std::collections::BTreeSet;
 use serde::{Deserialize, Serialize};
 use toml::value::Datetime;
 
+use crate::store::Concepts;
+
 /// A ruling or an open question.
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -156,22 +158,21 @@ pub fn decision_problems(decisions: &[Decision]) -> Vec<Problem> {
     problems
 }
 
-/// The problems of the differences against the decisions, the concepts that exist and today's
-/// date: identifiers unique and well formed, references that resolve, a ruling for every
-/// defect of the definition, no acceptance past its date, permanence only for an intended gap.
+/// The problems of the differences against the decisions, the concepts that the stores define
+/// and today's date: identifiers unique and well formed, references that resolve, a ruling for
+/// every defect of the definition, no acceptance past its date, permanence only for an intended
+/// gap.
 pub fn difference_problems(
     differences: &[Difference],
     decisions: &[Decision],
-    concepts: &BTreeSet<String>,
+    concepts: &Concepts,
     today: Datetime,
 ) -> Vec<Problem> {
     let ids: BTreeSet<&str> = decisions.iter().map(|d| d.id.as_str()).collect();
     let mut problems = identifier_problems(differences.iter().map(|d| d.id.as_str()));
     for difference in differences {
         let mut problem = |message: String| problems.push(Problem { id: difference.id.clone(), message });
-        for concept in difference.concepts.iter().filter(|concept| !concepts.contains(*concept)) {
-            problem(format!("names the concept {concept}, which the store does not define"));
-        }
+        difference.concepts.iter().filter_map(|concept| unknown(concept, concepts)).for_each(&mut problem);
         match &difference.ruling {
             Some(ruling) if !ids.contains(ruling.as_str()) => problem(format!("cites {ruling}, which no record holds")),
             None if difference.class == DifferenceClass::DefinitionDefect => {
@@ -194,6 +195,26 @@ pub fn difference_problems(
         }
     }
     problems
+}
+
+/// Why a difference cannot name a concept, if it cannot: no store defines it; or the store that
+/// `<folder>: <name>` names does not; or several stores define it, and the bare name does not
+/// say whose.
+fn unknown(concept: &str, concepts: &Concepts) -> Option<String> {
+    let (folder, name) = concept.split_once(": ").map_or((None, concept), |(folder, name)| (Some(folder), name));
+    let Some(stores) = concepts.get(name) else {
+        return Some(format!("names the concept {concept}, which the store does not define"));
+    };
+    match folder {
+        Some(folder) if !stores.contains(folder) => {
+            Some(format!("names {name} of {folder}, which that store does not define"))
+        }
+        None if stores.len() > 1 => {
+            let folders: Vec<&str> = stores.iter().map(String::as_str).collect();
+            Some(format!("names {name}, which several stores define, {}: write `<folder>: {name}`", folders.join(", ")))
+        }
+        _ => None,
+    }
 }
 
 /// What an identifier of a record is, as a refusal says it.
@@ -310,7 +331,7 @@ mod tests {
 
     #[test]
     fn differences_need_rulings_dates_and_known_concepts() {
-        let concepts = BTreeSet::from(["Write".to_owned()]);
+        let concepts = Concepts::from([("Write".to_owned(), BTreeSet::from([String::new()]))]);
         let decisions = [ruling("R12")];
         let mut expired = difference("D1", DifferenceClass::CodeDefect, Disposition::Accepted);
         expired.until = Some(date("2026-11-01"));

@@ -8,11 +8,11 @@ use std::process::Command;
 
 use toml::value::Datetime;
 
-use crate::assembly::Assembly;
+use crate::assembly::Sources;
 use crate::check::{self, Level};
 use crate::records::{self, Decision, DecisionKind, DecisionStatus, Difference};
 use crate::spec;
-use crate::store::{self, Change, Kind, Lock, State, Store};
+use crate::store::{self, Change, Kind, Lock, State, Store, Stores};
 use crate::translation::Entry;
 
 /// The files of a store that `init` writes, and their text.
@@ -23,8 +23,10 @@ pub const README: &str = "# Concepts\n\n\
     records (`decisions/`), the known differences between code and specification\n\
     (`differences/`), how the code renders the concepts (`code.toml`), the settings\n\
     (`four-loops.toml`) and a lock (`concepts.lock`).\n\n\
-    Read the entries first. The Alloy is the source of truth: read it to settle a doubt, and run\n\
-    `four-loops check` for what follows from it, rather than relying on your own reading.\n\n\
+    Read the entries first: `four-loops concepts <path>` lists those of the stores that a file\n\
+    reads, this one and each domain's `.concepts/` on its path. The Alloy is the source of\n\
+    truth: read it to settle a doubt, and run `four-loops check` for what follows from it,\n\
+    rather than relying on your own reading.\n\n\
     Change it through four-loops, which validates and records every change:\n\n\
     - `four-loops check` checks the store, and the specification with Alloy;\n\
     - `four-loops adopt <path>` validates and records an edit made by hand;\n\
@@ -34,10 +36,25 @@ pub const README: &str = "# Concepts\n\n\
     - `four-loops decision settle`, `four-loops difference close` and `four-loops ack` settle records;\n\
     - `four-loops freeze` and `four-loops open` set the state.\n";
 
-/// Creates a store at a project's root, its entries in a locale.
+/// Creates a store at a project's root, its entries in a locale; refused where a store lies
+/// above or below, since a project's root store is its topmost and the others are domains.
 pub fn init(store: &Store, locale: &str) -> Result<(), String> {
     if store.dir.exists() {
         return Err(format!("{} exists already", store.dir.display()));
+    }
+    if let Some(above) = Store::find(&store.root) {
+        return Err(format!(
+            "{} lies above: this folder is in its project, whose domains' stores `four-loops write \
+             <folder>/.concepts/<file>` begins from the project's root",
+            above.dir.display()
+        ));
+    }
+    if let Some((folder, _)) = Stores::read(store, true).all().find(|(folder, _)| !folder.is_empty()) {
+        return Err(format!(
+            "{folder}/{} lies below: a project's root store is its topmost, the stores below it its domains; \
+             run `four-loops init` in a folder that holds no store",
+            store::DIR
+        ));
     }
     if !store::is_locale(locale) {
         return Err(format!("`{locale}` is no locale as BCP 47 writes one, such as `en-GB` or `en-US`"));
@@ -75,13 +92,14 @@ pub fn adopt(store: &Store, paths: &[String], decision: Option<&str>, today: Dat
             store.path(store::LOCK).display()
         ));
     };
-    let current = store.digests().map_err(|error| error.to_string())?;
+    let stores = Stores::read(store, true);
+    let current = stores.digests().map_err(|error| error.to_string())?;
     let every = store::changes(&lock.files, &current);
     let named = |path: &str| paths.is_empty() || paths.iter().any(|given| given == path);
     let mut changes: Vec<Change> = every.iter().filter(|change| named(change.path())).cloned().collect();
     // A named entry that has not changed is approved again: an edit, which the policy judges.
     let again: Vec<Change> = (paths.iter())
-        .filter(|path| Kind::of(path) == Some(Kind::Translation) && !changes.iter().any(|c| c.path() == *path))
+        .filter(|path| Kind::at(path) == Some(Kind::Translation) && !changes.iter().any(|c| c.path() == *path))
         .map(|path| Change::Edited(path.clone()))
         .collect();
     changes.extend(again);
@@ -89,17 +107,17 @@ pub fn adopt(store: &Store, paths: &[String], decision: Option<&str>, today: Dat
         return Ok(vec!["nothing to adopt".into()]);
     }
     for change in &changes {
-        if Kind::of(change.path()).is_none() {
+        if Kind::at(change.path()).is_none() {
             return Err(format!("{} has no place in the store", change.path()));
         }
         let before = committed(store, change.path())?.and_then(|content| String::from_utf8(content).ok());
-        let after = fs::read_to_string(store.path(change.path())).ok();
+        let after = fs::read_to_string(store.file(change.path())).ok();
         if let Some(reason) = store::refusal(lock.state, change, before.as_deref(), after.as_deref()) {
             return Err(reason);
         }
     }
-    validate_records(store, &changes, today)?;
-    let spec_changed = changes.iter().any(|change| Kind::of(change.path()) == Some(Kind::Spec));
+    validate_records(&stores, &changes, today)?;
+    let spec_changed = changes.iter().any(|change| Kind::at(change.path()) == Some(Kind::Spec));
     if spec_changed {
         authorise(store, decision, today)?;
         lock.spec_decision = decision.map(str::to_owned);
@@ -108,8 +126,8 @@ pub fn adopt(store: &Store, paths: &[String], decision: Option<&str>, today: Dat
     // The lock opens with the header, which settings not adopted may hold: one that cannot open
     // it refuses the change before any entry is stamped.
     settings.header()?;
-    let (stamped, advice) = stamp(store, &changes, &every)?;
-    let current = store.digests().map_err(|error| error.to_string())?;
+    let (stamped, advice) = stamp(&stores, &changes, &every)?;
+    let current = stores.digests().map_err(|error| error.to_string())?;
     let paths: std::collections::BTreeSet<&str> =
         changes.iter().map(Change::path).chain(stamped.iter().map(String::as_str)).collect();
     for path in &paths {
@@ -123,11 +141,12 @@ pub fn adopt(store: &Store, paths: &[String], decision: Option<&str>, today: Dat
 }
 
 /// The changed records and settings must parse, and the records and settings hold no problem.
-fn validate_records(store: &Store, changes: &[Change], today: Datetime) -> Result<(), String> {
-    let touched = |kind: Kind| changes.iter().any(|change| Kind::of(change.path()) == Some(kind));
+fn validate_records(stores: &Stores, changes: &[Change], today: Datetime) -> Result<(), String> {
+    let store = stores.root();
+    let touched = |kind: Kind| changes.iter().any(|change| Kind::at(change.path()) == Some(kind));
     // A file removed has nothing left to parse; a removed record may still be cited.
     let written = |kind: Kind| {
-        changes.iter().any(|change| !matches!(change, Change::Deleted(_)) && Kind::of(change.path()) == Some(kind))
+        changes.iter().any(|change| !matches!(change, Change::Deleted(_)) && Kind::at(change.path()) == Some(kind))
     };
     if written(Kind::Settings) {
         let problems = store.settings()?.problems();
@@ -135,9 +154,10 @@ fn validate_records(store: &Store, changes: &[Change], today: Datetime) -> Resul
             return Err(problems.join("\n"));
         }
     }
-    if written(Kind::Code) {
-        store.code()?;
-    }
+    // Each store's `code.toml`, a domain's holding its concepts alone.
+    let codes = changes.iter().filter(|change| !matches!(change, Change::Deleted(_)));
+    let mut codes = codes.filter(|change| Kind::at(change.path()) == Some(Kind::Code));
+    codes.try_for_each(|change| stores.code(store::located(change.path()).0).map(drop))?;
     if written(Kind::Baseline) {
         store::read_toml::<crate::sweep::Baseline>(&store.path(store::BASELINE))?;
     }
@@ -149,10 +169,7 @@ fn validate_records(store: &Store, changes: &[Change], today: Datetime) -> Resul
     problems.extend(difference_problems);
     let mut messages: Vec<String> = problems.into_iter().map(|(path, problem)| format!("{path}: {problem}")).collect();
     messages.extend(records::decision_problems(&decisions).into_iter().map(|p| format!("{}: {}", p.id, p.message)));
-    let (entries, _) = store.entries();
-    let mut concepts: std::collections::BTreeSet<String> =
-        entries.iter().map(|(_, e)| e.front.concept.clone()).collect();
-    concepts.extend(entries.iter().flat_map(|(_, e)| e.front.alloy.iter().cloned()));
+    let concepts = store::concepts(&stores.entries().0);
     let differing = records::difference_problems(&differences, &decisions, &concepts, today);
     messages.extend(differing.into_iter().map(|p| format!("{}: {}", p.id, p.message)));
     if messages.is_empty() { Ok(()) } else { Err(messages.join("\n")) }
@@ -182,13 +199,14 @@ fn authorise(store: &Store, decision: Option<&str>, today: Datetime) -> Result<(
     }
 }
 
-/// Stamps each changed entry with the digest of the fragment it translates, and
-/// returns the entries stamped, with the advice of `spec::citations` on each. The fragment is
-/// read from the specification as it is, so each change to it among `every` change of the
-/// store must be adopted with the entries.
-fn stamp(store: &Store, changes: &[Change], every: &[Change]) -> Result<(Vec<String>, Vec<String>), String> {
+/// Stamps each changed entry with the digest of the fragment it translates, in its own store's
+/// assembly, and returns the entries stamped, with the advice of `spec::citations` on each. The
+/// fragment is read from the specification as it is, so each change to it among `every` change
+/// of the stores must be adopted with the entries.
+fn stamp(stores: &Stores, changes: &[Change], every: &[Change]) -> Result<(Vec<String>, Vec<String>), String> {
+    let store = stores.root();
     let changed = changes.iter().filter(|c| !matches!(c, Change::Deleted(_))).map(|c| c.path().to_owned());
-    let mut targets: Vec<String> = changed.filter(|path| Kind::of(path) == Some(Kind::Translation)).collect();
+    let mut targets: Vec<String> = changed.filter(|path| Kind::at(path) == Some(Kind::Translation)).collect();
     targets.sort();
     targets.dedup();
     if targets.is_empty() {
@@ -196,7 +214,7 @@ fn stamp(store: &Store, changes: &[Change], every: &[Change]) -> Result<(Vec<Str
     }
     let mut read = Vec::new();
     for path in &targets {
-        let text = fs::read_to_string(store.path(path)).map_err(|error| format!("{path}: {error}"))?;
+        let text = fs::read_to_string(store.file(path)).map_err(|error| format!("{path}: {error}"))?;
         let entry = Entry::read(&text).map_err(|error| format!("{path}: {error}"))?;
         read.push((path, text, entry));
     }
@@ -204,7 +222,7 @@ fn stamp(store: &Store, changes: &[Change], every: &[Change]) -> Result<(Vec<Str
     // specification, which must then be the one recorded or adopted with them.
     let translating: Vec<&str> = read.iter().filter(|(_, _, e)| !e.provisional()).map(|(p, _, _)| p.as_str()).collect();
     let unadopted =
-        every.iter().find(|change| Kind::of(change.path()) == Some(Kind::Spec) && !changes.contains(change));
+        every.iter().find(|change| Kind::at(change.path()) == Some(Kind::Spec) && !changes.contains(change));
     if let (Some(change), false) = (unadopted, translating.is_empty()) {
         return Err(format!(
             "{} would be stamped from a specification not adopted: adopt {} in the same call, or restore it",
@@ -212,34 +230,38 @@ fn stamp(store: &Store, changes: &[Change], every: &[Change]) -> Result<(Vec<Str
             change.path()
         ));
     }
-    let assembly = Assembly::read(store, &store.cache())?;
-    let description = match &assembly {
-        Some(assembly) => Some(check::analyse(store, assembly, false, false)?.0),
-        None => None,
-    };
+    let sources = Sources::read(stores)?;
+    let mut described = std::collections::BTreeMap::new();
+    for folder in read.iter().map(|(path, _, _)| store::located(path).0) {
+        if !described.contains_key(folder) {
+            let assembly = sources.assembly(folder, &store.cache())?;
+            let description = assembly.as_ref().map(|assembly| check::analyse(store, assembly, false, false));
+            described.insert(folder, assembly.zip(description.transpose()?.map(|(description, _, _)| description)));
+        }
+    }
+    let described = |path: &str| described[store::located(path).0].as_ref();
     // Every entry is stamped before any is written: one that cannot be stamped changes none.
     let mut stamped = Vec::new();
     let advice = (read.iter())
-        .filter_map(|(path, _, entry)| description.as_ref().and_then(|d| spec::citations(d, path, entry)))
+        .filter_map(|(path, _, entry)| described(path).and_then(|(_, d)| spec::citations(d, path, entry)))
         .collect();
     for (path, text, entry) in &read {
-        let digest = match (&description, &assembly, entry.provisional()) {
-            (_, _, true) => None,
-            (Some(description), Some(assembly), false) => {
-                Some(description.fragment(&entry.front.alloy, &assembly.texts)?)
-            }
-            _ => return Err(format!("{path} translates declarations, but the store has no specification")),
+        let digest = match (described(path), entry.provisional()) {
+            (_, true) => None,
+            (Some((assembly, description)), false) => Some(description.fragment(&entry.front.alloy, &assembly.texts)?),
+            (None, false) => return Err(format!("{path} translates declarations, but the store has no specification")),
         };
         stamped.push((path, Entry::stamped(text, digest.as_deref()).map_err(|error| format!("{path}: {error}"))?));
     }
     for (path, text) in stamped {
-        store::put(&store.path(path), text.as_bytes()).map_err(|error| format!("{path}: {error}"))?;
+        store::put(&store.file(path), text.as_bytes()).map_err(|error| format!("{path}: {error}"))?;
     }
     Ok((targets, advice))
 }
 
-/// Writes a file of the store from a text, then adopts it; on refusal the file returns to
-/// what it was, or goes when it was new. Both writes go through a temporary file.
+/// Writes a file of a store from a text, then adopts it; on refusal the file returns to what it
+/// was, or goes when it was new, with the folder that the write made for it, such as a domain's
+/// first file's store. Both writes go through a temporary file.
 pub fn write(
     store: &Store,
     path: &str,
@@ -247,20 +269,20 @@ pub fn write(
     decision: Option<&str>,
     today: Datetime,
 ) -> Result<Vec<String>, String> {
-    if Kind::of(path).is_none() {
+    if Kind::at(path).is_none() {
         return Err(format!("{path} has no place in the store"));
     }
-    let file = store.path(path);
+    let file = store.file(path);
     let before = fs::read(&file).ok();
-    if let Some(parent) = file.parent() {
-        fs::create_dir_all(parent).map_err(|error| error.to_string())?;
-    }
+    let folder = file.parent().expect("a file of a store is in a folder");
+    let made = !folder.exists();
+    fs::create_dir_all(folder).map_err(|error| error.to_string())?;
     store::put(&file, text.as_bytes()).map_err(|error| format!("{path}: {error}"))?;
     let result = adopt(store, &[path.to_owned()], decision, today);
     if result.is_err() {
         let undone = match &before {
             Some(content) => store::put(&file, content),
-            None => fs::remove_file(&file),
+            None => fs::remove_file(&file).and_then(|()| if made { fs::remove_dir(folder) } else { Ok(()) }),
         };
         undone.map_err(|error| format!("{path}: could not undo the write: {error}"))?;
     }
@@ -305,15 +327,17 @@ fn record_baseline(store: &Store, mut lock: Lock, text: &str) -> Result<Vec<Stri
     Ok(vec![format!("adopted {}", store::BASELINE)])
 }
 
-/// A file of the store as HEAD holds it, None when HEAD holds no such file. The path given
-/// to git starts with `./`, which git reads from the project's root: that root need not be
-/// the repository's.
+/// A managed file as HEAD holds it, None when HEAD holds no such file. The path given to git
+/// starts with `./`, which git reads from the project's root: that root need not be the
+/// repository's.
 fn committed(store: &Store, path: &str) -> Result<Option<Vec<u8>>, String> {
+    let file = store.file(path);
+    let relative = file.strip_prefix(&store.root).expect("a managed file is in the project");
     let output = Command::new("git")
         .arg("-C")
         .arg(&store.root)
         .arg("show")
-        .arg(format!("HEAD:./{}/{path}", store::DIR))
+        .arg(format!("HEAD:./{}", relative.to_string_lossy().replace('\\', "/")))
         .output()
         .map_err(|error| format!("cannot run git: {error}"))?;
     Ok(output.status.success().then_some(output.stdout))
@@ -323,7 +347,7 @@ fn committed(store: &Store, path: &str) -> Result<Option<Vec<u8>>, String> {
 /// records, or no file for one that the lock does not record. A path that is no managed file,
 /// such as the lock or the cache, has no recorded version: it is refused, and nothing changes.
 pub fn restore(store: &Store, paths: &[String]) -> Result<Vec<String>, String> {
-    if let Some(path) = paths.iter().find(|path| Kind::of(path).is_none()) {
+    if let Some(path) = paths.iter().find(|path| Kind::at(path).is_none()) {
         return Err(format!("{path} is not a managed file of the store: four-loops records no version of it"));
     }
     let lock = store.lock()?;
@@ -331,7 +355,7 @@ pub fn restore(store: &Store, paths: &[String]) -> Result<Vec<String>, String> {
     let mut versions = Vec::new();
     for path in paths {
         let version = match lock.files.get(path) {
-            None if !store.path(path).exists() => {
+            None if !store.file(path).exists() => {
                 return Err(format!("{path} is neither recorded nor in the store: there is nothing to restore"));
             }
             None => None,
@@ -345,14 +369,22 @@ pub fn restore(store: &Store, paths: &[String]) -> Result<Vec<String>, String> {
     }
     let mut restored = Vec::new();
     for (path, version) in versions {
-        let file = store.path(path);
+        let file = store.file(path);
+        let folder = file.parent().expect("a file of a store is in a folder");
+        // A domain's store goes with its last file, and comes back with a recorded one.
+        let emptied =
+            || !store::located(path).0.is_empty() && fs::read_dir(folder).is_ok_and(|mut items| items.next().is_none());
         match version {
             None => {
                 fs::remove_file(&file).map_err(|error| format!("{path}: {error}"))?;
+                if emptied() {
+                    fs::remove_dir(folder).map_err(|error| format!("{path}: {error}"))?;
+                }
                 restored.push(format!("removed {path}, which the lock does not record"));
             }
             Some(content) => {
-                store::put(&file, &content).map_err(|error| format!("{path}: {error}"))?;
+                let put = fs::create_dir_all(folder).and_then(|()| store::put(&file, &content));
+                put.map_err(|error| format!("{path}: {error}"))?;
                 restored.push(format!("restored {path}"));
             }
         }
@@ -454,20 +486,46 @@ pub fn close(store: &Store, id: &str, by: &str, today: Datetime) -> Result<Vec<S
     write(store, &format!("differences/{id}.toml"), &text, None, today)
 }
 
-/// Adds a type to a concept's home in `code.toml`.
-pub fn add_home(store: &Store, concept: &str, name: &str, today: Datetime) -> Result<Vec<String>, String> {
-    let mut code = store.code()?;
-    let (entries, _) = store.entries();
-    if !entries.iter().any(|(_, entry)| entry.front.concept == concept) && !code.concept.contains_key(concept) {
-        return Err(format!(
-            "{concept} is not a concept of the store: a new concept enters the specification first, through a decision"
-        ));
-    }
+/// Adds a type to a concept's home in the `code.toml` of the store that has the concept, found
+/// among the stores that the lock records; `domain` names its folder when several have one of
+/// that name. A domain's `code.toml` holds its concepts alone, opened by the root's header.
+pub fn add_home(
+    store: &Store,
+    concept: &str,
+    name: &str,
+    domain: Option<&str>,
+    today: Datetime,
+) -> Result<Vec<String>, String> {
+    let stores = Stores::read(store, false);
+    let has = |folder: &str, at: &Store| {
+        at.entries().0.iter().any(|(_, entry)| entry.front.concept == concept)
+            || stores.code(folder).is_ok_and(|code| code.concept.contains_key(concept))
+    };
+    let having: Vec<&str> = stores.all().filter(|(folder, at)| has(folder, at)).map(|(folder, _)| folder).collect();
+    let folder = match (domain, having.as_slice()) {
+        (Some(domain), _) if having.contains(&domain) => domain,
+        (Some(domain), _) => return Err(format!("{concept} is not a concept of the store of {domain}")),
+        (None, [folder]) => *folder,
+        (None, []) => {
+            return Err(format!(
+                "{concept} is not a concept of the store: a new concept enters the specification first, through a \
+                 decision"
+            ));
+        }
+        (None, _) => {
+            let folders = having.join(", ");
+            return Err(format!("{concept} is a concept of several stores, {folders}: add `--domain <folder>`"));
+        }
+    };
+    let mut code = stores.code(folder)?;
     let binding = code.concept.entry(concept.to_owned()).or_default();
     if binding.home.iter().any(|home| home == name) {
         return Ok(vec![format!("{name} is in the home of {concept} already")]);
     }
     binding.home.push(name.to_owned());
-    let text = store.serialise(&code)?;
-    write(store, store::CODE, &text, None, today)
+    let text = match folder {
+        "" => store.serialise(&code)?,
+        _ => store.serialise(&std::collections::BTreeMap::from([("concept", &code.concept)]))?,
+    };
+    write(store, &store::managed(folder, store::CODE), &text, None, today)
 }

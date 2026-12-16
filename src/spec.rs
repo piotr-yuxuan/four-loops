@@ -113,8 +113,9 @@ pub struct Annotation {
 /// another tool's: `--@ four-loops/decision: R12`.
 pub const NAMESPACE: &str = "four-loops/";
 
-/// The names that four-loops reads in its namespace.
-pub const NAMES: [&str; 2] = ["decision", "aux"];
+/// The names that four-loops reads in its namespace: `domains` names the domains that a fact
+/// or an assertion of a file of ties ties together.
+pub const NAMES: [&str; 3] = ["decision", "aux", "domains"];
 
 /// The names that four-loops also reads without the namespace, as stores written before it
 /// do, for a while: `--@ decision: R12`, `--@ aux`. Frozen: a name added to `NAMES` later
@@ -126,6 +127,15 @@ impl Annotation {
     pub fn is(&self, name: &str) -> bool {
         self.key.strip_prefix(NAMESPACE) == Some(name) || (self.key == name && SHORT.contains(&name))
     }
+
+    /// The annotation of a line of a text, `--@ key: value` or `//@ key: value`, or None for a
+    /// line that is none.
+    pub fn read(line: &str) -> Option<Annotation> {
+        let line = line.trim();
+        let annotation = line.strip_prefix("--@").or_else(|| line.strip_prefix("//@"))?;
+        let (key, value) = annotation.split_once(':').unwrap_or((annotation, ""));
+        Some(Annotation { key: key.trim().to_owned(), value: value.trim().to_owned() })
+    }
 }
 
 /// The annotations right above a line of a text: the comment lines that touch it, read
@@ -135,11 +145,10 @@ pub fn annotations(text: &str, line: usize) -> Vec<Annotation> {
     let mut found = Vec::new();
     for index in (0..line.saturating_sub(1).min(lines.len())).rev() {
         let line = lines[index].trim();
-        let Some(comment) = line.strip_prefix("--").or_else(|| line.strip_prefix("//")) else { break };
-        if let Some(annotation) = comment.strip_prefix('@') {
-            let (key, value) = annotation.split_once(':').unwrap_or((annotation, ""));
-            found.push(Annotation { key: key.trim().to_owned(), value: value.trim().to_owned() });
+        if !line.starts_with("--") && !line.starts_with("//") {
+            break;
         }
+        found.extend(Annotation::read(line));
     }
     found.reverse();
     found

@@ -68,10 +68,11 @@ fn front_matter(text: &str) -> Result<Range<usize>, String> {
     Ok(start..start + end)
 }
 
-/// The stem of an entry's path, `loan` for `loan.en-GB.md`: that of its pair's file,
-/// `loan.als`.
+/// The stem of an entry's path, `loan` for `loan.en-GB.md` or `lending/.concepts/loan.en-GB.md`:
+/// that of its pair's file, `loan.als`.
 pub fn stem(path: &str) -> &str {
-    let named = path.strip_suffix(".md").unwrap_or(path);
+    let name = path.rsplit('/').next().unwrap_or(path);
+    let named = name.strip_suffix(".md").unwrap_or(name);
     named.rsplit_once('.').map_or(named, |(stem, _)| stem)
 }
 

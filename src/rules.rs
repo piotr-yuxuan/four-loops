@@ -4,13 +4,15 @@
 //! Every message names the rule, its reason and the legitimate repair, and never suggests
 //! changing the specification to pass.
 
+use std::collections::BTreeMap;
 use std::path::Path;
 
 use globset::{Glob, GlobSet, GlobSetBuilder};
 use serde::{Deserialize, Serialize};
 
 use crate::adapter::Declaration;
-use crate::store::{Code, Store};
+use crate::records::Decision;
+use crate::store::{self, Code, Stores};
 use crate::translation::Entry;
 use crate::vocabulary::{Verdict, Vocabulary};
 
@@ -50,24 +52,44 @@ impl std::fmt::Display for Rule {
     }
 }
 
-/// What the rules know of a store whose lock reads: its code binding, vocabulary and entries,
-/// and the globs of the files that they read.
+/// What the rules know of the stores of a file or a folder, whose root's lock reads: their code
+/// binding, vocabulary and entries, and the globs of the files that they read.
 pub struct Context {
-    pub store: Store,
+    /// The project's stores, every one, though only those of the path were read.
+    pub stores: Stores,
     pub code: Code,
     pub vocabulary: Vocabulary,
-    /// Each entry with its path in the store.
+    /// Each entry with its path from the project's root.
     pub entries: Vec<(String, Entry)>,
+    /// Each type that a home names, with the folders of the stores whose homes name it.
+    homes: BTreeMap<String, Vec<String>>,
     excluded: GlobSet,
     words: GlobSet,
 }
 
 impl Context {
-    pub fn read(store: Store) -> Result<Context, String> {
-        store.lock()?;
-        let code = store.code()?;
-        let vocabulary = store.vocabulary()?;
-        let entries = store.entries().0;
+    /// What the rules know of the stores of a file or a folder, by its path from the project's
+    /// root: the root store's `[rust]` and `[words]`, and the names that its decisions retire,
+    /// which apply everywhere; the entries, avoided words, homes, operations and paths of each
+    /// store of the path, a domain's paths read from its folder.
+    pub fn read(stores: Stores, path: &str) -> Result<Context, String> {
+        let root = stores.root();
+        root.lock()?;
+        let mut code = Code { concept: BTreeMap::new(), ..stores.code("")? };
+        let mut entries = Vec::new();
+        let mut homes: BTreeMap<String, Vec<String>> = BTreeMap::new();
+        for (folder, store) in stores.of(path) {
+            let at = |path: &str| if folder.is_empty() { path.to_owned() } else { format!("{folder}/{path}") };
+            for (concept, mut binding) in stores.code(folder)?.concept {
+                binding.paths = binding.paths.iter().map(|path| at(path)).collect();
+                binding.home.iter().for_each(|name| homes.entry(name.clone()).or_default().push(folder.to_owned()));
+                code.concept.insert(concept, binding);
+            }
+            let read = store.entries().0.into_iter();
+            entries.extend(read.map(|(path, entry)| (at(&format!("{}/{path}", store::DIR)), entry)));
+        }
+        let (decisions, _) = root.records::<Decision>("decisions", |d| &d.id);
+        let vocabulary = store::vocabulary(&entries, &decisions, &code)?;
         let set = |globs: &[String]| -> Result<GlobSet, String> {
             let mut builder = GlobSetBuilder::new();
             for glob in globs {
@@ -77,12 +99,17 @@ impl Context {
         };
         let excluded = set(&code.rust.exclude)?;
         let words = set(&code.words.paths)?;
-        Ok(Context { store, code, vocabulary, entries, excluded, words })
+        Ok(Context { stores, code, vocabulary, entries, homes, excluded, words })
+    }
+
+    /// The folders of the stores read whose homes name a type, which `Stores::related` takes.
+    pub fn homing(&self, name: &str) -> Vec<&str> {
+        self.homes.get(name).map_or_else(Vec::new, |folders| folders.iter().map(String::as_str).collect())
     }
 
     /// A file's path relative to the project's root, with forward slashes; None outside it.
     pub fn project_path(&self, file: &Path) -> Option<String> {
-        let relative = file.strip_prefix(&self.store.root).ok()?;
+        let relative = file.strip_prefix(&self.stores.root().root).ok()?;
         Some(relative.to_string_lossy().replace('\\', "/"))
     }
 

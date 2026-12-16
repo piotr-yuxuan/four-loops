@@ -656,3 +656,296 @@ fn writing_an_entry_advises_the_facts_it_never_names() {
     let check = project.run(&["check"], "").stdout();
     assert!(!check.contains("LentOnce"), "check does not repeat it:\n{check}");
 }
+
+/// A provisional entry of a domain's concept, Plan, which needs no specification.
+const PLAN: &str = "+++\nconcept = \"Plan\"\ntier = \"kernel\"\n+++\n\n# Plan\n\nThe order in which writes run.\n";
+const PLANNED: &str = "src/engine/.concepts/plan.en-GB.md";
+
+/// The managed paths that the lock records, read as plain TOML.
+fn recorded(project: &Project) -> Vec<String> {
+    let files = field(project, "concepts.lock", "files").expect("the lock records files");
+    files.as_table().expect("a table of files").keys().cloned().collect()
+}
+
+/// A project whose store is in a state, with a domain's folder, `src/engine`, that holds code
+/// and an adopted store of its own: Plan's entry, committed.
+fn domain(state: State) -> Project {
+    let project = project(State::Open);
+    project.write("src/engine/plan.rs", "pub struct Plan;\n");
+    assert_eq!(attempt(&project, &["write", PLANNED], PLAN), Ok(()));
+    if state == State::Frozen {
+        project.ok(&["freeze"]);
+    }
+    project.commit("Add the engine's store");
+    project
+}
+
+/// A domain's store comes into being with its first file, which the root's lock records by
+/// its path from the project's root (`docs/reference/store.md`); the domain holds no lock.
+#[test]
+fn a_domain_store_is_born_with_its_first_file_and_recorded_in_the_root_lock() {
+    let project = domain(State::Open);
+    assert!(recorded(&project).contains(&PLANNED.to_owned()), "{:?}", recorded(&project));
+    assert!(!project.root().join("src/engine/.concepts/concepts.lock").exists());
+    assert_eq!(project.read(PLANNED), PLAN);
+    let check = project.run(&["check"], "");
+    assert_eq!(check.code(), 0, "{}", check.stdout());
+    // A refused first file takes its new store with it.
+    std::fs::create_dir_all(project.root().join("src/answer")).unwrap();
+    assert!(attempt(&project, &["write", "src/answer/.concepts/answer.en-GB.md"], "not an entry\n").is_err());
+    assert!(!project.root().join("src/answer/.concepts").exists(), "the store began by the refused write is gone");
+}
+
+/// A domain's file is named by its path from the project's root, from anywhere in it, or as
+/// `.concepts/<file>` from the domain's folder; a bare name is the root store's wherever it is
+/// typed (`docs/reference/commands.md`). `restore` reads a domain's file at its own path in HEAD.
+#[test]
+fn a_domain_file_is_named_from_the_root_or_from_its_folder_and_restored() {
+    let project = domain(State::Open);
+    let redrafted = PLAN.replace("writes run", "the writes of a script run");
+    let from_folder = project
+        .shell(&format!("cd src/engine && printf '%s' '{redrafted}' | four-loops write .concepts/plan.en-GB.md"));
+    assert_eq!(from_folder.code(), 0, "{}", from_folder.stderr());
+    assert_eq!(project.read(PLANNED), redrafted);
+    let bare = project.shell(&format!("cd src/engine && printf '%s' '{ENTRY}' | four-loops write plan.en-GB.md"));
+    assert_eq!(bare.code(), 0, "{}", bare.stderr());
+    assert_eq!(project.read(".concepts/plan.en-GB.md"), ENTRY, "a bare name is the root store's");
+    project.commit("Redraft Plan");
+    project.write(PLANNED, "tampered\n");
+    let check = project.run(&["check"], "").stdout();
+    let told =
+        format!("{PLANNED} was edited outside four-loops: `four-loops adopt {PLANNED}` validates and records it");
+    assert!(check.contains(&told), "{check}");
+    let from_elsewhere = project.shell(&format!("cd src && four-loops restore {PLANNED}"));
+    assert_eq!(from_elsewhere.code(), 0, "{}", from_elsewhere.stderr());
+    assert_eq!(project.read(PLANNED), redrafted, "the version in HEAD, which the lock records");
+}
+
+/// Settings, the lock, the baseline, the README and the records stand in the root store alone:
+/// in a domain's they have no place, for `check`, `write` and `adopt` alike.
+#[test]
+fn records_and_settings_in_a_domain_have_no_place() {
+    let project = domain(State::Open);
+    let placeless = [
+        ("src/engine/.concepts/four-loops.toml", "locale = \"en-GB\"\n"),
+        ("src/engine/.concepts/decisions/R2.toml", &RULING.replace("R1", "R2")),
+        ("src/engine/.concepts/differences/D2.toml", &DIFFERENCE.replace("D1", "D2")),
+        ("src/engine/.concepts/baseline.toml", BASELINE),
+        ("src/engine/.concepts/README.md", "# Concepts\n"),
+    ];
+    for (path, text) in placeless {
+        let refused = attempt(&project, &["write", path], text).expect_err(path);
+        assert!(refused.contains(&format!("{path} has no place in the store")), "{refused}");
+        assert!(!project.root().join(path).exists(), "{path} is not left behind");
+        project.write(path, text);
+    }
+    let run = project.run(&["check"], "");
+    assert_eq!(run.code(), 1, "{}", run.stdout());
+    for (path, _) in placeless {
+        let told = format!("error: integrity: {path} has no place in the store");
+        assert!(run.stdout().contains(&told), "{path}:\n{}", run.stdout());
+    }
+}
+
+/// The root's lock governs every store: frozen, it refuses a domain's entry as the root's, and
+/// lets a domain's `code.toml` change, as the root's.
+#[test]
+fn a_frozen_root_freezes_every_domain() {
+    let project = domain(State::Frozen);
+    let refused = attempt(&project, &["write", PLANNED], &PLAN.replace("writes", "the writes")).unwrap_err();
+    assert!(refused.contains(&format!("the store is frozen: {PLANNED} cannot change")), "{refused}");
+    let added = attempt(&project, &["write", "src/engine/.concepts/order.en-GB.md"], &PLAN.replace("Plan", "Order"));
+    assert!(added.is_err(), "no new entry in a domain either");
+    let code = "[concept.Plan]\nhome = [\"Plan\"]\n";
+    assert_eq!(attempt(&project, &["write", "src/engine/.concepts/code.toml"], code), Ok(()));
+    assert_eq!(field(&project, "concepts.lock", "state"), Some("frozen".into()));
+}
+
+/// `init` refuses where a store lies above its folder or below it, naming it: a project has
+/// one root store, its topmost.
+#[test]
+fn init_with_a_store_above_or_below_refuses() {
+    let project = Project::new();
+    project.ok(&["init", "--locale", "en-GB"]);
+    std::fs::create_dir_all(project.root().join("src/engine")).unwrap();
+    let above = project.run(&["--root", "src/engine", "init", "--locale", "en-GB"], "");
+    assert_eq!(above.code(), 2, "{}", above.stdout());
+    assert!(
+        above.stderr().contains(&format!("{} lies above", project.root().join(".concepts").display())),
+        "{}",
+        above.stderr()
+    );
+    assert!(!project.root().join("src/engine/.concepts").exists());
+    let below = Project::new();
+    below.write("lib/.concepts/plan.en-GB.md", PLAN);
+    let run = below.run(&["init", "--locale", "en-GB"], "");
+    assert_eq!(run.code(), 2, "{}", run.stdout());
+    assert!(run.stderr().contains("lib/.concepts lies below"), "{}", run.stderr());
+    assert!(!below.root().join(".concepts").exists());
+}
+
+/// `--root` names the project's root: a folder whose store a store above makes a domain's is
+/// refused, naming the root, so that no second lock begins there.
+#[test]
+fn root_naming_a_domain_refuses() {
+    let project = domain(State::Open);
+    for args in [&["--root", "src/engine", "check"][..], &["--root", "src/engine", "adopt"][..]] {
+        let run = project.run(args, "");
+        assert_eq!(run.code(), 2, "{args:?}: {}", run.stdout());
+        let told = format!("holds a domain's store of the project at {}", project.root().display());
+        assert!(run.stderr().contains(&told), "{args:?}: {}", run.stderr());
+    }
+    assert!(!project.root().join("src/engine/.concepts/concepts.lock").exists());
+}
+
+/// A domain's store that the lock does not record, written by hand, is reported by `check`,
+/// which a walk of the tree finds, and `adopt` records it.
+#[test]
+fn a_store_not_yet_adopted_is_reported() {
+    let project = project(State::Open);
+    project.write(PLANNED, PLAN);
+    let run = project.run(&["check"], "");
+    assert_eq!(run.code(), 1, "{}", run.stdout());
+    let warned = "warning: integrity: src/engine/.concepts/ is a store that the lock does not record yet";
+    assert!(run.stdout().contains(warned), "{}", run.stdout());
+    assert!(
+        run.stdout().contains(&format!("error: integrity: {PLANNED} was added outside four-loops")),
+        "{}",
+        run.stdout()
+    );
+    project.ok(&["adopt"]);
+    let run = project.run(&["check"], "");
+    assert_eq!(run.code(), 0, "{}", run.stdout());
+    assert!(!run.stdout().contains("does not record yet"), "{}", run.stdout());
+}
+
+/// `home add` finds the concept among the stores and writes the `code.toml` of the one that has
+/// it, a domain's holding its concepts alone, opened by the root's header; when two have a
+/// concept of that name, it asks for `--domain` (`docs/reference/commands.md`).
+#[test]
+fn home_add_finds_a_domain_concept_and_asks_when_two_have_it() {
+    let project = domain(State::Open);
+    let header = "# SPDX-License-Identifier: EUPL-1.2";
+    let settings = format!("header = \"{header}\"\nlocale = \"en-GB\"\n");
+    assert_eq!(attempt(&project, &["write", "four-loops.toml"], &settings), Ok(()));
+    let added = project.ok(&["home", "add", "Plan", "PlanStep"]);
+    assert!(added.contains("adopted src/engine/.concepts/code.toml"), "{added}");
+    let code = project.read("src/engine/.concepts/code.toml");
+    assert_eq!(code, format!("{header}\n[concept.Plan]\nhome = [\"PlanStep\"]\n"));
+    assert!(!project.read(".concepts/code.toml").contains("PlanStep"), "the root's is left alone");
+    std::fs::create_dir_all(project.root().join("src/answer")).unwrap();
+    assert_eq!(attempt(&project, &["write", "src/answer/.concepts/plan.en-GB.md"], PLAN), Ok(()));
+    let asked = attempt(&project, &["home", "add", "Plan", "Step"], "").unwrap_err();
+    assert!(
+        asked.contains("Plan is a concept of several stores, src/answer, src/engine: add `--domain <folder>`"),
+        "{asked}"
+    );
+    assert_eq!(attempt(&project, &["home", "add", "Plan", "Step", "--domain", "src/answer"], ""), Ok(()));
+    assert!(project.read("src/answer/.concepts/code.toml").ends_with("[concept.Plan]\nhome = [\"Step\"]\n"));
+    // A domain's `code.toml` holds its concepts alone: `[rust]` is the root's.
+    let rust = "[rust]\nroots = [\"src\"]\n";
+    let refused = attempt(&project, &["write", "src/answer/.concepts/code.toml"], rust).unwrap_err();
+    assert!(refused.contains("a domain's code.toml holds only `[concept.*]`, not `rust`"), "{refused}");
+}
+
+/// A difference names a concept of any store; a name that several stores define is written
+/// `<folder>: <name>`, and the bare name is then an error asking for that form
+/// (`docs/reference/store.md`).
+#[test]
+fn a_difference_names_a_domain_concept_and_a_shared_name_by_its_folder() {
+    let project = domain(State::Open);
+    let new = |id: &str, concept: &str| {
+        let args = ["difference", "new", "--id", id, "--concept", concept, "--class", "code-defect", "--summary", "s"];
+        attempt(&project, &args, "")
+    };
+    assert_eq!(new("D2", "Plan"), Ok(()), "a domain's concept");
+    std::fs::create_dir_all(project.root().join("src/answer")).unwrap();
+    assert_eq!(attempt(&project, &["write", "src/answer/.concepts/plan.en-GB.md"], PLAN), Ok(()));
+    let shared = "names Plan, which several stores define, src/answer, src/engine: write `<folder>: Plan`";
+    let check = project.run(&["check"], "");
+    assert_eq!(check.code(), 1, "{}", check.stdout());
+    assert!(check.stdout().contains(&format!("error: differences: D2: {shared}")), "{}", check.stdout());
+    let qualified = project.read(".concepts/differences/D2.toml").replace("\"Plan\"", "\"src/engine: Plan\"");
+    assert_eq!(attempt(&project, &["write", "differences/D2.toml"], &qualified), Ok(()));
+    assert!(new("D3", "Plan").unwrap_err().contains(shared));
+    assert_eq!(new("D3", "src/answer: Plan"), Ok(()));
+    let elsewhere = new("D4", "src/engine: Relation").unwrap_err();
+    assert!(elsewhere.contains("names Relation of src/engine, which that store does not define"), "{elsewhere}");
+    assert!(new("D4", "src/engine: Ghost").unwrap_err().contains("names the concept src/engine: Ghost"));
+}
+
+/// `four-loops concepts [path]` lists the stores of a file or a folder, by default the current
+/// one, the root's first, each by its folder, then each of its entries' concept, tier, path and
+/// summary: a sibling domain's are left out (`docs/reference/commands.md`).
+#[test]
+fn concepts_lists_the_root_then_the_domain_for_a_path() {
+    let project = domain(State::Open);
+    std::fs::create_dir_all(project.root().join("src/answer")).unwrap();
+    let answer = PLAN.replace("Plan", "Answer");
+    assert_eq!(attempt(&project, &["write", "src/answer/.concepts/answer.en-GB.md"], &answer), Ok(()));
+    let root = ".concepts/\n  Relation, kernel, .concepts/relation.en-GB.md: A named set of rows.\n";
+    let engine =
+        "src/engine/.concepts/\n  Plan, kernel, src/engine/.concepts/plan.en-GB.md: The order in which writes run.\n";
+    let status = project.git(&["status", "--porcelain", "--ignored"]);
+    assert_eq!(project.ok(&["concepts", "src/engine/plan.rs"]), format!("{root}{engine}"));
+    let here = project.shell("cd src/engine && four-loops concepts");
+    assert_eq!((here.code(), here.stdout()), (0, format!("{root}{engine}")), "{}", here.stderr());
+    assert_eq!(project.ok(&["concepts"]), root);
+    assert_eq!(project.git(&["status", "--porcelain", "--ignored"]), status, "it writes nothing");
+}
+
+/// `restore` brings back a recorded file of a domain whose store's folder is gone, as `write`
+/// makes it for a first file.
+#[test]
+fn restore_makes_again_the_store_of_a_recorded_domain_file() {
+    let project = domain(State::Open);
+    std::fs::remove_dir_all(project.root().join("src/engine/.concepts")).unwrap();
+    assert_eq!(attempt(&project, &["restore", PLANNED], ""), Ok(()));
+    assert_eq!(project.read(PLANNED), PLAN);
+    assert_eq!(project.run(&["check"], "").code(), 0);
+}
+
+/// `restore` of the last file of a domain, which the lock does not record, takes its emptied
+/// store with it; and an empty `.concepts/` is no store, which `check` would warn of for good.
+#[test]
+fn restore_of_the_last_unrecorded_file_of_a_domain_removes_its_store() {
+    let project = domain(State::Open);
+    project.write("src/answer/.concepts/answer.en-GB.md", &PLAN.replace("Plan", "Answer"));
+    assert_eq!(attempt(&project, &["restore", "src/answer/.concepts/answer.en-GB.md"], ""), Ok(()));
+    assert!(!project.root().join("src/answer/.concepts").exists());
+    std::fs::create_dir_all(project.root().join("src/answer/.concepts")).unwrap();
+    let run = project.run(&["check"], "");
+    assert_eq!(run.code(), 0, "{}", run.stdout());
+    assert!(!run.stdout().contains("src/answer"), "{}", run.stdout());
+}
+
+/// A domain's file may be named by its absolute path, for `write`, `adopt` and `restore` alike,
+/// which the lock records by its path from the project's root.
+#[test]
+fn a_domain_file_is_named_by_its_absolute_path() {
+    let project = domain(State::Open);
+    let file = project.root().join("src/engine/.concepts/order.en-GB.md");
+    let absolute = file.to_string_lossy().into_owned();
+    assert_eq!(attempt(&project, &["write", &absolute], &PLAN.replace("Plan", "Order")), Ok(()));
+    assert!(recorded(&project).contains(&"src/engine/.concepts/order.en-GB.md".to_owned()));
+    project.write("src/engine/.concepts/order.en-GB.md", &PLAN.replace("Plan", "Sequence"));
+    assert_eq!(attempt(&project, &["adopt", &absolute], ""), Ok(()));
+    project.commit("Add Order");
+    project.write("src/engine/.concepts/order.en-GB.md", "tampered\n");
+    assert_eq!(attempt(&project, &["restore", &absolute], ""), Ok(()));
+    assert_eq!(project.read("src/engine/.concepts/order.en-GB.md"), PLAN.replace("Plan", "Sequence"));
+}
+
+/// A store's folder exists to be named: a mistyped domain folder makes up no domain, for any
+/// command that takes a path.
+#[test]
+fn a_mistyped_domain_folder_makes_up_no_domain() {
+    let project = domain(State::Open);
+    let typo = "src/engin/.concepts/plan.en-GB.md";
+    for args in [&["write", typo][..], &["adopt", typo][..], &["restore", typo][..]] {
+        let run = project.run(args, PLAN);
+        assert_eq!(run.code(), 2, "{args:?}: {}", run.stdout());
+        assert!(run.stderr().contains(&format!("{typo} is not in the store")), "{args:?}: {}", run.stderr());
+    }
+    assert!(!project.root().join("src/engin").exists());
+}

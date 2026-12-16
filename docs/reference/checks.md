@@ -5,6 +5,40 @@ store's own checks (integrity, records, translations; see [store.md](store.md)).
 is derived from the specification's structure: none is written by hand. A failing check
 prints `error: <check>: <subject>: <detail>`; the summary line `alloy:` gives the counts.
 
+## Assemblies
+
+Each store's specification is checked in an assembly of its own
+([domain stores](store.md#domain-stores)):
+
+- the root's: the root store's files, but its files of ties;
+- a domain's: the files of each of its stores, the root's and those on its path, but files of
+  ties; each file of ties that names one of those stores; and, for each such file, the files
+  of each other domain that it ties, with that domain's stores. Ties are not taken
+  transitively: a tie of a tied domain is not.
+
+An entry is stamped and checked in its own store's assembly, so that a domain's fact that
+names a root's signature leaves the root's entries in step. Every check and every command of
+the specification runs in every assembly that holds it: a domain's facts may make a root's
+signature vacuous or a root's field derivable, and a domain's signature that extends a root's,
+such as `sig Rows extends Edge {}`, may refute a root's assertion, such as
+`Edge = Copy + Derive`, that held with the root's files alone. A store with no file of its own,
+but files of ties, has no assembly.
+
+When there are several assemblies, each gets its summary line, `alloy: the root: ...` or
+`alloy: src/engine: ...`, and each failure names the assemblies that found it, once:
+`error: not vacuous: B: no instance has it non-empty, up to scope 5 (in the root, src/engine)`.
+With the root's alone, nothing is named.
+
+Alloy's errors that the stores explain are followed by why:
+
+- a name that a root's file uses and a domain declares cannot be found in the root's
+  assembly: a domain may use the root's concepts, never the reverse;
+- a name of a sibling domain that a domain's file uses cannot be found without a file of ties;
+  with one, `check` still reports the use, `error: domains:`, since a domain uses its own
+  concepts and those of the stores above it, and a fact of ties names both;
+- a name that two domains declare, which a file of ties assembles into one module, is
+  declared twice: the error names the file of ties, and the remedy.
+
 ## Settings
 
 In `.concepts/four-loops.toml`:
@@ -40,9 +74,11 @@ In `.concepts/four-loops.toml`:
   apart costs no run. The summary counts them as pairs told apart by earlier instances.
 - **Annotations**: a comment line `--@ four-loops/decision: <id>` right above a fact or an
   assertion cites a decision, which must exist; `--@ four-loops/aux` above a signature or a
-  parameterless function exempts it from needing an entry. Another name in the
-  namespace `four-loops/` is an error; the short forms, without it, are read with a warning
-  per file ([store.md](store.md)).
+  parameterless function exempts it from needing an entry; `--@ four-loops/domains: <folder>,
+  ...` above a fact or an assertion makes its file a file of ties
+  ([store.md](store.md#files-of-ties)). Another name in the namespace `four-loops/` is an
+  error; the short forms, without it, are read with a warning per file
+  ([store.md](store.md)).
 
 ## Alloy's configuration
 
@@ -69,7 +105,8 @@ cached.
 
 ## Cache
 
-Results are cached in `.concepts/.cache/` (or `FOUR_LOOPS_CACHE`), keyed by a digest of the
-specification's files (every `.als` at the top of the store, by path and text), the settings, the runner and the code of four-loops that phrases
-its requests, the jar, the native solvers and the version of four-loops. A check of an
-unchanged store reads the cache and starts no JVM; `check --fresh` runs Alloy again.
+Results are cached in the root store's `.cache/` (or `FOUR_LOOPS_CACHE`), each assembly's
+apart, keyed by a digest of its files (by path and text), the settings, the runner and the code
+of four-loops that phrases its requests, the jar, the native solvers and the version of
+four-loops. A check of an unchanged assembly reads
+the cache and starts no JVM, while a changed one runs; `check --fresh` runs Alloy again.

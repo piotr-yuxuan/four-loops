@@ -242,3 +242,92 @@ fn the_sweep_reports_alike_with_or_without_a_wordnet() {
     assert!(without.stdout().contains("TableName"), "{}", without.stdout());
     assert_eq!((with.code(), with.stdout(), with.stderr()), (without.code(), without.stdout(), without.stderr()));
 }
+
+/// The engine's Plan, which avoids `queue`, and claims and homes its domain's `plan.rs`.
+const ENGINE_PLAN: &str =
+    "+++\nconcept = \"Plan\"\ntier = \"kernel\"\navoid = [\"queue\"]\n+++\n\n# Plan\n\nAn order.\n";
+const ENGINE_CODE: &str = "[concept.Plan]\nhome = [\"Plan\"]\npaths = [\"plan.rs\"]\n";
+
+/// The project of `project`, with a ruling that retires `Holder`, and two sibling domains
+/// recorded by the root's lock, each with a concept Plan of its own that homes `Plan`: the
+/// engine's avoids `queue`, the answer's nothing; then the sources given.
+fn domains(sources: &[(&str, &str)]) -> Project {
+    let project = project(CODE, &[("src/relation.rs", SOURCE)]);
+    let ruling = "id = \"R1\"\nkind = \"ruling\"\nstatus = \"accepted\"\ntitle = \"Pieces replace holders\"\n\
+                  retires = [{ name = \"Holder\", replaced_by = \"Piece\" }]\n";
+    project.write(".concepts/decisions/R1.toml", ruling);
+    project.write("src/engine/.concepts/plan.en-GB.md", ENGINE_PLAN);
+    project.write("src/engine/.concepts/code.toml", ENGINE_CODE);
+    project.write("src/answer/.concepts/plan.en-GB.md", &ENGINE_PLAN.replace("avoid = [\"queue\"]\n", ""));
+    project.write("src/answer/.concepts/code.toml", ENGINE_CODE);
+    project.ok(&["adopt"]);
+    for (path, text) in sources {
+        project.write(path, text);
+    }
+    project
+}
+
+/// Each file is judged by its own stores: a word that a domain avoids in its sibling's file is
+/// nothing, a retired name is refused everywhere, and each store's `code.toml` is checked
+/// against the files that it covers, a domain's named by its path from the project's root.
+#[test]
+fn each_file_is_judged_by_its_own_stores() {
+    let queued = "pub struct Plan;\n\npub fn queue_writes() {}\n";
+    let project = domains(&[("src/engine/plan.rs", queued), ("src/answer/plan.rs", "pub fn holder_count() {}\n")]);
+    let output = fails(&project);
+    assert!(output.contains("src/engine/plan.rs:3: `queue_writes` uses `queue`"), "{output}");
+    assert!(!output.contains("src/answer/plan.rs:3"), "{output}");
+    assert!(output.contains("src/answer/plan.rs:1: `holder_count` uses `Holder`"), "{output}");
+    let unknown = "error: src/answer/.concepts/code.toml: the home of Plan names `Plan`, which no adapted file defines";
+    assert!(output.contains(unknown), "{output}");
+    assert_eq!(violations(&project), ["rejected queue_writes", "retired holder_count", "unknown-home Plan"]);
+}
+
+#[test]
+fn one_name_in_two_sibling_domains_is_not_defined_twice() {
+    let plan = "pub struct Plan;\n";
+    let project = domains(&[("src/engine/plan.rs", plan), ("src/answer/plan.rs", plan)]);
+    project.ok(&["sweep"]);
+}
+
+#[test]
+fn one_name_in_a_domain_and_above_it_is_defined_twice() {
+    let plan = "pub struct Plan;\n";
+    let project = domains(&[("src/engine/plan.rs", plan), ("src/answer/plan.rs", plan), ("src/plan.rs", plan)]);
+    let output = fails(&project);
+    let twice = "src/engine/plan.rs:1: `Plan` is defined 3 times outside tests, at src/answer/plan.rs:1, \
+                 src/engine/plan.rs:1, src/plan.rs:1";
+    assert!(output.contains(twice), "{output}");
+    assert_eq!(violations(&project), ["defined-twice Plan", "homeless Plan"]);
+}
+
+/// Two types of one name in sibling domains are defined twice when a home of a store above both
+/// names the type, as the hook's guidance says (`Stores::related`).
+#[test]
+fn a_home_of_a_store_above_both_makes_sibling_types_defined_twice() {
+    let plan = "pub struct Plan;\n";
+    let project = domains(&[("src/engine/plan.rs", plan), ("src/answer/plan.rs", plan)]);
+    project.ok(&["sweep"]);
+    let homed = CODE.replace("home = [\"Relation\"]", "home = [\"Relation\", \"Plan\"]");
+    assert_eq!(project.run(&["write", "code.toml"], &homed).code(), 0);
+    let output = fails(&project);
+    assert!(output.contains("`Plan` is defined 2 times outside tests, at src/answer/plan.rs:1, src/engine/plan.rs:1"));
+    assert_eq!(violations(&project), ["defined-twice Plan"]);
+}
+
+/// An avoided word's `allow` names a concept of its entry's store or of a store below: the
+/// root's word is free in the files of a domain's concept, and judged elsewhere.
+#[test]
+fn an_allowed_word_is_free_in_the_files_of_a_concept_below() {
+    let slots = "pub struct Plan;\n\npub fn slot_count() {}\n";
+    let project = domains(&[
+        ("src/engine/plan.rs", slots),
+        ("src/relation.rs", &format!("{SOURCE}\npub fn slot_count() {{}}\n")),
+    ]);
+    let relation = RELATION.replace("+++\n\n", "avoid = [{ word = \"slot\", allow = [\"Plan\"] }]\n+++\n\n");
+    assert_eq!(project.run(&["write", "relation.en-GB.md"], &relation).code(), 0);
+    let output = fails(&project);
+    assert!(output.contains("src/relation.rs:9: `slot_count` uses `slot`"), "{output}");
+    assert!(!output.contains("src/engine/plan.rs:3"), "{output}");
+    assert_eq!(violations(&project), ["rejected slot_count", "unknown-home Plan"]);
+}

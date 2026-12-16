@@ -148,3 +148,29 @@ fn a_store_below_the_top_of_the_repository_is_read_at_the_revision() {
     assert!(diff.contains("- added R2"), "{diff}");
     assert!(!diff.contains("R1") && !diff.contains("réseau") && !diff.contains("## State"), "{diff}");
 }
+
+/// Each store's declarations, entries and homes are compared in a section of their own, named
+/// after the store when the project has several; the root's unchanged ones say nothing.
+#[test]
+fn a_change_in_a_domain_is_shown_under_its_store() {
+    common::alloy();
+    let project = Project::new();
+    project.ok(&["init", "--locale", "en-GB"]);
+    project.write(".concepts/concepts.als", BEFORE);
+    project.write("src/engine/.concepts/plan.als", "sig Plan { reads: set Relation }\n");
+    project.write("src/engine/.concepts/plan.en-GB.md", &entry("Plan", "An order of writes."));
+    project.commit("The stores as they were");
+    project.write("src/engine/.concepts/plan.als", "sig Plan { reads: set Relation, writes: set Relation }\n");
+    project.write("src/engine/.concepts/plan.en-GB.md", &entry("Plan", "An order of reads and writes."));
+    project.write("src/engine/.concepts/code.toml", "[concept.Plan]\nhome = [\"Plan\"]\n");
+    let diff = project.ok(&["diff", "HEAD"]);
+    let specification = section(&diff, "Specification of src/engine");
+    assert!(specification.contains("- changed sig `Plan`: Plan { reads: set Relation, writes:"), "{diff}");
+    let translations = section(&diff, "Translations of src/engine");
+    assert!(
+        translations.contains("- changed src/engine/.concepts/plan.en-GB.md: An order of reads and writes."),
+        "{diff}"
+    );
+    assert!(section(&diff, "Homes of src/engine").contains("- added Plan: Plan"), "{diff}");
+    assert!(!diff.contains("of the root"), "the root's declarations did not change: {diff}");
+}

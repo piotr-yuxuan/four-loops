@@ -9,12 +9,13 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
+use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
 use crate::adapter::{self, Declaration, Kind};
 use crate::rules::{Context, Rule, Violation};
-use crate::store;
+use crate::store::{self, Code, Stores};
 
 /// `baseline.toml`: the violations accepted when the tool was adopted.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -40,24 +41,30 @@ impl Accepted {
 }
 
 /// Every file under the project's root that the adapter or the word checks read, files that
-/// git ignores and the store left out, by its path relative to the root, with its text.
+/// git ignores and every store left out, by its path relative to the root, with its text.
 pub fn files(context: &Context) -> impl Iterator<Item = (String, String)> + '_ {
-    let walk =
-        ignore::WalkBuilder::new(&context.store.root).hidden(false).filter_entry(|e| e.file_name() != ".git").build();
+    let root = &context.stores.root().root;
+    let walk = ignore::WalkBuilder::new(root).hidden(false).filter_entry(|e| e.file_name() != ".git").build();
     walk.filter_map(Result::ok).filter(|item| item.file_type().is_some_and(|t| t.is_file())).filter_map(|item| {
-        let path = context.project_path(item.path()).filter(|path| !path.starts_with(".concepts/"))?;
+        let path = context.project_path(item.path()).filter(|path| !path.split('/').any(|part| part == store::DIR))?;
         let read = context.adapted(&path) || context.worded(&path);
         read.then(|| fs::read_to_string(item.path()).ok().map(|text| (path, text))).flatten()
     })
 }
 
 /// The violations of the tree, in path and line order: the rules' in every file that `files`
-/// gives; then those of `code.toml` against the adapted files' declarations outside tests: a
-/// type's name defined twice, a home that names no type, an operation that names no function.
-pub fn violations(context: &Context) -> Vec<Violation> {
+/// gives, each judged by its own stores; then those of each store's `code.toml` against the
+/// adapted files' declarations outside tests in the files that the store covers: a type's
+/// name defined twice where `Stores::related` makes the two one, a home that names no type,
+/// an operation that names no function.
+pub fn violations(stores: &Stores) -> Result<Vec<Violation>, String> {
+    let contexts = (stores.all())
+        .map(|(folder, _)| Context::read(stores.clone(), folder).map(|context| (folder, context)))
+        .collect::<Result<BTreeMap<&str, Context>, String>>()?;
     let mut violations = Vec::new();
     let mut declared: Vec<(String, Declaration)> = Vec::new();
-    for (path, text) in files(context) {
+    for (path, text) in files(&contexts[""]) {
+        let context = &contexts[stores.nearest(&path)];
         if context.adapted(&path) {
             let declarations = adapter::declarations(&text);
             violations.extend(context.declarations(&path, &declarations));
@@ -67,38 +74,58 @@ pub fn violations(context: &Context) -> Vec<Violation> {
         }
     }
     // Where each type is defined, in path and line order rather than the walk's, an associated
-    // type of a trait's impl left out, and each function by the name that an operation gives
-    // it: `name` free, `Type::name` in an impl of `Type` or in the trait `Type`.
+    // type of a trait's impl left out.
     declared.sort_by(|(a, x), (b, y)| (a, x.line).cmp(&(b, y.line)));
     let mut types: BTreeMap<&str, Vec<(&str, usize)>> = BTreeMap::new();
     for (path, declaration) in declared.iter().filter(|(_, d)| d.kind.is_type() && !d.fixed) {
         types.entry(declaration.name.as_str()).or_default().push((path.as_str(), declaration.line));
     }
-    let functions: BTreeSet<String> = (declared.iter())
-        .filter(|(_, d)| d.kind == Kind::Function)
-        .map(|(_, d)| d.scope.as_ref().map_or_else(|| d.name.clone(), |scope| format!("{scope}::{}", d.name)))
-        .collect();
-    for (name, places) in types.iter().filter(|(_, places)| places.len() > 1) {
-        let (path, line) = places[1];
-        let all: Vec<String> = places.iter().map(|(path, line)| format!("{path}:{line}")).collect();
+    for (name, places) in &types {
+        let homes = |path: &str| contexts[stores.nearest(path)].homing(name);
+        let twin =
+            |(a, x): &&(&str, usize)| places.iter().any(|(b, y)| (a, x) != (b, y) && stores.related(a, b, &homes(a)));
+        let twins: Vec<&(&str, usize)> = places.iter().filter(twin).collect();
+        let [_, (path, line), ..] = twins.as_slice() else { continue };
+        let all: Vec<String> = twins.iter().map(|(path, line)| format!("{path}:{line}")).collect();
         let message = format!(
             "{path}:{line}: `{name}` is defined {} times outside tests, at {}: a home names a type by its name \
              alone, so each needs a name of its own.",
-            places.len(),
+            twins.len(),
             all.join(", ")
         );
+        let (path, line) = (*path, *line);
         violations.push(Violation { path: path.into(), line, rule: Rule::DefinedTwice, name: (*name).into(), message });
     }
-    let code = format!("{}/{}", store::DIR, store::CODE);
+    for (folder, _) in stores.all() {
+        violations.extend(bindings(folder, &stores.code(folder)?, &declared));
+    }
+    violations.sort();
+    Ok(violations)
+}
+
+/// The violations of a store's `code.toml` against the declarations of the files that it
+/// covers: a home that names no type, an operation that names no function, by the name that
+/// an operation gives it: `name` free, `Type::name` in an impl of `Type` or in the trait `Type`.
+fn bindings(folder: &str, code: &Code, declared: &[(String, Declaration)]) -> Vec<Violation> {
+    let covered: Vec<&Declaration> =
+        (declared.iter()).filter(|(path, _)| store::covers(folder, path)).map(|(_, d)| d).collect();
+    let types: BTreeSet<&str> =
+        covered.iter().filter(|d| d.kind.is_type() && !d.fixed).map(|d| d.name.as_str()).collect();
+    let functions: BTreeSet<String> = (covered.iter())
+        .filter(|d| d.kind == Kind::Function)
+        .map(|d| d.scope.as_ref().map_or_else(|| d.name.clone(), |scope| format!("{scope}::{}", d.name)))
+        .collect();
+    let path = Path::new(folder).join(store::DIR).join(store::CODE).to_string_lossy().replace('\\', "/");
     let violation = |rule, name: &str, message: String| Violation {
-        path: code.clone(),
+        path: path.clone(),
         line: 0,
         rule,
         name: name.into(),
-        message: format!("{code}: {message}"),
+        message: format!("{path}: {message}"),
     };
-    for (concept, binding) in &context.code.concept {
-        violations.extend(binding.home.iter().filter(|home| !types.contains_key(home.as_str())).map(|home| {
+    let mut violations = Vec::new();
+    for (concept, binding) in &code.concept {
+        violations.extend(binding.home.iter().filter(|home| !types.contains(home.as_str())).map(|home| {
             let message = format!(
                 "the home of {concept} names `{home}`, which no adapted file defines as a type outside tests: \
                  define the type, or take it out of the home."
@@ -117,7 +144,6 @@ pub fn violations(context: &Context) -> Vec<Violation> {
             violation(Rule::UnknownOperation, symbol, message)
         }));
     }
-    violations.sort();
     violations
 }
 

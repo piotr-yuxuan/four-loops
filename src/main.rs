@@ -14,13 +14,13 @@ use toml::value::Datetime;
 
 use four_loops::check::Level;
 use four_loops::records::{Decision, DecisionKind, DecisionStatus, Difference, DifferenceClass, Disposition};
-use four_loops::store::{State, Store};
+use four_loops::store::{State, Store, Stores};
 
 #[derive(Parser)]
 #[command(name = "four-loops", version, about = "Keep a project's concepts clean while coding agents write its code")]
 struct Cli {
-    /// The project's root, which holds `.concepts/`; by default the nearest at or above the
-    /// current folder.
+    /// The project's root, which holds its root store, `.concepts/`; by default the topmost at
+    /// or above the current folder, the stores below it being domains.
     #[arg(long, global = true)]
     root: Option<PathBuf>,
     #[command(subcommand)]
@@ -92,6 +92,12 @@ enum Verb {
         /// The locale of the entries, a BCP 47 tag such as `en-GB` or `en-US`.
         #[arg(long)]
         locale: String,
+    },
+    /// The stores of a file or a folder and their entries, the root's first: the entries to
+    /// read before working there.
+    Concepts {
+        /// A file or a folder of the project; by default the current folder.
+        path: Option<PathBuf>,
     },
     /// Look a word up in the wordnet that `FOUR_LOOPS_WORDNET` names, to inspire an author.
     Wordnet {
@@ -203,8 +209,15 @@ enum DispositionArg {
 
 #[derive(Subcommand)]
 enum HomeVerb {
-    /// Add a type to a concept's home.
-    Add { concept: String, name: String },
+    /// Add a type to a concept's home, in the `code.toml` of the store that has the concept.
+    Add {
+        concept: String,
+        name: String,
+        /// The folder of the domain whose concept it is, from the project's root, when several
+        /// stores have one of that name.
+        #[arg(long)]
+        domain: Option<String>,
+    },
 }
 
 fn main() -> ExitCode {
@@ -254,12 +267,25 @@ fn run(cli: Cli) -> Result<bool, String> {
     if !store.dir.is_dir() {
         return Err(format!("{} holds no `.concepts/`", store.root.display()));
     }
+    // A project's root store is its topmost: one below it is a domain's, which has no lock.
+    if let Some(root) = Store::find(&store.root).filter(|found| found.root != store.root) {
+        return Err(format!(
+            "{} holds a domain's store of the project at {}: give `--root {}`, or none",
+            store.root.display(),
+            root.root.display(),
+            root.root.display()
+        ));
+    }
     // Only the migration reads the layout before pairs: the lock says why the rest cannot.
     if store.before_pairs() && !matches!(cli.command, Verb::Migrate { .. }) {
         store.lock()?;
     }
     let relative =
         |path: &Path| store.relative(path, &current).ok_or(format!("{} is not in the store", path.display()));
+    // The current folder, by its path from the project's root; the root's outside it.
+    let here = current
+        .strip_prefix(&store.root)
+        .map_or_else(|_| String::new(), |path| path.to_string_lossy().replace('\\', "/"));
     let today = today();
     let report = |result: Result<Vec<String>, String>| match result {
         Ok(lines) => {
@@ -298,14 +324,17 @@ fn run(cli: Cli) -> Result<bool, String> {
         Verb::Difference(DifferenceVerb::New(new)) => {
             report(difference(new).and_then(|d| change::new_difference(&store, d, today)))
         }
-        Verb::Home(HomeVerb::Add { concept, name }) => report(change::add_home(&store, &concept, &name, today)),
+        Verb::Home(HomeVerb::Add { concept, name, domain }) => {
+            report(change::add_home(&store, &concept, &name, domain.as_deref(), today))
+        }
         Verb::Sweep { write_baseline, prune } => sweep(store, write_baseline, prune, today),
         Verb::Diff { revision } => diff::run(&store, &revision).map(|text| {
             print!("{text}");
             true
         }),
         Verb::Migrate { locale } => report(migrate::run(&store, &locale)),
-        Verb::Wordnet { word } => wordnet::run(store, &word).map(|text| {
+        Verb::Concepts { path } => concepts(&store, &current.join(path.unwrap_or_default())),
+        Verb::Wordnet { word } => wordnet::run(Stores::read(&store, false), &here, &word).map(|text| {
             print!("{text}");
             true
         }),
@@ -372,19 +401,26 @@ fn difference(new: NewDifference) -> Result<Difference, String> {
     })
 }
 
-/// `four-loops check`: prints each finding, then a summary of the Alloy checks.
+/// `four-loops check`: prints each finding, then a summary of the Alloy checks of each
+/// assembly, named after its store when there are several.
 fn check(store: &Store, fresh: bool, today: Datetime) -> Result<bool, String> {
     let outcome = check::run(store, &check::Options { fresh, today })?;
     for finding in &outcome.findings {
         let level = if finding.level == Level::Error { "error" } else { "warning" };
         println!("{level}: {}: {}", finding.area, finding.message);
     }
-    if let Some(report) = &outcome.alloy {
+    let several = outcome.alloy.len() > 1;
+    for check::Checked { store, report, cached } in &outcome.alloy {
+        let name = match (several, store.as_str()) {
+            (false, _) => String::new(),
+            (true, "") => "the root: ".to_owned(),
+            (true, folder) => format!("{folder}: "),
+        };
         let passed = report.verdicts.iter().filter(|v| v.passed).count();
-        let source = if outcome.cached { "cached" } else { "ran" };
+        let source = if *cached { "cached" } else { "ran" };
         let runs: Vec<String> = report.runs.iter().map(|(kind, n)| format!("{kind} {n}")).collect();
         println!(
-            "alloy: {passed} of {} checks passed in {} ms, {}, {source}",
+            "alloy: {name}{passed} of {} checks passed in {} ms, {}, {source}",
             report.verdicts.len(),
             report.milliseconds,
             report.solver
@@ -397,9 +433,10 @@ fn check(store: &Store, fresh: bool, today: Datetime) -> Result<bool, String> {
     }
     let state = store.lock()?.state;
     let errors = outcome.findings.iter().filter(|f| f.level == Level::Error).count();
-    if let Some(report) = outcome.alloy.as_ref().filter(|report| report.undecided > 0) {
+    let undecided: usize = outcome.alloy.iter().map(|checked| checked.report.undecided).sum();
+    if undecided > 0 {
         // Undecided is neither a pass nor a defect found: a status of its own, for CI to tell apart.
-        println!("undecided: {} commands passed their deadline; raise `timeout` or lower `scope`", report.undecided);
+        println!("undecided: {undecided} commands passed their deadline; raise `timeout` or lower `scope`");
         std::process::exit(3);
     }
     println!(
@@ -410,12 +447,29 @@ fn check(store: &Store, fresh: bool, today: Datetime) -> Result<bool, String> {
     Ok(outcome.passed())
 }
 
+/// `four-loops concepts`: prints the stores of a file or a folder, the root's first, each by its
+/// folder, then each of its entries' concept, tier, path and summary. It reads the stores that
+/// the lock records, as the hook does, and writes nothing.
+fn concepts(store: &Store, path: &Path) -> Result<bool, String> {
+    let normal = store::normalise(path);
+    let inside = normal.strip_prefix(&store.root).map_err(|_| format!("{} is not in the project", path.display()))?;
+    let stores = Stores::read(store, false);
+    for (folder, at) in stores.of(&inside.to_string_lossy().replace('\\', "/")) {
+        let dir = Path::new(folder).join(store::DIR);
+        println!("{}/", dir.display());
+        for (file, entry) in at.entries().0 {
+            let tier = format!("{:?}", entry.front.tier).to_lowercase();
+            println!("  {}, {tier}, {}: {}", entry.front.concept, dir.join(file).display(), entry.summary());
+        }
+    }
+    Ok(true)
+}
+
 /// `four-loops sweep`: prints each advice, each failing violation and each entry of the
 /// baseline that no longer occurs. `--write-baseline` first accepts every violation but
 /// advice, and `--prune` first removes the entries that no longer occur, through the store.
 fn sweep(store: Store, write_baseline: bool, prune: bool, today: Datetime) -> Result<bool, String> {
-    let context = rules::Context::read(store.clone())?;
-    let violations = sweep::violations(&context);
+    let violations = sweep::violations(&Stores::read(&store, false))?;
     let path = store.path(store::BASELINE);
     let mut baseline: sweep::Baseline =
         if path.exists() { store::read_toml(&path)? } else { sweep::Baseline::default() };

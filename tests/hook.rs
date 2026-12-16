@@ -868,3 +868,157 @@ fn the_hook_answers_alike_with_or_without_a_wordnet() {
     assert!(without.stdout().contains("node_table"), "{}", without.stdout());
     assert_eq!((with.code(), with.stdout(), with.stderr()), (without.code(), without.stdout(), without.stderr()));
 }
+
+/// The engine's Plan, which avoids `queue` bare and `schedule` in one sense, for `plan`.
+const ENGINE_PLAN: &str = "+++\nconcept = \"Plan\"\ntier = \"kernel\"\n\
+    avoid = [\"queue\", { word = \"schedule\", sense = \"for a plan\", use = [\"plan\"] }]\n\
+    +++\n\n# Plan\n\nThe order in which writes run.\n";
+
+/// The answering domain's own Plan, a concept of the same name, which avoids `schedule` alike.
+const ANSWER_PLAN: &str = "+++\nconcept = \"Plan\"\ntier = \"kernel\"\n\
+    avoid = [{ word = \"schedule\", sense = \"for a plan\", use = [\"plan\"] }]\n\
+    +++\n\n# Plan\n\nThe steps of an answer.\n";
+
+const ENGINE: &str = "pub struct Plan;\n\npub fn order() {}\n\npub fn schedule_writes() {}\n";
+
+/// The project of `project`, with two sibling domains, each beside its code and recorded by
+/// the root's lock: `src/engine`, whose Plan claims `plan.rs` and homes `Plan`, with an
+/// operation; and `src/answer`, whose Plan of the same name claims its own `plan.rs`.
+fn domains() -> Project {
+    let project = project();
+    project.write("src/engine/.concepts/plan.en-GB.md", ENGINE_PLAN);
+    let engine =
+        "[concept.Plan]\nhome = [\"Plan\"]\noperations = [\"order: orders the writes\"]\npaths = [\"plan.rs\"]\n";
+    project.write("src/engine/.concepts/code.toml", engine);
+    project.write("src/answer/.concepts/plan.en-GB.md", ANSWER_PLAN);
+    project.write("src/answer/.concepts/code.toml", "[concept.Plan]\nhome = [\"Plan\"]\npaths = [\"plan.rs\"]\n");
+    project.ok(&["adopt"]);
+    project.write("src/engine/plan.rs", ENGINE);
+    project.write("src/answer/plan.rs", "pub fn answer() {}\n");
+    project
+}
+
+/// A word that a domain's entry avoids is judged in the files that the domain's store covers,
+/// and nowhere else: its sibling hears nothing of it (`docs/reference/hook.md`).
+#[test]
+fn a_word_avoided_in_one_domain_is_silent_in_its_sibling() {
+    let project = domains();
+    let engine = denied(answer(&project, &add(&project, "src/engine/plan.rs", ENGINE, "pub fn queue_writes() {}")));
+    assert!(engine.contains("`queue_writes` uses `queue`, a word that Plan rejects"), "{engine}");
+    let sibling = informed(answer(
+        &project,
+        &add(&project, "src/answer/plan.rs", "pub fn answer() {}\n", "pub fn queue_writes() {}"),
+    ));
+    assert!(!sibling.contains("queue"), "{sibling}");
+}
+
+/// A domain's entry and `code.toml`, its paths read from the domain's folder, steer an edit of
+/// the domain's code as the root's steer the root's.
+#[test]
+fn a_domain_entry_steers_an_edit_of_its_code() {
+    let project = domains();
+    let context = informed(answer(&project, &add(&project, "src/engine/plan.rs", ENGINE, "pub fn merge() {}")));
+    let steering = "src/engine/plan.rs belongs to Plan: The order in which writes run.\n\
+                    Reuse its operations before writing another:\n  - order: orders the writes";
+    assert!(context.contains(steering), "{context}");
+    assert!(!context.contains("Relation"), "{context}");
+}
+
+/// A sibling domain's type of one name is no twin, and its names no synonyms: each domain's
+/// concepts are its own (`Stores::related`).
+#[test]
+fn a_concept_of_a_sibling_domain_is_no_twin_and_no_synonym() {
+    let project = domains();
+    let added =
+        add(&project, "src/answer/plan.rs", "pub fn answer() {}\n", "pub struct Plan;\n\npub fn plan_writes() {}");
+    let context = informed(answer(&project, &added));
+    assert!(context.contains("src/answer/plan.rs belongs to Plan: The steps of an answer."), "{context}");
+    assert!(!context.contains("src/engine"), "neither twin nor synonym: {context}");
+    // Above the domains, the same names meet the engine's: a twin and a synonym.
+    let root = "pub struct Plan;\n\npub fn plan_writes() {}\n";
+    let above = denied(answer(&project, &write(&project, "src/plan.rs", root)));
+    assert!(above.contains("`Plan` (struct) at src/engine/plan.rs:1"), "{above}");
+}
+
+/// A type of a domain whose name a type of a store above bears is a twin, which the sweep
+/// would report.
+#[test]
+fn a_type_in_a_domain_is_a_twin_of_one_above() {
+    let project = domains();
+    let context = informed(answer(&project, &add(&project, "src/engine/plan.rs", ENGINE, "pub struct Relation;")));
+    let twin = "`Relation` (struct) at src/relation.rs:1, in the home of Relation, is a type already";
+    assert!(context.contains(twin), "{context}");
+}
+
+/// The names that the root's rulings retire are refused in every store's files.
+#[test]
+fn a_retired_name_is_refused_in_every_domain() {
+    let project = domains();
+    let engine = denied(answer(&project, &add(&project, "src/engine/plan.rs", ENGINE, "pub fn holder_count() {}")));
+    let answer_file = "pub fn answer() {}\n";
+    let sibling =
+        denied(answer(&project, &add(&project, "src/answer/plan.rs", answer_file, "pub fn holder_count() {}")));
+    for reason in [engine, sibling] {
+        assert!(reason.contains("uses `Holder`, which R1 retired for `Piece`"), "{reason}");
+    }
+}
+
+/// An edit of a domain's store is refused, naming the route by the file's managed path.
+#[test]
+fn an_edit_in_a_domain_store_is_refused_with_its_path() {
+    let project = domains();
+    let reason = denied(answer(&project, &edit(&project, "src/engine/.concepts/plan.en-GB.md", "writes", "steps")));
+    let route = "`four-loops write src/engine/.concepts/plan.en-GB.md < copy`";
+    assert!(reason.contains(route) && reason.contains("byte for byte"), "{reason}");
+    refuses_writing(&project, &["echo x > src/engine/.concepts/plan.en-GB.md"]);
+}
+
+/// Two types of one name in sibling domains are twins when a home of a store above both names
+/// the type: a home names a type by its name alone (`Stores::related`).
+#[test]
+fn a_home_of_a_store_above_both_makes_sibling_types_twins() {
+    let project = domains();
+    let homed = CODE.replace("home = [\"Relation\"]", "home = [\"Relation\", \"Plan\"]");
+    assert_eq!(project.run(&["write", "code.toml"], &homed).code(), 0);
+    let added = add(&project, "src/answer/plan.rs", "pub fn answer() {}\n", "pub struct Plan;");
+    let context = informed(answer(&project, &added));
+    assert!(context.contains("`Plan` (struct) at src/engine/plan.rs:1, in the home of"), "{context}");
+}
+
+/// An avoided word's `allow` names a concept of its entry's store or of a store below: the
+/// root's word is free in a domain's concept's files; a domain's `allow` of the root's concept
+/// is an error of `check`.
+#[test]
+fn an_allow_names_a_concept_of_its_store_or_below() {
+    let project = domains();
+    let relation = RELATION.replace("avoid = [", "avoid = [{ word = \"slot\", allow = [\"Plan\"] }, ");
+    assert_eq!(project.run(&["write", "relation.en-GB.md"], &relation).code(), 0);
+    // The edit is advised of `node`, which Relation rejects everywhere, and of no `slot`.
+    let both = "pub fn slot_count() {}\npub fn node_count() {}";
+    let free = informed(answer(&project, &add(&project, "src/engine/plan.rs", ENGINE, both)));
+    assert!(free.contains("uses `node`, which Relation rejects") && !free.contains("slot"), "{free}");
+    let elsewhere =
+        informed(answer(&project, &add(&project, "src/other.rs", "pub fn other() {}\n", "pub fn slot_count() {}")));
+    assert!(elsewhere.contains("uses `slot`, which Relation rejects"), "{elsewhere}");
+    assert_eq!(project.run(&["check"], "").code(), 0, "the root's allow names a concept below");
+    let upward = ENGINE_PLAN.replace("avoid = [", "avoid = [{ word = \"row\", allow = [\"Relation\"] }, ");
+    assert_eq!(project.run(&["write", "src/engine/.concepts/plan.en-GB.md"], &upward).code(), 0);
+    let check = project.run(&["check"], "").stdout();
+    let told = "error: records: src/engine/.concepts/plan.en-GB.md: `row` is allowed in the files of Relation, which \
+                no entry translates";
+    assert!(check.contains(told), "{check}");
+}
+
+/// The hook knows the stores that the root's lock records: one written by hand, not yet adopted,
+/// is unknown to it until `adopt` records it.
+#[test]
+fn a_store_not_yet_adopted_is_unknown_to_the_hook() {
+    let project = project();
+    project.write("src/lending/.concepts/plan.en-GB.md", ENGINE_PLAN);
+    project.write("src/lending/.concepts/code.toml", "[concept.Plan]\nhome = [\"Plan\"]\npaths = [\"plan.rs\"]\n");
+    project.write("src/lending/plan.rs", "pub fn order() {}\n");
+    let input = add(&project, "src/lending/plan.rs", "pub fn order() {}\n", "pub fn queue_writes() {}");
+    assert_eq!(answer(&project, &input), None);
+    project.ok(&["adopt"]);
+    assert!(denied(answer(&project, &input)).contains("`queue_writes` uses `queue`, a word that Plan rejects"));
+}
