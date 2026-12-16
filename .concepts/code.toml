@@ -1,3 +1,46 @@
 [rust]
 roots = ["src"]
-homes = false
+homes = true
+
+[concept.Store]
+home = [
+  "Store", "Stores", "Problems", "Settings", "SpecSettings", "AlloySettings", "Lock", "Change",
+  "State", "Checked", "Finding", "Level", "Options", "Read", "Shared", "Problem", "Old", "Group",
+  "Layout1", "Declared", "Cli", "Verb",
+]
+paths = ["src/store.rs", "src/change.rs", "src/check.rs", "src/migrate.rs", "src/diff.rs", "src/main.rs", "src/hook.rs"]
+
+[concept.Concept]
+home = ["Concepts", "Entry", "Front", "Tier", "Avoid", "AvoidTable", "Wordnet", "Sense", "Synset", "Reading", "Mark", "Synonym", "Lookup"]
+paths = ["src/translation.rs", "src/wordnet.rs"]
+
+[concept.Specification]
+home = [
+  "Span", "Sig", "Field", "Function", "CommandInfo", "Description", "Coverage", "Annotation",
+  "Assembly", "Segment", "Sources", "Checks", "Report", "Probe", "Ask", "Setup", "Ready", "Runner",
+  "Exec",
+]
+paths = ["src/spec.rs", "src/assembly.rs", "src/checks.rs", "src/alloy.rs"]
+
+[concept.Decision]
+home = ["Decision", "DecisionKind", "DecisionStatus", "Retirement", "DecisionVerb", "NewDecision", "KindArg"]
+paths = ["src/records.rs"]
+
+[concept.Difference]
+home = ["Difference", "DifferenceClass", "Disposition", "DifferenceVerb", "NewDifference", "ClassArg", "DispositionArg"]
+paths = ["src/records.rs"]
+
+[concept.Home]
+home = ["Code", "Binding", "RustSettings", "WordSettings", "HomeVerb"]
+paths = ["src/store.rs"]
+
+[concept.Rule]
+home = [
+  "Rule", "Violation", "Vocabulary", "Rejected", "Retired", "Declaration", "Within", "Edit",
+  "Simple", "Reader", "Bearers", "Parsed", "Edited", "Harness",
+]
+paths = ["src/rules.rs", "src/vocabulary.rs", "src/adapter.rs", "src/hook.rs", "src/guidance.rs", "src/sweep.rs"]
+
+[concept.Baseline]
+home = ["Baseline", "Accepted"]
+paths = ["src/sweep.rs"]
