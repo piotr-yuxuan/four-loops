@@ -1,0 +1,7 @@
+id = "2026-12-16-one-name-per-store"
+concepts = ["Concept"]
+class = "code-defect"
+summary = "check accepts two entries of one name in one store, which OneNamePerPath forbids: check::words compares a concept only with the stores strictly above its own."
+evidence = ["src/check.rs"]
+disposition = "acknowledged"
+opened = 2026-12-16

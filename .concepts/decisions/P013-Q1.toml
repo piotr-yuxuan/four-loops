@@ -1,0 +1,6 @@
+id = "P013-Q1"
+kind = "open-question"
+status = "open"
+title = "A name of its own for each type that four-loops defines twice?"
+date = 2026-12-16
+text = "Context, Kind, Outcome, Paragraph, Role and Verdict are each defined in two or three modules of src/. A home names a type by its name alone, so none of them can have one until each has a name of its own; until then the baseline accepts them."
