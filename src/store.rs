@@ -376,7 +376,9 @@ impl Stores {
                 item.file_name() != ".git" && !(directory && item.depth() > 0 && item.path().join(".git").exists())
             });
             let stores = walk.build().filter_map(Result::ok);
-            stores.filter(|item| item.file_name() == DIR && item.path().is_dir()).filter_map(|item| {
+            // An empty `.concepts/` is no store yet: it has nothing to adopt.
+            let held = |path: &Path| fs::read_dir(path).is_ok_and(|mut items| items.next().is_some());
+            stores.filter(move |item| item.file_name() == DIR && held(item.path())).filter_map(|item| {
                 let folder = item.path().parent()?.strip_prefix(&root.root).ok()?;
                 Some(folder.to_string_lossy().replace('\\', "/"))
             })
@@ -1080,12 +1082,13 @@ mod tests {
     }
 
     /// A project in a scratch folder: a git repository, a root store, and a store in each of
-    /// the domain folders given.
+    /// the domain folders given, each holding a file, since an empty one is no store.
     fn project(domains: &[&str]) -> (tempfile::TempDir, Store) {
         let folder = tempfile::tempdir().unwrap();
         fs::create_dir_all(folder.path().join(".git")).unwrap();
         for domain in std::iter::once(&"").chain(domains) {
             fs::create_dir_all(folder.path().join(domain).join(DIR)).unwrap();
+            fs::write(folder.path().join(domain).join(DIR).join("x.als"), "sig X {}\n").unwrap();
         }
         let store = Store::at(folder.path());
         (folder, store)

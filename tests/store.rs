@@ -895,3 +895,28 @@ fn concepts_lists_the_root_then_the_domain_for_a_path() {
     assert_eq!(project.ok(&["concepts"]), root);
     assert_eq!(project.git(&["status", "--porcelain", "--ignored"]), status, "it writes nothing");
 }
+
+/// `restore` brings back a recorded file of a domain whose store's folder is gone, as `write`
+/// makes it for a first file.
+#[test]
+fn restore_makes_again_the_store_of_a_recorded_domain_file() {
+    let project = domain(State::Open);
+    std::fs::remove_dir_all(project.root().join("src/engine/.concepts")).unwrap();
+    assert_eq!(attempt(&project, &["restore", PLANNED], ""), Ok(()));
+    assert_eq!(project.read(PLANNED), PLAN);
+    assert_eq!(project.run(&["check"], "").code(), 0);
+}
+
+/// `restore` of the last file of a domain, which the lock does not record, takes its emptied
+/// store with it; and an empty `.concepts/` is no store, which `check` would warn of for good.
+#[test]
+fn restore_of_the_last_unrecorded_file_of_a_domain_removes_its_store() {
+    let project = domain(State::Open);
+    project.write("src/answer/.concepts/answer.en-GB.md", &PLAN.replace("Plan", "Answer"));
+    assert_eq!(attempt(&project, &["restore", "src/answer/.concepts/answer.en-GB.md"], ""), Ok(()));
+    assert!(!project.root().join("src/answer/.concepts").exists());
+    std::fs::create_dir_all(project.root().join("src/answer/.concepts")).unwrap();
+    let run = project.run(&["check"], "");
+    assert_eq!(run.code(), 0, "{}", run.stdout());
+    assert!(!run.stdout().contains("src/answer"), "{}", run.stdout());
+}

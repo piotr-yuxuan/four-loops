@@ -370,13 +370,21 @@ pub fn restore(store: &Store, paths: &[String]) -> Result<Vec<String>, String> {
     let mut restored = Vec::new();
     for (path, version) in versions {
         let file = store.file(path);
+        let folder = file.parent().expect("a file of a store is in a folder");
+        // A domain's store goes with its last file, and comes back with a recorded one.
+        let emptied =
+            || !store::located(path).0.is_empty() && fs::read_dir(folder).is_ok_and(|mut items| items.next().is_none());
         match version {
             None => {
                 fs::remove_file(&file).map_err(|error| format!("{path}: {error}"))?;
+                if emptied() {
+                    fs::remove_dir(folder).map_err(|error| format!("{path}: {error}"))?;
+                }
                 restored.push(format!("removed {path}, which the lock does not record"));
             }
             Some(content) => {
-                store::put(&file, &content).map_err(|error| format!("{path}: {error}"))?;
+                let put = fs::create_dir_all(folder).and_then(|()| store::put(&file, &content));
+                put.map_err(|error| format!("{path}: {error}"))?;
                 restored.push(format!("restored {path}"));
             }
         }
