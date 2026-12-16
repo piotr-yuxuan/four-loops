@@ -11,7 +11,6 @@ In `.concepts/four-loops.toml`:
 
 | Key | Default | Meaning |
 |---|---|---|
-| `[spec] root` | `spec/concepts.als` | The root module, a file under `spec/`, relative to `.concepts/`. The modules it opens live in its folder or below. |
 | `[spec] scope` | `3` | Atoms per signature in every derived check. |
 | `[spec] confirm_scope` | `5` | An inconsistent, vacuous, identical or derivable verdict is run again at this scope, and fails only if it still holds there. |
 | `[spec] shortcuts` | `true` | Joint non-vacuity and the reuse of instances. `false` runs every item alone, for comparison; the verdicts are the same. |
@@ -33,15 +32,15 @@ In `.concepts/four-loops.toml`:
 - A pass of the independence check reads **not shown derivable**: a subject that some fact
   fixes beyond the bounds may still pass. A failure means that the other concepts fix the
   subject: it belongs in a function, a derived term, or needs a fact of its own.
-- A **specification that declares `var`**, in its root module or in any module it opens,
-  gets the consistency and assertion checks only; the others are reported as not applicable.
+- A **specification that declares `var`**, in any of its files or in a module of the library
+  that they open, gets the consistency and assertion checks only; the others are reported as not applicable.
   Keep the kernel static, so that every check applies to it.
 - **Instances are reused**: every satisfiable run evaluates every candidate of the
   distinctness check, so a pair that the consistency or non-vacuity instance already told
   apart costs no run. The summary counts them as pairs told apart by earlier instances.
 - **Annotations**: a comment line `--@ four-loops/decision: <id>` right above a fact or an
   assertion cites a decision, which must exist; `--@ four-loops/aux` above a signature or a
-  parameterless function exempts it from needing an English entry. Another name in the
+  parameterless function exempts it from needing an entry. Another name in the
   namespace `four-loops/` is an error; the short forms, without it, are read with a warning
   per file ([store.md](store.md)).
 
@@ -71,7 +70,6 @@ cached.
 ## Cache
 
 Results are cached in `.concepts/.cache/` (or `FOUR_LOOPS_CACHE`), keyed by a digest of the
-specification's files (the root module and every module in its folder, subfolders included,
-wherever `root` puts them), the settings, the runner and the code of four-loops that phrases
+specification's files (every `.als` at the top of the store, by path and text), the settings, the runner and the code of four-loops that phrases
 its requests, the jar, the native solvers and the version of four-loops. A check of an
 unchanged store reads the cache and starts no JVM; `check --fresh` runs Alloy again.

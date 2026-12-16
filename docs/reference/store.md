@@ -7,18 +7,26 @@ is reported by `four-loops check` as made outside the tool.
 
 ```
 .concepts/
-  README.md          what the folder is and the commands that change it (written by init)
+  README.md          what the folder is, how to read it, the commands (written by init)
   .gitignore         ignores .cache/ (written by init)
-  four-loops.toml    the settings
+  four-loops.toml    the settings, the locale of the entries among them
   code.toml          how the code renders the concepts
   baseline.toml      violations accepted when the tool was adopted (optional)
   concepts.lock      the state and the digest of every other file
-  spec/*.als         the formal specification, in Alloy 6
-  en/*.md            the English translation, one entry per concept
+  <concept>.als      a concept's part of the specification, in Alloy 6
+  <concept>.<locale>.md  its entry, a translation in the store's locale
   decisions/<id>.toml  one record per decision
   differences/<id>.toml  one record per known difference between code and specification
   .cache/            compiled runner, cached results and the hook's bearers, ignored by git
 ```
+
+Each concept is a pair of files of one stem: `loan.als` and `loan.en-GB.md`. The Alloy is the
+source of truth; the entry translates it for people first, in the locale that the settings
+name, a BCP 47 tag, which the file's name carries even when every entry is English. Read the
+entries first, the Alloy to settle a doubt, and run `four-loops check` for what follows from
+it. A store written before pairs, with `spec/` and `en/`, moves to them with
+`four-loops migrate` ([how](../how-to/migrate-to-pairs.md)); until then every other command
+refuses it.
 
 Unknown keys are errors in every TOML file. A record's file is named after its identifier:
 a letter or a digit, then letters, digits, `.`, `_` or `-`, for a decision and a difference
@@ -33,9 +41,9 @@ The settings of the checks, and the header of the files that four-loops writes;
 
 ```toml
 header = "# SPDX-License-Identifier: EUPL-1.2"
+locale = "en-GB"
 
 [spec]
-root = "spec/library.als"
 scope = 3
 confirm_scope = 5
 shortcuts = true
@@ -46,6 +54,12 @@ symbolic_bounds = false
 timeout = 60
 ```
 
+`locale`, required, names the locale of the entries as BCP 47 writes it by convention: a
+language of two or three lowercase letters, then optionally a script of four letters with an
+initial capital, then optionally a region of two capitals or three digits, such as `en-GB`,
+`en-US`, `pt-BR`, `zh-Hant-TW` or `es-419`. Variants and extensions are not read. `init` takes
+it as `--locale`, and `check` reports an entry in another.
+
 `header`, optional and above every table, holds comment lines, each starting with `#`, such
 as a licence's identifier. Every TOML file that four-loops writes opens with them: the records
 that `decision new`, `difference new`, `decision settle`, `difference close` and `ack` write,
@@ -53,17 +67,26 @@ that `decision new`, `difference new`, `decision settle`, `difference close` and
 own first line. A file written by hand keeps what its author wrote.
 
 `adopt` refuses settings that would not serve: a `header` with a line that is not a comment,
-a `scope` or a `timeout` below 1, a `confirm_scope` below `scope`, a `solver` other than
-`minisat`, `glucose` and `sat4j`, or a `root` that is no module under `spec/`, by a plain path
-without `.` or `..`. A header with such a line, written by hand and not adopted,
-refuses every command that writes the lock or a record, until the settings are restored or
-corrected.
+no `locale` or one that is no such tag, a `scope` or a `timeout` below 1, a `confirm_scope`
+below `scope`, or a `solver` other than `minisat`, `glucose` and `sat4j`. A header with such a
+line, written by hand and not adopted, refuses every command that writes the lock or a record,
+until the settings are restored or corrected.
 
-## spec/
+## The specification: `<concept>.als`
 
-Alloy 6 modules; `[spec] root` names the root, which may `open` the others. Annotations are
-comment lines right above a declaration, `--@` or `//@`, which Alloy ignores. four-loops reads
-those of its namespace, `four-loops/`, so that they never clash with another tool's:
+The specification is every `.als` at the top of the store. Each holds a part of it, usually
+one concept's signatures, functions, facts and assertions, and names what the other files
+declare without opening them: four-loops assembles them, in the order of their names, into
+one Alloy module, which it writes in its cache and has Alloy check. A file has no `module`
+line, since the assembly writes the module's; its `open` lines, of Alloy's library such as
+`open util/ordering[Step] as order`, stand in its head, before its first paragraph, and the
+assembly writes each once. A `module` line, or an `open` further down, is an error naming its
+file and line. Every place that the check reports, an error's, a declaration's or a fact's in
+an unsat core, names the file and line as written, never the assembled module.
+
+Annotations are comment lines right above a declaration, `--@` or `//@`, which Alloy ignores.
+four-loops reads those of its namespace, `four-loops/`, so that they never clash with another
+tool's:
 
 - `--@ four-loops/decision: R12` (or several, separated by commas) cites the decisions that a
   fact or an assertion states; each must exist.
@@ -74,9 +97,10 @@ Any other name in the namespace is an error, so that a typo drops no citation. T
 forms of stores written before the namespace, `--@ decision: R12` and `--@ aux`, are still
 read, with one warning per file that uses them; annotations of other tools are left alone.
 
-## en/
+## Entries: `<concept>.<locale>.md`
 
-One Markdown file per concept, opened by TOML front matter between lines `+++`:
+One Markdown file per concept, beside its file of Alloy, opened by TOML front matter between
+lines `+++`:
 
 ```markdown
 +++
@@ -96,7 +120,7 @@ A copy that members can borrow.
 |---|---|
 | `concept` | The concept's name, as people say it. |
 | `tier` | `kernel`, `part` (of a kernel concept), `derived` (a function of the specification) or `context` (words on which nothing depends). |
-| `alloy` | The declarations it translates: a signature, a field as `Sig.field`, a function or a predicate. Empty or absent: a provisional entry, English only, not yet formalised. |
+| `alloy` | The declarations it translates: a signature, a field as `Sig.field`, a function or a predicate. Empty or absent: a provisional entry, prose only, not yet formalised. |
 | `avoid` | Words to avoid for this concept: `word`, or `word: sense` for a word that is avoided in one sense only, which then only advises, or a table (below). |
 | `digest` | Written by four-loops when the entry is approved: the digest of the fragment it translates. Never written by hand. |
 
@@ -124,9 +148,22 @@ The first line of the body that is not a heading is the entry's summary: the hoo
 agents. Every signature but enumeration atoms, and every parameterless function, must be
 translated by an entry or marked `--@ four-loops/aux`. The fragment of an entry is the text
 of the declarations it names, a signature with its fields, and of every fact and assertion
-that names one of them, comments and layout left out: when it changes, the entry is out of
-step until it is redrafted and approved again with `four-loops adopt en/<entry>.md`, once
-the specification's change is adopted, or in the same call.
+that names one of them, comments and layout left out, wherever each sits: moving a fact from
+one file to another leaves every entry in step. When the fragment changes, the entry is out
+of step until it is redrafted and approved again with `four-loops adopt <entry>`, once the
+specification's change is adopted, or in the same call.
+
+Pairs guide; they never fail a check:
+
+- an entry that translates a signature or a function that another file than its pair's
+  declares gets a warning of `check`, naming that file: move the declaration beside its entry;
+- where an entry is written, by `write`, `adopt` or `migrate`, four-loops advises naming the
+  facts and assertions of its pair's file that the entry never names, so that each rule it
+  restates cites what states it, and the prose and the Alloy guide each other; `check` does
+  not repeat it, so that a frozen store, whose entries cannot change, is not told it on every
+  run;
+- a file with no entry, holding facts or `--@ four-loops/aux` declarations, and an entry with
+  no file, provisional or translating another file's fields, are allowed and silent.
 
 ## decisions/
 
@@ -219,15 +256,16 @@ baseline that `--write-baseline` wrote before removing entries by hand.
 ## concepts.lock
 
 ```toml
-version = 1
+version = 2
 state = "open"
 spec_decision = "L1"
 
 [files]
-"spec/library.als" = "sha256:..."
+"loan.als" = "sha256:..."
 ```
 
-`state` is `open` while concepts and outlines are worked on, `frozen` while plans are
+`version` is the layout's: 2 for pairs; a lock of version 1 records a store written before
+them, which `four-loops migrate` alone reads. `state` is `open` while concepts and outlines are worked on, `frozen` while plans are
 executed; `spec_decision` the ruling that authorised the specification as recorded. Digests
 read line endings as `\n`, so that a checkout with CRLF is not tampering. Only four-loops
 writes the lock, opened by the settings' `header`, and whole: through a temporary file and a
@@ -237,8 +275,8 @@ rename, so that an interruption leaves the lock as it was.
 
 | Artefact | Open | Frozen |
 |---|---|---|
-| `spec/` | through the tool, citing an accepted ruling, its checks passing | refused |
-| `en/` | redrafted, then approved | refused |
+| `*.als` | through the tool, citing an accepted ruling, its checks passing | refused |
+| entries | redrafted, then approved | refused |
 | `decisions/` | recorded and settled | a new open question, pending |
 | `differences/` | any change | a new difference, pending |
 | `code.toml` | any change | any change |

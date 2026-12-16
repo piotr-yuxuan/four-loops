@@ -38,14 +38,17 @@ listed below. A rule that several places must agree on lives in one function or 
 ```
 src/lib.rs           the library: the modules below, public, which the command line drives
 src/main.rs          the command line: subcommands, exit statuses, output
-src/store.rs         the concept store: layout, settings, lock, state and its policy
+src/store.rs         the concept store: layout, settings, locale, lock, state and its policy
 src/change.rs        the commands that change the store: init, adopt, write, restore,
                      freeze, open, records, homes
 src/check.rs         the store's check: integrity, records, translations, the cache
 src/records.rs       decision records and difference records
-src/translation.rs   English entries: front matter, digests, in step
+src/translation.rs   entries, `<concept>.<locale>.md`: front matter, digests, in step
 src/spec.rs          the specification as the runner describes it: declarations, spans,
-                     references, annotations, fragments, coverage
+                     references, annotations, fragments, coverage, citations
+src/assembly.rs      the store's `.als` files assembled into one module, and every place
+                     that the runner reports mapped back to the file that was written
+src/migrate.rs       the move of a store from `spec/` and `en/` to pairs, verified
 src/alloy.rs         the Java runner: finding Java and the jar, compiling, the protocol
 src/checks.rs        the Alloy checks: consistent, not vacuous, distinct, independent,
                      asserted; instances reused, failures confirmed, deadlines
@@ -59,9 +62,10 @@ src/sweep.rs         the whole tree checked against the vocabulary, and the base
 src/diff.rs          the store's change by meaning between a revision and the work tree
 java/                the runner, one Java file embedded in the binary, and Kodkod's
                      MiniSat prover as upstream fixed it
-examples/            the concept store of static-sql-lineage, which tests/demo.rs checks
+examples/            the concept store of static-sql-lineage, in pairs, which tests/demo.rs
+                     checks
 docs/                tutorials, how-to guides, reference, explanation (Diátaxis)
-tests/               integration tests and their fixtures
+tests/               integration tests and their fixtures, a store before pairs among them
 scripts/             the benchmarks and the build of optimised native solvers
 scripts/minisat/     the JNI wrapper of MiniSat that the build compiles, which runs
                      variable elimination past a budget, and its check

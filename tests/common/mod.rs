@@ -130,6 +130,19 @@ impl Run {
     }
 }
 
+/// Copies a store, or any folder, its cache left out.
+pub fn copy(from: &Path, to: &Path) {
+    std::fs::create_dir_all(to).unwrap();
+    for item in std::fs::read_dir(from).unwrap() {
+        let path = item.unwrap().path();
+        let name = path.file_name().unwrap();
+        if name == ".cache" {
+            continue;
+        }
+        if path.is_dir() { copy(&path, &to.join(name)) } else { std::fs::copy(&path, to.join(name)).map(drop).unwrap() }
+    }
+}
+
 /// Whether Java and the Alloy jar are there, as `nix develop` provides them; the tests that
 /// run Alloy need them, and fail with this message when they are missing.
 pub fn alloy() {

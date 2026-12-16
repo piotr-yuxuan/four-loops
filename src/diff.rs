@@ -7,7 +7,7 @@ use std::fs;
 use std::process::Command;
 
 use crate::alloy::{Runner, Setup};
-use crate::check::Sources;
+use crate::assembly::Assembly;
 use crate::records::{Decision, Difference};
 use crate::spec::{self, Description};
 use crate::store::{self, Store};
@@ -85,23 +85,31 @@ pub fn run(store: &Store, revision: &str) -> Result<String, String> {
         fs::create_dir_all(file.parent().expect("in the store")).map_err(|error| error.to_string())?;
         fs::write(&file, content).map_err(|error| error.to_string())?;
     }
+    // The layout before pairs is read by `migrate` alone, which verified that nothing changed.
+    let old_lock = store::read_toml::<store::Lock>(&old.path(store::LOCK)).ok();
+    if old_lock.is_some_and(|lock| lock.version == 1) {
+        return Err(format!(
+            "the store at {revision} has the layout before pairs: `four-loops migrate` verified the move \
+             itself, so compare from its commit on"
+        ));
+    }
     let mut sections = Vec::new();
-    let (settings, old_settings) =
-        (store.settings()?, if old.dir.exists() { old.settings()? } else { Default::default() });
-    let new_sources = Sources::read(store, &settings.spec.root)?;
-    let old_sources = if old.dir.exists() { Sources::read(&old, &old_settings.spec.root)? } else { None };
-    if new_sources.is_some() || old_sources.is_some() {
+    let settings = store.settings()?;
+    let new_assembly = Assembly::read(store, &store.cache())?;
+    let old_assembly = if old.dir.exists() { Assembly::read(&old, before.path())? } else { None };
+    if new_assembly.is_some() || old_assembly.is_some() {
         let setup = Setup::from_environment(&settings.alloy, &store.cache())?;
         let mut runner = Runner::start(&setup)?;
-        let mut describe = |name: &str, sources: &Option<Sources>| -> Result<BTreeMap<String, String>, String> {
-            let Some(sources) = sources else { return Ok(BTreeMap::new()) };
-            let description: Description =
-                serde_json::from_value(runner.load(name, &sources.root)?).map_err(|e| e.to_string())?;
-            let named = declarations(&description, &sources.texts);
+        let mut describe = |name: &str, assembly: &Option<Assembly>| -> Result<BTreeMap<String, String>, String> {
+            let Some(assembly) = assembly else { return Ok(BTreeMap::new()) };
+            assembly.write()?;
+            let loaded = runner.load(name, &assembly.file).map_err(|error| assembly.message(&error))?;
+            let description: Description = assembly.locate(serde_json::from_value(loaded).map_err(|e| e.to_string())?);
+            let named = declarations(&description, &assembly.texts);
             Ok(named.into_iter().map(|((kind, name), text)| (format!("{kind} `{name}`"), text)).collect())
         };
         let (old_declarations, new_declarations) =
-            (describe("before", &old_sources)?, describe("after", &new_sources)?);
+            (describe("before", &old_assembly)?, describe("after", &new_assembly)?);
         let lines = compare(&old_declarations, &new_declarations, |text| text.chars().take(100).collect());
         sections.push(("Specification", lines));
     }

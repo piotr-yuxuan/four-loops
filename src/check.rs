@@ -12,10 +12,12 @@ use toml::value::Datetime;
 use crate::alloy::{Runner, Setup};
 use crate::checks::{self, Checks, Report};
 
-/// The sources of the checks and of the reading of the specification that they derive
-/// from, whose digests key the cache: a change to either runs Alloy again.
+/// The sources of the checks, of the reading of the specification that they derive from,
+/// and of its assembly, whose digests key the cache: a change to any runs Alloy again.
 const CHECKS: &str = include_str!("checks.rs");
 const SPEC: &str = include_str!("spec.rs");
+const ASSEMBLY: &str = include_str!("assembly.rs");
+use crate::assembly::Assembly;
 use crate::records::{self, Decision, Difference};
 use crate::spec::{self, Coverage, Description};
 use crate::store::{self, Kind, Store};
@@ -69,47 +71,12 @@ pub struct Options {
     pub today: Datetime,
 }
 
-/// The specification's files and their texts, by absolute path, and a digest of them all.
-pub struct Sources {
-    pub root: std::path::PathBuf,
-    pub texts: BTreeMap<String, String>,
-    pub digest: String,
-}
-
-impl Sources {
-    /// The root module and every module in its folder, subfolders included, which it may
-    /// open: the files that the runner counts as the specification's own, wherever `root`
-    /// puts them. None when the store has no specification yet.
-    pub fn read(store: &Store, root: &str) -> Result<Option<Sources>, String> {
-        let root = store.path(root);
-        if !root.is_file() {
-            return Ok(None);
-        }
-        let mut texts = BTreeMap::new();
-        let mut folders: Vec<std::path::PathBuf> = root.parent().map(Path::to_path_buf).into_iter().collect();
-        while let Some(folder) = folders.pop() {
-            for item in fs::read_dir(&folder).map_err(|error| format!("{}: {error}", folder.display()))? {
-                let path = item.map_err(|error| error.to_string())?.path();
-                if path.is_dir() {
-                    folders.push(path);
-                } else if path == root || path.extension().is_some_and(|e| e == "als") {
-                    let text = fs::read_to_string(&path).map_err(|error| format!("{}: {error}", path.display()))?;
-                    texts.insert(path.to_string_lossy().into_owned(), text);
-                }
-            }
-        }
-        let all: String = texts.iter().map(|(path, text)| format!("{path}\n{text}\n")).collect();
-        let digest = store::digest(format!("{}\n{all}", root.display()).as_bytes());
-        Ok(Some(Sources { root, texts, digest }))
-    }
-}
-
 /// The description of the specification and the report of its checks, from the cache when
 /// both are there for the same digests, else from a runner started for them. `checks` false
 /// asks for the description only.
 pub fn analyse(
     store: &Store,
-    sources: &Sources,
+    assembly: &Assembly,
     fresh: bool,
     checks: bool,
 ) -> Result<(Description, Option<Report>, bool), String> {
@@ -117,10 +84,10 @@ pub fn analyse(
     let cache = store.cache();
     let setup = Setup::from_environment(&settings.alloy, &cache)?;
     // The checks derived depend on this version's code as much as on the specification.
-    let code = format!("{}\n{}", store::digest(CHECKS.as_bytes()), store::digest(SPEC.as_bytes()));
+    let code = [CHECKS, SPEC, ASSEMBLY].map(|source| store::digest(source.as_bytes())).join("\n");
     let derived = format!("{}\n{code}\n{:?}", env!("CARGO_PKG_VERSION"), settings.spec);
-    let key = store::digest(format!("{}\n{}\n{derived}", sources.digest, setup.fingerprint()).as_bytes());
-    let described = store::digest(format!("{}\n{}", sources.digest, setup.fingerprint()).as_bytes());
+    let key = store::digest(format!("{}\n{}\n{derived}", assembly.digest, setup.fingerprint()).as_bytes());
+    let described = store::digest(format!("{}\n{}\n{code}", assembly.digest, setup.fingerprint()).as_bytes());
     let described = cache.join(format!("describe-{}.json", &described[7..23]));
     let reported = cache.join(format!("report-{}.json", &key[7..23]));
     let read = |path: &Path| fs::read_to_string(path).ok();
@@ -134,9 +101,11 @@ pub fn analyse(
         }
     }
     fs::create_dir_all(&cache).map_err(|error| format!("{}: {error}", cache.display()))?;
+    assembly.write()?;
     let mut runner = Runner::start(&setup)?;
-    let description: Description = serde_json::from_value(runner.load("main", &sources.root)?)
-        .map_err(|error| format!("the runner's description: {error}"))?;
+    let loaded = runner.load("main", &assembly.file).map_err(|error| assembly.message(&error))?;
+    let description: Description =
+        assembly.locate(serde_json::from_value(loaded).map_err(|error| format!("the runner's description: {error}"))?);
     fs::write(&described, serde_json::to_string(&description).expect("serialises"))
         .map_err(|error| error.to_string())?;
     if !checks {
@@ -145,12 +114,14 @@ pub fn analyse(
     let scratch = tempfile::tempdir_in(&cache).map_err(|error| error.to_string())?;
     let context = checks::Context {
         setup: &setup,
-        root: &sources.root,
+        root: &assembly.file,
         scratch: scratch.path(),
         description: &description,
         settings: &settings.spec,
     };
-    let report = Checks::new(runner, context).run()?;
+    let mut report = Checks::new(runner, context).run().map_err(|error| assembly.message(&error))?;
+    // An unsat core names its facts by their place in the module.
+    report.verdicts.iter_mut().for_each(|verdict| verdict.detail = assembly.message(&verdict.detail));
     if report.undecided == 0 {
         fs::write(&reported, serde_json::to_string(&report).expect("serialises")).map_err(|error| error.to_string())?;
     }
@@ -201,13 +172,23 @@ pub fn run(store: &Store, options: &Options) -> Result<Outcome, String> {
         format!("{path}: `{word}` is allowed in the files of {concept}, which no entry translates")
     });
     outcome.extend(Level::Error, "records", strangers.collect::<Vec<_>>());
-    if let Some(sources) = Sources::read(store, &settings.spec.root)? {
+    let locale = &settings.locale;
+    let unlocalised = settings.problems().into_iter().filter(|problem| problem.contains("`locale`"));
+    outcome.extend(Level::Error, "settings", unlocalised.collect::<Vec<_>>());
+    let foreign = entries.iter().filter(|(path, _)| !path.ends_with(&format!(".{locale}.md")));
+    let foreign = foreign.map(|(path, _)| format!("{path} is in another locale than the store's, `{locale}`"));
+    outcome.extend(Level::Error, "translations", foreign.collect::<Vec<_>>());
+    let assembly = Assembly::read(store, &store.cache());
+    if let Err(error) = &assembly {
+        outcome.add(Level::Error, "specification", error.clone());
+    }
+    if let Ok(Some(assembly)) = assembly {
         // No jar, or a folder of natives that is not one, is the environment's, not the store's.
         Setup::from_environment(&settings.alloy, &store.cache())?;
-        match analyse(store, &sources, options.fresh, true) {
+        match analyse(store, &assembly, options.fresh, true) {
             Ok((description, report, cached)) => {
                 concepts.extend(description.declarations().keys().map(|name| name.to_string()));
-                specification(&mut outcome, &description, &entries, &decisions, &sources.texts);
+                specification(&mut outcome, &description, &entries, &decisions, &assembly.texts, locale);
                 outcome.alloy = report;
                 outcome.cached = cached;
             }
@@ -251,11 +232,18 @@ fn specification(
     entries: &[(String, Entry)],
     decisions: &[Decision],
     texts: &BTreeMap<String, String>,
+    locale: &str,
 ) {
+    let declarations = description.declarations();
     for finding in spec::coverage(description, entries, texts) {
+        let level = if matches!(finding, Coverage::Elsewhere { .. }) { Level::Warning } else { Level::Error };
         let message = match finding {
             Coverage::Untranslated(name) => {
-                format!("{name} has no English entry: write one under en/, or mark it `--@ four-loops/aux`")
+                let file = declarations.get(name.as_str()).map(|span| Path::new(&span.file));
+                let stem = file.and_then(Path::file_stem).map_or("<concept>".into(), |stem| stem.to_string_lossy());
+                format!(
+                    "{name} has no entry: write `{stem}.{locale}.md` beside `{stem}.als`, or mark it `--@ four-loops/aux`"
+                )
             }
             Coverage::Unknown { entry, name } => {
                 format!("{entry} translates {name}, which the specification does not declare")
@@ -268,8 +256,11 @@ fn specification(
                 format!("{entry} was never approved: `four-loops adopt {entry}` records it")
             }
             Coverage::Unreadable { entry, reason } => format!("{entry}: its fragment cannot be read: {reason}"),
+            Coverage::Elsewhere { entry, name, file } => {
+                format!("{entry} translates {name}, which {file} declares: move it beside its entry")
+            }
         };
-        outcome.add(Level::Error, "translations", message);
+        outcome.add(level, "translations", message);
     }
     let ids: BTreeSet<&str> = decisions.iter().map(|d| d.id.as_str()).collect();
     let declarations = description.sigs.iter().map(|s| &s.span).chain(description.functions.iter().map(|f| &f.span));

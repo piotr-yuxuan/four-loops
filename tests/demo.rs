@@ -18,20 +18,8 @@ const EXAMPLE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/examples/static-sql-
 fn example() -> Project {
     common::alloy();
     let project = Project::new();
-    copy(Path::new(EXAMPLE), &project.root().join(".concepts"));
+    common::copy(Path::new(EXAMPLE), &project.root().join(".concepts"));
     project
-}
-
-fn copy(from: &Path, to: &Path) {
-    std::fs::create_dir_all(to).unwrap();
-    for item in std::fs::read_dir(from).unwrap() {
-        let path = item.unwrap().path();
-        let name = path.file_name().unwrap();
-        if name == ".cache" {
-            continue;
-        }
-        if path.is_dir() { copy(&path, &to.join(name)) } else { std::fs::copy(&path, to.join(name)).map(drop).unwrap() }
-    }
 }
 
 /// The number that a summary line gives before a label, such as 28 in `independent 28`.
@@ -65,7 +53,7 @@ fn the_store_of_static_sql_lineage_passes_every_check() {
 #[test]
 fn a_second_definition_of_the_lineage_is_found_and_only_it() {
     let project = example();
-    let spec = project.root().join(".concepts/spec/kernel.als");
+    let spec = project.root().join(".concepts/lineage.als");
     let text = std::fs::read_to_string(&spec).unwrap();
     let planted = format!("{text}\nfun lineagePairs: Column -> Column {{ lineageKind.Kind }}\n");
     std::fs::write(&spec, planted).unwrap();

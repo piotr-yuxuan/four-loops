@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use clap::{Args, Parser, Subcommand, ValueEnum};
-use four_loops::{change, check, diff, hook, records, rules, store, sweep, wordnet};
+use four_loops::{change, check, diff, hook, migrate, records, rules, store, sweep, wordnet};
 use toml::value::Datetime;
 
 use four_loops::check::Level;
@@ -30,7 +30,11 @@ struct Cli {
 #[derive(Subcommand)]
 enum Verb {
     /// Create `.concepts/` at the project's root, open.
-    Init,
+    Init {
+        /// The locale of the entries, a BCP 47 tag such as `en-GB` or `en-US`.
+        #[arg(long)]
+        locale: String,
+    },
     /// Check the store: its integrity, records and translations, and the specification with Alloy.
     Check {
         /// Run Alloy again, even when the cache holds this specification's results.
@@ -82,6 +86,13 @@ enum Verb {
     },
     /// The store's change by meaning since a git revision.
     Diff { revision: String },
+    /// Move a store of `spec/` and `en/` to pairs, `<stem>.als` beside `<stem>.<locale>.md`,
+    /// verifying that nothing changes meaning.
+    Migrate {
+        /// The locale of the entries, a BCP 47 tag such as `en-GB` or `en-US`.
+        #[arg(long)]
+        locale: String,
+    },
     /// Look a word up in the wordnet that `FOUR_LOOPS_WORDNET` names, to inspire an author.
     Wordnet {
         /// A word or a phrase, such as a concept's name.
@@ -230,9 +241,9 @@ fn run(cli: Cli) -> Result<bool, String> {
         return claude(&std::env::current_dir().unwrap_or_default());
     }
     let current = std::env::current_dir().map_err(|error| error.to_string())?;
-    if let Verb::Init = cli.command {
+    if let Verb::Init { locale } = &cli.command {
         let store = Store::at(cli.root.as_deref().unwrap_or(&current));
-        change::init(&store)?;
+        change::init(&store, locale)?;
         println!("created {}", store.dir.display());
         return Ok(true);
     }
@@ -242,6 +253,10 @@ fn run(cli: Cli) -> Result<bool, String> {
     };
     if !store.dir.is_dir() {
         return Err(format!("{} holds no `.concepts/`", store.root.display()));
+    }
+    // Only the migration reads the layout before pairs: the lock says why the rest cannot.
+    if store.before_pairs() && !matches!(cli.command, Verb::Migrate { .. }) {
+        store.lock()?;
     }
     let relative =
         |path: &Path| store.relative(path, &current).ok_or(format!("{} is not in the store", path.display()));
@@ -257,7 +272,7 @@ fn run(cli: Cli) -> Result<bool, String> {
         }
     };
     match cli.command {
-        Verb::Init | Verb::Hook { .. } => unreachable!("handled above"),
+        Verb::Init { .. } | Verb::Hook { .. } => unreachable!("handled above"),
         Verb::Check { fresh } => check(&store, fresh, today),
         Verb::Adopt { paths, decision } => {
             let paths = paths.iter().map(|p| relative(p)).collect::<Result<Vec<_>, _>>()?;
@@ -289,6 +304,7 @@ fn run(cli: Cli) -> Result<bool, String> {
             print!("{text}");
             true
         }),
+        Verb::Migrate { locale } => report(migrate::run(&store, &locale)),
         Verb::Wordnet { word } => wordnet::run(store, &word).map(|text| {
             print!("{text}");
             true

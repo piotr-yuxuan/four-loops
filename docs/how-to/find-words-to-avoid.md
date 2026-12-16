@@ -66,8 +66,8 @@ On an open store, copy the entry out of `.concepts/`, add the words under `avoid
 it back:
 
 ```console
-$ cp .concepts/en/relation.md relation.md
-$ four-loops write en/relation.md < relation.md
+$ cp .concepts/relation.en-GB.md relation.en-GB.md
+$ four-loops write relation.en-GB.md < relation.en-GB.md
 ```
 
 Each word is a string, `"word"` or `"word: sense"`, or a table that also says what to use

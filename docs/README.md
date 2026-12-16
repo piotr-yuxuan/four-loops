@@ -15,6 +15,7 @@ a coding agent's edits through a hook. These pages are arranged after
 - [Install the hook in Claude Code](how-to/install-the-hook.md)
 - [Adopt four-loops in an existing project](how-to/adopt-in-an-existing-project.md)
 - [Change the specification](how-to/change-the-specification.md)
+- [Migrate a store to pairs](how-to/migrate-to-pairs.md)
 - [Retire a name](how-to/retire-a-name.md)
 - [Find words to avoid](how-to/find-words-to-avoid.md)
 - [Record a difference between code and specification](how-to/record-a-difference.md)

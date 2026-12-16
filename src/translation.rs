@@ -1,5 +1,5 @@
-//! English entries: one Markdown file per concept under `en/`, opened by TOML front matter
-//! between `+++` lines.
+//! Entries: one Markdown file per concept, `<stem>.<locale>.md` beside its `<stem>.als`,
+//! opened by TOML front matter between `+++` lines.
 //!
 //! An entry translates declarations of the specification. It records the digest of the
 //! fragment it translates when it is approved, so that a change to the specification leaves
@@ -66,6 +66,13 @@ fn front_matter(text: &str) -> Result<Range<usize>, String> {
         .ok_or("the front matter ends with a line `+++`")?;
     let start = text.len() - rest.len();
     Ok(start..start + end)
+}
+
+/// The stem of an entry's path, `loan` for `loan.en-GB.md`: that of its pair's file,
+/// `loan.als`.
+pub fn stem(path: &str) -> &str {
+    let named = path.strip_suffix(".md").unwrap_or(path);
+    named.rsplit_once('.').map_or(named, |(stem, _)| stem)
 }
 
 impl Entry {

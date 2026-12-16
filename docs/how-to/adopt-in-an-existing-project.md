@@ -22,7 +22,7 @@ and the Alloy 6.2 jar named by `FOUR_LOOPS_ALLOY_JAR`
 ## Create the store
 
 ```console
-$ four-loops init
+$ four-loops init --locale en-GB
 created .../.concepts
 ```
 
@@ -46,9 +46,9 @@ $ git add .concepts && git commit -m "An empty concept store"
 
 ## Write the vocabulary as provisional entries
 
-Write one English entry under `.concepts/en/` for each concept that the project's people already
-use. Leave out the `alloy` key: an entry that translates no declaration is provisional, English
-only. List under `avoid` the words that the concept rejects, as `word`, or `word: sense` for a
+Write one entry, `.concepts/<concept>.en-GB.md` in the store's locale, for each concept that the
+project's people already use. Leave out the `alloy` key: an entry that translates no declaration
+is provisional, prose only. List under `avoid` the words that the concept rejects, as `word`, or `word: sense` for a
 word that is avoided in one sense only.
 
 ```markdown
@@ -69,9 +69,9 @@ while there is no specification:
 
 ```console
 $ four-loops adopt
-adopted en/book.md
-adopted en/loan.md
-adopted en/member.md
+adopted book.en-GB.md
+adopted loan.en-GB.md
+adopted member.en-GB.md
 $ four-loops check
 passed: the store is open
 $ four-loops sweep
@@ -85,13 +85,9 @@ passed: 0 violations, 0 in the baseline
 Formalise only the few concepts that the next piece of work touches. The entries left
 provisional are the specification's own baseline: formalise them later, one ruling at a time.
 
-1. Write the concepts in Alloy 6 under `.concepts/spec/`, such as `.concepts/spec/library.als`,
-   and set the root module in `.concepts/four-loops.toml`:
-
-   ```toml
-   [spec]
-   root = "spec/library.als"
-   ```
+1. Write each concept in Alloy 6 beside its entry, `.concepts/book.als` beside
+   `.concepts/book.en-GB.md`: four-loops assembles the store's files into one specification,
+   so no file opens another, and none has a `module` line.
 
 2. Record the ruling that authorises the kernel:
 
@@ -107,9 +103,9 @@ provisional are the specification's own baseline: formalise them later, one ruli
 
    ```console
    $ four-loops adopt --decision L1
-   adopted en/book.md
+   adopted book.als
    ...
-   adopted spec/library.als
+   adopted member.en-GB.md
    $ four-loops check
    alloy: ...
    ...

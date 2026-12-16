@@ -1,0 +1,16 @@
+# Managed by four-loops: do not edit. `four-loops adopt` records a change, `four-loops restore` undoes one.
+version = 1
+state = "open"
+spec_decision = "R1"
+
+[files]
+".gitignore" = "sha256:70a213afeabe5ac38ae4c88b2c7002ce5068b91a3e57a032245ab809dc6fa460"
+"README.md" = "sha256:767c625a12152eaad90ad7f372350be4d5cc21fde2c028cee773f2fa7ff75de7"
+"decisions/R1.toml" = "sha256:a55316962ddb17ccdd0538720ad0f4bbdabf45f058f098a7dc7fe541f715140e"
+"en/column.md" = "sha256:4abd6f3e2199df9a141909ee6cef33ada12817c2684d17d965607f916fe649b0"
+"en/edge.md" = "sha256:d8316a61bf2b3f39f8ca9e8d0c18fc47d77badbab8a9b3e338c9323f71317935"
+"en/kind.md" = "sha256:2985ec03e99c92608c16c0209269bc2ee7a046c8b8275b9c71d589662383639a"
+"en/lineage.md" = "sha256:c660df0966493a83dc9e5d4116052f93782fd583d7214938aad3f15b598427e2"
+"en/relation.md" = "sha256:7d0df4def9b64bb9dc2130130f4365d963edae2f98f80d4c8a7f94adde66ed19"
+"four-loops.toml" = "sha256:044696fe0c370b179b71b5f0ff535c6683a44d4418fcab6b44a312a2dd4205e2"
+"spec/kernel.als" = "sha256:689f55ad724241de0000905d9f6fa9e73a236c390029662c792b41e13cb6c450"

@@ -24,8 +24,8 @@ $ four-loops diff main
 
 ## Translations
 
-- added en/day.md: A day of the calendar.
-- changed en/loan.md: One book lent to one member, due back on one day (L2).
+- added day.en-GB.md: A day of the calendar.
+- changed loan.en-GB.md: One book lent to one member, due back on one day (L2).
 
 ## Decisions
 

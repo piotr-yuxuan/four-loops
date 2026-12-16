@@ -8,17 +8,23 @@ use std::process::Command;
 
 use toml::value::Datetime;
 
-use crate::check::{self, Level, Sources};
+use crate::assembly::Assembly;
+use crate::check::{self, Level};
 use crate::records::{self, Decision, DecisionKind, DecisionStatus, Difference};
+use crate::spec;
 use crate::store::{self, Change, Kind, Lock, State, Store};
 use crate::translation::Entry;
 
 /// The files of a store that `init` writes, and their text.
 pub const README: &str = "# Concepts\n\n\
-    This folder holds the project's concepts, managed by four-loops: a formal specification in\n\
-    Alloy 6 (`spec/`), its English translation (`en/`), decision records (`decisions/`), the\n\
-    known differences between code and specification (`differences/`), how the code renders\n\
-    the concepts (`code.toml`) and a lock (`concepts.lock`).\n\n\
+    This folder holds the project's concepts, managed by four-loops. Each concept is a pair:\n\
+    its part of the specification in Alloy 6, `<concept>.als`, and its entry, a translation in\n\
+    the store's locale written for people first, `<concept>.<locale>.md`. Beside them: decision\n\
+    records (`decisions/`), the known differences between code and specification\n\
+    (`differences/`), how the code renders the concepts (`code.toml`), the settings\n\
+    (`four-loops.toml`) and a lock (`concepts.lock`).\n\n\
+    Read the entries first. The Alloy is the source of truth: read it to settle a doubt, and run\n\
+    `four-loops check` for what follows from it, rather than relying on your own reading.\n\n\
     Change it through four-loops, which validates and records every change:\n\n\
     - `four-loops check` checks the store, and the specification with Alloy;\n\
     - `four-loops adopt <path>` validates and records an edit made by hand;\n\
@@ -28,15 +34,19 @@ pub const README: &str = "# Concepts\n\n\
     - `four-loops decision settle`, `four-loops difference close` and `four-loops ack` settle records;\n\
     - `four-loops freeze` and `four-loops open` set the state.\n";
 
-/// Creates a store at a project's root.
-pub fn init(store: &Store) -> Result<(), String> {
+/// Creates a store at a project's root, its entries in a locale.
+pub fn init(store: &Store, locale: &str) -> Result<(), String> {
     if store.dir.exists() {
         return Err(format!("{} exists already", store.dir.display()));
     }
-    for folder in ["spec", "en", "decisions", "differences"] {
+    if !store::is_locale(locale) {
+        return Err(format!("`{locale}` is no locale as BCP 47 writes one, such as `en-GB` or `en-US`"));
+    }
+    for folder in ["decisions", "differences"] {
         fs::create_dir_all(store.path(folder)).map_err(|error| error.to_string())?;
     }
-    let settings = toml::to_string(&store::Settings::default()).expect("serialises");
+    let settings = store::Settings { locale: locale.to_owned(), ..store::Settings::default() };
+    let settings = toml::to_string(&settings).expect("serialises");
     let files =
         [("README.md", README.to_owned()), (".gitignore", format!("{}/\n", store::CACHE)), (store::SETTINGS, settings)];
     for (name, text) in files {
@@ -49,7 +59,7 @@ pub fn init(store: &Store) -> Result<(), String> {
 
 /// Validates the changes to the named files, or to every changed file, and records them.
 /// The policy judges each change from the file's text in HEAD and as it is. A change to the
-/// specification needs an accepted ruling and passing checks; an English entry is stamped
+/// specification needs an accepted ruling and passing checks; an entry is stamped
 /// with the digest of the fragment it translates.
 pub fn adopt(store: &Store, paths: &[String], decision: Option<&str>, today: Datetime) -> Result<Vec<String>, String> {
     // A store written by hand has no lock yet: adopting it records every file. A store whose
@@ -98,7 +108,7 @@ pub fn adopt(store: &Store, paths: &[String], decision: Option<&str>, today: Dat
     // The lock opens with the header, which settings not adopted may hold: one that cannot open
     // it refuses the change before any entry is stamped.
     settings.header()?;
-    let stamped = stamp(store, &settings.spec.root, &changes, &every)?;
+    let (stamped, advice) = stamp(store, &changes, &every)?;
     let current = store.digests().map_err(|error| error.to_string())?;
     let paths: std::collections::BTreeSet<&str> =
         changes.iter().map(Change::path).chain(stamped.iter().map(String::as_str)).collect();
@@ -109,7 +119,7 @@ pub fn adopt(store: &Store, paths: &[String], decision: Option<&str>, today: Dat
         };
     }
     store.write_lock(&lock)?;
-    Ok(paths.into_iter().map(|path| format!("adopted {path}")).collect())
+    Ok(paths.into_iter().map(|path| format!("adopted {path}")).chain(advice).collect())
 }
 
 /// The changed records and settings must parse, and the records and settings hold no problem.
@@ -172,16 +182,17 @@ fn authorise(store: &Store, decision: Option<&str>, today: Datetime) -> Result<(
     }
 }
 
-/// Stamps each changed English entry with the digest of the fragment it translates, and
-/// returns the entries stamped. The fragment is read from the specification as it is, so
-/// each change to it among `every` change of the store must be adopted with the entries.
-fn stamp(store: &Store, root: &str, changes: &[Change], every: &[Change]) -> Result<Vec<String>, String> {
+/// Stamps each changed entry with the digest of the fragment it translates, and
+/// returns the entries stamped, with the advice of `spec::citations` on each. The fragment is
+/// read from the specification as it is, so each change to it among `every` change of the
+/// store must be adopted with the entries.
+fn stamp(store: &Store, changes: &[Change], every: &[Change]) -> Result<(Vec<String>, Vec<String>), String> {
     let changed = changes.iter().filter(|c| !matches!(c, Change::Deleted(_))).map(|c| c.path().to_owned());
     let mut targets: Vec<String> = changed.filter(|path| Kind::of(path) == Some(Kind::Translation)).collect();
     targets.sort();
     targets.dedup();
     if targets.is_empty() {
-        return Ok(vec![]);
+        return Ok((vec![], vec![]));
     }
     let mut read = Vec::new();
     for path in &targets {
@@ -201,18 +212,21 @@ fn stamp(store: &Store, root: &str, changes: &[Change], every: &[Change]) -> Res
             change.path()
         ));
     }
-    let sources = Sources::read(store, root)?;
-    let description = match &sources {
-        Some(sources) => Some(check::analyse(store, sources, false, false)?.0),
+    let assembly = Assembly::read(store, &store.cache())?;
+    let description = match &assembly {
+        Some(assembly) => Some(check::analyse(store, assembly, false, false)?.0),
         None => None,
     };
     // Every entry is stamped before any is written: one that cannot be stamped changes none.
     let mut stamped = Vec::new();
+    let advice = (read.iter())
+        .filter_map(|(path, _, entry)| description.as_ref().and_then(|d| spec::citations(d, path, entry)))
+        .collect();
     for (path, text, entry) in &read {
-        let digest = match (&description, &sources, entry.provisional()) {
+        let digest = match (&description, &assembly, entry.provisional()) {
             (_, _, true) => None,
-            (Some(description), Some(sources), false) => {
-                Some(description.fragment(&entry.front.alloy, &sources.texts)?)
+            (Some(description), Some(assembly), false) => {
+                Some(description.fragment(&entry.front.alloy, &assembly.texts)?)
             }
             _ => return Err(format!("{path} translates declarations, but the store has no specification")),
         };
@@ -221,7 +235,7 @@ fn stamp(store: &Store, root: &str, changes: &[Change], every: &[Change]) -> Res
     for (path, text) in stamped {
         store::put(&store.path(path), text.as_bytes()).map_err(|error| format!("{path}: {error}"))?;
     }
-    Ok(targets)
+    Ok((targets, advice))
 }
 
 /// Writes a file of the store from a text, then adopts it; on refusal the file returns to

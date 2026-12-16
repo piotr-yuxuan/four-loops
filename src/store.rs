@@ -42,6 +42,10 @@ pub struct Settings {
     /// `# SPDX-License-Identifier: ...`; each line starts with `#`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub header: Option<String>,
+    /// The locale of the store's entries, a BCP 47 tag such as `en-GB`, which names each entry
+    /// `<stem>.<locale>.md`.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub locale: String,
     #[serde(default)]
     pub spec: SpecSettings,
     #[serde(default)]
@@ -51,9 +55,6 @@ pub struct Settings {
 #[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct SpecSettings {
-    /// The root module, relative to `.concepts/`.
-    #[serde(default = "default_root")]
-    pub root: String,
     /// The scope of every generated check: atoms per signature.
     #[serde(default = "default_scope")]
     pub scope: u32,
@@ -69,17 +70,8 @@ pub struct SpecSettings {
 
 impl Default for SpecSettings {
     fn default() -> Self {
-        SpecSettings {
-            root: default_root(),
-            scope: default_scope(),
-            confirm_scope: default_confirm_scope(),
-            shortcuts: true,
-        }
+        SpecSettings { scope: default_scope(), confirm_scope: default_confirm_scope(), shortcuts: true }
     }
-}
-
-fn default_root() -> String {
-    "spec/concepts.als".into()
 }
 
 fn default_scope() -> u32 {
@@ -119,6 +111,25 @@ fn default_timeout() -> u32 {
     60
 }
 
+/// Whether a tag names a locale as BCP 47 writes one by convention: a language of two or three
+/// lowercase letters, then optionally a script of four letters with an initial capital, then
+/// optionally a region of two capitals or three digits. Variants and extensions are not read.
+pub fn is_locale(tag: &str) -> bool {
+    let all = |text: &str, test: fn(&char) -> bool| text.chars().all(|c| test(&c));
+    let language = |s: &str| (2..=3).contains(&s.len()) && all(s, char::is_ascii_lowercase);
+    let script = |s: &str| {
+        s.len() == 4 && s.starts_with(|c: char| c.is_ascii_uppercase()) && all(&s[1..], char::is_ascii_lowercase)
+    };
+    let region =
+        |s: &str| (s.len() == 2 && all(s, char::is_ascii_uppercase)) || (s.len() == 3 && all(s, char::is_ascii_digit));
+    match tag.split('-').collect::<Vec<_>>().as_slice() {
+        [first] => language(first),
+        [first, second] => language(first) && (script(second) || region(second)),
+        [first, second, third] => language(first) && script(second) && region(third),
+        _ => false,
+    }
+}
+
 /// The solvers that `[alloy] solver` may name, by Alloy's identifier.
 const SOLVERS: [&str; 3] = ["minisat", "glucose", "sat4j"];
 
@@ -134,17 +145,18 @@ impl Settings {
     }
 
     /// Why settings that parse would not serve, one reason each, naming the file: a header
-    /// that cannot open a TOML file, a scope or a timeout below 1, a confirming scope below
-    /// the scope, a solver that is none of those the checks name.
+    /// that cannot open a TOML file, a locale that is no BCP 47 tag, a scope or a timeout
+    /// below 1, a confirming scope below the scope, a solver that is none of those the checks
+    /// name.
     pub fn problems(&self) -> Vec<String> {
         let (spec, alloy) = (&self.spec, &self.alloy);
         let wrong = [
+            (
+                !is_locale(&self.locale),
+                "`locale` names the locale of the entries, a BCP 47 tag such as `en-GB` or `en-US`".to_owned(),
+            ),
             (spec.scope == 0, "`[spec] scope` is at least 1".to_owned()),
             (spec.confirm_scope < spec.scope, "`[spec] confirm_scope` is at least `scope`".to_owned()),
-            (
-                Kind::of(&spec.root) != Some(Kind::Spec),
-                "`[spec] root` is a module under `spec/`, where the store keeps the specification".to_owned(),
-            ),
             (alloy.timeout == 0, "`[alloy] timeout` is at least 1".to_owned()),
             (
                 !SOLVERS.contains(&alloy.solver.as_str()),
@@ -233,7 +245,7 @@ pub struct Lock {
 impl Default for Lock {
     /// The lock of a store that records no file yet, open.
     fn default() -> Lock {
-        Lock { version: 1, state: State::Open, spec_decision: None, files: BTreeMap::new() }
+        Lock { version: 2, state: State::Open, spec_decision: None, files: BTreeMap::new() }
     }
 }
 
@@ -286,15 +298,18 @@ impl Kind {
         // A file of a folder is named: `decisions/.toml` names no record.
         let stem = |extension: &str| name.strip_suffix(extension).filter(|s| !s.is_empty() && !s.ends_with('/'));
         let flat = |extension: &str| stem(extension).is_some_and(|stem| !stem.contains('/'));
+        // An entry names its locale after its concept's stem: `relation.en-GB.md`.
+        let entry = (stem(".md").and_then(|stem| stem.rsplit_once('.')))
+            .is_some_and(|(stem, tag)| !stem.is_empty() && is_locale(tag));
         match (folder, name) {
-            ("spec", _) if stem(".als").is_some() => Some(Kind::Spec),
-            ("en", _) if flat(".md") => Some(Kind::Translation),
             ("decisions", _) if flat(".toml") => Some(Kind::Decision),
             ("differences", _) if flat(".toml") => Some(Kind::Difference),
             ("", SETTINGS) => Some(Kind::Settings),
             ("", CODE) => Some(Kind::Code),
             ("", BASELINE) => Some(Kind::Baseline),
             ("", "README.md" | ".gitignore") => Some(Kind::Boilerplate),
+            ("", _) if stem(".als").is_some() => Some(Kind::Spec),
+            ("", _) if entry => Some(Kind::Translation),
             _ => None,
         }
     }
@@ -493,7 +508,21 @@ impl Store {
                 self.dir.display()
             ));
         }
-        read_toml(&self.path(LOCK))
+        let lock: Lock = read_toml(&self.path(LOCK))?;
+        if lock.version == 1 {
+            return Err(format!(
+                "{} has the layout of four-loops before pairs, `spec/` and `en/`: `four-loops migrate --locale <tag>` \
+                 moves it, verifying that nothing changes meaning",
+                self.dir.display()
+            ));
+        }
+        Ok(lock)
+    }
+
+    /// Whether the store has the layout before pairs, `spec/` and `en/`, which its lock of
+    /// version 1 records, and which `four-loops migrate` alone reads.
+    pub fn before_pairs(&self) -> bool {
+        read_toml::<Lock>(&self.path(LOCK)).is_ok_and(|lock| lock.version == 1)
     }
 
     /// Whether the store is frozen; a store without a lock yet is open.
@@ -550,11 +579,13 @@ impl Store {
         (records, problems)
     }
 
-    /// The English entries, each with its path; an entry that does not parse is a problem.
+    /// The entries, each `<stem>.<locale>.md` at the top of the store, with its path; an entry
+    /// that does not parse is a problem.
     pub fn entries(&self) -> (Vec<(String, Entry)>, Problems) {
         let mut entries = Vec::new();
         let mut problems = Vec::new();
-        for (relative, text) in self.texts("en", "md") {
+        let texts = self.texts("", "md").into_iter().filter(|(path, _)| Kind::of(path) == Some(Kind::Translation));
+        for (relative, text) in texts {
             match Entry::read(&text) {
                 Ok(entry) => entries.push((relative, entry)),
                 Err(error) => problems.push((relative, error)),
@@ -596,7 +627,8 @@ impl Store {
         Vocabulary::new(rejected, retired, homes, &paths)
     }
 
-    /// The texts of the files of one folder of the store with one extension, by relative path.
+    /// The texts of the files of one folder of the store, `""` for its top, with one
+    /// extension, by relative path.
     fn texts(&self, folder: &str, extension: &str) -> Vec<(String, String)> {
         let Ok(items) = fs::read_dir(self.path(folder)) else { return vec![] };
         let mut texts: Vec<(String, String)> = items
@@ -604,7 +636,8 @@ impl Store {
             .filter(|path| path.extension().is_some_and(|e| e == extension) && path.is_file())
             .filter_map(|path| {
                 let name = path.file_name()?.to_string_lossy().into_owned();
-                fs::read_to_string(&path).ok().map(|text| (format!("{folder}/{name}"), text))
+                let relative = if folder.is_empty() { name } else { format!("{folder}/{name}") };
+                fs::read_to_string(&path).ok().map(|text| (relative, text))
             })
             .collect();
         texts.sort();
@@ -663,30 +696,45 @@ mod tests {
     }
 
     #[test]
-    fn kinds_follow_the_layout() {
+    fn kinds_follow_the_pairs_layout() {
         let layout = [
-            ("spec/kernel.als", Some(Kind::Spec)),
-            ("spec/sub/kernel.als", Some(Kind::Spec)),
-            ("en/relation.md", Some(Kind::Translation)),
+            ("kernel.als", Some(Kind::Spec)),
+            ("relation.en-GB.md", Some(Kind::Translation)),
+            ("base-relation.zh-Hant-TW.md", Some(Kind::Translation)),
             ("decisions/R12.toml", Some(Kind::Decision)),
             ("differences/D1.toml", Some(Kind::Difference)),
             ("code.toml", Some(Kind::Code)),
-            ("en/sub/x.md", None),
+            ("README.md", Some(Kind::Boilerplate)),
+            // The folders of layout 1, and an entry without a locale or in none.
+            ("spec/kernel.als", None),
+            ("en/relation.md", None),
+            ("relation.md", None),
+            ("relation.english.md", None),
+            ("sub/x.als", None),
             ("notes.txt", None),
-            // A file of a folder is named.
-            ("spec/.als", None),
-            ("spec/sub/.als", None),
-            ("en/.md", None),
+            // A file is named.
+            (".als", None),
+            (".en-GB.md", None),
             ("decisions/.toml", None),
             ("differences/.toml", None),
             // A plain path: none that could leave its folder.
-            ("spec/../x.als", None),
-            ("spec/./x.als", None),
-            ("spec//x.als", None),
-            ("spec\\x.als", None),
+            ("../x.als", None),
+            ("./x.als", None),
+            ("decisions//x.toml", None),
+            ("x\\y.als", None),
         ];
         for (path, kind) in layout {
             assert_eq!(Kind::of(path), kind, "{path}");
+        }
+    }
+
+    #[test]
+    fn a_locale_is_a_bcp_47_tag_in_its_usual_case() {
+        for tag in ["fr", "en-GB", "en-US", "zh-Hant-TW", "es-419", "sr-Latn"] {
+            assert!(is_locale(tag), "{tag} is a locale");
+        }
+        for tag in ["en_GB", "EN-gb", "english", "en-GB-oxendict", "", "e", "en-", "en-gb", "zh-hant"] {
+            assert!(!is_locale(tag), "{tag} is no locale");
         }
     }
 
@@ -710,7 +758,7 @@ mod tests {
 
     #[test]
     fn meaning_settings_and_boilerplate_change_only_while_open() {
-        for path in ["spec/k.als", "en/r.md", "four-loops.toml", "README.md", ".gitignore"] {
+        for path in ["k.als", "r.en-GB.md", "four-loops.toml", "README.md", ".gitignore"] {
             for (change, before, after) in every_change(path, "x = 1\n") {
                 assert_eq!(refusal(State::Open, &change, before, after), None, "{change:?}");
                 assert!(refusal(State::Frozen, &change, before, after).is_some(), "{change:?}");
@@ -835,9 +883,9 @@ mod tests {
     fn paths_resolve_against_the_store_whichever_way_they_are_given() {
         let store = Store::at(Path::new("/p"));
         let here = Path::new("/p/src");
-        assert_eq!(store.relative(Path::new("/p/.concepts/en/r.md"), here).as_deref(), Some("en/r.md"));
-        assert_eq!(store.relative(Path::new("../.concepts/spec/k.als"), here).as_deref(), Some("spec/k.als"));
-        assert_eq!(store.relative(Path::new("en/r.md"), here).as_deref(), Some("en/r.md"));
+        assert_eq!(store.relative(Path::new("/p/.concepts/r.en-GB.md"), here).as_deref(), Some("r.en-GB.md"));
+        assert_eq!(store.relative(Path::new("../.concepts/k.als"), here).as_deref(), Some("k.als"));
+        assert_eq!(store.relative(Path::new("r.en-GB.md"), here).as_deref(), Some("r.en-GB.md"));
         assert_eq!(store.relative(Path::new("/p/src/main.rs"), here), None);
         assert_eq!(
             store.relative(Path::new(".concepts/code.toml"), Path::new("/elsewhere")).as_deref(),

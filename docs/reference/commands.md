@@ -2,22 +2,25 @@
 
 `four-loops <command> [options]`. Every command but `init` and `hook` finds the store at or
 above the current folder, or at `--root <folder>`. Paths of the store may be given as the
-shell sees them (`.concepts/en/book.md`) or relative to the store (`en/book.md`).
+shell sees them (`.concepts/book.en-GB.md`) or relative to the store (`book.en-GB.md`). Every
+command but `migrate` refuses a store written before pairs, with `spec/` and `en/`, status 2,
+saying how to move it.
 
 | Status | Meaning |
 |---|---|
 | 0 | The store passes, or the change is recorded. |
 | 1 | The check finds a problem, or the change is refused; the reason is printed. |
-| 2 | The command cannot run: no store, no lock (for `check`), no Alloy jar, a `FOUR_LOOPS_ALLOY_NATIVE` that names no folder, a revision git does not know or a file of the store it cannot read there (for `diff`), an unset `FOUR_LOOPS_WORDNET` or a file that is not WN-LMF (for `wordnet`). A specification that does not parse, or a JVM that does not start, is a finding of `check`, status 1. |
+| 2 | The command cannot run: no store, no lock (for `check`), a store before pairs (but for `migrate`), no Alloy jar, a `FOUR_LOOPS_ALLOY_NATIVE` that names no folder, a revision git does not know or a file of the store it cannot read there (for `diff`), an unset `FOUR_LOOPS_WORDNET` or a file that is not WN-LMF (for `wordnet`). A specification that does not parse, or a JVM that does not start, is a finding of `check`, status 1. |
 | 3 | `check` only: undecided, a command of Alloy passed its deadline. |
 
 ## Concepts
 
 | Command | What it does |
 |---|---|
-| `init` | Creates `.concepts/` at the root, with its settings, README, folders and lock, open. |
+| `init --locale <tag>` | Creates `.concepts/` at the root, with its settings, README, folders and lock, open. The locale of the entries, a BCP 47 tag such as `en-GB` or `en-US`, goes into the settings ([store.md](store.md)). |
+| `migrate --locale <tag>` | Moves a store written before pairs, a root module under `spec/` and entries under `en/`, to pairs, in either state, which it keeps ([migrate to pairs](../how-to/migrate-to-pairs.md)). It cuts the module into paragraphs and writes each beside the entry that names it, or near what it references; rewrites the short annotations; moves each entry to `<stem>.<tag>.md`, restamping those that were in step; removes `root` from the settings and adds `locale`; replaces the README that `init` wrote. Before writing anything, it has Alloy describe the new files and stops, changing nothing, unless every paragraph and annotation reads as it did. It refuses a store whose files differ from its lock, and one of several modules. It prints each file written, then the advice on entries that cite their facts. It commits nothing. |
 | `check [--fresh]` | Checks the store: integrity against the lock, records, translations, then the specification with Alloy ([checks.md](checks.md)). Prints one line per finding, `error:` or `warning:`, then a line `alloy:` and `passed:` or `failed:`. Results are cached; `--fresh` runs Alloy again. |
-| `adopt [<path>...] [--decision <id>]` | Validates the edits made by hand to the named files, or to every changed file, and records them in the lock. A change to the specification needs `--decision`, an accepted ruling, and passing checks. On a store without a lock, written by hand, it records every file, open; when HEAD holds a lock, it is refused instead, and `git restore` brings the lock back. An English entry is stamped with the digest of the fragment it translates, so each change to the specification is recorded first or adopted in the same call; naming an unchanged entry approves it again, an edit that a frozen store refuses. |
+| `adopt [<path>...] [--decision <id>]` | Validates the edits made by hand to the named files, or to every changed file, and records them in the lock. A change to the specification needs `--decision`, an accepted ruling, and passing checks. On a store without a lock, written by hand, it records every file, open; when HEAD holds a lock, it is refused instead, and `git restore` brings the lock back. An entry is stamped with the digest of the fragment it translates, and advised of the facts and assertions of its pair that it never names, so each change to the specification is recorded first or adopted in the same call; naming an unchanged entry approves it again, an edit that a frozen store refuses. |
 | `write <path> [--decision <id>]` | Writes a file of the store from standard input, then adopts it; when the adoption is refused, the file returns to what it was. This is how agents change the store. |
 | `restore <path>...` | Returns files to their recorded version, the one in HEAD whose digest the lock records; a file the lock does not record is removed. A path that is no managed file ([store.md](store.md)), such as the lock, the cache or a file that has no place in the layout, is refused, and nothing changes; so is a path that is neither recorded nor present, or whose recorded version HEAD lacks. |
 | `freeze` | Freezes the store while plans are executed: the specification and translations stop changing ([store.md](store.md)). It runs the check first, from the cache when it can, and refuses a store that does not pass it, changes not adopted and undecided commands included, listing the errors: a frozen store could not mend them. With a specification, it needs the Alloy jar, as `check` does. |
@@ -41,4 +44,4 @@ shell sees them (`.concepts/en/book.md`) or relative to the store (`en/book.md`)
 |---|---|
 | `hook claude` | Reads one Claude Code hook input on standard input and answers ([hook.md](hook.md)). Never starts a JVM. |
 | `sweep [--prune \| --write-baseline]` | Checks every file that the Rust adapter or the word checks read against the vocabulary, and `code.toml` against the code. Violations in `baseline.toml` are accepted; entries that no longer occur are reported as stale. `--prune` removes them, in either state, from the baseline as recorded, committed or not, and refuses a baseline changed outside four-loops; `--write-baseline` accepts every current violation, on an open store only. |
-| `diff <revision>` | Prints the store's change by meaning since a git revision: declarations of the specification added, removed and changed, and records, entries, homes and state changed. |
+| `diff <revision>` | Prints the store's change by meaning since a git revision: declarations of the specification added, removed and changed, and records, entries, homes and state changed. A revision whose store is before pairs is refused: `migrate` verified that move itself. |

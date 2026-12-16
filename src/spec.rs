@@ -1,13 +1,15 @@
 //! The specification as the runner describes it: its declarations with their source spans and
 //! the names they reference, the annotations that four-loops reads in its comments, the
-//! fragments that English entries translate, and what no entry covers yet.
+//! fragments that entries translate, and what no entry covers yet.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
 use crate::store::digest;
-use crate::translation::{Entry, Tier};
+use crate::translation::{self, Entry, Tier};
+use crate::vocabulary;
 
 /// Where a declaration sits: a file and a range of lines and columns, from 1, inclusive.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize)]
@@ -187,10 +189,19 @@ impl Description {
         sigs.chain(fields).chain(functions).collect()
     }
 
-    /// The fragment that an entry translates, as one digest: the text of each declaration it
-    /// names (a signature with its fields) and of every fact and assertion that references
-    /// one of them. `texts` gives each file's text.
+    /// The fragment that an entry translates, as one digest of its excerpts, sorted: where its
+    /// declarations sit, in one file or several, does not change it.
     pub fn fragment(&self, names: &[String], texts: &BTreeMap<String, String>) -> Result<String, String> {
+        let mut excerpts = self.excerpts(names, texts)?;
+        excerpts.sort();
+        Ok(digest(excerpts.iter().map(|excerpt| format!("{excerpt}\n")).collect::<String>().as_bytes()))
+    }
+
+    /// The excerpts of the fragment that an entry translates, by meaning, in the order of
+    /// their spans: the text of each declaration it names (a signature with its fields) and
+    /// of every fact and assertion that references one of them. `texts` gives each file's
+    /// text.
+    pub fn excerpts(&self, names: &[String], texts: &BTreeMap<String, String>) -> Result<Vec<String>, String> {
         let declarations = self.declarations();
         let mut subjects: BTreeSet<String> = names.iter().cloned().collect();
         for sig in self.sigs.iter().filter(|sig| names.contains(&sig.name)) {
@@ -205,13 +216,11 @@ impl Description {
         }
         let paragraphs = self.facts.iter().chain(&self.assertions);
         spans.extend(paragraphs.filter(|p| p.refs.iter().any(|r| subjects.contains(r))).map(|p| p.span.clone()));
-        let mut text = String::new();
-        for span in &spans {
+        let read = |span: &Span| {
             let file = texts.get(&span.file).ok_or(format!("the text of {} was not read", span.file))?;
-            text.push_str(&canonical(excerpt(file, span)));
-            text.push('\n');
-        }
-        Ok(digest(text.as_bytes()))
+            Ok(canonical(excerpt(file, span)))
+        };
+        spans.iter().map(read).collect()
     }
 
     /// The signatures and parameterless functions that an entry must cover: every one but
@@ -229,7 +238,7 @@ impl Description {
     }
 }
 
-/// A finding of the coverage of the specification by its English entries.
+/// A finding of the coverage of the specification by its entries.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Coverage {
     /// A concept of the specification that no entry translates.
@@ -244,6 +253,31 @@ pub enum Coverage {
     Unapproved { entry: String },
     /// An entry whose fragment could not be read.
     Unreadable { entry: String, reason: String },
+    /// An entry that translates a signature or a function that another file than its pair's
+    /// declares: advice, never a failure.
+    Elsewhere { entry: String, name: String, file: String },
+}
+
+/// The stem of a file of the specification, `loan` for `/p/.concepts/loan.als`.
+fn file_stem(file: &str) -> &str {
+    Path::new(file).file_stem().and_then(|stem| stem.to_str()).unwrap_or(file)
+}
+
+/// The advice for an entry whose body never names some of the named facts and assertions of
+/// its pair's file, so that each rule that the entry restates cites what states it; None when
+/// it names them all. Alloy's own names, such as `fact$2`, are left out.
+pub fn citations(description: &Description, path: &str, entry: &Entry) -> Option<String> {
+    let stem = translation::stem(path);
+    let named: BTreeSet<&str> = vocabulary::identifiers(&entry.body).collect();
+    let rules = description.facts.iter().chain(&description.assertions).filter(|p| file_stem(&p.span.file) == stem);
+    let uncited: Vec<&str> =
+        rules.map(|p| p.name.as_str()).filter(|name| !name.contains('$') && !named.contains(name)).collect();
+    (!uncited.is_empty()).then(|| {
+        format!(
+            "advice: {path} does not name {}, of {stem}.als: cite each where the entry restates it",
+            uncited.join(", ")
+        )
+    })
 }
 
 /// What the entries leave uncovered or out of step, given each file's text.
@@ -262,7 +296,17 @@ pub fn coverage(
         .map(|concept| Coverage::Untranslated(concept.to_owned()))
         .collect();
     let functions: BTreeSet<&str> = description.functions.iter().map(|f| f.name.as_str()).collect();
+    let sigs: BTreeSet<&str> = description.sigs.iter().map(|s| s.name.as_str()).collect();
     for (path, entry) in entries.iter().filter(|(_, entry)| !entry.provisional()) {
+        let own = |name: &&String| functions.contains(name.as_str()) || sigs.contains(name.as_str());
+        let elsewhere = (entry.front.alloy.iter().filter(own))
+            .filter_map(|name| declarations.get(name.as_str()).map(|span| (name, file_stem(&span.file))))
+            .filter(|(_, file)| *file != translation::stem(path));
+        findings.extend(elsewhere.map(|(name, file)| Coverage::Elsewhere {
+            entry: path.clone(),
+            name: name.clone(),
+            file: format!("{file}.als"),
+        }));
         let unknown: Vec<&String> =
             entry.front.alloy.iter().filter(|name| !declarations.contains_key(name.as_str())).collect();
         for name in &unknown {
@@ -376,6 +420,18 @@ mod tests {
     }
 
     #[test]
+    fn a_fragment_does_not_depend_on_where_its_declarations_sit() {
+        let description = description();
+        let one = description.fragment(&["A".into()], &texts()).unwrap();
+        // The fact moved to a file of its own, above the signature: the same fragment.
+        let mut moved = description.clone();
+        moved.facts[0].span = Span { file: "/s/f.als".into(), line: 1, column: 1, end_line: 1, end_column: 17 };
+        let mut two = texts();
+        two.insert("/s/f.als".into(), "fact F { some A }\n".into());
+        assert_eq!(moved.fragment(&["A".into()], &two).unwrap(), one);
+    }
+
+    #[test]
     fn coverage_finds_untranslated_unknown_and_stale_entries() {
         let description = description();
         let entry = |alloy: &str, digest: Option<String>| {
@@ -388,12 +444,16 @@ mod tests {
         };
         assert_eq!(coverage(&description, &[], &texts()), [Coverage::Untranslated("A".into())]);
         let fresh = description.fragment(&["A".into()], &texts()).unwrap();
-        let entries = [("en/a.md".to_owned(), entry("A", Some(fresh)).unwrap())];
+        let entries = [("m.en-GB.md".to_owned(), entry("A", Some(fresh.clone())).unwrap())];
         assert!(coverage(&description, &entries, &texts()).is_empty());
-        let stale = [("en/a.md".to_owned(), entry("A", Some("sha256:0".into())).unwrap())];
-        assert_eq!(coverage(&description, &stale, &texts()), [Coverage::Stale { entry: "en/a.md".into() }]);
-        let unknown = [("en/z.md".to_owned(), entry("Z", None).unwrap())];
+        let stale = [("m.en-GB.md".to_owned(), entry("A", Some("sha256:0".into())).unwrap())];
+        assert_eq!(coverage(&description, &stale, &texts()), [Coverage::Stale { entry: "m.en-GB.md".into() }]);
+        // A's own file is `m.als`: an entry of another stem is told to move it there.
+        let elsewhere = [("a.en-GB.md".to_owned(), entry("A", Some(fresh)).unwrap())];
+        let moved = Coverage::Elsewhere { entry: "a.en-GB.md".into(), name: "A".into(), file: "m.als".into() };
+        assert_eq!(coverage(&description, &elsewhere, &texts()), [moved]);
+        let unknown = [("z.en-GB.md".to_owned(), entry("Z", None).unwrap())];
         let findings = coverage(&description, &unknown, &texts());
-        assert!(findings.contains(&Coverage::Unknown { entry: "en/z.md".into(), name: "Z".into() }));
+        assert!(findings.contains(&Coverage::Unknown { entry: "z.en-GB.md".into(), name: "Z".into() }));
     }
 }

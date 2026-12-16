@@ -1,9 +1,10 @@
 # Your first concept store
 
 In this tutorial you give a small Rust project, a lending library, a concept store: three
-concepts written in Alloy, translated into English, authorised by a decision and checked by
-Alloy. You then watch four-loops find a concept defined twice, bind the concepts to the
-code, and refuse an edit that an agent might make. It takes about fifteen minutes.
+concepts and a derived term, each written in Alloy beside its entry in English, authorised by
+a decision and checked by Alloy. You then watch four-loops find a concept defined twice,
+bind the concepts to the code, and refuse an edit that an agent might make. It takes about
+fifteen minutes.
 
 You need `four-loops` on your `PATH`, a JDK 17 or later, and the Alloy 6.2 jar named by
 `FOUR_LOOPS_ALLOY_JAR`; `nix develop` in the four-loops repository provides the last two.
@@ -12,54 +13,55 @@ Work in an empty folder that is a git repository.
 ## Create the store
 
 ```console
-$ four-loops init
+$ four-loops init --locale en-GB
 created .../.concepts
 ```
 
-The folder `.concepts/` now holds the store's settings, its README, empty folders for the
-specification, the English entries, the decisions and the differences, and a lock.
+The folder `.concepts/` now holds the store's settings, which name the locale of its entries,
+British English, its README, empty folders for the decisions and the differences, and a lock.
 
 ## Write the specification
 
-Write the concepts of the library in Alloy, in `.concepts/spec/library.als`:
+Each concept is a pair: its part of the specification in Alloy, `<concept>.als`, beside its
+entry, `<concept>.en-GB.md`. Write the concepts of the library in Alloy first, one file each:
 
-```alloy file=.concepts/spec/library.als
-module library
-
+```alloy file=.concepts/book.als
 -- Book: a copy that members can borrow.
 sig Book {}
+```
 
+```alloy file=.concepts/member.als
 -- Member: someone who may borrow books.
 sig Member {}
+```
 
+```alloy file=.concepts/loan.als
 -- Loan: one book lent to one member.
 sig Loan { book: one Book, member: one Member }
 
 --@ four-loops/decision: L1
 fact OneLoanPerBook { all b: Book | lone book.b }
 
--- on loan: the books that a loan holds.
-fun onLoan: set Book { Loan.book }
-
 assert LentOnce { all b: onLoan | one book.b }
 check LentOnce for 3
 ```
 
-Tell the store where its root module is:
-
-```toml file=.concepts/four-loops.toml
-[spec]
-root = "spec/library.als"
+```alloy file=.concepts/on-loan.als
+-- on loan: the books that a loan holds.
+fun onLoan: set Book { Loan.book }
 ```
+
+No file opens another, and none has a `module` line: four-loops assembles every `.als` of the
+store into one module before Alloy reads it, and names each place by the file you wrote.
 
 ## Check it
 
 ```console
 $ four-loops check
 ...
-error: translations: Book has no English entry: write one under en/, or mark it `--@ four-loops/aux`
+error: translations: Book has no entry: write `book.en-GB.md` beside `book.als`, or mark it `--@ four-loops/aux`
 ...
-error: decisions: .../library.als:13 cites L1, which no record holds
+error: decisions: .../loan.als:5 cites L1, which no record holds
 error: authorised: the recorded specification cites no accepted ruling: adopt it with `--decision <id>`
 alloy: 6 of 6 checks passed in ... ms, ...
 runs: asserted 1, consistent 1, independent 2, not vacuous 1; ... clauses
@@ -69,8 +71,8 @@ failed: the store is open
 
 Alloy found no defect in the concepts themselves: the specification is consistent, every
 concept can exist, both fields of a loan are free of the other concepts, and the assertion
-holds. The errors say what the store still lacks: English entries, a decision for the fact
-that cites `L1`, and the record of these files in the lock.
+holds. The errors say what the store still lacks: entries, a decision for the fact that cites
+`L1`, and the record of these files in the lock.
 
 ## Record the decision
 
@@ -81,9 +83,11 @@ adopted decisions/L1.toml
 
 ## Translate the concepts
 
-Each concept gets an English entry: what it means, first, in one sentence.
+Each concept gets its entry: what it means, first, in one sentence. An entry that restates a
+rule cites the fact or the assertion that states it, by name, so that a reader finds the
+Alloy that settles a doubt.
 
-```markdown file=.concepts/en/book.md
+```markdown file=.concepts/book.en-GB.md
 +++
 concept = "Book"
 tier = "kernel"
@@ -96,7 +100,7 @@ avoid = ["item", "copy: for the book itself"]
 A copy that members can borrow.
 ```
 
-```markdown file=.concepts/en/member.md
+```markdown file=.concepts/member.en-GB.md
 +++
 concept = "Member"
 tier = "kernel"
@@ -109,7 +113,7 @@ avoid = ["user", "customer"]
 Someone who may borrow books.
 ```
 
-```markdown file=.concepts/en/loan.md
+```markdown file=.concepts/loan.en-GB.md
 +++
 concept = "Loan"
 tier = "kernel"
@@ -118,10 +122,11 @@ alloy = ["Loan"]
 
 # Loan
 
-One book lent to one member. A book is in at most one loan at a time (L1).
+One book lent to one member. A book is in at most one loan at a time (L1,
+`OneLoanPerBook`), so every book on loan is lent once (`LentOnce`).
 ```
 
-```markdown file=.concepts/en/on-loan.md
+```markdown file=.concepts/on-loan.en-GB.md
 +++
 concept = "on loan"
 tier = "derived"
@@ -141,7 +146,7 @@ cites the decision that authorises it:
 ```console
 $ four-loops adopt --decision L1
 ...
-adopted spec/library.als
+adopted on-loan.en-GB.md
 ```
 
 ```console
@@ -164,7 +169,7 @@ $ git add -A && git commit -q -m "A concept store for the library"
 Add a second definition of the books on loan to the specification:
 
 ```console
-$ printf '\nfun lent: set Book { Book & Loan.book }\n' >> .concepts/spec/library.als
+$ printf '\nfun lent: set Book { Book & Loan.book }\n' >> .concepts/on-loan.als
 $ four-loops check
 ...
 error: distinct: onLoan and lent: no instance tells them apart, up to scope 5: one concept is defined twice
@@ -176,8 +181,8 @@ Alloy searched for a library in which `onLoan` and `lent` differ, and found none
 one concept under two names. Return the file to its recorded version:
 
 ```console
-$ four-loops restore .concepts/spec/library.als
-restored spec/library.als
+$ four-loops restore .concepts/on-loan.als
+restored on-loan.als
 ```
 
 ## Bind the code
@@ -225,8 +230,8 @@ While a plan is executed, the meaning of the words must not move. Freeze the sto
 ```console
 $ four-loops freeze
 the store is frozen
-$ printf '\n-- A note.\n' | cat .concepts/spec/library.als - | four-loops write .concepts/spec/library.als --decision L1
-four-loops: the store is frozen: spec/library.als cannot change until the owner opens it
+$ printf '\n-- A note.\n' | cat .concepts/loan.als - | four-loops write .concepts/loan.als --decision L1
+four-loops: the store is frozen: loan.als cannot change until the owner opens it
 Meanwhile, a need that the code finds is recorded as a difference, `four-loops difference new`, in one of two roles:
 - the code cannot or should not follow the concept yet: `--class code-defect`, `aspiration` or `intended-gap`, and the work goes on;
 - the concept itself is wrong: `--class definition-defect`, citing under `--ruling` an open question, recorded first with `four-loops decision new --kind open-question`, or a ruling; neither side is fixed silently, and the specification changes through a ruling once the owner opens the store.
@@ -237,8 +242,8 @@ difference, in one of two roles, while the specification waits for the owner to 
 
 ## What you have done
 
-You wrote three concepts and a derived term in Alloy, translated them, authorised them by a
-decision, and adopted them into a store that Alloy checks. You saw a concept defined twice
+You wrote three concepts and a derived term in Alloy, each beside its entry, authorised them
+by a decision, and adopted them into a store that Alloy checks. You saw a concept defined twice
 found, a file restored, the code bound to a concept, an edit refused, and the store frozen.
 
 Next: [install the hook in Claude Code](../how-to/install-the-hook.md), [adopt four-loops in
