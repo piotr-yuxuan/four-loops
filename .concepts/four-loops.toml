@@ -1,0 +1,11 @@
+locale = "en-US"
+
+[spec]
+scope = 3
+confirm_scope = 5
+shortcuts = true
+
+[alloy]
+solver = "minisat"
+symbolic_bounds = false
+timeout = 60

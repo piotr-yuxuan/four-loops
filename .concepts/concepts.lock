@@ -1,0 +1,9 @@
+# Managed by four-loops: do not edit. `four-loops adopt` records a change, `four-loops restore` undoes one.
+version = 2
+state = "open"
+
+[files]
+".gitignore" = "sha256:70a213afeabe5ac38ae4c88b2c7002ce5068b91a3e57a032245ab809dc6fa460"
+"README.md" = "sha256:cc392b0c5be466006e66f0f05165f7e1aadbb48551b3ce21ef4eb893a75aec8f"
+"code.toml" = "sha256:77638cca43d02747189367aed0a6069099d2397e31ffd8b9a01ce2e04a313e8f"
+"four-loops.toml" = "sha256:33d18bdfb6d566413ce7ead655dec0843949de9ef8f1dc0ceeb0a5cf3be297f1"

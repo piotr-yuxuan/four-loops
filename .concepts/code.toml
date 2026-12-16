@@ -1,0 +1,3 @@
+[rust]
+roots = ["src"]
+homes = false
