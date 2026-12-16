@@ -28,6 +28,26 @@ exports; `make bench` measures, against a clone of static-sql-lineage.
   budget itself, 16 propagations per literal, is checked by measurement only: a change of
   it comes with new measurements, as in `docs/explanation/running-alloy-fast.md`.
 
+## Its own concepts
+
+four-loops keeps its own concepts in `.concepts/`, which `make check` checks and sweeps with
+the binary under development; the edit hook runs the `four-loops` on `PATH`.
+
+- The owner opens the store, `four-loops open`, and adds to the baseline. The store stays
+  frozen while plans are built; a plan that changes what a concept means asks the owner to
+  open it.
+- A plan that changes the store's format, or what the sweep finds in this tree, says in its
+  *Decisions* what it does to this store: the migration in the same commit, and any addition
+  to the baseline by the owner.
+- Renaming or removing a type that has a home, or a file that a concept claims, fails
+  `make check`: change `code.toml` in the same commit, through
+  `four-loops write .concepts/code.toml < copy`, since there is no `home remove`.
+- Try commands in a scratch project, never `cargo run -- <command>` here: it acts on this
+  store, and the hook does not take it for four-loops.
+- After a merge that changes the binary, `make install`.
+- If the hook blocks every edit, the `four-loops` on `PATH` is missing or broken: run
+  `make install`, or ask the owner.
+
 ## Reuse before repetition
 
 Before writing a function or a type, look for one with the same job in the modules
@@ -36,6 +56,7 @@ listed below. A rule that several places must agree on lives in one function or 
 ## Layout
 
 ```
+.concepts/           four-loops' own concepts: their entries, homes and baseline
 src/lib.rs           the library: the modules below, public, which the command line drives
 src/main.rs          the command line: subcommands, exit statuses, output
 src/store.rs         the concept store: layout, settings, locale, lock, state and its policy;
