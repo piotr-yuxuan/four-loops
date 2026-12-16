@@ -993,8 +993,10 @@ fn an_allow_names_a_concept_of_its_store_or_below() {
     let project = domains();
     let relation = RELATION.replace("avoid = [", "avoid = [{ word = \"slot\", allow = [\"Plan\"] }, ");
     assert_eq!(project.run(&["write", "relation.en-GB.md"], &relation).code(), 0);
-    let free = informed(answer(&project, &add(&project, "src/engine/plan.rs", ENGINE, "pub fn slot_count() {}")));
-    assert!(!free.contains("slot"), "{free}");
+    // The edit is advised of `node`, which Relation rejects everywhere, and of no `slot`.
+    let both = "pub fn slot_count() {}\npub fn node_count() {}";
+    let free = informed(answer(&project, &add(&project, "src/engine/plan.rs", ENGINE, both)));
+    assert!(free.contains("uses `node`, which Relation rejects") && !free.contains("slot"), "{free}");
     let elsewhere =
         informed(answer(&project, &add(&project, "src/other.rs", "pub fn other() {}\n", "pub fn slot_count() {}")));
     assert!(elsewhere.contains("uses `slot`, which Relation rejects"), "{elsewhere}");
