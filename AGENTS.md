@@ -39,6 +39,10 @@ the binary under development; the edit hook runs the `four-loops` on `PATH`.
 - A plan that changes the store's format, or what the sweep finds in this tree, says in its
   *Decisions* what it does to this store: the migration in the same commit, and any addition
   to the baseline by the owner.
+- A new type gets its home first, `four-loops home add <Concept> <Type>`, which a frozen
+  store takes too.
+- Two branches that both change the store conflict in `concepts.lock`, which four-loops
+  cannot merge yet: build such plans one after the other.
 - Renaming or removing a type that has a home, or a file that a concept claims, fails
   `make check`: change `code.toml` in the same commit, through
   `four-loops write .concepts/code.toml < copy`, since there is no `home remove`.
