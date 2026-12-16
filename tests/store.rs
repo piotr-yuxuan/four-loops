@@ -918,3 +918,34 @@ fn restore_of_the_last_unrecorded_file_of_a_domain_removes_its_store() {
     assert_eq!(run.code(), 0, "{}", run.stdout());
     assert!(!run.stdout().contains("src/answer"), "{}", run.stdout());
 }
+
+/// A domain's file may be named by its absolute path, for `write`, `adopt` and `restore` alike,
+/// which the lock records by its path from the project's root.
+#[test]
+fn a_domain_file_is_named_by_its_absolute_path() {
+    let project = domain(State::Open);
+    let file = project.root().join("src/engine/.concepts/order.en-GB.md");
+    let absolute = file.to_string_lossy().into_owned();
+    assert_eq!(attempt(&project, &["write", &absolute], &PLAN.replace("Plan", "Order")), Ok(()));
+    assert!(recorded(&project).contains(&"src/engine/.concepts/order.en-GB.md".to_owned()));
+    project.write("src/engine/.concepts/order.en-GB.md", &PLAN.replace("Plan", "Sequence"));
+    assert_eq!(attempt(&project, &["adopt", &absolute], ""), Ok(()));
+    project.commit("Add Order");
+    project.write("src/engine/.concepts/order.en-GB.md", "tampered\n");
+    assert_eq!(attempt(&project, &["restore", &absolute], ""), Ok(()));
+    assert_eq!(project.read("src/engine/.concepts/order.en-GB.md"), PLAN.replace("Plan", "Sequence"));
+}
+
+/// A store's folder exists to be named: a mistyped domain folder makes up no domain, for any
+/// command that takes a path.
+#[test]
+fn a_mistyped_domain_folder_makes_up_no_domain() {
+    let project = domain(State::Open);
+    let typo = "src/engin/.concepts/plan.en-GB.md";
+    for args in [&["write", typo][..], &["adopt", typo][..], &["restore", typo][..]] {
+        let run = project.run(args, PLAN);
+        assert_eq!(run.code(), 2, "{args:?}: {}", run.stdout());
+        assert!(run.stderr().contains(&format!("{typo} is not in the store")), "{args:?}: {}", run.stderr());
+    }
+    assert!(!project.root().join("src/engin").exists());
+}
