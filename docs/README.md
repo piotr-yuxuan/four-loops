@@ -50,6 +50,21 @@ a coding agent's edits through a hook. These pages are arranged after
 - [Words and names](explanation/words-and-names.md): the vocabulary, and why most rejected
   words only advise.
 
+## Research
+
+The design as first written, on 26 November 2026 in static-sql-lineage, before the tool had
+its name. These pages are kept as written and not kept up to date: where they differ from the
+pages above, the pages above hold.
+
+- [Concepts first: keeping agent-written code conceptually clean](research/concept-gate-design.html):
+  the problem, the concept store, the loops, how an increment runs, and whether the tool was
+  worth building. Its links to the survey and the notes it drew on point where it was written,
+  and do not resolve here.
+- Its diagrams: [Five loops, nested by cadence](research/diagrams/loops.html),
+  [Two sources of truth, one hook](research/diagrams/design-overview.html),
+  [A basis and its levels](research/diagrams/kernel-levels.html), and
+  [Keeping the concept store untampered](research/diagrams/store-integrity.html).
+
 ## Example
 
 - [static-sql-lineage](../examples/static-sql-lineage/README.md): the concept store of a real
