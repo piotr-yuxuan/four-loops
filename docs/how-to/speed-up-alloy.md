@@ -37,33 +37,32 @@ not decide quickly, such as the assertions of a temporal specification at a long
 
    ```console
    $ make natives
-   ```
-
-   They go to `target/alloy-native`, and `nix develop` in that clone then sets
-   `FOUR_LOOPS_ALLOY_NATIVE` for you. To build them anywhere else, for another project or a CI
-   runner, name the folder:
-
-   ```console
-   $ scripts/build-native-solvers.sh "$HOME/.cache/alloy-native"
    ...
-   built: .../alloy-native
+   built: /home/me/.cache/four-loops/natives/ab4da58694ef9306
    ```
 
-   A second run prints `up to date` and builds nothing. Alloy run outside four-loops, such as
-   `alloy6 exec`, loads them when its JVM is given
+   They go to the folder of their sources in your cache, which every clone and worktree of
+   four-loops with the same sources shares, and which `scripts/build-native-solvers.sh --where`
+   names. A second run prints `up to date` and builds nothing; a change to MiniSat's wrapper, its
+   check or the script builds into a folder of its own. To build them anywhere else, such as on a
+   CI runner, name the folder: `scripts/build-native-solvers.sh <folder>`. Alloy run outside
+   four-loops, such as `alloy6 exec`, loads them when its JVM is given
    `-Dalloy.native.lib.minisat=<folder>/libminisat.so`, and likewise `glucose` and
    `minisatprover`; a file that does not exist falls back to the jar's copy without an error.
 
-2. Name the folder where you run `four-loops`:
+2. Enter `nix develop` again: in four-loops' clone it sets `FOUR_LOOPS_ALLOY_NATIVE` to that
+   folder, and says in one line when the solvers of its sources are missing. Anywhere else, name
+   the folder where you run `four-loops`:
 
    ```console
-   $ export FOUR_LOOPS_ALLOY_NATIVE="$HOME/.cache/alloy-native"
+   $ export FOUR_LOOPS_ALLOY_NATIVE="$(<clone of four-loops>/scripts/build-native-solvers.sh --where)"
    ```
 
-3. Check that they load: run `four-loops check --fresh` again. The line `alloy:` names
-   `minisat`, not `sat4j`, and its time drops. The solvers link the glibc and `libstdc++` of the
-   nixpkgs that four-loops pins: on another JDK, such as Temurin on NixOS, give `LD_LIBRARY_PATH`
-   the folder of that `libstdc++` ([environment](../reference/environment.md)).
+3. Check that they load: run `four-loops check --fresh` again. The line `alloy:` reads `minisat
+   with optimised natives`, not `sat4j` nor `the jar's natives`, and its time drops. The solvers
+   link the glibc and `libstdc++` of the nixpkgs that four-loops pins: on another JDK, such as
+   Temurin on NixOS, give `LD_LIBRARY_PATH` the folder of that `libstdc++`
+   ([environment](../reference/environment.md)).
 
 The solvers are part of the cache's key, so the first check after a change of solvers runs Alloy.
 
