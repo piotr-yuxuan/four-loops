@@ -15,9 +15,11 @@ fmt:
 clippy:
 	@cargo clippy --locked -j $(CARGO_JOBS) --all-targets -- -D warnings
 
-# No en dash or em dash in tracked text, as the owner writes.
+# No en dash or em dash in tracked text, as the owner writes; the research record's copies
+# and quotes keep others' text verbatim.
 dashes:
-	@! git grep -n -I -P '\x{2013}|\x{2014}' -- . ':!Cargo.lock'
+	@! git grep -n -I -P '\x{2013}|\x{2014}' -- . ':!Cargo.lock' \
+		':!docs/research/sources' ':!docs/research/words'
 
 # The benchmark's own judgement of its measurements, which needs no measurement.
 doctest:
