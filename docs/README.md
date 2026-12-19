@@ -52,18 +52,9 @@ a coding agent's edits through a hook. These pages are arranged after
 
 ## Research
 
-The design as first written, on 26 November 2026 in static-sql-lineage, before the tool had
-its name. These pages are kept as written and not kept up to date: where they differ from the
-pages above, the pages above hold.
-
-- [Concepts first: keeping agent-written code conceptually clean](research/concept-gate-design.html):
-  the problem, the concept store, the loops, how an increment runs, and whether the tool was
-  worth building. Its links to the survey and the notes it drew on point where it was written,
-  and do not resolve here.
-- Its diagrams: [Five loops, nested by cadence](research/diagrams/loops.html),
-  [Two sources of truth, one hook](research/diagrams/design-overview.html),
-  [A basis and its levels](research/diagrams/kernel-levels.html), and
-  [Keeping the concept store untampered](research/diagrams/store-integrity.html).
+- [The idea's record](research/README.md): every document, note and session that recorded
+  the idea behind four-loops, from October 2026, each with its dates and history; how each
+  project used it; the owner's dated positions. Kept as written, not kept up to date.
 
 ## Example
 
