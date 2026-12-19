@@ -15,10 +15,20 @@
 # and a variant whose budget of 0 makes it always preprocess, before anything is installed.
 #
 # Usage: scripts/build-native-solvers.sh <output folder>
+#        scripts/build-native-solvers.sh --where
 #
-# Writes libminisat.so, libglucose.so, libminisatprover.so and SOURCES, which names the
-# commits, the wrapper and the flags built, into the output folder; does nothing when the
-# three libraries exist and SOURCES is what it would write. Needs nix and network access.
+# Writes libminisat.so, libglucose.so, libminisatprover.so and SOURCES, which names every
+# input of the build (the commits; the SHA-256 of the wrapper, of its check and of this
+# script; the pinned nixpkgs; the flags), into the output folder; does nothing when the
+# three libraries exist and SOURCES is what it would write. One build at a time holds
+# <output folder>.lock: a second waits, then finds it up to date. Needs nix and network
+# access.
+#
+# --where prints, without building, the folder of these sources in the user's cache:
+# four-loops/natives/ under ${XDG_CACHE_HOME:-~/.cache}, then the first 16 hexadecimal
+# digits of the SHA-256 of SOURCES. `make natives` builds into it, and `nix develop`
+# exports it as FOUR_LOOPS_ALLOY_NATIVE: every checkout of the same sources shares one
+# build, and a checkout of other sources never runs it.
 # The tools come from the nixpkgs that flake.nix pins, so that the libraries link the
 # glibc and libstdc++ of the development shell's JDK.
 #
@@ -28,7 +38,7 @@
 set -euo pipefail
 
 if [[ $# -ne 1 ]]; then
-  echo "usage: $0 <output folder>" >&2
+  echo "usage: $0 <output folder> | --where" >&2
   exit 2
 fi
 if [[ "$(uname -s)" != Linux ]]; then
@@ -36,7 +46,6 @@ if [[ "$(uname -s)" != Linux ]]; then
   exit 1
 fi
 
-out="$(realpath -m "$1")"
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 # The released jar was built from this commit, not from the tag v6.2.0. Its native
@@ -63,7 +72,19 @@ for solver in "${solvers[@]}"; do
   sources+=$'\n'"$solver $github/$solver ${commit[$solver]}"
 done
 sources+=$'\n'"wrapper scripts/minisat/MiniSat.cc $(sha256sum "$wrapper" | cut -c1-64)"
+sources+=$'\n'"check scripts/minisat/check.java $(sha256sum "$root/scripts/minisat/check.java" | cut -c1-64)"
+sources+=$'\n'"script scripts/build-native-solvers.sh $(sha256sum "$root/scripts/build-native-solvers.sh" | cut -c1-64)"
 sources+=$'\n'"nixpkgs $nixpkgs"$'\n'"flags ${flags[*]}"
+
+if [[ $1 == --where ]]; then
+  key="$(printf '%s\n' "$sources" | sha256sum | cut -c1-16)"
+  echo "${XDG_CACHE_HOME:-$HOME/.cache}/four-loops/natives/$key"
+  exit 0
+fi
+out="$(realpath -m "$1")"
+mkdir -p "$(dirname "$out")"
+exec 9>"$out.lock"
+flock 9
 
 if [[ -f $out/libminisat.so && -f $out/libglucose.so && -f $out/libminisatprover.so \
   && -f $out/SOURCES && "$(<"$out/SOURCES")" == "$sources" ]]; then
