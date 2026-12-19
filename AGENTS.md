@@ -13,6 +13,10 @@ this repository: plans are `docs/work/plans/NNN-slug.md`, not tracked; the check
 that the tests need. `make natives` builds the optimised solvers that the shell then
 exports; `make bench` measures, against a clone of static-sql-lineage.
 
+- Plans here make no move on a concept: the parts of `workflow:plans` on such a move (the
+  last paragraph of its step 1, and what steps 2, 4 and 5 say of a move) and the skill
+  `principles:concept-design` do not apply, by the owner's word of 19 December 2026. The
+  rest of `workflow:plans` does.
 - Tests take their expectations from the documentation in `docs/reference/` and from
   the design, never from the implementation. A test that needs a git repository or a
   home directory makes its own, through `tests/common/mod.rs`, with the identity
