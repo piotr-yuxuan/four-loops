@@ -24,7 +24,14 @@ exports; `make bench` measures, against a clone of static-sql-lineage.
   command line's flat dispatch in `src/main.rs` is the stated exception.
 - A new dependency is named in its plan's *Decisions*.
 - A change to `scripts/minisat/` is checked by `make natives`, which runs the check on
-  the library and on a variant with a budget of 0 before it installs anything. The
+  the library and on a variant with a budget of 0 before it installs anything.
+- Alloy is fast only with the optimised solvers. `make natives` builds them once per
+  machine for these sources, into `~/.cache/four-loops/natives/<key>`, which
+  `scripts/build-native-solvers.sh --where` names; `nix develop`, in any clone or
+  worktree, exports that folder as `FOUR_LOOPS_ALLOY_NATIVE`, or says in one line that it
+  is missing. They are in use when the line `alloy:` of `four-loops check --fresh` reads
+  "with optimised natives": measure Alloy only then. After `make natives`, enter the shell
+  again. The
   budget itself, 16 propagations per literal, is checked by measurement only: a change of
   it comes with new measurements, as in `docs/explanation/running-alloy-fast.md`.
 
