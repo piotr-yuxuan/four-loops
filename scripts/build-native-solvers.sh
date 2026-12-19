@@ -21,8 +21,8 @@
 # input of the build (the commits; the SHA-256 of the wrapper, of its check and of this
 # script; the pinned nixpkgs; the flags), into the output folder; does nothing when the
 # three libraries exist and SOURCES is what it would write. One build at a time holds
-# <output folder>.lock: a second waits, then finds it up to date. Needs nix and network
-# access.
+# <output folder>.lock, a file that stays: a second build says it waits, then finds the
+# folder up to date. Needs nix and network access.
 #
 # --where prints, without building, the folder of these sources in the user's cache:
 # four-loops/natives/ under ${XDG_CACHE_HOME:-~/.cache}, then the first 16 hexadecimal
@@ -84,7 +84,10 @@ fi
 out="$(realpath -m "$1")"
 mkdir -p "$(dirname "$out")"
 exec 9>"$out.lock"
-flock 9
+if ! flock -n 9; then
+  echo "waiting for another build of these sources"
+  flock 9
+fi
 
 if [[ -f $out/libminisat.so && -f $out/libglucose.so && -f $out/libminisatprover.so \
   && -f $out/SOURCES && "$(<"$out/SOURCES")" == "$sources" ]]; then
