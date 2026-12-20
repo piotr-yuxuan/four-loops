@@ -5,9 +5,9 @@
 CARGO_JOBS ?= 4
 TEST_THREADS ?= 4
 
-.PHONY: check fmt clippy dashes doctest test bench natives
+.PHONY: check fmt clippy dashes doctest test concepts install bench natives
 
-check: fmt clippy dashes doctest test
+check: fmt clippy dashes doctest test concepts
 
 fmt:
 	@cargo fmt --check
@@ -27,6 +27,17 @@ doctest:
 
 test:
 	@cargo test --locked -j $(CARGO_JOBS) -- --test-threads=$(TEST_THREADS)
+
+# four-loops' own store, checked and swept by the binary under development.
+concepts:
+	@cargo run --locked -q -- check
+	@cargo run --locked -q -- sweep
+
+# The binary where the `four-loops` first on PATH stands, which the edit hook runs, taken
+# to be `<root>/bin/four-loops` as cargo installs it; else in cargo's own root.
+install:
+	@bin=$$(command -v four-loops); \
+	cargo install --locked --force --path . $${bin:+--root "$$(dirname "$$(dirname "$$bin")")"}
 
 # Optimised builds of Alloy's native solvers, into the folder of their sources in the
 # user's cache that every checkout of the same sources shares, which `nix develop` then

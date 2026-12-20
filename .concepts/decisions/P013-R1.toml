@@ -1,0 +1,6 @@
+id = "P013-R1"
+kind = "ruling"
+status = "accepted"
+title = "four-loops' kernel in Alloy"
+date = 2026-12-16
+text = "four-loops' eight concepts, Store, Concept, Specification, Decision, Difference, Home, Rule and Baseline, are stated in Alloy in the store, each `.als` file beside the entry that translates it; the kernel states the meaning that four-loops' docs give, and a difference records where the code falls short of it."
