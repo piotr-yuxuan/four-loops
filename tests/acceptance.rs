@@ -178,6 +178,9 @@ fn the_owner_is_shown_a_change_of_a_store_that_they_never_accepted() {
     let (was, is) = (was.trim_end(), is.trim_end());
     let expected = format!("- changed sig `Catalogue`: {is}\n  - it was: {was}\n");
     assert!(was.len() > 100 && shown.contains(&expected), "{shown}");
+    // What earlier drafts hold is in no line of the change: they are told that they accept it too.
+    let whole = "your word is for all of it, not for its last change alone. Read it whole in the store: `library.als`.";
+    assert!(shown.contains(whole), "{shown}");
 }
 
 /// A ruling may be accepted before any specification follows it; that of another is then not
@@ -414,6 +417,21 @@ fn a_restoration_with_nothing_to_put_back_or_refused_changes_nothing() {
     assert!(refused.code() == 1 && refused.stderr().contains("no commit holds"), "{}", refused.stderr());
 }
 
+/// A draft put back in part by hand is still the draft in the lock: the command finishes the work.
+#[test]
+fn a_restoration_records_what_was_put_back_by_hand() {
+    let project = settled();
+    let before = project.read(".concepts/library.als");
+    propose(&project, "R2", "Books are lent");
+    change(&project, LOANS, "R2");
+    project.write(".concepts/library.als", &before);
+    project.ok(&["restore", "--accepted"]);
+    project.ok(&["decision", "settle", "R2"]);
+    assert_eq!(project.read(".concepts/library.als"), before);
+    let (code, output) = check(&project);
+    assert_eq!(code, 0, "{output}");
+}
+
 /// What the owner accepted and nobody committed yet is in no commit to come back from: it is never
 /// written over.
 #[test]
@@ -480,7 +498,7 @@ fn rulings_accepted_before_acceptances_were_kept_still_count() {
     assert_eq!(check(&project).0, AWAITING);
     let shown = project.accept("R1", "Yes, as it stands.");
     assert_eq!(shown.code(), 0, "{}", shown.stdout());
-    assert!(shown.stdout().contains("No commit holds another specification"), "{}", shown.stdout());
+    assert!(shown.stdout().contains("your word is for all of it"), "{}", shown.stdout());
     let (code, output) = check(&project);
     assert_eq!(code, 0, "{output}");
     assert!(!output.contains("authorised"), "{output}");

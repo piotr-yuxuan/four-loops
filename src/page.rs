@@ -6,7 +6,7 @@
 
 use std::path::Path;
 
-use crate::records::{Decision, DecisionStatus};
+use crate::records::{self, Decision};
 use crate::store::{self, Binding, Stores};
 use crate::translation::Entry;
 
@@ -64,8 +64,7 @@ fn written(stores: &Stores, path: &str, detail: Detail) -> Result<String, String
     if !proposed.is_empty() {
         page += &format!("\nProposed, and not accepted by the owner yet:\n\n{}", proposed.concat());
     }
-    let retired = decisions.iter().filter(|d| d.status == DecisionStatus::Accepted).flat_map(|d| &d.retires);
-    let retired = retired.map(|r| match &r.replaced_by {
+    let retired = records::retirements(&decisions).map(|(_, r)| match &r.replaced_by {
         Some(by) => format!("{} (say {by})", r.name),
         None => r.name.clone(),
     });

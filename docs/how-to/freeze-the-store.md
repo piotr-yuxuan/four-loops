@@ -61,7 +61,7 @@ refusal says so, and how the need is recorded meanwhile:
 
 ```console
 $ four-loops decision settle Q2
-four-loops: the store is frozen: only a new ruling, proposed, or a new open question can be recorded, and a record already committed acknowledged
+four-loops: the store is frozen: only a new ruling, proposed, or a new open question can be recorded, or a pending record acknowledged once it is committed
 Meanwhile, a need that the code finds is recorded as a difference, `four-loops difference new`, in one of two roles:
 - the code cannot or should not follow the concept yet: `--class code-defect`, `aspiration` or `intended-gap`, and the work goes on;
 - the concept itself is wrong: `--class definition-defect`, citing under `--ruling` a ruling recorded first with `four-loops decision new`, which proposes the answer to the owner, or with `--kind open-question` when there is none to propose; neither side is fixed silently, and the specification changes once the owner opens the store.

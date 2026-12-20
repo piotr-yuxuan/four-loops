@@ -414,7 +414,8 @@ pub fn restore(store: &Store, paths: &[String]) -> Result<Vec<String>, String> {
 /// holds, is said. On refusal every file returns to what it was.
 pub fn restore_accepted(store: &Store, today: Datetime) -> Result<Vec<String>, String> {
     let (decisions, _) = store.records::<Decision>("decisions", |d| &d.id);
-    if store.lock()?.accepted(&decisions) {
+    let lock = store.lock()?;
+    if lock.accepted(&decisions) {
         return Ok(vec!["nothing of the specification awaits the owner: nothing goes back".into()]);
     }
     let revision = diff::accepted_revision(store)?.ok_or("no commit holds a specification that the owner accepted")?;
@@ -438,12 +439,11 @@ pub fn restore_accepted(store: &Store, today: Datetime) -> Result<Vec<String>, S
     let ruling = (decisions.iter().filter(|d| d.authorises()).find(holds))
         .ok_or(format!("no ruling that stands accepted the specification of {revision}: propose one that does"))?;
     let current = Stores::read(store, true).digests().map_err(|error| error.to_string())?;
-    let changes = store::changes(&current, &files).into_iter().map(|change| change.path().to_owned());
-    let drafted = changes.filter(|path| matches!(Kind::at(path), Some(Kind::Spec | Kind::Translation)));
-    let drafted: Vec<String> = drafted.collect();
-    if drafted.is_empty() {
-        return Ok(vec![format!("the specification and its entries are as at {revision}")]);
-    }
+    // A file put back by hand already is still the draft's in the lock, which cites its ruling.
+    let changes = [&current, &lock.files].into_iter().flat_map(|now| store::changes(now, &files));
+    let drafted = changes.map(|change| change.path().to_owned());
+    let drafted = drafted.filter(|path| matches!(Kind::at(path), Some(Kind::Spec | Kind::Translation)));
+    let drafted: Vec<String> = drafted.collect::<BTreeSet<_>>().into_iter().collect();
     let draft: Vec<_> = drafted.iter().map(|path| (path, fs::read(store.file(path)).ok())).collect();
     let versions: Vec<_> = drafted.iter().map(|path| (path, former.get(path).cloned())).collect();
     let adopted = put_back(store, &versions).and_then(|()| adopt(store, &drafted, Some(&ruling.id), today));

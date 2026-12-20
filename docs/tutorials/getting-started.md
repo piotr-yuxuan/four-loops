@@ -173,7 +173,7 @@ an agent:
 $ four-loops decision accept L1
 L1: A book is lent to one member at a time
 
-No commit holds another specification: read the files of `.concepts/`.
+The specification follows it, and no commit holds one that you accepted: your word is for all of it, not for its last change alone. Read it whole in the store: `book.als`, `loan.als`, `member.als`, `on-loan.als`.
 
 Your words accept it, and the record keeps them. An empty line changes nothing.
 > Yes. Two members never share one copy.

@@ -15,7 +15,7 @@ use toml::value::Datetime;
 
 use four_loops::check::Verdict;
 use four_loops::records::{Decision, DecisionKind, DecisionStatus, Difference, DifferenceClass, Disposition};
-use four_loops::store::{State, Store, Stores};
+use four_loops::store::{Kind, State, Store, Stores};
 
 #[derive(Parser)]
 #[command(name = "four-loops", version, about = "Keep a project's concepts clean while coding agents write its code")]
@@ -404,25 +404,38 @@ fn accept(store: &Store, id: &str, today: Datetime) -> Result<Vec<String>, Strin
         Some(by) => format!("It retires the name `{}`, for `{by}`.", r.name),
         None => format!("It retires the name `{}`.", r.name),
     });
-    let since = match diff::accepted_revision(store)? {
-        Some(revision) => Some((revision, "Since the last one that you accepted")),
-        None => diff::former_revision(store)?.map(|revision| {
-            (revision, "No commit holds one that you accepted. Since the last commit that holds another")
-        }),
-    };
-    let specification = match (shown.settled, shown.follows(), since) {
-        (true, ..) => "Nothing in the specification awaits your answer.".to_owned(),
-        (_, false, _) => format!(
+    let specification = match (shown.settled, shown.follows()) {
+        (true, _) => "Nothing in the specification awaits your answer.".to_owned(),
+        (_, false) => format!(
             "The specification follows another ruling, {}, and awaits your answer to that one: this one does not \
              accept it.",
             shown.lock.spec_decision.as_deref().unwrap_or("which the lock does not name")
         ),
-        (_, _, None) => "No commit holds another specification: read the files of `.concepts/`.".to_owned(),
-        (_, _, Some((revision, former))) => format!(
-            "The specification follows it. {former}:\n\n{}\n\n`git diff {revision} -- \
-             '*.als'` shows every line that changed, comments included.",
-            diff::run(store, &revision)?.trim()
-        ),
+        _ => {
+            let (mut told, former, since) = match diff::accepted_revision(store)? {
+                Some(revision) => {
+                    ("The specification follows it.".to_owned(), Some(revision), "the last one that you accepted")
+                }
+                None => {
+                    let files = shown.lock.files.keys().filter(|path| Kind::at(path) == Some(Kind::Spec));
+                    let files: Vec<String> = files.map(|path| format!("`{path}`")).collect();
+                    let whole = format!(
+                        "The specification follows it, and no commit holds one that you accepted: your word is for \
+                         all of it, not for its last change alone. Read it whole in the store: {}.",
+                        files.join(", ")
+                    );
+                    (whole, diff::former_revision(store)?, "the last commit that holds another")
+                }
+            };
+            if let Some(revision) = former {
+                told += &format!(
+                    " Since {since}:\n\n{}\n\n`git diff {revision} -- '*.als'` shows every line that changed, \
+                     comments included.",
+                    diff::run(store, &revision)?.trim()
+                );
+            }
+            told
+        }
     };
     let told = std::iter::once(format!("{id}: {}", ruling.title)).chain(said).chain(replaced).chain(retired);
     for paragraph in told.chain([specification]) {
