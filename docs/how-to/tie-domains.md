@@ -39,9 +39,12 @@ adopted lending-catalogue.als
 ```console
 $ four-loops check
 ...
-alloy: the root: 9 of 9 checks passed in 120 ms, minisat, cached
-alloy: src/catalogue: 11 of 11 checks passed in 260 ms, minisat, ran
-alloy: src/lending: 15 of 15 checks passed in 330 ms, minisat, ran
+alloy: the root: 9 of 9 checks passed in 120 ms, minisat with the jar's natives, Alloy 6.2.0..., Java 21..., cached
+...
+alloy: src/catalogue: 11 of 11 checks passed in 260 ms, minisat with the jar's natives, Alloy 6.2.0..., Java 21..., ran
+...
+alloy: src/lending: 15 of 15 checks passed in 330 ms, minisat with the jar's natives, Alloy 6.2.0..., Java 21..., ran
+...
 ```
 
 The file of ties is in the assembly of each domain that it names, with the other domain's

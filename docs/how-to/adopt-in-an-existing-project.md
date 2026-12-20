@@ -195,7 +195,10 @@ passed: 0 violations, 4 in the baseline
 ```
 
 The hook refuses `sweep --write-baseline` to agents: only the owner adds to the baseline. From
-now on the sweep tells of new violations only. When the advice of a rule has proved right for a while,
+now on the sweep tells of new violations only, and of one thing more: a word to avoid outside its
+concept's files, or inside an item, is advice that no baseline holds, and prints each time. Where the
+word is right there, say so in the entry, with `allow` or a narrower `roles`
+([entries](../reference/store.md#entries-conceptlocalemd)). When the advice of a rule has proved right for a while,
 raise it in `.concepts/four-loops.toml`, and adopt the file: the hook refuses a new violation, and the
 sweep fails on it, which makes it fit for CI ([Run four-loops in CI](run-in-ci.md)).
 

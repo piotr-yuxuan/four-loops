@@ -21,11 +21,13 @@ named by `FOUR_LOOPS_ALLOY_JAR`.
    ```console
    $ four-loops decision new --id L2 --title "A loan falls due on a day" --text "Every loan has one due day."
    adopted decisions/L2.toml
+   $ four-loops write .concepts/day.als --decision L2 < day.als
+   adopted day.als
    $ four-loops write .concepts/loan.als --decision L2 < loan.als
    adopted loan.als
    ```
 
-   Where the ruling replaces an earlier one, add `--supersedes L1`.
+   A loan now names `Day`, so the file that declares it comes first. Where the ruling replaces an earlier one, add `--supersedes L1`.
 4. **Give the owner one small case**, with names and numbers, and ask what should happen: "Ana
    borrows a book on Monday and has not returned it on Friday. Is it late?" Ask before saying which
    answer you would recommend: a recommendation read first is easily agreed with.

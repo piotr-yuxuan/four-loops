@@ -29,7 +29,7 @@ wrote edge.en-GB.md, restamped
 ...
 wrote four-loops.toml: `locale = "en-GB"`, and no `[spec] root`
 wrote README.md, as `init` writes it now
-removed spec/ and en/, and recorded the lock, version 2: review the change with git and commit it
+recorded the lock, version 2, and removed spec/ and en/: review the change with git and commit it
 advice: edge.en-GB.md does not name EdgeEnds, of edge.als: cite each where the entry restates it
 ```
 
