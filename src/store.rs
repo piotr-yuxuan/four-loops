@@ -567,9 +567,12 @@ pub fn refusal(state: State, change: &Change, before: Option<&str>, after: Optio
         }
         Kind::Translation if avoids_more(before, after) => None,
         Kind::Decision => Some(format!(
-            "the store is frozen: only a new ruling, proposed, or a new open question can be recorded\n{ROLES}"
+            "the store is frozen: only a new ruling, proposed, or a new open question can be recorded, and a record already committed acknowledged\n{ROLES}"
         )),
-        Kind::Difference => Some("the store is frozen: only a new difference, pending, can be recorded".to_owned()),
+        Kind::Difference => Some(
+            "the store is frozen: only a new difference, pending, can be recorded, and one already committed acknowledged"
+                .to_owned(),
+        ),
         Kind::Translation => Some(format!(
             "the store is frozen: {path} cannot change until the owner opens it, but for more words under `avoid`\n{ROLES}"
         )),

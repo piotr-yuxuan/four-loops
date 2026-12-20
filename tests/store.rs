@@ -113,6 +113,30 @@ fn the_specification_changes_only_while_open_citing_an_accepted_ruling() {
     assert!(delete(&frozen, "kernel.als").is_err());
 }
 
+/// A shell's mistake, such as a pipe from a file that is not there, empties no file.
+#[test]
+fn a_write_of_nothing_is_refused() {
+    let open = project(State::Open);
+    for empty in ["", "\n"] {
+        let refused = attempt(&open, &["write", "kernel.als", "--decision", "R1"], empty);
+        assert!(refused.unwrap_err().contains("nothing to write to kernel.als"), "{empty:?}");
+        assert_eq!(open.read(".concepts/kernel.als"), SPEC);
+    }
+}
+
+/// The specification of a new concept comes before its entry, so that a home already given to it
+/// refuses nothing; the store's check still says that the concept is missing.
+#[test]
+fn a_home_waits_for_its_concept_without_refusing_the_specification() {
+    let open = project(State::Open);
+    let code = open.read(".concepts/code.toml");
+    let bound = format!("{code}\n[concept.View]\nhome = [\"View\"]\n");
+    assert_eq!(attempt(&open, &["write", "code.toml"], &bound), Ok(()));
+    let edited = SPEC.replace("{}", "{ columns: set Relation }");
+    assert_eq!(attempt(&open, &["write", "kernel.als", "--decision", "R1"], &edited), Ok(()));
+    assert!(open.run(&["check"], "").stdout().contains("binds View, which the store does not define"));
+}
+
 #[test]
 fn translations_change_only_while_open() {
     let redrafted = ENTRY.replace("A named set of rows.", "A named set of rows with named columns.");

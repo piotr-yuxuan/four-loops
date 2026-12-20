@@ -158,6 +158,28 @@ fn the_owner_is_shown_what_they_accept() {
     }
 }
 
+/// Where no acceptance was ever kept, the owner still sees what the draft changed, and all of it: a
+/// long declaration whole, as it is and as it was.
+#[test]
+fn the_owner_is_shown_a_change_of_a_store_that_they_never_accepted() {
+    common::alloy();
+    let project = Project::new();
+    project.ok(&["init", "--locale", "en-GB"]);
+    let fields = |last: &str| {
+        format!("one sig Catalogue {{ first_shelf, second_shelf, third_shelf, fourth_shelf: set Shelf, {last} }}\n")
+    };
+    let (was, is) = (fields("fifth_shelf: set Shelf"), fields("fifth_shelf: some Shelf"));
+    let shelf = "--@ four-loops/aux\nsig Shelf {}\n--@ four-loops/aux\n";
+    propose(&project, "R1", "There is a catalogue");
+    change(&project, &format!("{shelf}{was}"), "R1");
+    project.commit("Draft the catalogue");
+    change(&project, &format!("{shelf}{is}"), "R1");
+    let shown = project.accept("R1", "Yes.").stdout();
+    let (was, is) = (was.trim_end(), is.trim_end());
+    let expected = format!("- changed sig `Catalogue`: {is}\n  - it was: {was}\n");
+    assert!(was.len() > 100 && shown.contains(&expected), "{shown}");
+}
+
 /// A ruling may be accepted before any specification follows it; that of another is then not
 /// accepted with it, and the owner is told so.
 #[test]
@@ -458,7 +480,7 @@ fn rulings_accepted_before_acceptances_were_kept_still_count() {
     assert_eq!(check(&project).0, AWAITING);
     let shown = project.accept("R1", "Yes, as it stands.");
     assert_eq!(shown.code(), 0, "{}", shown.stdout());
-    assert!(shown.stdout().contains("No commit holds a specification that you accepted"), "{}", shown.stdout());
+    assert!(shown.stdout().contains("No commit holds another specification"), "{}", shown.stdout());
     let (code, output) = check(&project);
     assert_eq!(code, 0, "{output}");
     assert!(!output.contains("authorised"), "{output}");

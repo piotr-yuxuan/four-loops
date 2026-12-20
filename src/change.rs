@@ -209,7 +209,8 @@ fn authorise(store: &Store, decision: Option<&str>, today: Datetime) -> Result<(
     let failures: Vec<String> = outcome
         .findings
         .iter()
-        .filter(|f| f.level == Level::Error && !matches!(f.area, "integrity" | "translations" | "authorised"))
+        // The entries and the homes of a new concept come after the specification that declares it.
+        .filter(|f| f.level == Level::Error && !matches!(f.area, "integrity" | "translations" | "authorised" | "code"))
         .map(|f| format!("{}: {}", f.area, f.message))
         .collect();
     if failures.is_empty() {
@@ -291,6 +292,9 @@ pub fn write(
 ) -> Result<Vec<String>, String> {
     if Kind::at(path).is_none() {
         return Err(format!("{path} has no place in the store"));
+    }
+    if text.trim().is_empty() {
+        return Err(format!("nothing to write to {path}: the text came empty, and the file stays as it is"));
     }
     let file = store.file(path);
     let before = fs::read(&file).ok();

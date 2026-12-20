@@ -518,9 +518,14 @@ fn specification(
             Coverage::Untranslated(name) => {
                 let file = declarations.get(name.as_str()).map(|span| Path::new(&span.file));
                 let stem = file.and_then(Path::file_stem).map_or("<concept>".into(), |stem| stem.to_string_lossy());
-                format!(
-                    "{name} has no entry: write `{stem}.{locale}.md` beside `{stem}.als`, or mark it `--@ four-loops/aux`"
-                )
+                let pair = format!("{stem}.{locale}.md");
+                let written = entries.iter().any(|(path, _)| path.rsplit('/').next() == Some(pair.as_str()));
+                let way = if written {
+                    format!("add it to `alloy` in `{pair}`, if it serves that concept")
+                } else {
+                    format!("write `{pair}` beside `{stem}.als`")
+                };
+                format!("{name} has no entry: {way}, or mark it `--@ four-loops/aux`")
             }
             Coverage::Unknown { entry, name } => {
                 format!("{entry} translates {name}, which the specification does not declare")

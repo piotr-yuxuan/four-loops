@@ -61,7 +61,7 @@ refusal says so, and how the need is recorded meanwhile:
 
 ```console
 $ four-loops decision settle Q2
-four-loops: the store is frozen: only a new ruling, proposed, or a new open question can be recorded
+four-loops: the store is frozen: only a new ruling, proposed, or a new open question can be recorded, and a record already committed acknowledged
 Meanwhile, a need that the code finds is recorded as a difference, `four-loops difference new`, in one of two roles:
 - the code cannot or should not follow the concept yet: `--class code-defect`, `aspiration` or `intended-gap`, and the work goes on;
 - the concept itself is wrong: `--class definition-defect`, citing under `--ruling` a ruling recorded first with `four-loops decision new`, which proposes the answer to the owner, or with `--kind open-question` when there is none to propose; neither side is fixed silently, and the specification changes once the owner opens the store.
@@ -71,8 +71,8 @@ A need that the plan's code finds in the concepts is thus a difference, in one o
 ([Record a difference](record-a-difference.md)): a `code-defect`, an `aspiration` or an
 `intended-gap` when the code cannot or should not follow the concept yet, and the plan goes on;
 a `definition-defect` when the concept itself is wrong, citing the ruling or the question just recorded,
-and the specification changes once the owner opens the store. The hook's refusal of a type that
-belongs to no concept says the same of a new concept.
+and the specification changes once the owner opens the store. A new concept is proposed, as the hook
+says of a type that belongs to none.
 
 Pending and proposed records show as warnings, and the check still passes:
 

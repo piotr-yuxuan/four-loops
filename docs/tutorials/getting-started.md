@@ -173,7 +173,7 @@ an agent:
 $ four-loops decision accept L1
 L1: A book is lent to one member at a time
 
-No commit holds a specification that you accepted: read the files of `.concepts/`.
+No commit holds another specification: read the files of `.concepts/`.
 
 Your words accept it, and the record keeps them. An empty line changes nothing.
 > Yes. Two members never share one copy.
@@ -242,12 +242,12 @@ standard input. Here is the edit an agent would send to add a type that no conce
 ```console
 $ sed -i "s|\"src/book.rs\"|\"$PWD/src/book.rs\"|" edit.json
 $ four-loops hook claude < edit.json
-{"hookSpecificOutput":{"additionalContext":"four-loops: src/book.rs:2: `Shelf` is a struct that belongs to no concept. Every type has a home: if it serves an existing concept, run `four-loops home add <Concept> Shelf`; if it is a new concept, the specification changes first, through a decision, which a frozen store defers: meanwhile, record the need as a definition defect, `four-loops difference new --class definition-defect`.","hookEventName":"PreToolUse"}}
+{"hookSpecificOutput":{"additionalContext":"four-loops: src/book.rs:2: `Shelf` is a struct that belongs to no concept. Every type has a home: if it serves an existing concept, run `four-loops home add <Concept> Shelf`; if it is a new concept, propose it, `four-loops decision new --id <id> --title \"<what it means>\"`, and tell the owner, who accepts it before it has a home.","hookEventName":"PreToolUse"}}
 ```
 
 The agent reads the reason and the repair: either the shelf serves an existing concept, and
-`four-loops home add` says so, or it is a new concept, which enters the specification first,
-through a decision. The edit goes ahead: a rule advises until you trust it. When you do, have it
+`four-loops home add` says so, or it is a new concept, which it proposes to you before the type
+has a home. The edit goes ahead: a rule advises until you trust it. When you do, have it
 refuse, in the store's settings:
 
 ```console
@@ -255,7 +255,7 @@ $ printf '\n[rules]\nrefuse = ["homeless"]\n' >> .concepts/four-loops.toml
 $ four-loops adopt .concepts/four-loops.toml
 adopted four-loops.toml
 $ four-loops hook claude < edit.json
-{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"four-loops: src/book.rs:2: `Shelf` is a struct that belongs to no concept. Every type has a home: if it serves an existing concept, run `four-loops home add <Concept> Shelf`; if it is a new concept, the specification changes first, through a decision, which a frozen store defers: meanwhile, record the need as a definition defect, `four-loops difference new --class definition-defect`."}}
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"four-loops: src/book.rs:2: `Shelf` is a struct that belongs to no concept. Every type has a home: if it serves an existing concept, run `four-loops home add <Concept> Shelf`; if it is a new concept, propose it, `four-loops decision new --id <id> --title \"<what it means>\"`, and tell the owner, who accepts it before it has a home."}}
 ```
 
 ## Freeze the store

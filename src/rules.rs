@@ -202,10 +202,10 @@ impl Context {
                         rejected.concept
                     )),
                     Verdict::Advised(rejected) => at(Rule::Advised, format!(
-                        "uses `{}`, which {} rejects {}: keep it only if it means something else here.",
+                        "uses `{}`, which {} rejects{}: keep it only if it means something else here.",
                         rejected.phrase(),
                         rejected.concept,
-                        rejected.sense.as_deref().unwrap_or("")
+                        rejected.sense.as_ref().map_or(String::new(), |sense| format!(" ({sense})"))
                     )),
                 });
             }
@@ -215,9 +215,9 @@ impl Context {
             {
                 found.push(at(Rule::Homeless, format!(
                     "is a {} that belongs to no concept. Every type has a home: if it serves an existing concept, run \
-                     `four-loops home add <Concept> {}`; if it is a new concept, the specification changes first, \
-                     through a decision, which a frozen store defers: meanwhile, record the need as a definition \
-                     defect, `four-loops difference new --class definition-defect`.",
+                     `four-loops home add <Concept> {}`; if it is a new concept, propose it, `four-loops decision \
+                     new --id <id> --title \"<what it means>\"`, and tell the owner, who accepts it before it has a \
+                     home.",
                     declaration.kind.word(),
                     declaration.name
                 )));

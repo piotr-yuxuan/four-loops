@@ -404,16 +404,22 @@ fn accept(store: &Store, id: &str, today: Datetime) -> Result<Vec<String>, Strin
         Some(by) => format!("It retires the name `{}`, for `{by}`.", r.name),
         None => format!("It retires the name `{}`.", r.name),
     });
-    let specification = match (shown.settled, shown.follows(), diff::accepted_revision(store)?) {
+    let since = match diff::accepted_revision(store)? {
+        Some(revision) => Some((revision, "Since the last one that you accepted")),
+        None => diff::former_revision(store)?.map(|revision| {
+            (revision, "No commit holds one that you accepted. Since the last commit that holds another")
+        }),
+    };
+    let specification = match (shown.settled, shown.follows(), since) {
         (true, ..) => "Nothing in the specification awaits your answer.".to_owned(),
         (_, false, _) => format!(
             "The specification follows another ruling, {}, and awaits your answer to that one: this one does not \
              accept it.",
             shown.lock.spec_decision.as_deref().unwrap_or("which the lock does not name")
         ),
-        (_, _, None) => "No commit holds a specification that you accepted: read the files of `.concepts/`.".to_owned(),
-        (_, _, Some(revision)) => format!(
-            "The specification follows it. Since the last one that you accepted:\n\n{}\n\n`git diff {revision} -- \
+        (_, _, None) => "No commit holds another specification: read the files of `.concepts/`.".to_owned(),
+        (_, _, Some((revision, former))) => format!(
+            "The specification follows it. {former}:\n\n{}\n\n`git diff {revision} -- \
              '*.als'` shows every line that changed, comments included.",
             diff::run(store, &revision)?.trim()
         ),

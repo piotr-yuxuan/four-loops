@@ -48,6 +48,7 @@ The specification follows it. Since the last one that you accepted:
 
 - added sig `Day`: sig Day {}
 - changed sig `Loan`: sig Loan { book: one Book, member: one Member, due: one Day }
+  - it was: sig Loan { book: one Book, member: one Member }
 ...
 
 `git diff 3f1c9ab -- '*.als'` shows every line that changed, comments included.

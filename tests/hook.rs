@@ -147,6 +147,18 @@ fn an_edit_of_the_store_is_refused_naming_the_copy_route() {
     passes(&project, &["cp .concepts/code.toml copy", "four-loops write code.toml < copy"]);
 }
 
+/// A frozen store's refusal names no command that the store would refuse in turn.
+#[test]
+fn an_edit_of_a_frozen_store_is_told_what_the_store_still_records() {
+    let project = project();
+    project.ok(&["freeze"]);
+    let reason = denied(answer(&project, &write(&project, ".concepts/relation.en-GB.md", "+++\n")));
+    assert!(reason.contains("the store is frozen") && reason.contains("four-loops difference new"), "{reason}");
+    assert!(!reason.contains("four-loops write"), "{reason}");
+    let reason = denied(answer(&project, &edit(&project, ".concepts/code.toml", "Relation", "Piece")));
+    assert!(reason.contains("`four-loops write code.toml < copy`"), "{reason}");
+}
+
 #[test]
 fn an_item_named_with_a_retired_name_is_refused() {
     let project = project();
@@ -220,8 +232,8 @@ fn every_kind_of_item_is_judged() {
     for item in homeless {
         let reason = denied(answer(&project, &add(&project, "src/other.rs", "pub fn other() {}\n", item)));
         assert!(reason.contains("`Stray`") && reason.contains("four-loops home add"), "{item}: {reason}");
-        // A new concept waits for an open store; meanwhile, a definition defect records it.
-        assert!(reason.contains("--class definition-defect"), "{item}: {reason}");
+        // A new concept is proposed, which either state of the store takes.
+        assert!(reason.contains("four-loops decision new --id"), "{item}: {reason}");
     }
     let retired = [
         ("pub const HOLDER_LIMIT: usize = 1;\n", "HOLDER_LIMIT"),
@@ -323,7 +335,8 @@ fn advice_joins_the_steering_context() {
     let input = add(&project, "src/relation.rs", "pub fn relations_of() {}\n", "pub fn source_rows() {}\n");
     let context = informed(answer(&project, &input));
     assert!(context.contains("A named set of rows") && context.contains("Relation::read"), "{context}");
-    assert!(context.contains("source_rows") && context.contains("for a base relation"), "{context}");
+    let advice = "which Relation rejects (for a base relation): keep it only if";
+    assert!(context.contains("source_rows") && context.contains(advice), "{context}");
 }
 
 #[test]

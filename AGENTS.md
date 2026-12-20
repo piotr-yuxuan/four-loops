@@ -44,7 +44,7 @@ exports; `make bench` measures, against a clone of static-sql-lineage.
 ## Its own concepts
 
 Begin with the page that `four-loops concepts` prints, if your session did not begin with it: use
-its words, and only these, for what they mean here, and call the functions that it names.
+its words for what they mean here, and call the functions that it names.
 
 four-loops keeps its own concepts in `.concepts/`, which `make check` checks and sweeps with
 the binary under development; the hook runs the `four-loops` on `PATH`.
