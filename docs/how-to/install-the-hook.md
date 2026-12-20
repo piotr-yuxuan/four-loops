@@ -1,8 +1,9 @@
 # Install the hook in Claude Code
 
-This guide makes Claude Code run four-loops before every edit and shell command of an agent in
-your project, so that edits which coin a homeless type, use a retired name, or write into the
-concept store are refused with their reason and repair.
+This guide makes Claude Code run four-loops at the start of every session in your project, and
+before every edit and shell command of an agent. Each session, and each subagent, then begins with
+the project's words, and has them again after a compaction. An edit that coins a homeless type,
+uses a retired name or writes into the concept store hears it, with the reason and the repair.
 
 You need `four-loops` built and a project with a store (`four-loops init`). The hook never
 starts a JVM, so it needs neither Java nor the Alloy jar.
@@ -15,6 +16,12 @@ Add this to the project's `.claude/settings.json` (shared with collaborators), o
 ```json
 {
   "hooks": {
+    "SessionStart": [
+      { "hooks": [{ "type": "command", "command": "four-loops hook claude", "timeout": 10 }] }
+    ],
+    "SubagentStart": [
+      { "hooks": [{ "type": "command", "command": "four-loops hook claude", "timeout": 10 }] }
+    ],
     "PreToolUse": [
       {
         "matcher": "Edit|Write|MultiEdit",
@@ -33,6 +40,7 @@ Add this to the project's `.claude/settings.json` (shared with collaborators), o
 }
 ```
 
+- `SessionStart` without a matcher covers a start, a resumption, a clearing and a compaction.
 - `onFailure: "block"` makes an edit fail closed when the hook itself fails or times out:
   Claude Code then blocks the call. Without it, a hook that fails, such as one that exits
   with status 1 ([the hook's output](../reference/hook.md#output)), or that times out, is a
@@ -45,7 +53,13 @@ Add this to the project's `.claude/settings.json` (shared with collaborators), o
 
 ## Check that it answers
 
-Feed it an edit by hand. In a project whose `src/` the store's `code.toml` covers:
+Ask for the page that a session begins with:
+
+```console
+$ echo "{\"hook_event_name\": \"SessionStart\", \"cwd\": \"$PWD\"}" | four-loops hook claude
+```
+
+Then feed it an edit by hand. In a project whose `src/` the store's `code.toml` covers:
 
 ```console
 $ cat > edit.json <<EOF

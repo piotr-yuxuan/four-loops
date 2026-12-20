@@ -132,10 +132,7 @@ fn bindings(folder: &str, code: &Code, declared: &[(String, Declaration)]) -> Ve
             );
             violation(Rule::UnknownHome, home, message)
         }));
-        // The function that an operation names: the text before its first `: `.
-        let symbols = (binding.operations.iter())
-            .map(|operation| operation.split_once(": ").map_or(operation.as_str(), |(symbol, _)| symbol).trim());
-        violations.extend(symbols.filter(|symbol| !functions.contains(*symbol)).map(|symbol| {
+        violations.extend(binding.functions().filter(|symbol| !functions.contains(*symbol)).map(|symbol| {
             let message = format!(
                 "the operations of {concept} name `{symbol}`, which is no function of the adapted files outside \
                  tests: write each `name: what it does`, with a free function's name, or `Type::name` for a \

@@ -874,23 +874,25 @@ fn a_difference_names_a_domain_concept_and_a_shared_name_by_its_folder() {
     assert!(new("D4", "src/engine: Ghost").unwrap_err().contains("names the concept src/engine: Ghost"));
 }
 
-/// `four-loops concepts [path]` lists the stores of a file or a folder, by default the current
-/// one, the root's first, each by its folder, then each of its entries' concept, tier, path and
-/// summary: a sibling domain's are left out (`docs/reference/commands.md`).
+/// `concepts` prints the page of the stores of a file or a folder, by default the current one, the
+/// root's first, each under its folder; a sibling domain's are left out, and from above a domain is
+/// only named (`docs/reference/commands.md`).
 #[test]
-fn concepts_lists_the_root_then_the_domain_for_a_path() {
+fn concepts_prints_the_root_then_the_domain_of_a_path() {
     let project = domain(State::Open);
     std::fs::create_dir_all(project.root().join("src/answer")).unwrap();
     let answer = PLAN.replace("Plan", "Answer");
     assert_eq!(attempt(&project, &["write", "src/answer/.concepts/answer.en-GB.md"], &answer), Ok(()));
-    let root = ".concepts/\n  Relation, kernel, .concepts/relation.en-GB.md: A named set of rows.\n";
-    let engine =
-        "src/engine/.concepts/\n  Plan, kernel, src/engine/.concepts/plan.en-GB.md: The order in which writes run.\n";
+    let root = "\n## .concepts/\n\n- **Relation**: A named set of rows. [relation.en-GB.md]\n";
+    let engine = "\n## src/engine/.concepts/\n\n- **Plan**: The order in which writes run. [plan.en-GB.md]\n";
     let status = project.git(&["status", "--porcelain", "--ignored"]);
-    assert_eq!(project.ok(&["concepts", "src/engine/plan.rs"]), format!("{root}{engine}"));
+    let page = project.ok(&["concepts", "src/engine/plan.rs"]);
+    assert!(page.ends_with(&format!("{root}{engine}")), "{page}");
     let here = project.shell("cd src/engine && four-loops concepts");
-    assert_eq!((here.code(), here.stdout()), (0, format!("{root}{engine}")), "{}", here.stderr());
-    assert_eq!(project.ok(&["concepts"]), root);
+    assert_eq!((here.code(), here.stdout()), (0, page), "{}", here.stderr());
+    let above = project.ok(&["concepts"]);
+    assert!(above.contains(root) && !above.contains("Plan"), "{above}");
+    assert!(above.ends_with("\n- `four-loops concepts src/answer`\n- `four-loops concepts src/engine`\n"), "{above}");
     assert_eq!(project.git(&["status", "--porcelain", "--ignored"]), status, "it writes nothing");
 }
 

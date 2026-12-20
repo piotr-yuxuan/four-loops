@@ -33,7 +33,9 @@ $ cd ~/my-project && four-loops init --locale en-GB
 
 Then write each concept in `.concepts/`, its Alloy, `<concept>.als`, beside its entry,
 `<concept>.en-GB.md`; follow [the tutorial](docs/tutorials/getting-started.md),
-and [install the hook](docs/how-to/install-the-hook.md).
+and [install the hook](docs/how-to/install-the-hook.md), which gives each session of Claude Code the
+project's words. For any other agent, one line in the project's `AGENTS.md` does it: "Before you
+name or change anything, run `four-loops concepts <path>`."
 
 ## Alloy 6.2, made fast and kept sound
 

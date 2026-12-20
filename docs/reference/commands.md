@@ -29,8 +29,25 @@ pairs, with `spec/` and `en/`, status 2, saying how to move it.
 | `restore <path>...` | Returns files to their recorded version, the one in HEAD whose digest the lock records; a file the lock does not record is removed. A path that is no managed file ([store.md](store.md)), such as the lock, the cache or a file that has no place in the layout, is refused, and nothing changes; so is a path that is neither recorded nor present, or whose recorded version HEAD lacks. |
 | `freeze` | Freezes the store while plans are executed: the specification and translations stop changing ([store.md](store.md)). It runs the check first, from the cache when it can, and refuses a store that does not pass it, changes not adopted and undecided commands included, listing the errors: a frozen store could not mend them. With a specification, it needs the Alloy jar, as `check` does. |
 | `open` | Opens the store for work on concepts. The hook refuses it to agents. |
-| `concepts [<path>]` | Prints the stores of a file or a folder, by default the current folder, and their entries, the root's first: each store's folder, `src/lending/.concepts/`, then one line per entry, `  <concept>, <tier>, <path>: <summary>`, its path from the project's root. These are the entries to read before working there; a sibling domain's are left out. It reads the stores that the lock records, as the hook does, and writes nothing. |
+| `concepts [<path>]` | Prints the *page* of concepts of a file or a folder, by default the current folder, in Markdown ([the page](#the-page)). It reads the stores that the lock records, as the hook does, and no code; it writes nothing. The hook gives the same page to an agent at the start of a session ([hook.md](hook.md#the-start-of-a-session)). |
 | `wordnet <word>` | Looks a word or a phrase up in the wordnet that `FOUR_LOOPS_WORDNET` names, to inspire the author of a concept ([find words to avoid](../how-to/find-words-to-avoid.md)), against the stores of the current folder: from the project's root, the root store's, and from a domain's folder, the domain's too. The word is looked up as written, else as its words, as a name splits into them (`BaseRelation` and `base_relation` as `base relation`), else by its last word. It prints a heading, `<word> in <label> <version>: <n> senses`, with `, looked up as <last word>,` after the word when it falls back to its last word; then each sense, in the wordnet's order, as `(<part of speech>) <definition>`, followed by its synonyms, one a line, `  <synonym>: <n> names, <mark>`, the most used first, then alphabetically, or `  no synonym`; then a line saying that the hook judges only the words that entries list under `avoid`. A synonym's number counts the names that an `avoid` would judge, in the files that the current folder's stores meet, a sibling domain's left out: items, fields and variants outside tests but members that a trait names, which hold its words consecutively, the last possibly plural; `1 name` in the singular; its mark is `avoided by <concept>` (a word that the entry of a concept of those stores lists under `avoid`, with a sense or not), `concept <concept>` (a concept's name) or `new`. It writes nothing but the store's cache of parses. The hook, the sweep and `check` never read the wordnet. |
+
+### The page
+
+The page is what an agent needs of a project's words before it names anything. It says how to use
+the words, then gives:
+
+- for each store of the path, the root's first, a heading, `## src/lending/.concepts/`, and one
+  line per entry: the concept, its summary, its words to avoid, each followed in brackets by its
+  sense and by what to say instead when that is not the concept's name, and its entry's file. Below
+  it, one line per operation of its home, as `code.toml` gives it;
+- for a folder that holds domains of its own, the command that prints each domain's page. A sibling
+  domain's words are left out.
+
+```markdown
+- **Loan**: One book lent to one member. Avoid: borrowing, checkout (say lend). [loan.en-US.md]
+  - Loan::open: lends a book to a member.
+```
 
 ## Records
 

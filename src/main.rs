@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use clap::{Args, Parser, Subcommand, ValueEnum};
-use four_loops::{change, check, diff, hook, migrate, records, rules, store, sweep, wordnet};
+use four_loops::{change, check, diff, hook, migrate, page, records, rules, store, sweep, wordnet};
 use toml::value::Datetime;
 
 use four_loops::check::Level;
@@ -447,21 +447,12 @@ fn check(store: &Store, fresh: bool, today: Datetime) -> Result<bool, String> {
     Ok(outcome.passed())
 }
 
-/// `four-loops concepts`: prints the stores of a file or a folder, the root's first, each by its
-/// folder, then each of its entries' concept, tier, path and summary. It reads the stores that
-/// the lock records, as the hook does, and writes nothing.
+/// `four-loops concepts`: prints the page of concepts of a file or a folder of the project. It
+/// reads the stores that the lock records, as the hook does, and writes nothing.
 fn concepts(store: &Store, path: &Path) -> Result<bool, String> {
     let normal = store::normalise(path);
     let inside = normal.strip_prefix(&store.root).map_err(|_| format!("{} is not in the project", path.display()))?;
-    let stores = Stores::read(store, false);
-    for (folder, at) in stores.of(&inside.to_string_lossy().replace('\\', "/")) {
-        let dir = Path::new(folder).join(store::DIR);
-        println!("{}/", dir.display());
-        for (file, entry) in at.entries().0 {
-            let tier = format!("{:?}", entry.front.tier).to_lowercase();
-            println!("  {}, {tier}, {}: {}", entry.front.concept, dir.join(file).display(), entry.summary());
-        }
-    }
+    print!("{}", page::whole(&Stores::read(store, false), &inside.to_string_lossy().replace('\\', "/"))?);
     Ok(true)
 }
 
@@ -514,25 +505,25 @@ fn sweep(store: Store, write_baseline: bool, prune: bool, today: Datetime) -> Re
     Ok(failing.is_empty())
 }
 
-/// `four-loops hook claude`: reads Claude Code's JSON and answers a PreToolUse call; any other
-/// event is silent.
+/// `four-loops hook claude`: reads Claude Code's JSON and answers the start of a session or of a
+/// subagent, and a PreToolUse call; any other event is silent.
 fn claude(current: &Path) -> Result<bool, String> {
     let mut text = String::new();
     std::io::stdin().read_to_string(&mut text).map_err(|error| error.to_string())?;
     let input: serde_json::Value = serde_json::from_str(&text).map_err(|error| format!("hook input: {error}"))?;
-    let event = input.get("hook_event_name").and_then(serde_json::Value::as_str).unwrap_or("PreToolUse");
-    let Some(edit) = hook::Edit::read(&input).filter(|_| event == "PreToolUse") else { return Ok(true) };
-    let cwd = input
-        .get("cwd")
-        .and_then(serde_json::Value::as_str)
-        .map(PathBuf::from)
-        .unwrap_or_else(|| current.to_path_buf());
-    let outcome = match hook::context(&edit, &cwd) {
-        None => hook::Outcome::Silent,
-        Some(Err(error)) => hook::unread(&edit, &error),
-        Some(Ok(context)) => hook::before(&edit, &context, |file| std::fs::read_to_string(file).ok()),
+    let given = |key: &str| input.get(key).and_then(serde_json::Value::as_str);
+    let event = given("hook_event_name").unwrap_or("PreToolUse");
+    let cwd = given("cwd").map_or_else(|| current.to_path_buf(), PathBuf::from);
+    let outcome = match (event, hook::Edit::read(&input)) {
+        ("SessionStart" | "SubagentStart", _) => hook::session(&cwd),
+        ("PreToolUse", Some(edit)) => match hook::context(&edit, &cwd) {
+            None => hook::Outcome::Silent,
+            Some(Err(error)) => hook::unread(&edit, &error),
+            Some(Ok(context)) => hook::before(&edit, &context, |file| std::fs::read_to_string(file).ok()),
+        },
+        _ => hook::Outcome::Silent,
     };
-    if let Some(answer) = hook::answer(&outcome) {
+    if let Some(answer) = hook::answer(event, &outcome) {
         println!("{answer}");
     }
     Ok(true)

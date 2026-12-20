@@ -237,6 +237,13 @@ pub struct Binding {
     pub paths: Vec<String>,
 }
 
+impl Binding {
+    /// The functions that the operations name, in order: of each, the text before its first `: `.
+    pub fn functions(&self) -> impl Iterator<Item = &str> {
+        self.operations.iter().map(|o| o.split_once(": ").map_or(o.as_str(), |(name, _)| name).trim())
+    }
+}
+
 /// The lock, `concepts.lock`: the store's state and the digest of every managed file.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]

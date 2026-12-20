@@ -1,5 +1,6 @@
-//! Claude Code's hook: before an edit, refuse what would dilute the concepts, or show the
-//! agent the concepts that the file serves.
+//! Claude Code's hook: at the start of a session, give the agent the page of concepts; before
+//! an edit, refuse what would dilute the concepts, or show the agent the concepts that the file
+//! serves.
 //!
 //! The hook reads one JSON object on standard input and answers with one JSON object, or
 //! nothing when it has nothing to say. It decides from the edit, the file as it is, and the
@@ -11,6 +12,7 @@ use serde_json::{Value, json};
 
 use crate::adapter;
 use crate::guidance;
+use crate::page;
 use crate::rules::{Context, Rule, Violation};
 use crate::store::{self, Store, Stores};
 
@@ -83,6 +85,21 @@ impl Edit {
             }),
         }
     }
+}
+
+/// The characters of a page that the hook gives: Claude Code replaces a context of more than
+/// 10,000 by its first 2,000 and the path of a file.
+const PAGE: usize = 9_900;
+
+/// The answer at the start of a session or of a subagent, in the folder where it starts: the
+/// page of that folder's stores, or why they do not read; silence where there is no store.
+pub fn session(current: &Path) -> Outcome {
+    let Some(store) = Store::find(current) else { return Outcome::Silent };
+    let inside = current.strip_prefix(&store.root).unwrap_or(Path::new("")).to_string_lossy().replace('\\', "/");
+    Outcome::Inform(match page::within(&Stores::read(&store, false), &inside, PAGE) {
+        Ok(page) => format!("the page that `four-loops concepts` prints.\n\n{page}"),
+        Err(error) => format!("the concept store does not read ({error}): run `four-loops check`"),
+    })
 }
 
 /// The stores of a file, or the root's for a shell command, read for the hook from the root's
@@ -407,22 +424,22 @@ fn in_store(path: &Path) -> bool {
     path.components().any(|component| component.as_os_str() == store::DIR)
 }
 
-/// The JSON that Claude Code reads for the outcome of a PreToolUse call, or None for silence.
-/// A refusal denies the call with its reason; context comes without a permission decision,
-/// so that Claude Code's own permission flow is unchanged.
-pub fn answer(outcome: &Outcome) -> Option<Value> {
+/// The JSON that Claude Code reads for the outcome of a call of the hook on an event, or None
+/// for silence. A refusal denies the tool call with its reason; context comes without a
+/// permission decision, so that Claude Code's own permission flow is unchanged.
+pub fn answer(event: &str, outcome: &Outcome) -> Option<Value> {
     match outcome {
         Outcome::Silent => None,
         Outcome::Deny(reason) => Some(json!({
             "hookSpecificOutput": {
-                "hookEventName": "PreToolUse",
+                "hookEventName": event,
                 "permissionDecision": "deny",
                 "permissionDecisionReason": format!("four-loops: {reason}"),
             }
         })),
         Outcome::Inform(text) => Some(json!({
             "hookSpecificOutput": {
-                "hookEventName": "PreToolUse",
+                "hookEventName": event,
                 "additionalContext": format!("four-loops: {text}"),
             }
         })),

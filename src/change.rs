@@ -23,7 +23,7 @@ pub const README: &str = "# Concepts\n\n\
     records (`decisions/`), the known differences between code and specification\n\
     (`differences/`), how the code renders the concepts (`code.toml`), the settings\n\
     (`four-loops.toml`) and a lock (`concepts.lock`).\n\n\
-    Read the entries first: `four-loops concepts <path>` lists those of the stores that a file\n\
+    Start with the page: `four-loops concepts <path>` prints the words of the stores that a file\n\
     reads, this one and each domain's `.concepts/` on its path. The Alloy is the source of\n\
     truth: read it to settle a doubt, and run `four-loops check` for what follows from it,\n\
     rather than relying on your own reading.\n\n\

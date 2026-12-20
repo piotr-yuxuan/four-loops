@@ -66,8 +66,8 @@ passed: the store is open
 
 Each store's specification is checked in its own assembly, the domain's with the root's
 files; each entry in its own store's. A domain cannot redefine a concept of a store above it,
-and `check` says so. `four-loops concepts src/lending/fine.rs` lists the entries that an agent
-working there reads: the root's, then the domain's.
+and `check` says so. `four-loops concepts src/lending/fine.rs` prints the words of an agent working
+there: the root's, then the domain's.
 
 ## Move a concept into the domain
 

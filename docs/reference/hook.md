@@ -1,11 +1,28 @@
 # The hook
 
-`four-loops hook claude` implements Claude Code's command hook for the `PreToolUse` event. It
-reads one JSON object on standard input, decides from the edit, the file as it is and the
-store's vocabulary, and answers on standard output. It never starts a JVM. Inputs for other
-events are answered with silence.
+`four-loops hook claude` implements Claude Code's command hook for three events:
+`SessionStart` and `SubagentStart`, to which it answers with the page of concepts, and
+`PreToolUse`, for which it decides from the edit, the file as it is and the store's vocabulary.
+It reads one JSON object on standard input, answers on standard output, and never starts a JVM.
+Inputs for other events are answered with silence.
 
-## Input
+## The start of a session
+
+| Field read | Meaning |
+|---|---|
+| `hook_event_name` | `SessionStart`, which Claude Code sends at a start, a resumption, a clearing and, above all, after a compaction, when the agent has lost what it read; or `SubagentStart`, since a subagent does not receive what its session did |
+| `cwd` | the folder whose stores are read; the process's own when absent |
+
+The answer is the page that `four-loops concepts` prints for that folder
+([commands.md](commands.md#the-page)), as `additionalContext`, under the event's own name. Claude
+Code replaces a context of more than 10,000 characters by its first 2,000 and the path of a file.
+So a page longer than 9,900 gives up detail, no more than it must, in this order: what each
+operation does, the operations, then what each concept means and its entry's file. It never gives up
+a concept's word or its words to avoid, and it says that `four-loops concepts` prints the whole. A
+store that does not read is said, with the command that names what is wrong. A
+folder in no project with a store gets silence.
+
+## Before a tool call: the input
 
 The fields it reads, as Claude Code writes them:
 
@@ -31,7 +48,7 @@ Every decision exits with status 0, and:
 | Decision | Standard output |
 |---|---|
 | refuse | `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"four-loops: <reasons>"}}` |
-| inform | `{"hookSpecificOutput":{"hookEventName":"PreToolUse","additionalContext":"four-loops: <text>"}}`, with no permission decision, so that Claude Code's own permission flow is unchanged |
+| inform | `{"hookSpecificOutput":{"hookEventName":"<the event>","additionalContext":"four-loops: <text>"}}`, with no permission decision, so that Claude Code's own permission flow is unchanged |
 | silence | nothing |
 
 A failure of the hook itself, such as input that does not parse or an unknown argument, exits

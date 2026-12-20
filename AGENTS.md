@@ -71,6 +71,7 @@ src/vocabulary.rs    words: splitting names, rejected words, retired names, home
 src/adapter.rs       the Rust adapter: declarations of a source file, by tree-sitter
 src/rules.rs         the rules that names follow, which the hook and the sweep apply
 src/hook.rs          Claude Code's hook protocol, and its decisions
+src/page.rs          the page of concepts, which `concepts` prints and a session begins with
 src/guidance.rs      what the hook adds of a name: its replacement, its bearers, its twins
 src/wordnet.rs       a wordnet in WN-LMF, which `wordnet` reads for authors; never the hook
 src/sweep.rs         the whole tree checked against the vocabulary, and the baseline
