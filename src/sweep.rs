@@ -153,6 +153,7 @@ pub struct Judged<'a> {
     pub stale: Vec<&'a Accepted>,
 }
 
+/// Judges a tree's violations by its baseline and by the rules that the project has refuse.
 pub fn judge<'a>(violations: &'a [Violation], baseline: &'a Baseline, rules: &Rules) -> Judged<'a> {
     let accepted: BTreeSet<&Accepted> = baseline.accepted.iter().collect();
     let found: BTreeSet<Accepted> = violations.iter().map(Accepted::of).collect();

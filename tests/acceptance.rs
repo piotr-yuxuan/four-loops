@@ -6,7 +6,7 @@ mod common;
 
 use common::Project;
 use four_loops::change;
-use four_loops::store::Store;
+use four_loops::store::{Lock, Store};
 
 /// The specification: one signature, which needs no entry, so that nothing else is missing.
 const BOOKS: &str = "--@ four-loops/aux\nsig Book {}\n";
@@ -167,7 +167,7 @@ fn a_ruling_that_the_specification_does_not_follow_is_accepted_alone() {
     propose(&project, "R3", "Members are people");
     change(&project, LOANS, "R2");
     let run = project.accept("R3", "Yes.");
-    assert!(run.stdout().contains("changed under another ruling, R2"), "{}", run.stdout());
+    assert!(run.stdout().contains("follows another ruling, R2"), "{}", run.stdout());
     assert_eq!(status(&project, "R3"), "accepted");
     let (code, output) = check(&project);
     assert!(code == AWAITING && output.contains("`four-loops decision accept R2`"), "{output}");
@@ -185,6 +185,32 @@ fn only_the_owner_makes_a_ruling_accepted() {
     assert_eq!(project.run(&["adopt"], "").code(), 1, "written by hand");
     project.write(".concepts/decisions/R2.toml", &forged.replace("\"accepted\"", "\"superseded\""));
     assert_eq!(project.run(&["adopt"], "").code(), 1, "as if it had been accepted");
+}
+
+/// An acceptance is the owner's act, whatever the status beside it: one written into a record that
+/// awaits them is refused, and counts for nothing when it was forged all the same.
+#[test]
+fn an_acceptance_that_the_owner_did_not_give_is_refused_and_counts_for_nothing() {
+    let project = settled();
+    propose(&project, "R2", "Books are lent");
+    change(&project, LOANS, "R2");
+    let lock = project.read(".concepts/concepts.lock");
+    let lock: Lock = toml::from_str(&lock).expect("the lock");
+    let digest = lock.specification().expect("a specification");
+    let acceptance = format!("[[acceptance]]\non = 2026-12-20\nwords = \"Yes.\"\nspecification = \"{digest}\"\n");
+    let proposed = project.read(".concepts/decisions/R2.toml");
+    let forged = format!("{proposed}\n{acceptance}");
+    for text in [forged.clone(), forged.replace("\"proposed\"", "\"withdrawn\"")] {
+        assert_eq!(project.run(&["write", "decisions/R2.toml"], &text).code(), 1, "{text}");
+        project.write(".concepts/decisions/R2.toml", &text);
+        assert_eq!(project.run(&["adopt"], "").code(), 1, "{text}");
+        project.write(".concepts/decisions/R2.toml", &proposed);
+        assert_eq!(project.run(&["write", "decisions/R3.toml"], &text.replace("R2", "R3")).code(), 1, "a new record");
+    }
+    project.write(".concepts/decisions/R2.toml", &forged);
+    project.commit("Forge an acceptance");
+    project.ok(&["adopt"]);
+    assert_ne!(check(&project).0, 0, "committed, and still no act of the owner");
 }
 
 #[test]
@@ -260,7 +286,8 @@ fn the_former_specification_passes_with_no_act_of_the_owner() {
     assert_eq!((code, status(&project, "R2")), (0, "withdrawn".to_owned()), "{output}");
 }
 
-/// A store settled before four-loops kept acceptances passes as it did, until its first one.
+/// A store settled before four-loops kept acceptances passes as it did, and is told how to have each
+/// change await the owner: they accept once the ruling that its specification follows.
 #[test]
 fn rulings_accepted_before_acceptances_were_kept_still_count() {
     common::alloy();
@@ -271,13 +298,35 @@ fn rulings_accepted_before_acceptances_were_kept_still_count() {
     project.write(".concepts/library.als", BOOKS);
     project.commit("A store settled before");
     project.ok(&["adopt", "--decision", "R1"]);
-    assert_eq!(check(&project).0, 0);
+    let (code, output) = check(&project);
+    assert_eq!(code, 0, "{output}");
+    assert!(output.contains("warning: authorised: ") && output.contains("`four-loops decision accept R1`"), "{output}");
+    // Another ruling, accepted first, accepts nothing that the owner was not shown.
     propose(&project, "R2", "Members are people");
     accepted(&project, "R2");
+    assert_eq!(check(&project).0, AWAITING);
+    let shown = project.accept("R1", "Yes, as it stands.");
+    assert_eq!(shown.code(), 0, "{}", shown.stdout());
+    assert!(shown.stdout().contains("No commit holds a specification that you accepted"), "{}", shown.stdout());
     let (code, output) = check(&project);
-    assert_eq!(code, 0, "accepting another ruling settles the specification as it was: {output}");
+    assert_eq!(code, 0, "{output}");
+    assert!(!output.contains("authorised"), "{output}");
     change(&project, LOANS, "R1");
     assert_eq!(check(&project).0, AWAITING);
+}
+
+/// A draft committed before it is adopted is under a lock that still records what the owner
+/// accepted: they are shown what changed since they did, and not since that commit.
+#[test]
+fn a_draft_committed_before_it_is_adopted_is_shown_to_the_owner() {
+    let project = settled();
+    project.write(".concepts/library.als", LOANS);
+    propose(&project, "R2", "Books are lent");
+    project.commit("Draft the loans by hand");
+    project.ok(&["adopt", "--decision", "R2"]);
+    project.commit("Adopt the draft");
+    let shown = project.accept("R2", "Yes.").stdout();
+    assert!(shown.contains("- added sig `Loan`"), "{shown}");
 }
 
 /// What changes while the owner reads is not what they accepted.

@@ -284,11 +284,15 @@ ruling accepted before any specification follows it has none. The store passes i
 acceptance, of any ruling, holds the digest of the specification as it is; otherwise it awaits the
 owner, status 4. So a specification put back as it was passes by itself, and one that changed under
 an old ruling does not. In a store where no ruling has an acceptance, all having been accepted before
-four-loops kept them, it is enough that the specification follows an accepted ruling.
+four-loops kept them, it is enough that the specification follows an accepted ruling, and `check` warns
+that a change of it would not await the owner: once they run `four-loops decision accept <id>` on the
+ruling that it follows, every change does.
 
 What the owner accepted stays as they accepted it: `write` and `adopt` refuse any change of a ruling
 that HEAD holds as accepted or superseded, its title, its words and the names that it retires
-included, and its deletion; `write` also refuses one accepted and not committed yet. To correct it,
+included, and its deletion; `write` also refuses one accepted and not committed yet. Both refuse an
+`[[acceptance]]` written into a record, which the check would not count on any ruling but one that is
+accepted or superseded. To correct it,
 or to use a retired name again, propose a ruling that supersedes it. A ruling that HEAD already holds
 as accepted is adopted as it is: this is how a project brings in the rulings that it took before
 four-loops, and how a merge brings in another branch's, once the merge is committed. After a merge

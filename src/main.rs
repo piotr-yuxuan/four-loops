@@ -402,14 +402,16 @@ fn accept(store: &Store, id: &str, today: Datetime) -> Result<Vec<String>, Strin
     match (shown.settled, shown.follows(), diff::accepted_revision(store)?) {
         (true, ..) => println!("\nNothing in the specification awaits your answer."),
         (_, false, _) => println!(
-            "\nThe specification changed under another ruling, {}, and your answer here does not accept that change.",
+            "\nThe specification follows another ruling, {}, and awaits your answer to that one: this one does not \
+             accept it.",
             shown.lock.spec_decision.as_deref().unwrap_or("which the lock does not name")
         ),
         (_, _, None) => {
             println!("\nNo commit holds a specification that you accepted: read the files of `.concepts/`.")
         }
         (_, _, Some(revision)) => println!(
-            "\nThe specification follows it. Since the last one that you accepted:\n\n{}",
+            "\nThe specification follows it. Since the last one that you accepted:\n\n{}\n\n`git diff {revision} -- \
+             '*.als'` shows every line that changed, comments and commands included.",
             diff::run(store, &revision)?.trim()
         ),
     }

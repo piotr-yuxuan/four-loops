@@ -481,14 +481,15 @@ pub struct Proposal {
     pub ruling: Decision,
     /// The rulings that give way to it.
     pub replaced: Vec<Decision>,
-    /// Whether the owner accepted the specification as it is already.
+    /// Whether nothing of the specification awaits the owner: they were shown it as it is, or
+    /// there is none.
     pub settled: bool,
     pub lock: Lock,
 }
 
 impl Proposal {
     /// A ruling that awaits the owner: one proposed, or one accepted, when the specification that
-    /// follows it has changed since. Every file of the stores is as the lock records it, so that
+    /// follows it has changed since, or was never shown to them. Every file of the stores is as the lock records it, so that
     /// what the owner reads is what they accept.
     pub fn read(store: &Store, id: &str) -> Result<Proposal, String> {
         let lock = store.lock()?;
@@ -498,7 +499,8 @@ impl Proposal {
         }
         let (decisions, _) = store.records::<Decision>("decisions", |d| &d.id);
         let ruling = decisions.iter().find(|d| d.id == id).ok_or(format!("no decision has the identifier {id}"))?;
-        let settled = lock.accepted(&decisions);
+        let shown = lock.specification().is_none() || records::acceptances(&decisions).next().is_some();
+        let settled = shown && lock.accepted(&decisions);
         let again = ruling.authorises() && !settled && lock.spec_decision.as_deref() == Some(id);
         if ruling.kind == DecisionKind::OpenQuestion {
             return Err(format!("{id} is a question, which `four-loops decision settle {id}` settles"));

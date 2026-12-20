@@ -222,8 +222,8 @@ pub fn run(store: &Store, options: &Options) -> Result<Outcome, String> {
             specifications(&mut outcome, &read, &mut concepts)?
         }
     };
+    let followed = decisions.iter().find(|d| lock.spec_decision.as_ref() == Some(&d.id));
     if !lock.accepted(&decisions) {
-        let followed = decisions.iter().find(|d| lock.spec_decision.as_ref() == Some(&d.id));
         match followed.filter(|ruling| ruling.proposed() || ruling.authorises()) {
             Some(Decision { id, .. }) => outcome.add(
                 Level::Awaiting,
@@ -240,6 +240,13 @@ pub fn run(store: &Store, options: &Options) -> Result<Outcome, String> {
                  one, proposed or accepted",
             ),
         }
+    } else if let Some(Decision { id, .. }) = followed.filter(|_| records::acceptances(&decisions).next().is_none()) {
+        let shown = format!(
+            "the specification follows {id}, accepted before four-loops kept what the owner is shown, so that a change \
+             of it under {id} would not await them: `four-loops decision accept {id}`, once, at a terminal, has every \
+             change await them"
+        );
+        outcome.add(Level::Warning, "authorised", shown);
     }
     let differing = records::difference_problems(&differences, &decisions, &concepts, options.today).into_iter();
     outcome.extend(

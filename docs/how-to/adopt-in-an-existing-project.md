@@ -117,7 +117,9 @@ provisional are the specification's own baseline: formalise them later, one ruli
 
 Rulings that the owner took before four-loops was adopted need no second answer: write each under
 `.concepts/decisions/` as `accepted`, commit them, then run `four-loops adopt`, which takes what HEAD
-holds as said.
+holds as said. The one that the specification follows is worth one: until the owner runs
+`four-loops decision accept` on it, they have accepted no specification that a later change could be
+compared with, and `check` warns of it.
 
 Commit the store. [Your first concept store](../tutorials/getting-started.md) writes such a
 kernel from scratch.

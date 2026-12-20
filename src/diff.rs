@@ -10,9 +10,9 @@ use std::process::{Command, Output};
 
 use crate::alloy::{Runner, Setup};
 use crate::assembly::{Assembly, Sources};
-use crate::records::{Decision, Difference};
+use crate::records::{self, Decision, Difference};
 use crate::spec::{self, Description};
-use crate::store::{self, Store, Stores};
+use crate::store::{self, Lock, Store, Stores};
 use crate::translation::Entry;
 
 /// Runs git in the project's root.
@@ -21,16 +21,28 @@ fn git(store: &Store, args: &[&str]) -> Result<Output, String> {
     run.map_err(|error| format!("cannot run git: {error}"))
 }
 
-/// The last commit whose lock records a specification that the owner accepted, by its short name;
-/// None when no commit holds one.
+/// The last commit that holds a specification that the owner was shown and accepted, by its short
+/// name; None when none does. Its files must be those that they accepted, and not its lock alone: a
+/// draft may be committed before it is adopted, under a lock that still records the former one.
 pub fn accepted_revision(store: &Store) -> Result<Option<String>, String> {
     let (decisions, _) = store.records::<Decision>("decisions", |d| &d.id);
+    if records::acceptances(&decisions).next().is_none() {
+        return Ok(None);
+    }
     let lock = format!("./{}/{}", store::DIR, store::LOCK);
+    let root = format!("{}/", store::DIR);
     let log = git(store, &["log", "--format=%h", "--", &lock])?;
     for revision in String::from_utf8_lossy(&log.stdout).lines() {
         let content = git(store, &["show", &format!("{revision}:{lock}")])?;
-        let recorded = toml::from_str::<store::Lock>(&String::from_utf8_lossy(&content.stdout));
-        if recorded.is_ok_and(|lock| lock.version == 2 && lock.accepted(&decisions)) {
+        let recorded = toml::from_str::<Lock>(&String::from_utf8_lossy(&content.stdout));
+        let Some(recorded) = recorded.ok().filter(|lock| lock.version == 2 && lock.accepted(&decisions)) else {
+            continue;
+        };
+        let digested = |(path, content): (String, Vec<u8>)| {
+            (path.strip_prefix(&root).unwrap_or(&path).to_owned(), store::file_digest(&content))
+        };
+        let files = files_at(store, revision)?.into_iter().map(digested).collect();
+        if (Lock { files, ..recorded }).accepted(&decisions) {
             return Ok(Some(revision.to_owned()));
         }
     }
@@ -118,7 +130,7 @@ pub fn run(store: &Store, revision: &str) -> Result<String, String> {
     }
     let old = Store::at(before.path());
     // The layout before pairs is read by `migrate` alone, which verified that nothing changed.
-    let old_lock = store::read_toml::<store::Lock>(&old.path(store::LOCK)).ok();
+    let old_lock = store::read_toml::<Lock>(&old.path(store::LOCK)).ok();
     if old_lock.is_some_and(|lock| lock.version == 1) {
         return Err(format!(
             "the store at {revision} has the layout before pairs: `four-loops migrate` verified the move \

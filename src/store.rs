@@ -19,7 +19,7 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
-use crate::records::{Decision, DecisionKind, DecisionStatus, Difference};
+use crate::records::{self, Decision, DecisionKind, DecisionStatus, Difference};
 use crate::rules::Rules;
 use crate::translation::Entry;
 use crate::vocabulary::{Retired, Vocabulary};
@@ -277,13 +277,13 @@ impl Lock {
     }
 
     /// Whether the owner accepted the specification as recorded: an acceptance holds its digest.
-    /// Rulings that were all accepted before acceptances were kept hold none, and then it is enough
-    /// that the specification follows one of them. Where there is no specification, there is
-    /// nothing to accept.
+    /// Where none was ever kept, the rulings having been accepted before four-loops did, it is
+    /// enough that the specification follows one of them. Where there is no specification, there
+    /// is nothing to accept.
     pub fn accepted(&self, decisions: &[Decision]) -> bool {
         let Some(specification) = self.specification() else { return true };
         let follows = |decision: &Decision| self.spec_decision.as_ref() == Some(&decision.id);
-        let mut acceptances = decisions.iter().flat_map(|decision| &decision.acceptance).peekable();
+        let mut acceptances = records::acceptances(decisions).peekable();
         match acceptances.peek() {
             Some(_) => acceptances.any(|acceptance| acceptance.specification.as_ref() == Some(&specification)),
             None => decisions.iter().any(|decision| follows(decision) && decision.authorises()),
@@ -574,13 +574,10 @@ pub fn refusal(state: State, change: &Change, before: Option<&str>, after: Optio
 }
 
 /// Why a decision's record cannot go from one text to another without the owner, if it cannot: a
-/// ruling that they have not accepted would become accepted, or one that they accepted, superseded
-/// since or not, would change. `change::accept` alone does both.
+/// ruling that they have not accepted would become accepted, or a record gain an acceptance; or
+/// one that they accepted, superseded since or not, would change. `change::accept` alone does both.
 pub fn unaccepted(before: Option<&str>, after: Option<&str>) -> Option<String> {
-    let taken = |decision: &Decision| {
-        decision.kind == DecisionKind::Ruling
-            && matches!(decision.status, DecisionStatus::Accepted | DecisionStatus::Superseded)
-    };
+    let taken = |decision: &Decision| decision.taken() || !decision.acceptance.is_empty();
     let read = |text: Option<&str>| text.and_then(|text| toml::from_str::<Decision>(text).ok());
     let (before, after) = (read(before).filter(taken), read(after));
     match before {
@@ -591,8 +588,8 @@ pub fn unaccepted(before: Option<&str>, after: Option<&str>) -> Option<String> {
         )),
         None => after.filter(taken).map(|Decision { id, .. }| {
             format!(
-                "only the owner accepts a ruling: record {id} as `proposed`, and ask them to run `four-loops \
-                 decision accept {id}` at a terminal"
+                "only the owner accepts a ruling: record {id} as `proposed`, with no `[[acceptance]]`, and ask \
+                 them to run `four-loops decision accept {id}` at a terminal"
             )
         }),
     }

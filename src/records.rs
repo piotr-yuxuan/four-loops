@@ -95,6 +95,12 @@ impl Decision {
         self.kind == DecisionKind::Ruling && self.status == DecisionStatus::Accepted && !self.pending
     }
 
+    /// Whether this is a ruling that the owner accepted, superseded since or not.
+    pub fn taken(&self) -> bool {
+        let taken = matches!(self.status, DecisionStatus::Accepted | DecisionStatus::Superseded);
+        self.kind == DecisionKind::Ruling && taken
+    }
+
     /// Whether this is a ruling that awaits the owner's acceptance.
     pub fn proposed(&self) -> bool {
         self.kind == DecisionKind::Ruling && self.status == DecisionStatus::Proposed
@@ -154,6 +160,12 @@ pub enum Disposition {
 pub struct Problem {
     pub id: String,
     pub message: String,
+}
+
+/// What the owner accepted, act by act: the acceptances of the rulings that they accepted, and none
+/// that another record holds, which no command gave it.
+pub fn acceptances(decisions: &[Decision]) -> impl Iterator<Item = &Acceptance> {
+    decisions.iter().filter(|decision| decision.taken()).flat_map(|decision| &decision.acceptance)
 }
 
 /// The problems of a set of decisions: identifiers unique and well formed, statuses that fit

@@ -50,6 +50,8 @@ The specification follows it. Since the last one that you accepted:
 - changed sig `Loan`: Loan { book: one Book, member: one Member, due: one Day }
 ...
 
+`git diff 3f1c9ab -- '*.als'` shows every line that changed, comments and commands included.
+
 Your words accept it, and the record keeps them. An empty line changes nothing.
 > Yes. A loan without a due day is a gift.
 adopted decisions/L2.toml
