@@ -268,25 +268,29 @@ pub struct Lock {
 }
 
 impl Lock {
+    /// Whether the project's stores hold no specification, as recorded.
+    pub fn unspecified(&self) -> bool {
+        !self.files.keys().any(|path| Kind::at(path) == Some(Kind::Spec))
+    }
+
     /// The digest of the specification as recorded: of every `.als` file of the project's stores,
-    /// by path and content. None when there is none.
-    pub fn specification(&self) -> Option<String> {
+    /// by path and content. Where there is none, it is the digest of nothing, so that the owner is
+    /// asked when a specification that they accepted goes.
+    pub fn specification(&self) -> String {
         let files = self.files.iter().filter(|(path, _)| Kind::at(path) == Some(Kind::Spec));
-        let files: String = files.map(|(path, digest)| format!("{path} {digest}\n")).collect();
-        (!files.is_empty()).then(|| digest(files.as_bytes()))
+        digest(files.map(|(path, digest)| format!("{path} {digest}\n")).collect::<String>().as_bytes())
     }
 
     /// Whether the owner accepted the specification as recorded: an acceptance holds its digest.
-    /// Where none was ever kept, the rulings having been accepted before four-loops did, it is
-    /// enough that the specification follows one of them. Where there is no specification, there
-    /// is nothing to accept.
+    /// Where no acceptance was ever kept, it is enough that the specification follows a ruling
+    /// accepted before four-loops kept them, or that there is none.
     pub fn accepted(&self, decisions: &[Decision]) -> bool {
-        let Some(specification) = self.specification() else { return true };
+        let specification = self.specification();
         let follows = |decision: &Decision| self.spec_decision.as_ref() == Some(&decision.id);
         let mut acceptances = records::acceptances(decisions).peekable();
         match acceptances.peek() {
             Some(_) => acceptances.any(|acceptance| acceptance.specification.as_ref() == Some(&specification)),
-            None => decisions.iter().any(|decision| follows(decision) && decision.authorises()),
+            None => self.unspecified() || decisions.iter().any(|decision| follows(decision) && decision.authorises()),
         }
     }
 }

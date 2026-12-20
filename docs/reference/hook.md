@@ -19,8 +19,8 @@ Code replaces a context of more than 10,000 characters by its first 2,000 and th
 So a page longer than 9,900 gives up detail, no more than it must, in this order: what each
 operation does, the operations, then what each concept means and its entry's file. It never gives up
 a concept's word or its words to avoid, and it says that `four-loops concepts` prints the whole. A
-store that does not read is said, with the command that names what is wrong. A
-folder in no project with a store gets silence.
+store that does not read is said, with the command that names what is wrong, and so is an entry that
+does not. A folder in no project with a store gets silence.
 
 ## Before a tool call: the input
 

@@ -371,6 +371,9 @@ fn specifications(
     if written {
         Setup::from_environment(&store.settings()?.alloy, &cache)?;
     }
+    let untold = read.entries.iter().filter(|(_, entry)| built.is_empty() && !entry.provisional());
+    let untold = untold.map(|(path, _)| format!("{path} translates declarations, but the store has no specification"));
+    outcome.extend(Level::Error, "translations", untold.collect::<Vec<_>>());
     let (mut errors, mut failures, mut described) = (Shared::new(), Shared::new(), Vec::new());
     for (folder, assembly) in &built {
         let analysed = assembly.clone().and_then(|assembly| analyse(store, &assembly, read.fresh, true));

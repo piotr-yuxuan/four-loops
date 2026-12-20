@@ -46,11 +46,11 @@ The specification follows it. Since the last one that you accepted:
 
 ## Specification
 
-- added sig `Day`: Day {}
-- changed sig `Loan`: Loan { book: one Book, member: one Member, due: one Day }
+- added sig `Day`: sig Day {}
+- changed sig `Loan`: sig Loan { book: one Book, member: one Member, due: one Day }
 ...
 
-`git diff 3f1c9ab -- '*.als'` shows every line that changed, comments and commands included.
+`git diff 3f1c9ab -- '*.als'` shows every line that changed, comments included.
 
 Your words accept it, and the record keeps them. An empty line changes nothing.
 > Yes. A loan without a due day is a gift.
@@ -66,15 +66,22 @@ comment, the store awaits you again, and the same command shows what is new.
 ## Decline it
 
 Do nothing, or press Enter: the ruling stays proposed. Say what is wrong, and whoever proposed it
-puts the former specification back and withdraws the ruling. The store then passes, with nothing more
-for you to do, since the former specification is one that you accepted:
+puts the former specification back, with its entries, and withdraws the ruling. The store then passes,
+with nothing more for you to do, since the former specification is one that you accepted:
 
 ```console
-$ git show 3f1c9ab:.concepts/loan.als | four-loops write .concepts/loan.als --decision L2
+$ four-loops restore --accepted
+the specification and its entries are back as at 3f1c9ab
+adopted day.als, removed
+adopted day.en-GB.md, removed
 adopted loan.als
+adopted loan.en-GB.md
 $ four-loops decision settle L2
 adopted decisions/L2.toml
 ```
+
+To keep the good half of a draft, change the files with `four-loops write`, under the same ruling or
+another, and ask again.
 
 ## While the owner is away
 

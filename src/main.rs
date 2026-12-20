@@ -57,7 +57,13 @@ enum Verb {
         decision: Option<String>,
     },
     /// Return files of the store to their recorded version.
-    Restore { paths: Vec<PathBuf> },
+    Restore {
+        paths: Vec<PathBuf>,
+        /// Put the specification and its entries back as the owner last accepted them, when they
+        /// decline a draft.
+        #[arg(long, conflicts_with = "paths")]
+        accepted: bool,
+    },
     /// Freeze the store while plans are executed: its meaning stops changing.
     Freeze,
     /// Open the store for work on concepts.
@@ -316,7 +322,8 @@ fn run(cli: Cli) -> Result<bool, String> {
             std::io::stdin().read_to_string(&mut text).map_err(|error| error.to_string())?;
             report(change::write(&store, &relative(&path)?, &text, decision.as_deref(), today))
         }
-        Verb::Restore { paths } => {
+        Verb::Restore { accepted: true, .. } => report(change::restore_accepted(&store, today)),
+        Verb::Restore { paths, .. } => {
             let paths = paths.iter().map(|p| relative(p)).collect::<Result<Vec<_>, _>>()?;
             report(change::restore(&store, &paths))
         }
@@ -391,31 +398,35 @@ fn accept(store: &Store, id: &str, today: Datetime) -> Result<Vec<String>, Strin
         ));
     }
     let ruling = &shown.ruling;
-    println!("{id}: {}", ruling.title);
     let said = [&ruling.text, &ruling.rationale].into_iter().filter(|text| !text.trim().is_empty()).cloned();
     let replaced = shown.replaced.iter().map(|d| format!("It takes the place of {}: {}", d.id, d.title));
     let retired = ruling.retires.iter().map(|r| match &r.replaced_by {
         Some(by) => format!("It retires the name `{}`, for `{by}`.", r.name),
         None => format!("It retires the name `{}`.", r.name),
     });
-    said.chain(replaced).chain(retired).for_each(|paragraph| println!("\n{}", paragraph.trim()));
-    match (shown.settled, shown.follows(), diff::accepted_revision(store)?) {
-        (true, ..) => println!("\nNothing in the specification awaits your answer."),
-        (_, false, _) => println!(
-            "\nThe specification follows another ruling, {}, and awaits your answer to that one: this one does not \
+    let specification = match (shown.settled, shown.follows(), diff::accepted_revision(store)?) {
+        (true, ..) => "Nothing in the specification awaits your answer.".to_owned(),
+        (_, false, _) => format!(
+            "The specification follows another ruling, {}, and awaits your answer to that one: this one does not \
              accept it.",
             shown.lock.spec_decision.as_deref().unwrap_or("which the lock does not name")
         ),
-        (_, _, None) => {
-            println!("\nNo commit holds a specification that you accepted: read the files of `.concepts/`.")
-        }
-        (_, _, Some(revision)) => println!(
-            "\nThe specification follows it. Since the last one that you accepted:\n\n{}\n\n`git diff {revision} -- \
-             '*.als'` shows every line that changed, comments and commands included.",
+        (_, _, None) => "No commit holds a specification that you accepted: read the files of `.concepts/`.".to_owned(),
+        (_, _, Some(revision)) => format!(
+            "The specification follows it. Since the last one that you accepted:\n\n{}\n\n`git diff {revision} -- \
+             '*.als'` shows every line that changed, comments included.",
             diff::run(store, &revision)?.trim()
         ),
+    };
+    let told = std::iter::once(format!("{id}: {}", ruling.title)).chain(said).chain(replaced).chain(retired);
+    for paragraph in told.chain([specification]) {
+        // A character that a terminal obeys, or that reorders a line, could hide what is accepted.
+        let obeyed =
+            |c: char| c.is_control() && c != '\n' || matches!(c, '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}');
+        let seen = |c: char| if obeyed(c) { c.escape_unicode().to_string() } else { c.to_string() };
+        println!("{}\n", paragraph.trim().chars().map(seen).collect::<String>());
     }
-    print!("\nYour words accept it, and the record keeps them. An empty line changes nothing.\n> ");
+    print!("Your words accept it, and the record keeps them. An empty line changes nothing.\n> ");
     std::io::stdout().flush().map_err(|error| error.to_string())?;
     let mut words = String::new();
     std::io::stdin().read_line(&mut words).map_err(|error| error.to_string())?;

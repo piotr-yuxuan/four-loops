@@ -19,8 +19,8 @@ $ four-loops diff main
 
 ## Specification
 
-- added sig `Day`: Day {}
-- changed sig `Loan`: Loan { book: one Book, member: one Member, due: one Day }
+- added sig `Day`: sig Day {}
+- changed sig `Loan`: sig Loan { book: one Book, member: one Member, due: one Day }
 
 ## Translations
 

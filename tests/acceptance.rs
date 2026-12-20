@@ -196,7 +196,7 @@ fn an_acceptance_that_the_owner_did_not_give_is_refused_and_counts_for_nothing()
     change(&project, LOANS, "R2");
     let lock = project.read(".concepts/concepts.lock");
     let lock: Lock = toml::from_str(&lock).expect("the lock");
-    let digest = lock.specification().expect("a specification");
+    let digest = lock.specification();
     let acceptance = format!("[[acceptance]]\non = 2026-12-20\nwords = \"Yes.\"\nspecification = \"{digest}\"\n");
     let proposed = project.read(".concepts/decisions/R2.toml");
     let forged = format!("{proposed}\n{acceptance}");
@@ -284,6 +284,122 @@ fn the_former_specification_passes_with_no_act_of_the_owner() {
     project.ok(&["decision", "settle", "R2"]);
     let (code, output) = check(&project);
     assert_eq!((code, status(&project, "R2")), (0, "withdrawn".to_owned()), "{output}");
+}
+
+/// An empty specification is a change as any other: whoever deletes every file has settled nothing.
+#[test]
+fn a_specification_deleted_whole_awaits_the_owner() {
+    let project = settled();
+    std::fs::remove_file(project.root().join(".concepts/library.als")).expect("the specification");
+    assert!(project.ok(&["adopt", "--decision", "R1"]).contains("adopted library.als, removed"));
+    let (code, output) = check(&project);
+    assert_eq!(code, AWAITING, "{output}");
+    assert_ne!(project.run(&["freeze"], "").code(), 0);
+    let run = project.accept("R1", "Yes, we start again.");
+    assert!(run.stdout().contains("- removed sig `Book`"), "{}", run.stdout());
+    assert_eq!(check(&project).0, 0);
+}
+
+#[test]
+fn an_entry_cannot_translate_a_specification_that_is_gone() {
+    let project = settled();
+    let entry = "+++\nconcept = \"Book\"\ntier = \"kernel\"\nalloy = [\"Book\"]\n+++\n\n# Book\n\nA book.\n";
+    assert_eq!(project.run(&["write", "library.en-US.md"], entry).code(), 0);
+    std::fs::remove_file(project.root().join(".concepts/library.als")).expect("the specification");
+    project.ok(&["adopt", "--decision", "R1"]);
+    let (code, output) = check(&project);
+    assert!(code == 1 && output.contains("library.en-US.md translates declarations"), "{output}");
+}
+
+/// A change of meaning that no declaration's own text shows is shown all the same.
+#[test]
+fn the_owner_is_shown_what_changes_between_declarations() {
+    let head = "open util/ordering[Loan]\n";
+    let loans = "let held[b] = lone b\n--@ four-loops/aux\nsig Loan { book: set Book }\n\
+                 fact { all l: Loan | held[l.book] }\nrun { some Loan } for 3 expect 1\n";
+    for (from, to, shown) in [
+        ("lone b", "some b", "- added `let held[b] = some b"),
+        ("sig Loan", "some sig Loan", "- changed sig `Loan`: some sig Loan"),
+        ("let held", "open util/ordering[Loan]\nlet held", "- added `open util/ordering[Loan]"),
+        ("for 3 expect 1", "for 4 expect 1", "- added `run { some Loan } for 4 expect 1`"),
+    ] {
+        let project = settled();
+        propose(&project, "R2", "Books are lent");
+        change(&project, &format!("{BOOKS}{loans}"), "R2");
+        accepted(&project, "R2");
+        project.commit("Accept the loans");
+        let text = format!("{BOOKS}{loans}").replace(from, to);
+        let text = if to.starts_with("open") { format!("{head}{}", text.replace(head, "")) } else { text };
+        change(&project, &text, "R2");
+        let told = project.accept("R2", "Yes.").stdout();
+        assert!(told.contains(shown), "{shown}:\n{told}");
+        assert!(!told.contains("`Book`"), "{told}");
+    }
+}
+
+/// What a ruling says cannot hide itself from a terminal, which obeys some characters.
+#[test]
+fn what_the_owner_reads_holds_no_character_that_a_terminal_obeys() {
+    let project = settled();
+    propose(&project, "R2", "Books are sold\u{1b}[2K\rBooks are lent \u{202e}dlos");
+    let shown = project.accept("R2", "").stdout();
+    assert!(shown.contains("R2: Books are sold\\u{1b}[2K\\u{d}Books are lent \\u{202e}dlos"), "{shown:?}");
+}
+
+/// The owner declines a draft of several files: one command puts all of them back, and one withdraws
+/// the ruling.
+#[test]
+fn a_declined_draft_goes_back_to_what_the_owner_accepted() {
+    for committed in [false, true] {
+        let project = settled();
+        let before = project.read(".concepts/library.als");
+        propose(&project, "R2", "Books are lent");
+        change(&project, LOANS, "R2");
+        let day = project.run(&["write", "day.als", "--decision", "R2"], "sig Day {}\n");
+        assert_eq!(day.code(), 0, "{}", day.stderr());
+        let entry = "+++\nconcept = \"Day\"\ntier = \"kernel\"\nalloy = [\"Day\"]\n+++\n\n# Day\n\nA day.\n";
+        assert_eq!(project.run(&["write", "day.en-US.md"], entry).code(), 0);
+        if committed {
+            project.commit("Draft the loans");
+        }
+        let told = project.ok(&["restore", "--accepted"]);
+        for line in ["adopted library.als\n", "adopted day.als, removed\n", "adopted day.en-US.md, removed\n"] {
+            assert!(told.contains(line), "{line}: {told}");
+        }
+        project.ok(&["decision", "settle", "R2"]);
+        assert_eq!(project.read(".concepts/library.als"), before);
+        assert!(!project.root().join(".concepts/day.als").exists());
+        let (code, output) = check(&project);
+        assert_eq!(code, 0, "{output}");
+    }
+}
+
+#[test]
+fn a_restoration_with_nothing_to_put_back_or_refused_changes_nothing() {
+    let project = settled();
+    assert!(project.ok(&["restore", "--accepted"]).contains("are as at"));
+    propose(&project, "R2", "Books are lent");
+    change(&project, LOANS, "R2");
+    project.write(".concepts/four-loops.toml", "locale = \"en-US\"\nunknown = 1\n");
+    let lock = project.read(".concepts/concepts.lock");
+    assert_ne!(project.run(&["restore", "--accepted"], "").code(), 0);
+    assert_eq!((project.read(".concepts/library.als"), project.read(".concepts/concepts.lock")), (LOANS.into(), lock));
+    let never = Project::new();
+    never.ok(&["init", "--locale", "en-US"]);
+    assert_eq!(never.run(&["restore", "--accepted"], "").code(), 1, "the owner accepted nothing yet");
+}
+
+/// A store written by hand, its ruling beside its specification, is adopted in one call.
+#[test]
+fn a_store_without_a_lock_is_adopted_with_its_specification() {
+    common::alloy();
+    let project = Project::new();
+    project.write(".concepts/four-loops.toml", "locale = \"en-US\"\n");
+    let ruling = "id = \"R1\"\nkind = \"ruling\"\nstatus = \"proposed\"\ntitle = \"There are books\"\n";
+    project.write(".concepts/decisions/R1.toml", ruling);
+    project.write(".concepts/library.als", BOOKS);
+    project.ok(&["adopt", "--decision", "R1"]);
+    assert_eq!(check(&project).0, AWAITING);
 }
 
 /// A store settled before four-loops kept acceptances passes as it did, and is told how to have each

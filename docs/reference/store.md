@@ -229,8 +229,8 @@ avoid = [
 | `allow` | Concepts in whose files, as `code.toml`'s `paths` claim them, the word is not judged, since it means something else there. `check` reports a concept that no entry translates. |
 | `roles` | Where the word is judged, among `type` (struct, enum, union, trait, type alias), `function`, `constant` (and static), `module`, `macro`, `field`, `variant`, `parameter` and `local`; by default every role but `parameter` and `local`. |
 
-The first line of the body that is not a heading is the entry's summary: the hook shows it to
-agents. Every signature but enumeration atoms, and every parameterless function, must be
+The first paragraph of the body, however its lines are broken, is the entry's summary: the page of
+concepts and the hook show it to agents. Every signature but enumeration atoms, and every parameterless function, must be
 translated by an entry or marked `--@ four-loops/aux`. The fragment of an entry is the text
 of the declarations it names, a signature with its fields, and of every fact and assertion
 that names one of them, comments and layout left out, wherever each sits: moving a fact from
@@ -279,8 +279,9 @@ the sweep, and the rulings under `supersedes` become superseded by it.
 
 An `[[acceptance]]` holds the date, what the owner answered, and the digest of the *specification as
 it was then*: of every `.als` file that the lock records, the domains' included. It holds the digest
-only when the specification followed this ruling, or was one that the owner had accepted already; a
-ruling accepted before any specification follows it has none. The store passes its check when one
+only when the specification followed this ruling, or was one that the owner had accepted already. A
+store that holds no `.als` file yet has an empty specification, with a digest of its own, so that a
+specification deleted whole awaits the owner as any other change of it does. The store passes its check when one
 acceptance, of any ruling, holds the digest of the specification as it is; otherwise it awaits the
 owner, status 4. So a specification put back as it was passes by itself, and one that changed under
 an old ruling does not. In a store where no ruling has an acceptance, all having been accepted before
@@ -292,8 +293,8 @@ What the owner accepted stays as they accepted it: `write` and `adopt` refuse an
 that HEAD holds as accepted or superseded, its title, its words and the names that it retires
 included, and its deletion; `write` also refuses one accepted and not committed yet. Both refuse an
 `[[acceptance]]` written into a record, which the check would not count on any ruling but one that is
-accepted or superseded. To correct it,
-or to use a retired name again, propose a ruling that supersedes it. A ruling that HEAD already holds
+accepted or superseded. To correct it, or to use a retired name again, propose a ruling that
+supersedes it. A ruling that HEAD already holds
 as accepted is adopted as it is: this is how a project brings in the rulings that it took before
 four-loops, and how a merge brings in another branch's, once the merge is committed. After a merge
 that changed the specification on both sides, the owner accepts the result.

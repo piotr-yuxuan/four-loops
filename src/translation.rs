@@ -116,10 +116,11 @@ impl Entry {
         })
     }
 
-    /// The entry's first sentence or line, for a short reminder of what the concept means.
-    pub fn summary(&self) -> &str {
-        let line = self.body.lines().map(str::trim).find(|line| !line.is_empty() && !line.starts_with('#'));
-        line.unwrap_or("")
+    /// The entry's first paragraph, on one line however its author broke it: what the concept
+    /// means, in short.
+    pub fn summary(&self) -> String {
+        let lines = self.body.lines().map(str::trim).skip_while(|line| line.is_empty() || line.starts_with('#'));
+        lines.take_while(|line| !line.is_empty()).collect::<Vec<_>>().join(" ")
     }
 }
 
@@ -140,6 +141,8 @@ mod tests {
         assert!(entry.front.digest.is_none());
         assert_eq!(entry.summary(), "A named set of rows with named columns that SQL names.");
         assert!(!entry.provisional());
+        let broken = RELATION.replace("columns that", "columns\nthat");
+        assert_eq!(Entry::read(&broken).unwrap().summary(), entry.summary(), "an author may break a line");
     }
 
     #[test]

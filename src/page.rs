@@ -64,7 +64,11 @@ fn written(stores: &Stores, path: &str, detail: Detail) -> Result<String, String
     for (folder, store) in &read {
         page += &format!("\n## {}/\n\n", Path::new(folder).join(store::DIR).display());
         let code = stores.code(folder)?;
-        for (file, entry) in store.entries().0 {
+        let (entries, unread) = store.entries();
+        for (file, _) in unread {
+            page += &format!("- {file} does not read, and its word is missing here: `four-loops check` says why.\n");
+        }
+        for (file, entry) in entries {
             page += &concept(&file, &entry, code.concept.get(&entry.front.concept), detail);
         }
     }

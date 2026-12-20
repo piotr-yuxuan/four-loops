@@ -63,8 +63,7 @@ avoid = ["item", "copy: for the book itself"]
 A copy that members can borrow.
 ```
 
-The first line of the body that is not a heading is the summary that the hook shows to agents:
-state the meaning there, in one sentence. Record the entries and check the store; no Alloy runs
+The first paragraph of the body is the summary that the page and the hook show to agents: state the meaning there, in one sentence. Record the entries and check the store; no Alloy runs
 while there is no specification:
 
 ```console

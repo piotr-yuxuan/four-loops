@@ -110,6 +110,16 @@ fn a_session_is_told_that_the_store_does_not_read() {
     assert_eq!(project.run(&["concepts"], "").code(), 2);
 }
 
+#[test]
+fn the_page_says_which_word_it_lacks() {
+    let project = project();
+    let entry = project.read(".concepts/member.en-US.md");
+    project.write(".concepts/member.en-US.md", &entry.replace("tier = \"", "tier = \"un"));
+    let page = project.ok(&["concepts"]);
+    assert!(page.contains("- member.en-US.md does not read, and its word is missing here"), "{page}");
+    assert!(page.contains("**Loan**"), "{page}");
+}
+
 /// Claude Code replaces a context of more than 10,000 characters by a preview
 /// (`docs/reference/hook.md`): the page gives up what its functions do, then the functions, then
 /// what its words mean, and never a word.

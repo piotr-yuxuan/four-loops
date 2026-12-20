@@ -177,8 +177,8 @@ pub fn canonical(text: &str) -> String {
     kept.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-/// The text of a span, from its file's text.
-pub fn excerpt<'a>(text: &'a str, span: &Span) -> &'a str {
+/// Where a span lies in its file's text, in bytes.
+fn range(text: &str, span: &Span) -> std::ops::Range<usize> {
     let starts: Vec<usize> = std::iter::once(0).chain(text.match_indices('\n').map(|(at, _)| at + 1)).collect();
     let offset = |line: usize, column: usize| {
         let start = starts.get(line.saturating_sub(1)).copied().unwrap_or(text.len());
@@ -186,7 +186,31 @@ pub fn excerpt<'a>(text: &'a str, span: &Span) -> &'a str {
         start + rest.char_indices().nth(column.saturating_sub(1)).map_or(rest.len(), |(at, _)| at)
     };
     let (from, to) = (offset(span.line, span.column), offset(span.end_line, span.end_column + 1));
-    text.get(from..to.max(from)).unwrap_or("")
+    from..to.max(from)
+}
+
+/// The text of a span, from its file's text.
+pub fn excerpt<'a>(text: &'a str, span: &Span) -> &'a str {
+    text.get(range(text, span)).unwrap_or("")
+}
+
+/// What a file's text says between the spans of its declarations, by meaning: its commands, macros
+/// and `open` lines, and any word before a declaration that its span leaves out. The braces, and
+/// the keyword and the name, that a fact's or an assertion's span leaves out go.
+pub fn between(text: &str, spans: &[Span]) -> Vec<String> {
+    let mut ranges: Vec<_> = spans.iter().map(|span| range(text, span)).collect();
+    ranges.sort_by_key(|range| range.start);
+    ranges.push(text.len()..text.len());
+    let (mut said, mut at) = (Vec::new(), 0);
+    for range in ranges {
+        let gap = canonical(text.get(at..range.start).unwrap_or(""));
+        at = at.max(range.end);
+        let mut words: Vec<&str> = gap.trim_start_matches(['}', ' ']).trim_end_matches(['{', ' ']).split(' ').collect();
+        let keyword = words.iter().rev().take(2).position(|word| ["fact", "assert"].contains(word));
+        words.truncate(words.len() - keyword.map_or(0, |back| back + 1));
+        said.extend((!words.concat().is_empty()).then(|| words.join(" ")));
+    }
+    said
 }
 
 impl Description {
