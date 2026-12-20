@@ -1,0 +1,9 @@
+id = "2026-12-20-acceptance"
+concepts = ["Decision", "Store", "Rule"]
+class = "definition-defect"
+summary = "The kernel knows no proposed ruling, so that one would count as open (OneStatus); it lets any accepted ruling authorize any specification (authorizing, Authorized), where the tool asks that the owner accepted the specification itself; and the entry of Rule does not say which is the default, to refuse or to advise."
+evidence = ["docs/decisions/acceptance.als", "src/records.rs", "src/rules.rs"]
+disposition = "acknowledged"
+ruling = "P021-R1"
+opened = 2026-12-20
+pending = true
