@@ -14,7 +14,7 @@ use crate::adapter;
 use crate::guidance;
 use crate::page;
 use crate::rules::{Context, Violation};
-use crate::store::{self, Store, Stores};
+use crate::store::{self, Change, State, Store, Stores};
 
 /// What the hook answers.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -143,6 +143,11 @@ pub fn before(edit: &Edit, context: &Context, read: impl Fn(&Path) -> Option<Str
     let Some(path) = context.project_path(file) else { return Outcome::Silent };
     if in_store(Path::new(&path)) {
         let relative = path.trim_start_matches(".concepts/");
+        if context.stores.root().frozen().unwrap_or(false)
+            && let Some(refusal) = store::refusal(State::Frozen, &Change::Edited(relative.to_owned()), None, None)
+        {
+            return Outcome::Deny(refusal);
+        }
         return Outcome::Deny(format!(
             "The concept store changes only through four-loops, so that every change is validated and \
              recorded. To keep the rest of the file byte for byte, copy it out of `.concepts/`, edit the copy, \

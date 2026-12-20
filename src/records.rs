@@ -168,6 +168,12 @@ pub fn acceptances(decisions: &[Decision]) -> impl Iterator<Item = &Acceptance> 
     decisions.iter().filter(|decision| decision.taken()).flat_map(|decision| &decision.acceptance)
 }
 
+/// The names that the rulings in force retire, each with the ruling that retires it.
+pub fn retirements(decisions: &[Decision]) -> impl Iterator<Item = (&Decision, &Retirement)> {
+    let accepted = decisions.iter().filter(|decision| decision.status == DecisionStatus::Accepted);
+    accepted.flat_map(|decision| decision.retires.iter().map(move |retirement| (decision, retirement)))
+}
+
 /// The problems of a set of decisions: identifiers unique and well formed, statuses that fit
 /// their kind, and references to decisions that exist.
 pub fn decision_problems(decisions: &[Decision]) -> Vec<Problem> {

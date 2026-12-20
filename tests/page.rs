@@ -86,6 +86,20 @@ fn the_page_names_the_rulings_that_await_the_owner() {
 }
 
 #[test]
+fn the_page_says_that_the_store_is_frozen_and_which_names_are_retired() {
+    let project = project();
+    project.ok(&["decision", "new", "--id", "R7", "--title", "Lent", "--retire", "Holder=Loan", "--retire", "Desk"]);
+    let retired = "\nRetired names, which no new name uses: Holder (say Loan), Desk.\n";
+    let before = project.ok(&["concepts"]);
+    assert!(!before.contains("Retired names") && !before.contains("frozen"), "{before}");
+    project.accept("R7", "Yes.");
+    project.ok(&["freeze"]);
+    let page = project.ok(&["concepts"]);
+    assert!(page.contains(retired), "{page}");
+    assert!(page.contains("\nThe store is frozen: ") && page.contains("`four-loops decision new`"), "{page}");
+}
+
+#[test]
 fn a_session_and_a_subagent_start_with_the_page() {
     let project = project();
     let page = project.ok(&["concepts"]);

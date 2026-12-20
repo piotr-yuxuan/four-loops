@@ -567,9 +567,12 @@ pub fn refusal(state: State, change: &Change, before: Option<&str>, after: Optio
         }
         Kind::Translation if avoids_more(before, after) => None,
         Kind::Decision => Some(format!(
-            "the store is frozen: only a new ruling, proposed, or a new open question can be recorded\n{ROLES}"
+            "the store is frozen: only a new ruling, proposed, or a new open question can be recorded, or a pending record acknowledged once it is committed\n{ROLES}"
         )),
-        Kind::Difference => Some("the store is frozen: only a new difference, pending, can be recorded".to_owned()),
+        Kind::Difference => Some(
+            "the store is frozen: only a new difference, pending, can be recorded, or one acknowledged once it is committed"
+                .to_owned(),
+        ),
         Kind::Translation => Some(format!(
             "the store is frozen: {path} cannot change until the owner opens it, but for more words under `avoid`\n{ROLES}"
         )),
@@ -893,16 +896,8 @@ pub fn vocabulary(entries: &[(String, Entry)], decisions: &[Decision], code: &Co
         .iter()
         .flat_map(|(_, entry)| entry.front.avoid.iter().filter_map(|word| word.rejected(&entry.front.concept)))
         .collect();
-    let retired = decisions
-        .iter()
-        .filter(|d| d.status == DecisionStatus::Accepted)
-        .flat_map(|d| {
-            d.retires.iter().map(|r| Retired {
-                name: r.name.clone(),
-                replaced_by: r.replaced_by.clone(),
-                decision: d.id.clone(),
-            })
-        })
+    let retired = records::retirements(decisions)
+        .map(|(d, r)| Retired { name: r.name.clone(), replaced_by: r.replaced_by.clone(), decision: d.id.clone() })
         .collect();
     let homes = code
         .concept

@@ -437,6 +437,14 @@ fn an_untranslated_concept_is_told_where_its_entry_goes() {
     let told = "Book has no entry: write `book.en-GB.md` beside `book.als`, or mark it `--@ four-loops/aux`";
     assert!(untranslated.iter().any(|line| line.ends_with(told)), "{untranslated:?}");
     assert!(untranslated.iter().all(|line| !line.contains("en/")), "{untranslated:?}");
+    // An entry already beside it is not to be written again.
+    project.write(".concepts/book.als", "-- Book.\nsig Book {}\nsig Page {}\n");
+    let book = "+++\nconcept = \"Book\"\ntier = \"kernel\"\nalloy = [\"Book\"]\n+++\n\n# Book\n\nA book.\n";
+    project.write(".concepts/book.en-GB.md", book);
+    let untranslated = lines(&project, "error: translations");
+    let told = "Page has no entry: add it to `alloy` in `book.en-GB.md`, if it serves that concept, \
+                or mark it `--@ four-loops/aux`";
+    assert!(untranslated.iter().any(|line| line.ends_with(told)), "{untranslated:?}");
 }
 
 #[test]

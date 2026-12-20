@@ -113,6 +113,30 @@ fn the_specification_changes_only_while_open_citing_an_accepted_ruling() {
     assert!(delete(&frozen, "kernel.als").is_err());
 }
 
+/// A shell's mistake, such as a pipe from a file that is not there, empties no file.
+#[test]
+fn a_write_of_nothing_is_refused() {
+    let open = project(State::Open);
+    for empty in ["", "\n"] {
+        let refused = attempt(&open, &["write", "kernel.als", "--decision", "R1"], empty);
+        assert!(refused.unwrap_err().contains("nothing to write to kernel.als"), "{empty:?}");
+        assert_eq!(open.read(".concepts/kernel.als"), SPEC);
+    }
+}
+
+/// The specification of a new concept comes before its entry, so that a home already given to it
+/// refuses nothing; the store's check still says that the concept is missing.
+#[test]
+fn a_home_waits_for_its_concept_without_refusing_the_specification() {
+    let open = project(State::Open);
+    let code = open.read(".concepts/code.toml");
+    let bound = format!("{code}\n[concept.View]\nhome = [\"View\"]\n");
+    assert_eq!(attempt(&open, &["write", "code.toml"], &bound), Ok(()));
+    let edited = SPEC.replace("{}", "{ columns: set Relation }");
+    assert_eq!(attempt(&open, &["write", "kernel.als", "--decision", "R1"], &edited), Ok(()));
+    assert!(open.run(&["check"], "").stdout().contains("binds View, which the store does not define"));
+}
+
 #[test]
 fn translations_change_only_while_open() {
     let redrafted = ENTRY.replace("A named set of rows.", "A named set of rows with named columns.");
@@ -221,6 +245,25 @@ fn a_frozen_store_records_only_new_decisions_that_await_the_owner() {
     assert!(attempt(&frozen, &["write", "decisions/R3.toml"], &ruling).is_err());
     assert!(attempt(&frozen, &["write", "decisions/R1.toml"], &RULING.replace("named columns", "columns")).is_err());
     assert!(delete(&frozen, "decisions/R1.toml").is_err());
+}
+
+/// What is recorded but not committed cannot be acknowledged yet, and the refusal says what to do.
+#[test]
+fn a_frozen_store_acknowledges_a_record_once_it_is_committed() {
+    let frozen = project(State::Frozen);
+    let records =
+        [("decisions/Q5.toml", QUESTION.replace("Q1", "Q5")), ("differences/D5.toml", DIFFERENCE.replace("D1", "D5"))];
+    for (path, text) in &records {
+        assert_eq!(attempt(&frozen, &["write", path], text), Ok(()));
+    }
+    for id in ["Q5", "D5"] {
+        let refused = attempt(&frozen, &["ack", id], "").unwrap_err();
+        assert!(refused.contains("acknowledged once it is committed"), "{refused}");
+    }
+    frozen.commit("Record");
+    for id in ["Q5", "D5"] {
+        assert_eq!(attempt(&frozen, &["ack", id], ""), Ok(()));
+    }
 }
 
 #[test]

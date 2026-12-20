@@ -22,24 +22,37 @@ fn git(store: &Store, args: &[&str]) -> Result<Output, String> {
 }
 
 /// The last commit that holds a specification that the owner was shown and accepted, by its short
-/// name; None when none does. Its files must be those that they accepted, and not its lock alone: a
-/// draft may be committed before it is adopted, under a lock that still records the former one.
+/// name; None when none does.
 pub fn accepted_revision(store: &Store) -> Result<Option<String>, String> {
     let (decisions, _) = store.records::<Decision>("decisions", |d| &d.id);
     if records::acceptances(&decisions).next().is_none() {
         return Ok(None);
     }
+    last_revision(store, |lock| lock.accepted(&decisions))
+}
+
+/// The last commit that holds another specification than the one recorded, by its short name; None
+/// when none does.
+pub fn former_revision(store: &Store) -> Result<Option<String>, String> {
+    let recorded = store.lock()?.specification();
+    last_revision(store, |lock| !lock.unspecified() && lock.specification() != recorded)
+}
+
+/// The last commit whose specification is wanted, by its short name. Its files must be so, and not
+/// its lock alone: a draft may be committed before it is adopted, under a lock that still records
+/// the former one.
+fn last_revision(store: &Store, wanted: impl Fn(&Lock) -> bool) -> Result<Option<String>, String> {
     let lock = format!("./{}/{}", store::DIR, store::LOCK);
     let log = git(store, &["log", "--format=%h", "--", &lock])?;
     for revision in String::from_utf8_lossy(&log.stdout).lines() {
         let content = git(store, &["show", &format!("{revision}:{lock}")])?;
         let recorded = toml::from_str::<Lock>(&String::from_utf8_lossy(&content.stdout));
-        let Some(recorded) = recorded.ok().filter(|lock| lock.version == 2 && lock.accepted(&decisions)) else {
+        let Some(recorded) = recorded.ok().filter(|lock| lock.version == 2 && wanted(lock)) else {
             continue;
         };
         let digested = |(path, content): (String, Vec<u8>)| (path, store::file_digest(&content));
         let files = files_at(store, revision)?.into_iter().map(digested).collect();
-        if (Lock { files, ..recorded }).accepted(&decisions) {
+        if wanted(&Lock { files, ..recorded }) {
             return Ok(Some(revision.to_owned()));
         }
     }
@@ -103,7 +116,9 @@ fn declarations(
     }
 }
 
-/// Lines `- added …`, `- removed …`, `- changed …` for two maps of named things.
+/// Lines `- added …`, `- removed …`, `- changed …` for two maps of named things, each shown as `show`
+/// writes it, whole, and a changed one as it was too: what a line left out, its reader would take for
+/// unchanged.
 fn compare<T: PartialEq>(
     old: &BTreeMap<String, T>,
     new: &BTreeMap<String, T>,
@@ -115,7 +130,11 @@ fn compare<T: PartialEq>(
     for (name, value) in new {
         match old.get(name) {
             None => lines.push(format!("- added {name}{}", shown(value))),
-            Some(before) if before != value => lines.push(format!("- changed {name}{}", shown(value))),
+            Some(before) if before != value => {
+                lines.push(format!("- changed {name}{}", shown(value)));
+                let (was, is) = (shown(before), shown(value));
+                lines.extend((was != is && !was.is_empty()).then(|| format!("  - it was{was}")));
+            }
             Some(_) => {}
         }
     }
@@ -178,7 +197,7 @@ pub fn run(store: &Store, revision: &str) -> Result<String, String> {
         let none = BTreeMap::new();
         for folder in &folders {
             let (old, new) = (old_declared.get(folder).unwrap_or(&none), new_declared.get(folder).unwrap_or(&none));
-            sections.push((title("Specification", folder), compare(old, new, |text| text.chars().take(100).collect())));
+            sections.push((title("Specification", folder), compare(old, new, String::clone)));
         }
     }
     let entries = |stores: &Stores, folder: &str| -> BTreeMap<String, (String, String)> {

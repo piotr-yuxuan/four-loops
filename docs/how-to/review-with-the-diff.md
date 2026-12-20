@@ -21,11 +21,13 @@ $ four-loops diff main
 
 - added sig `Day`: sig Day {}
 - changed sig `Loan`: sig Loan { book: one Book, member: one Member, due: one Day }
+  - it was: sig Loan { book: one Book, member: one Member }
 
 ## Translations
 
 - added day.en-GB.md: A day of the calendar.
 - changed loan.en-GB.md: One book lent to one member, due back on one day (L2).
+  - it was: One book lent to one member.
 
 ## Decisions
 
@@ -37,7 +39,7 @@ $ four-loops diff main
 ```
 
 Each line says what was added, changed or removed: declarations of the specification by kind and
-name, with their text; entries, with their summary; decisions, differences and homes, by
+name, with their whole text, and the former one below a change; entries, with their summary; decisions, differences and homes, by
 identifier or concept. A section with nothing to say is left out, and a section `State` appears
 when the store was opened or frozen. A revision that git does not know exits with status 2.
 

@@ -6,13 +6,13 @@
 
 use std::path::Path;
 
-use crate::records::Decision;
+use crate::records::{self, Decision};
 use crate::store::{self, Binding, Stores};
 use crate::translation::Entry;
 
 /// How the page opens: what it is for, in the words of an instruction.
 const OPENING: &str = "# The words of this project\n\n\
-    Use these words, and only these, for what they mean here: in names, comments and conversation. \
+    Use these words for what they mean here: in names, comments and conversation. \
     A word to avoid gives way to the concept's own name, or to the words in brackets. Before \
     changing what a concept means, read its entry and propose a ruling, which the owner accepts.\n";
 
@@ -54,11 +54,23 @@ fn written(stores: &Stores, path: &str, detail: Detail) -> Result<String, String
     if detail < Detail::Whole {
         page += "\nThis page is shortened: `four-loops concepts` prints it whole.\n";
     }
+    if stores.root().frozen()? {
+        page += "\nThe store is frozen: its words stand while the code is written. Record a need that the code \
+                 finds with `four-loops decision new` or `four-loops difference new`.\n";
+    }
     let (decisions, _) = stores.root().records::<Decision>("decisions", |d| &d.id);
     let proposed = decisions.iter().filter(|d| d.proposed());
     let proposed: Vec<String> = proposed.map(|d| format!("- {}: {}\n", d.id, d.title)).collect();
     if !proposed.is_empty() {
         page += &format!("\nProposed, and not accepted by the owner yet:\n\n{}", proposed.concat());
+    }
+    let retired = records::retirements(&decisions).map(|(_, r)| match &r.replaced_by {
+        Some(by) => format!("{} (say {by})", r.name),
+        None => r.name.clone(),
+    });
+    let retired: Vec<String> = retired.collect();
+    if !retired.is_empty() {
+        page += &format!("\nRetired names, which no new name uses: {}.\n", retired.join(", "));
     }
     let read = stores.of(path);
     for (folder, store) in &read {

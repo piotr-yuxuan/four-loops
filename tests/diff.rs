@@ -67,7 +67,7 @@ fn the_diff_names_what_changed_by_meaning() {
         ("Specification", "- changed fact `OneHome`"),
         ("Specification", "- removed fun `base`"),
         ("Translations", "- added relation.en-GB.md: A named set of rows."),
-        ("Translations", "- changed column.en-GB.md: A named place for the values of a row."),
+        ("Translations", "- changed column.en-GB.md: A named place for the values of a row.\n  - it was: "),
         ("Decisions", "- added R2"),
         ("Decisions", "- changed R1"),
         ("Decisions", "- removed Q1"),

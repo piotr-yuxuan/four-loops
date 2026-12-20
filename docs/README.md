@@ -46,6 +46,8 @@ a coding agent's edits through a hook. These pages are arranged after
   analysis can and cannot say.
 - [Running Alloy fast](explanation/running-alloy-fast.md): why Alloy 6.2 is slow out of the box,
   and what four-loops does about it.
+- [What the first exercise showed](explanation/first-exercise.md): four-loops tried on one project,
+  and what that does not prove.
 - [Integrity](explanation/integrity.md): why only the tool writes the store, and where the
   guarantee comes from.
 - [Words and names](explanation/words-and-names.md): the vocabulary, and why most rejected

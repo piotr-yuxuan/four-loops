@@ -15,7 +15,7 @@ use toml::value::Datetime;
 
 use four_loops::check::Verdict;
 use four_loops::records::{Decision, DecisionKind, DecisionStatus, Difference, DifferenceClass, Disposition};
-use four_loops::store::{State, Store, Stores};
+use four_loops::store::{Kind, State, Store, Stores};
 
 #[derive(Parser)]
 #[command(name = "four-loops", version, about = "Keep a project's concepts clean while coding agents write its code")]
@@ -57,7 +57,13 @@ enum Verb {
         decision: Option<String>,
     },
     /// Return files of the store to their recorded version.
-    Restore { paths: Vec<PathBuf> },
+    Restore {
+        paths: Vec<PathBuf>,
+        /// Put the specification and its entries back as the owner last accepted them, when they
+        /// decline a draft.
+        #[arg(long, conflicts_with = "paths")]
+        accepted: bool,
+    },
     /// Freeze the store while plans are executed: its meaning stops changing.
     Freeze,
     /// Open the store for work on concepts.
@@ -316,7 +322,8 @@ fn run(cli: Cli) -> Result<bool, String> {
             std::io::stdin().read_to_string(&mut text).map_err(|error| error.to_string())?;
             report(change::write(&store, &relative(&path)?, &text, decision.as_deref(), today))
         }
-        Verb::Restore { paths } => {
+        Verb::Restore { accepted: true, .. } => report(change::restore_accepted(&store, today)),
+        Verb::Restore { paths, .. } => {
             let paths = paths.iter().map(|p| relative(p)).collect::<Result<Vec<_>, _>>()?;
             report(change::restore(&store, &paths))
         }
@@ -397,19 +404,38 @@ fn accept(store: &Store, id: &str, today: Datetime) -> Result<Vec<String>, Strin
         Some(by) => format!("It retires the name `{}`, for `{by}`.", r.name),
         None => format!("It retires the name `{}`.", r.name),
     });
-    let specification = match (shown.settled, shown.follows(), diff::accepted_revision(store)?) {
-        (true, ..) => "Nothing in the specification awaits your answer.".to_owned(),
-        (_, false, _) => format!(
+    let specification = match (shown.settled, shown.follows()) {
+        (true, _) => "Nothing in the specification awaits your answer.".to_owned(),
+        (_, false) => format!(
             "The specification follows another ruling, {}, and awaits your answer to that one: this one does not \
              accept it.",
             shown.lock.spec_decision.as_deref().unwrap_or("which the lock does not name")
         ),
-        (_, _, None) => "No commit holds a specification that you accepted: read the files of `.concepts/`.".to_owned(),
-        (_, _, Some(revision)) => format!(
-            "The specification follows it. Since the last one that you accepted:\n\n{}\n\n`git diff {revision} -- \
-             '*.als'` shows every line that changed, comments included.",
-            diff::run(store, &revision)?.trim()
-        ),
+        _ => {
+            let (mut told, former, since) = match diff::accepted_revision(store)? {
+                Some(revision) => {
+                    ("The specification follows it.".to_owned(), Some(revision), "the last one that you accepted")
+                }
+                None => {
+                    let files = shown.lock.files.keys().filter(|path| Kind::at(path) == Some(Kind::Spec));
+                    let files: Vec<String> = files.map(|path| format!("`{path}`")).collect();
+                    let whole = format!(
+                        "The specification follows it, and no commit holds one that you accepted: your word is for \
+                         all of it, not for its last change alone. Read it whole in the store: {}.",
+                        files.join(", ")
+                    );
+                    (whole, diff::former_revision(store)?, "the last commit that holds another")
+                }
+            };
+            if let Some(revision) = former {
+                told += &format!(
+                    " Since {since}:\n\n{}\n\n`git diff {revision} -- '*.als'` shows every line that changed, \
+                     comments included.",
+                    diff::run(store, &revision)?.trim()
+                );
+            }
+            told
+        }
     };
     let told = std::iter::once(format!("{id}: {}", ruling.title)).chain(said).chain(replaced).chain(retired);
     for paragraph in told.chain([specification]) {
