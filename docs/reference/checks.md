@@ -1,7 +1,7 @@
 # Checks
 
 `four-loops check` runs the checks of this page on the store's specification, after the
-store's own checks (integrity, records, translations; see [store.md](store.md)). Each check
+store's own checks (integrity, records, translations; see [the concept store](store.md)). Each check
 is derived from the specification's structure: none is written by hand. A failing check
 prints `error: <check>: <subject>: <detail>`; the summary line `alloy:` gives the counts.
 
@@ -76,9 +76,9 @@ In `.concepts/four-loops.toml`:
   assertion cites a decision, which must exist; `--@ four-loops/aux` above a signature or a
   parameterless function exempts it from needing an entry; `--@ four-loops/domains: <folder>,
   ...` above a fact or an assertion makes its file a file of ties
-  ([store.md](store.md#files-of-ties)). Another name in the namespace `four-loops/` is an
+  ([the concept store](store.md#files-of-ties)). Another name in the namespace `four-loops/` is an
   error; the short forms, without it, are read with a warning per file
-  ([store.md](store.md)).
+  ([the concept store](store.md)).
 
 ## Alloy's configuration
 
@@ -89,18 +89,18 @@ In `.concepts/four-loops.toml`:
 - The unsat core comes from the MiniSat prover, with the upstream fix of commit `3fa0476`
   compiled ahead of the jar.
 - Optimised native solvers load from `FOUR_LOOPS_ALLOY_NATIVE` (see
-  [environment.md](environment.md)). Their MiniSat searches as the jar's does for up to
+  [environment](environment.md)). Their MiniSat searches as the jar's does for up to
   16 propagations per literal of the problem, then preprocesses by variable elimination and
   searches on: the same verdicts, but on such a problem an instance, and so a
   counterexample or a count of runs, may differ from the jar's MiniSat's.
 
 ## Exit statuses
 
-`check` exits with the statuses that [commands.md](commands.md) gives. A specification that
+`check` exits with the statuses that [commands](commands.md) gives. A specification that
 does not parse, and Java that does not run, such as a `JAVA_HOME` that names no JDK, are
 findings of the check, status 1: each prints a line `error: specification: <reason>`. A
 folder named by `FOUR_LOOPS_ALLOY_NATIVE` that is not one stops the check with status 2, as a
-missing jar does ([environment.md](environment.md)). An undecided result, status 3, is never
+missing jar does ([environment](environment.md)). An undecided result, status 3, is never
 cached.
 
 ## Cache

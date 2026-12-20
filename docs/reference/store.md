@@ -97,7 +97,7 @@ fact EachPlanAnswers { all p: Plan | some p.answers }
   is marked `--@ four-loops/aux`. `four-loops/domains` stands above a fact or an assertion
   only.
 - Its domains are checked together, in the assembly of each of them, and never in the root's
-  alone ([checks.md](checks.md)).
+  alone ([checks](checks.md)).
 - It belongs in the nearest store above all its domains; in another, `check` advises moving it
   there. A name that holds no store below the file's store is an error.
 - Two domains that a file of ties joins cannot declare one name: the tie assembles them into
@@ -107,7 +107,7 @@ fact EachPlanAnswers { all p: Plan | some p.answers }
 ## four-loops.toml
 
 The settings of the checks, and the header of the files that four-loops writes;
-[checks.md](checks.md) gives every key of `[spec]` and `[alloy]`.
+[Checks](checks.md) gives every key of `[spec]` and `[alloy]`.
 
 ```toml
 header = "# SPDX-License-Identifier: EUPL-1.2"
@@ -369,7 +369,7 @@ name = "LegacyRow"
 
 The violations accepted when the tool was adopted, by rule and name, whether the project has raised
 the rule or not: the sweep tells of them no more. It never holds a violation of the rule `advised`
-([hook.md](hook.md#rules)), which the sweep prints each time. It only shrinks:
+([the hook](hook.md#rules)), which the sweep prints each time. It only shrinks:
 `four-loops sweep --prune` removes the entries that no longer occur, and only
 `four-loops sweep --write-baseline`, on an open store, adds entries. `--prune` starts from
 the baseline as recorded, committed or not, and refuses one changed outside four-loops. An

@@ -14,7 +14,7 @@ Inputs for other events are answered with silence.
 | `cwd` | the folder whose stores are read; the process's own when absent |
 
 The answer is the page that `four-loops concepts` prints for that folder
-([commands.md](commands.md#the-page)), as `additionalContext`, under the event's own name. Claude
+([commands](commands.md#the-page)), as `additionalContext`, under the event's own name. Claude
 Code replaces a context of more than 10,000 characters by its first 2,000 and the path of a file.
 So a page longer than 9,900 gives up detail, no more than it must, in this order: what each
 operation does, the operations, then what each concept means and its entry's file. It never gives up
@@ -38,7 +38,7 @@ above `cwd` for a shell command, below the repository's root. The hook reads the
 stores alone: the root store and each domain's store on the file's path that the root's lock
 records, never by a walk of the tree. Their avoided words, homes, operations and paths apply;
 a sibling domain's do not, and the names that the root's rulings retire apply everywhere
-([store.md](store.md#domain-stores)). A file in no project with a store, and any other tool,
+([the concept store](store.md#domain-stores)). A file in no project with a store, and any other tool,
 get silence.
 
 ## Output
@@ -69,7 +69,7 @@ the trait fixes, are never judged.
 
 The rules `retired`, `homeless` and `rejected` advise by default: the decision is *inform*, with the
 message of the refusal. Each refuses once `[rules] refuse` in `four-loops.toml` lists it
-([store.md](store.md#four-loopstoml)). The store's own guard always refuses.
+([the concept store](store.md#four-loopstoml)). The store's own guard always refuses.
 
 | Rule | Applies to | Decision |
 |---|---|---|
