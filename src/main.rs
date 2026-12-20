@@ -57,13 +57,7 @@ enum Verb {
         decision: Option<String>,
     },
     /// Return files of the store to their recorded version.
-    Restore {
-        paths: Vec<PathBuf>,
-        /// Put the specification and its entries back as the owner last accepted them, when they
-        /// decline a draft.
-        #[arg(long, conflicts_with = "paths")]
-        accepted: bool,
-    },
+    Restore { paths: Vec<PathBuf> },
     /// Freeze the store while plans are executed: its meaning stops changing.
     Freeze,
     /// Open the store for work on concepts.
@@ -322,8 +316,7 @@ fn run(cli: Cli) -> Result<bool, String> {
             std::io::stdin().read_to_string(&mut text).map_err(|error| error.to_string())?;
             report(change::write(&store, &relative(&path)?, &text, decision.as_deref(), today))
         }
-        Verb::Restore { accepted: true, .. } => report(change::restore_accepted(&store, today)),
-        Verb::Restore { paths, .. } => {
+        Verb::Restore { paths } => {
             let paths = paths.iter().map(|p| relative(p)).collect::<Result<Vec<_>, _>>()?;
             report(change::restore(&store, &paths))
         }
