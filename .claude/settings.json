@@ -1,5 +1,11 @@
 {
   "hooks": {
+    "SessionStart": [
+      { "hooks": [{ "type": "command", "command": "four-loops hook claude", "timeout": 10 }] }
+    ],
+    "SubagentStart": [
+      { "hooks": [{ "type": "command", "command": "four-loops hook claude", "timeout": 10 }] }
+    ],
     "PreToolUse": [
       {
         "matcher": "Edit|Write|MultiEdit",

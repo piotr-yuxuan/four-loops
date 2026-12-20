@@ -43,9 +43,14 @@ exports; `make bench` measures, against a clone of static-sql-lineage.
 
 ## Its own concepts
 
-four-loops keeps its own concepts in `.concepts/`, which `make check` checks and sweeps with
-the binary under development; the edit hook runs the `four-loops` on `PATH`.
+Begin with the page that `four-loops concepts` prints, if your session did not begin with it: use
+its words, and only these, for what they mean here, and call the functions that it names.
 
+four-loops keeps its own concepts in `.concepts/`, which `make check` checks and sweeps with
+the binary under development; the hook runs the `four-loops` on `PATH`.
+
+- Only the owner settles a meaning: propose a ruling, then ask them to run
+  `four-loops decision accept <id>` at a terminal. Never accept one in their place.
 - The owner opens the store, `four-loops open`, and adds to the baseline. The store stays
   frozen while plans are built; a plan that changes what a concept means asks the owner to
   open it.
