@@ -2,17 +2,18 @@
 //!
 //! Exit statuses: 0 when the store passes or a change is recorded; 1 when the check finds a
 //! problem or a change is refused; 2 when the command cannot run, such as no store found; 3
-//! when a check is undecided, a command having passed its deadline.
+//! when a check is undecided, a command having passed its deadline; 4 when all that the check
+//! finds is that the owner has an answer to give.
 
-use std::io::Read;
+use std::io::{IsTerminal, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use clap::{Args, Parser, Subcommand, ValueEnum};
-use four_loops::{change, check, diff, hook, migrate, records, rules, store, sweep, wordnet};
+use four_loops::{change, check, diff, hook, migrate, page, records, store, sweep, wordnet};
 use toml::value::Datetime;
 
-use four_loops::check::Level;
+use four_loops::check::Verdict;
 use four_loops::records::{Decision, DecisionKind, DecisionStatus, Difference, DifferenceClass, Disposition};
 use four_loops::store::{State, Store, Stores};
 
@@ -44,14 +45,14 @@ enum Verb {
     /// Validate and record edits made to the store by hand: the named files, or every change.
     Adopt {
         paths: Vec<PathBuf>,
-        /// The accepted ruling that authorises a change to the specification.
+        /// The ruling that a change to the specification follows, proposed or accepted.
         #[arg(long)]
         decision: Option<String>,
     },
     /// Write a file of the store from standard input, then adopt it.
     Write {
         path: PathBuf,
-        /// The accepted ruling that authorises a change to the specification.
+        /// The ruling that a change to the specification follows, proposed or accepted.
         #[arg(long)]
         decision: Option<String>,
     },
@@ -113,12 +114,15 @@ enum Harness {
 
 #[derive(Subcommand)]
 enum DecisionVerb {
-    /// Record a new ruling or open question.
+    /// Record a ruling, proposed to the owner, or an open question.
     New(NewDecision),
-    /// Settle a decision: an open question becomes settled, a ruling superseded.
+    /// Accept, as the owner, a proposed ruling and the specification that follows it, at a terminal.
+    Accept { id: String },
+    /// Settle a decision that the owner has not taken: a question becomes settled, a proposed
+    /// ruling withdrawn.
     Settle {
         id: String,
-        /// The decision that settles the question or supersedes the ruling; a ruling needs one.
+        /// The accepted ruling that settles it.
         #[arg(long)]
         by: Option<String>,
     },
@@ -130,12 +134,15 @@ struct NewDecision {
     id: String,
     #[arg(long)]
     title: String,
-    /// A ruling, accepted, or an open question, open.
+    /// A ruling, proposed until the owner accepts it, or an open question.
     #[arg(long, value_enum, default_value = "ruling")]
     kind: KindArg,
     /// The ruling or the question, as stated.
     #[arg(long, default_value = "")]
     text: String,
+    /// A ruling that gives way to this one, once the owner accepts it.
+    #[arg(long)]
+    supersedes: Vec<String>,
     /// Names this ruling retires, each `old` or `old=new`.
     #[arg(long = "retire")]
     retires: Vec<String>,
@@ -318,6 +325,7 @@ fn run(cli: Cli) -> Result<bool, String> {
         }
         Verb::Open => report(change::set_state(&store, State::Open, today).map(|()| vec!["the store is open".into()])),
         Verb::Ack { id } => report(change::ack(&store, &id, today)),
+        Verb::Decision(DecisionVerb::Accept { id }) => report(accept(&store, &id, today)),
         Verb::Decision(DecisionVerb::Settle { id, by }) => report(change::settle(&store, &id, by.as_deref(), today)),
         Verb::Difference(DifferenceVerb::Close { id, by }) => report(change::close(&store, &id, &by, today)),
         Verb::Decision(DecisionVerb::New(new)) => report(change::new_decision(&store, decision(new), today)),
@@ -343,7 +351,7 @@ fn run(cli: Cli) -> Result<bool, String> {
 
 fn decision(new: NewDecision) -> Decision {
     let (kind, status) = match new.kind {
-        KindArg::Ruling => (DecisionKind::Ruling, DecisionStatus::Accepted),
+        KindArg::Ruling => (DecisionKind::Ruling, DecisionStatus::Proposed),
         KindArg::OpenQuestion => (DecisionKind::OpenQuestion, DecisionStatus::Open),
     };
     let retires = new
@@ -365,8 +373,59 @@ fn decision(new: NewDecision) -> Decision {
         rationale: String::new(),
         cites: vec![],
         by: None,
+        supersedes: new.supersedes,
         retires,
         pending: false,
+        acceptance: vec![],
+    }
+}
+
+/// `four-loops decision accept`: shows the owner the ruling and what follows from it, asks for
+/// their words on a line of their own, and records them; an empty line leaves the ruling as it is.
+/// It asks at a terminal alone, where a person answers.
+fn accept(store: &Store, id: &str, today: Datetime) -> Result<Vec<String>, String> {
+    let shown = change::Proposal::read(store, id)?;
+    if !std::io::stdin().is_terminal() {
+        return Err(format!(
+            "only the owner accepts a ruling: ask them to run `four-loops decision accept {id}` at a terminal"
+        ));
+    }
+    let ruling = &shown.ruling;
+    let said = [&ruling.text, &ruling.rationale].into_iter().filter(|text| !text.trim().is_empty()).cloned();
+    let replaced = shown.replaced.iter().map(|d| format!("It takes the place of {}: {}", d.id, d.title));
+    let retired = ruling.retires.iter().map(|r| match &r.replaced_by {
+        Some(by) => format!("It retires the name `{}`, for `{by}`.", r.name),
+        None => format!("It retires the name `{}`.", r.name),
+    });
+    let specification = match (shown.settled, shown.follows(), diff::accepted_revision(store)?) {
+        (true, ..) => "Nothing in the specification awaits your answer.".to_owned(),
+        (_, false, _) => format!(
+            "The specification follows another ruling, {}, and awaits your answer to that one: this one does not \
+             accept it.",
+            shown.lock.spec_decision.as_deref().unwrap_or("which the lock does not name")
+        ),
+        (_, _, None) => "No commit holds a specification that you accepted: read the files of `.concepts/`.".to_owned(),
+        (_, _, Some(revision)) => format!(
+            "The specification follows it. Since the last one that you accepted:\n\n{}\n\n`git diff {revision} -- \
+             '*.als'` shows every line that changed, comments included.",
+            diff::run(store, &revision)?.trim()
+        ),
+    };
+    let told = std::iter::once(format!("{id}: {}", ruling.title)).chain(said).chain(replaced).chain(retired);
+    for paragraph in told.chain([specification]) {
+        // A character that a terminal obeys, or that reorders a line, could hide what is accepted.
+        let obeyed =
+            |c: char| c.is_control() && c != '\n' || matches!(c, '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}');
+        let seen = |c: char| if obeyed(c) { c.escape_unicode().to_string() } else { c.to_string() };
+        println!("{}\n", paragraph.trim().chars().map(seen).collect::<String>());
+    }
+    print!("Your words accept it, and the record keeps them. An empty line changes nothing.\n> ");
+    std::io::stdout().flush().map_err(|error| error.to_string())?;
+    let mut words = String::new();
+    std::io::stdin().read_line(&mut words).map_err(|error| error.to_string())?;
+    match words.trim() {
+        "" => Err(format!("{id} is not accepted")),
+        words => change::accept(store, &shown, words, today),
     }
 }
 
@@ -406,8 +465,7 @@ fn difference(new: NewDifference) -> Result<Difference, String> {
 fn check(store: &Store, fresh: bool, today: Datetime) -> Result<bool, String> {
     let outcome = check::run(store, &check::Options { fresh, today })?;
     for finding in &outcome.findings {
-        let level = if finding.level == Level::Error { "error" } else { "warning" };
-        println!("{level}: {}: {}", finding.area, finding.message);
+        println!("{}: {}: {}", finding.level, finding.area, finding.message);
     }
     let several = outcome.alloy.len() > 1;
     for check::Checked { store, report, cached } in &outcome.alloy {
@@ -431,49 +489,43 @@ fn check(store: &Store, fresh: bool, today: Datetime) -> Result<bool, String> {
             println!("warning: alloy: {warning}");
         }
     }
-    let state = store.lock()?.state;
-    let errors = outcome.findings.iter().filter(|f| f.level == Level::Error).count();
-    let undecided: usize = outcome.alloy.iter().map(|checked| checked.report.undecided).sum();
-    if undecided > 0 {
-        // Undecided is neither a pass nor a defect found: a status of its own, for CI to tell apart.
-        println!("undecided: {undecided} commands passed their deadline; raise `timeout` or lower `scope`");
-        std::process::exit(3);
+    let state = if store.lock()?.state == State::Open { "open" } else { "frozen" };
+    // Undecided and awaiting are neither a pass nor a defect found: each has a status of its own,
+    // for CI to tell apart.
+    match outcome.verdict() {
+        Verdict::Passed => println!("passed: the store is {state}"),
+        Verdict::Failed => println!("failed: the store is {state}"),
+        Verdict::Undecided => {
+            let undecided: usize = outcome.alloy.iter().map(|checked| checked.report.undecided).sum();
+            println!("undecided: {undecided} commands passed their deadline; raise `timeout` or lower `scope`");
+            std::process::exit(3);
+        }
+        Verdict::Awaiting => {
+            println!("awaiting the owner: the store is {state}");
+            std::process::exit(4);
+        }
     }
-    println!(
-        "{}: the store is {}",
-        if errors == 0 { "passed" } else { "failed" },
-        if state == State::Open { "open" } else { "frozen" }
-    );
-    Ok(outcome.passed())
+    Ok(outcome.verdict() == Verdict::Passed)
 }
 
-/// `four-loops concepts`: prints the stores of a file or a folder, the root's first, each by its
-/// folder, then each of its entries' concept, tier, path and summary. It reads the stores that
-/// the lock records, as the hook does, and writes nothing.
+/// `four-loops concepts`: prints the page of concepts of a file or a folder of the project. It
+/// reads the stores that the lock records, as the hook does, and writes nothing.
 fn concepts(store: &Store, path: &Path) -> Result<bool, String> {
     let normal = store::normalise(path);
     let inside = normal.strip_prefix(&store.root).map_err(|_| format!("{} is not in the project", path.display()))?;
-    let stores = Stores::read(store, false);
-    for (folder, at) in stores.of(&inside.to_string_lossy().replace('\\', "/")) {
-        let dir = Path::new(folder).join(store::DIR);
-        println!("{}/", dir.display());
-        for (file, entry) in at.entries().0 {
-            let tier = format!("{:?}", entry.front.tier).to_lowercase();
-            println!("  {}, {tier}, {}: {}", entry.front.concept, dir.join(file).display(), entry.summary());
-        }
-    }
+    print!("{}", page::whole(&Stores::read(store, false), &inside.to_string_lossy().replace('\\', "/"))?);
     Ok(true)
 }
 
 /// `four-loops sweep`: prints each advice, each failing violation and each entry of the
-/// baseline that no longer occurs. `--write-baseline` first accepts every violation but
-/// advice, and `--prune` first removes the entries that no longer occur, through the store.
+/// baseline that no longer occurs. `--write-baseline` first accepts every violation of a rule, and `--prune` first removes the entries that no longer occur, through the store.
 fn sweep(store: Store, write_baseline: bool, prune: bool, today: Datetime) -> Result<bool, String> {
     let violations = sweep::violations(&Stores::read(&store, false))?;
+    let rules = store.settings()?.rules;
     let path = store.path(store::BASELINE);
     let mut baseline: sweep::Baseline =
         if path.exists() { store::read_toml(&path)? } else { sweep::Baseline::default() };
-    let stale: Vec<sweep::Accepted> = sweep::judge(&violations, &baseline).1.into_iter().cloned().collect();
+    let stale: Vec<sweep::Accepted> = sweep::judge(&violations, &baseline, &rules).stale.into_iter().cloned().collect();
     let written = if write_baseline {
         baseline = sweep::baseline_of(&violations);
         let text = store.serialise(&baseline)?;
@@ -494,8 +546,8 @@ fn sweep(store: Store, write_baseline: bool, prune: bool, today: Datetime) -> Re
         Some(Ok(lines)) => lines,
         None => Vec::new(),
     };
-    let (failing, _) = sweep::judge(&violations, &baseline);
-    let advice = violations.iter().filter(|v| v.rule == rules::Rule::Advised).map(|v| format!("advice: {}", v.message));
+    let sweep::Judged { failing, advice, .. } = sweep::judge(&violations, &baseline, &rules);
+    let advice = advice.iter().map(|violation| format!("advice: {}", violation.message));
     let errors = failing.iter().map(|violation| format!("error: {}", violation.message));
     let entries = stale.iter().map(|entry| {
         if rewritten {
@@ -514,25 +566,25 @@ fn sweep(store: Store, write_baseline: bool, prune: bool, today: Datetime) -> Re
     Ok(failing.is_empty())
 }
 
-/// `four-loops hook claude`: reads Claude Code's JSON and answers a PreToolUse call; any other
-/// event is silent.
+/// `four-loops hook claude`: reads Claude Code's JSON and answers the start of a session or of a
+/// subagent, and a PreToolUse call; any other event is silent.
 fn claude(current: &Path) -> Result<bool, String> {
     let mut text = String::new();
     std::io::stdin().read_to_string(&mut text).map_err(|error| error.to_string())?;
     let input: serde_json::Value = serde_json::from_str(&text).map_err(|error| format!("hook input: {error}"))?;
-    let event = input.get("hook_event_name").and_then(serde_json::Value::as_str).unwrap_or("PreToolUse");
-    let Some(edit) = hook::Edit::read(&input).filter(|_| event == "PreToolUse") else { return Ok(true) };
-    let cwd = input
-        .get("cwd")
-        .and_then(serde_json::Value::as_str)
-        .map(PathBuf::from)
-        .unwrap_or_else(|| current.to_path_buf());
-    let outcome = match hook::context(&edit, &cwd) {
-        None => hook::Outcome::Silent,
-        Some(Err(error)) => hook::unread(&edit, &error),
-        Some(Ok(context)) => hook::before(&edit, &context, |file| std::fs::read_to_string(file).ok()),
+    let given = |key: &str| input.get(key).and_then(serde_json::Value::as_str);
+    let event = given("hook_event_name").unwrap_or("PreToolUse");
+    let cwd = given("cwd").map_or_else(|| current.to_path_buf(), PathBuf::from);
+    let outcome = match (event, hook::Edit::read(&input)) {
+        ("SessionStart" | "SubagentStart", _) => hook::session(&cwd),
+        ("PreToolUse", Some(edit)) => match hook::context(&edit, &cwd) {
+            None => hook::Outcome::Silent,
+            Some(Err(error)) => hook::unread(&edit, &error),
+            Some(Ok(context)) => hook::before(&edit, &context, |file| std::fs::read_to_string(file).ok()),
+        },
+        _ => hook::Outcome::Silent,
     };
-    if let Some(answer) = hook::answer(&outcome) {
+    if let Some(answer) = hook::answer(event, &outcome) {
         println!("{answer}");
     }
     Ok(true)

@@ -286,6 +286,7 @@ fn a_store_whose_check_is_undecided_cannot_be_frozen() {
     let project = store(spec, SETTINGS);
     project.ok(&["decision", "new", "--id", "R1", "--title", "A chain of four"]);
     project.ok(&["adopt", "--decision", "R1"]);
+    assert_eq!(project.accept("R1", "Yes.").code(), 0);
     let check = project.run(&["check"], "");
     assert_eq!(check.code(), 0, "the store passes first:\n{}", check.stdout());
     let settings = "locale = \"en-GB\"\n[spec]\nscope = 3\nconfirm_scope = 80\n\n[alloy]\ntimeout = 1\n";
@@ -307,8 +308,7 @@ fn check(project: &Project) -> (String, String) {
 #[test]
 fn an_adoption_that_cannot_stamp_every_entry_stamps_none() {
     let project = store("sig Relation {}\nsig View {}\n", SETTINGS);
-    let ruling = "id = \"R1\"\nkind = \"ruling\"\nstatus = \"accepted\"\ntitle = \"The kernel\"\n";
-    project.write(".concepts/decisions/R1.toml", ruling);
+    project.ok(&["decision", "new", "--id", "R1", "--title", "The kernel"]);
     project.ok(&["adopt", "--decision", "R1"]);
     let relation =
         "+++\nconcept = \"Relation\"\ntier = \"kernel\"\nalloy = [\"Relation\"]\n+++\n\n# Relation\n\nRows.\n";
@@ -372,6 +372,7 @@ fn a_short_form_still_checks_and_warns_once_per_file() {
     let project = store(spec, SETTINGS);
     project.ok(&["decision", "new", "--id", "R1", "--title", "One A"]);
     project.ok(&["adopt", "--decision", "R1"]);
+    assert_eq!(project.accept("R1", "Yes.").code(), 0);
     let run = project.run(&["check"], "");
     assert_eq!(run.code(), 0, "the short forms still check:\n{}\n{}", run.stdout(), run.stderr());
     let output = run.stdout();
@@ -409,6 +410,7 @@ fn a_store_in_pairs_passes_every_check() {
     project.write(".concepts/column.en-GB.md", &entry("Column", "Column", "A part of a relation (`Owned`)."));
     project.ok(&["decision", "new", "--id", "R1", "--title", "Columns belong to relations"]);
     project.ok(&["adopt", "--decision", "R1"]);
+    assert_eq!(project.accept("R1", "Yes.").code(), 0);
     let run = project.run(&["check"], "");
     let output = run.stdout();
     assert_eq!(run.code(), 0, "{output}\n{}", run.stderr());
@@ -735,6 +737,7 @@ fn an_entry_is_stamped_and_checked_in_its_own_stores_assembly() {
     project.write("src/engine/.concepts/plan.en-GB.md", &entry("Plan", "Plan", "An order (`Read`)."));
     project.ok(&["decision", "new", "--id", "R1", "--title", "Plans read relations"]);
     project.ok(&["adopt", "--decision", "R1"]);
+    assert_eq!(project.accept("R1", "Yes.").code(), 0);
     let run = project.run(&["check"], "");
     assert_eq!(run.code(), 0, "{}", run.stdout());
     assert!(starting(&run.stdout(), "error: translations").is_empty(), "{}", run.stdout());

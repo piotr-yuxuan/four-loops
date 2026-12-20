@@ -59,6 +59,9 @@ four-loops check
 four-loops sweep
 ```
 
+`sweep` fails on the rules about names that the project has raised, `[rules] refuse`, and prints the
+others as advice ([its settings](../reference/store.md#four-loopstoml)).
+
 The step fails with the first non-zero status:
 
 | Status | Meaning | What to do |
@@ -67,9 +70,11 @@ The step fails with the first non-zero status:
 | 1 | a problem found, which the lines `error:` name | fix it, or record it as a difference ([Record a difference](record-a-difference.md)); but a line `error: specification:` about Java, such as `cannot run .../javac`, is the runner's: give it a JDK 17 or later |
 | 2 | the command could not run, for the reason it prints: no store, no lock, `FOUR_LOOPS_ALLOY_JAR` naming no jar, or `FOUR_LOOPS_ALLOY_NATIVE` naming no folder | fix the runner, or check out the whole store |
 | 3 | `check` only: undecided, a command of Alloy passed its deadline | raise `[alloy] timeout` or lower a scope ([Speed up Alloy](speed-up-alloy.md)) |
+| 4 | `check` only: awaiting the owner, who has not accepted the specification as it is | have them run `four-loops decision accept` and commit its record ([Have a meaning accepted](have-a-meaning-accepted.md)) |
 
 Undecided is neither a pass nor a defect: keep it failing the job, and read it as a runner too
-slow for the deadline rather than as a defect of the concepts.
+slow for the deadline rather than as a defect of the concepts. Keep a store that awaits the owner
+failing the job too: work goes on along the branch, and the merge waits for their answer.
 
 ## Run the same before each commit
 
@@ -77,7 +82,9 @@ Save this as `.git/hooks/pre-commit`:
 
 ```sh
 #!/bin/sh
-four-loops check && four-loops sweep
+# Status 4 awaits the owner: the draft is committed, and they accept it later.
+four-loops check || [ $? -eq 4 ] || exit 1
+four-loops sweep
 ```
 
 ```console

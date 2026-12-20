@@ -10,6 +10,10 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 use std::sync::OnceLock;
 
+/// The settings of a store whose every rule about names refuses; by default they advise.
+pub const REFUSING: &str =
+    "locale = \"en-GB\"\n\n[rules]\nrefuse = [\"retired\", \"rejected\", \"homeless\", \"defined-twice\"]\n";
+
 /// A scratch project: a folder with a git repository, removed when dropped.
 pub struct Project {
     folder: tempfile::TempDir,
@@ -95,6 +99,14 @@ impl Project {
         Run(child.wait_with_output().unwrap())
     }
 
+    /// Runs `four-loops decision accept` at a terminal of its own, as the owner does, and answers
+    /// with these words on a line: `python3` opens the terminal, and what it shows is the output.
+    pub fn accept(&self, id: &str, words: &str) -> Run {
+        let mut command = Command::new("python3");
+        self.isolate(&mut command).args(["-c", TERMINAL, env!("CARGO_BIN_EXE_four-loops"), words]);
+        Run(command.args(["decision", "accept", id]).output().expect("python3 runs"))
+    }
+
     /// Runs a shell command line in the project, `four-loops` on its `PATH`, as a reader of
     /// the documentation would type it.
     pub fn shell(&self, line: &str) -> Run {
@@ -112,6 +124,31 @@ impl Project {
         run.stdout()
     }
 }
+
+/// Runs a program, `argv[1]`, with the arguments after `argv[2]`, at a terminal where `argv[2]` is
+/// typed once the program shows its prompt, `> `, and gives what the terminal shows and the
+/// program's status.
+const TERMINAL: &str = r#"
+import os, pty, sys
+program, words, *arguments = sys.argv[1:]
+child, terminal = pty.fork()
+if child == 0:
+    os.execv(program, [program, *arguments])
+screen, asked = b"", False
+while True:
+    try:
+        shown = os.read(terminal, 4096)
+    except OSError:
+        break
+    if not shown:
+        break
+    screen += shown
+    if screen.endswith(b"\n> ") and not asked:
+        asked = True
+        os.write(terminal, words.encode() + b"\n")
+sys.stdout.buffer.write(screen.replace(b"\r\n", b"\n"))
+sys.exit(os.waitstatus_to_exitcode(os.waitpid(child, 0)[1]))
+"#;
 
 /// What a run of four-loops gave.
 pub struct Run(pub Output);

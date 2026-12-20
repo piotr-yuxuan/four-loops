@@ -1,10 +1,11 @@
 //! The rules that names in the code follow, which the edit hook applies to what one edit adds
 //! and the sweep to the whole tree: no retired name, no rejected word, a home for every type.
+//! They advise, until a project's settings have one refuse.
 //!
 //! Every message names the rule, its reason and the legitimate repair, and never suggests
 //! changing the specification to pass.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use globset::{Glob, GlobSet, GlobSetBuilder};
@@ -52,12 +53,42 @@ impl std::fmt::Display for Rule {
     }
 }
 
+/// `[rules]` of `four-loops.toml`: the rules about names that refuse an edit and fail the sweep.
+/// The others advise: a rule is raised once its advice has proved right in the project.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Rules {
+    #[serde(default)]
+    pub refuse: BTreeSet<Rule>,
+}
+
+impl Rules {
+    /// The rules that a project may have refuse.
+    pub const RAISED: [Rule; 4] = [Rule::Retired, Rule::Rejected, Rule::Homeless, Rule::DefinedTwice];
+
+    /// Whether every rule advises.
+    pub fn advise(&self) -> bool {
+        self.refuse.is_empty()
+    }
+
+    /// Whether a violation of a rule refuses an edit and fails the sweep. One of `code.toml`
+    /// always fails: it judges the store's own file, which is wrong or right, and no name.
+    pub fn refuses(&self, rule: Rule) -> bool {
+        match rule {
+            Rule::Advised => false,
+            Rule::UnknownHome | Rule::UnknownOperation => true,
+            Rule::Retired | Rule::Rejected | Rule::Homeless | Rule::DefinedTwice => self.refuse.contains(&rule),
+        }
+    }
+}
+
 /// What the rules know of the stores of a file or a folder, whose root's lock reads: their code
 /// binding, vocabulary and entries, and the globs of the files that they read.
 pub struct Context {
     /// The project's stores, every one, though only those of the path were read.
     pub stores: Stores,
     pub code: Code,
+    pub rules: Rules,
     pub vocabulary: Vocabulary,
     /// Each entry with its path from the project's root.
     pub entries: Vec<(String, Entry)>,
@@ -69,12 +100,13 @@ pub struct Context {
 
 impl Context {
     /// What the rules know of the stores of a file or a folder, by its path from the project's
-    /// root: the root store's `[rust]` and `[words]`, and the names that its decisions retire,
-    /// which apply everywhere; the entries, avoided words, homes, operations and paths of each
+    /// root: the root store's `[rules]`, `[rust]` and `[words]`, and the names that its decisions
+    /// retire, which apply everywhere; the entries, avoided words, homes, operations and paths of each
     /// store of the path, a domain's paths read from its folder.
     pub fn read(stores: Stores, path: &str) -> Result<Context, String> {
         let root = stores.root();
         root.lock()?;
+        let rules = root.settings()?.rules;
         let mut code = Code { concept: BTreeMap::new(), ..stores.code("")? };
         let mut entries = Vec::new();
         let mut homes: BTreeMap<String, Vec<String>> = BTreeMap::new();
@@ -99,7 +131,7 @@ impl Context {
         };
         let excluded = set(&code.rust.exclude)?;
         let words = set(&code.words.paths)?;
-        Ok(Context { stores, code, vocabulary, entries, homes, excluded, words })
+        Ok(Context { stores, code, rules, vocabulary, entries, homes, excluded, words })
     }
 
     /// The folders of the stores read whose homes name a type, which `Stores::related` takes.
@@ -131,10 +163,10 @@ impl Context {
     }
 
     /// The violations of declarations, test code and the members that a trait names left out.
-    /// A rejected word refuses only at an item in a file that the paths of the concept
-    /// rejecting it claim, and advises elsewhere, where the word may well have another sense;
-    /// it is judged where its roles say. A retired name refuses at an item; at a field, a
-    /// variant, a parameter or a local, every verdict advises.
+    /// A rejected word breaks a rule, which a project may have refuse, only at an item in a file
+    /// that the paths of the concept rejecting it claim, and is advice elsewhere, where the word
+    /// may well have another sense; it is judged where its roles say. A retired name breaks one at
+    /// an item; at a field, a variant, a parameter or a local, every verdict is advice.
     pub fn declarations<'a>(
         &self,
         path: &str,

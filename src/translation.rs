@@ -103,10 +103,24 @@ impl Entry {
         self.front.alloy.is_empty()
     }
 
-    /// The entry's first sentence or line, for a short reminder of what the concept means.
-    pub fn summary(&self) -> &str {
-        let line = self.body.lines().map(str::trim).find(|line| !line.is_empty() && !line.starts_with('#'));
-        line.unwrap_or("")
+    /// The words to avoid as people read them: each with the sense in which it is avoided, and what
+    /// to say when that is not the concept's name.
+    pub fn avoided(&self) -> impl Iterator<Item = String> + '_ {
+        let name = &self.front.concept;
+        self.front.avoid.iter().filter_map(|word| word.rejected(name)).map(move |rejected| {
+            let instead: Vec<&str> = rejected.instead.iter().filter(|word| *word != name).map(String::as_str).collect();
+            let instead = (!instead.is_empty()).then(|| format!("say {}", instead.join(" or ")));
+            let notes: Vec<String> = rejected.sense.iter().cloned().chain(instead).collect();
+            let notes = if notes.is_empty() { String::new() } else { format!(" ({})", notes.join("; ")) };
+            rejected.phrase() + &notes
+        })
+    }
+
+    /// The entry's first paragraph, on one line however its author broke it: what the concept
+    /// means, in short.
+    pub fn summary(&self) -> String {
+        let lines = self.body.lines().map(str::trim).skip_while(|line| line.is_empty() || line.starts_with('#'));
+        lines.take_while(|line| !line.is_empty()).collect::<Vec<_>>().join(" ")
     }
 }
 
@@ -127,6 +141,8 @@ mod tests {
         assert!(entry.front.digest.is_none());
         assert_eq!(entry.summary(), "A named set of rows with named columns that SQL names.");
         assert!(!entry.provisional());
+        let broken = RELATION.replace("columns that", "columns\nthat");
+        assert_eq!(Entry::read(&broken).unwrap().summary(), entry.summary(), "an author may break a line");
     }
 
     #[test]

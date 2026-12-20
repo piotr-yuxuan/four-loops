@@ -165,7 +165,7 @@ fn a_change_in_a_domain_is_shown_under_its_store() {
     project.write("src/engine/.concepts/code.toml", "[concept.Plan]\nhome = [\"Plan\"]\n");
     let diff = project.ok(&["diff", "HEAD"]);
     let specification = section(&diff, "Specification of src/engine");
-    assert!(specification.contains("- changed sig `Plan`: Plan { reads: set Relation, writes:"), "{diff}");
+    assert!(specification.contains("- changed sig `Plan`: sig Plan { reads: set Relation, writes:"), "{diff}");
     let translations = section(&diff, "Translations of src/engine");
     assert!(
         translations.contains("- changed src/engine/.concepts/plan.en-GB.md: An order of reads and writes."),

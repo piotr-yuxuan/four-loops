@@ -1,11 +1,28 @@
 # The hook
 
-`four-loops hook claude` implements Claude Code's command hook for the `PreToolUse` event. It
-reads one JSON object on standard input, decides from the edit, the file as it is and the
-store's vocabulary, and answers on standard output. It never starts a JVM. Inputs for other
-events are answered with silence.
+`four-loops hook claude` implements Claude Code's command hook for three events:
+`SessionStart` and `SubagentStart`, to which it answers with the page of concepts, and
+`PreToolUse`, for which it decides from the edit, the file as it is and the store's vocabulary.
+It reads one JSON object on standard input, answers on standard output, and never starts a JVM.
+Inputs for other events are answered with silence.
 
-## Input
+## The start of a session
+
+| Field read | Meaning |
+|---|---|
+| `hook_event_name` | `SessionStart`, which Claude Code sends at a start, a resumption, a clearing and, above all, after a compaction, when the agent has lost what it read; or `SubagentStart`, since a subagent does not receive what its session did |
+| `cwd` | the folder whose stores are read; the process's own when absent |
+
+The answer is the page that `four-loops concepts` prints for that folder
+([commands.md](commands.md#the-page)), as `additionalContext`, under the event's own name. Claude
+Code replaces a context of more than 10,000 characters by its first 2,000 and the path of a file.
+So a page longer than 9,900 gives up detail, no more than it must, in this order: what each
+operation does, the operations, then what each concept means and its entry's file. It never gives up
+a concept's word or its words to avoid, and it says that `four-loops concepts` prints the whole. A
+store that does not read is said, with the command that names what is wrong, and so is an entry that
+does not. A folder in no project with a store gets silence.
+
+## Before a tool call: the input
 
 The fields it reads, as Claude Code writes them:
 
@@ -31,7 +48,7 @@ Every decision exits with status 0, and:
 | Decision | Standard output |
 |---|---|
 | refuse | `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"four-loops: <reasons>"}}` |
-| inform | `{"hookSpecificOutput":{"hookEventName":"PreToolUse","additionalContext":"four-loops: <text>"}}`, with no permission decision, so that Claude Code's own permission flow is unchanged |
+| inform | `{"hookSpecificOutput":{"hookEventName":"<the event>","additionalContext":"four-loops: <text>"}}`, with no permission decision, so that Claude Code's own permission flow is unchanged |
 | silence | nothing |
 
 A failure of the hook itself, such as input that does not parse or an unknown argument, exits
@@ -50,25 +67,29 @@ type, destructuring patterns, and `match` and `for` bindings are not read. Test 
 (`#[cfg(test)]`, `#[test]` and the like) and the members of trait implementations, whose names
 the trait fixes, are never judged.
 
+The rules `retired`, `homeless` and `rejected` advise by default: the decision is *inform*, with the
+message of the refusal. Each refuses once `[rules] refuse` in `four-loops.toml` lists it
+([store.md](store.md#four-loopstoml)). The store's own guard always refuses.
+
 | Rule | Applies to | Decision |
 |---|---|---|
 | store | an edit of any file under a `.concepts/`, a domain's too | refuse, naming the route that keeps the rest of the file byte for byte: copy it out of `.concepts/`, edit the copy, then run `four-loops write <path> < copy`, with `--decision <id>` for the specification; a domain's file is named from the project's root |
-| retired | an item whose name holds a name that a ruling retired, as consecutive words | refuse, naming the replacement and the ruling; inside an item, inform |
-| homeless | a struct, enum, union, trait or type alias that no concept's home names (when `[rust] homes`) | refuse: `four-loops home add <Concept> <Type>` if it serves an existing concept; otherwise the specification changes first, which a frozen store defers, and meanwhile the need is recorded as a `definition-defect` |
-| rejected | an item whose name holds a word that a concept's entry lists under `avoid` without a sense, in a file that the concept's `paths` claim, unless an item of that kind, scope and name stands already in another adapted file, which the edit then moves or copies | refuse |
+| retired | an item whose name holds a name that a ruling retired, as consecutive words | inform, or refuse when raised, naming the replacement and the ruling; inside an item, inform |
+| homeless | a struct, enum, union, trait or type alias that no concept's home names (when `[rust] homes`) | inform, or refuse when raised: `four-loops home add <Concept> <Type>` if it serves an existing concept; otherwise the specification changes first, which a frozen store defers, and meanwhile the need is recorded as a `definition-defect` |
+| rejected | an item whose name holds a word that a concept's entry lists under `avoid` without a sense, in a file that the concept's `paths` claim, unless an item of that kind, scope and name stands already in another adapted file, which the edit then moves or copies | inform, or refuse when raised |
 | advised | the same word elsewhere, or moved, or inside an item, or a word listed with a sense; never in a parameter or a local unless the word's `roles` name them, nor in the files of a concept that the word's `allow` names | inform |
 | guidance | an added name that a verdict names, or an added item | inform, after the verdicts: see [Guidance](#guidance) |
 | steer | an item added to a file that a concept's `paths` claim | inform: the concept's summary line and its operations |
-| retired in text | a retired name brought into a file under `[words] paths`, counted by the lines that hold it, so that a line moved or changed is not new | refuse, naming the lines that bring the name in: a line left unchanged, wherever it moved, stands first for one that held it already |
-| shell | a command that redirects to, or runs `tee`, `rm`, `touch`, `truncate` on a path under `.concepts/`; `cp`, `mv`, `install`, `ln` into it; `sed -i` on it; `git checkout` or `git restore` of it, or run in it through `-C` or `--work-tree`; or `four-loops open`, `ack` or `sweep --write-baseline` | refuse |
+| retired in text | the rule `retired`, for a retired name brought into a file under `[words] paths`, counted by the lines that hold it, so that a line moved or changed is not new | inform, or refuse when raised, naming the lines that bring the name in: a line left unchanged, wherever it moved, stands first for one that held it already |
+| shell | a command that redirects to, or runs `tee`, `rm`, `touch`, `truncate` on a path under `.concepts/`; `cp`, `mv`, `install`, `ln` into it; `sed -i` on it; `git checkout` or `git restore` of it, or run in it through `-C` or `--work-tree`; or `four-loops decision accept`, `open`, `ack` or `sweep --write-baseline`, which are the owner's | refuse |
 | broken store | a store that does not read | refuse edits of `.concepts/`; inform on edits of adapted Rust files; silence otherwise |
 
 Heredoc bodies are left out of the shell rule, so that `four-loops write <path> <<'EOF'` with
 Alloy's `->` and `=>` in its body passes. A body ends at the line that is its delimiter; a `<<`
 that no such line follows, such as the shift of `$((1<<2))`, leaves out nothing. The shell rule
 is evidence, not prevention: it reads neither the commands in backticks nor the argument of
-`bash -c`, and an agent with a shell can always write a file, which the store's check then
-reports as tampering.
+`bash -c`, nor what a harness's other tools run, such as one that types into a terminal; and an
+agent with a shell can always write a file, which the store's check then reports as tampering.
 
 ## Guidance
 

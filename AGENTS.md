@@ -27,6 +27,8 @@ exports; `make bench` measures, against a clone of static-sql-lineage.
 - clippy's `cognitive_complexity` at 10 stands for the owner's McCabe limit of 10; the
   command line's flat dispatch in `src/main.rs` is the stated exception.
 - A new dependency is named in its plan's *Decisions*.
+- A decision about the tool whose reasons will be asked for again is a page of
+  `docs/decisions/`, in MADR's short form; a decision on which a program acts is a ruling.
 - A change to `scripts/minisat/` is checked by `make natives`, which runs the check on
   the library and on a variant with a budget of 0 before it installs anything. The
   budget itself, 16 propagations per literal, is checked by measurement only: a change of
@@ -69,6 +71,7 @@ src/vocabulary.rs    words: splitting names, rejected words, retired names, home
 src/adapter.rs       the Rust adapter: declarations of a source file, by tree-sitter
 src/rules.rs         the rules that names follow, which the hook and the sweep apply
 src/hook.rs          Claude Code's hook protocol, and its decisions
+src/page.rs          the page of concepts, which `concepts` prints and a session begins with
 src/guidance.rs      what the hook adds of a name: its replacement, its bearers, its twins
 src/wordnet.rs       a wordnet in WN-LMF, which `wordnet` reads for authors; never the hook
 src/sweep.rs         the whole tree checked against the vocabulary, and the baseline
@@ -77,7 +80,8 @@ java/                the runner, one Java file embedded in the binary, and Kodko
                      MiniSat prover as upstream fixed it
 examples/            the concept store of static-sql-lineage, in pairs, which tests/demo.rs
                      checks
-docs/                tutorials, how-to guides, reference, explanation (Diátaxis)
+docs/                tutorials, how-to guides, reference, explanation (Diátaxis), and the
+                     decisions about the tool
 tests/               integration tests and their fixtures, a store before pairs among them
 scripts/             the benchmarks and the build of optimised native solvers
 scripts/minisat/     the JNI wrapper of MiniSat that the build compiles, which runs

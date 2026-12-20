@@ -1,16 +1,30 @@
 # Retire a name
 
-This guide retires a name for good: a ruling records the old name and its replacement, after
-which the hook refuses any new item named with it and the sweep fails on every occurrence left.
+This guide retires a name for good: a ruling records the old name and its replacement; once the
+owner accepts it, the hook tells an agent that names a new item with it, and the sweep lists every
+occurrence left; both refuse it once the rule is raised.
 You then clear that residue, and accept into the baseline, for now, what cannot go yet.
 
 You need an open store. If the name is also a concept of the specification, renaming it there
 needs a JDK 17 or later and the Alloy 6.2 jar named by `FOUR_LOOPS_ALLOY_JAR`.
 
-## Record the ruling
+## Propose the ruling
 
 ```console
 $ four-loops decision new --id L4 --title "Member replaces patron" --retire Patron=Member
+adopted decisions/L4.toml
+```
+
+A proposed ruling retires nothing yet. The owner accepts it at a terminal
+([Have a meaning accepted](have-a-meaning-accepted.md)):
+
+```console
+$ four-loops decision accept L4
+L4: Member replaces patron
+
+It retires the name `Patron`, for `Member`.
+...
+> Yes. We have said member since the new desk opened.
 adopted decisions/L4.toml
 ```
 
@@ -20,24 +34,32 @@ adopted decisions/L4.toml
   also in the plural: `Patron` catches `PatronCard`, `find_patrons` and `PATRON_LIMIT`, but not
   `patronage`.
 
-## What is refused from now on
+## What is told from now on
 
-- The hook refuses an edit that adds an item named with the retired name, and names the
+- The hook advises on an edit that adds an item named with the retired name, and names the
   replacement and the ruling:
 
   ```text
   four-loops: src/book.rs:2: `find_patron` uses `Patron`, which L4 retired for `Member`: name it with `Member`.
   ```
 
-- It refuses bringing the name into a file that `code.toml` lists under `[words] paths`.
-- The sweep fails on every occurrence already there:
+- It says so too when the name is brought into a file that `code.toml` lists under `[words] paths`.
+- The sweep lists every occurrence already there:
 
   ```console
   $ four-loops sweep
-  error: docs/guide.md:3: `Patron` was retired for `Member` by L4: use the current name.
-  error: src/loan.rs:20: `patron_of` uses `Patron`, which L4 retired for `Member`: name it with `Member`.
-  failed: 2 violations, 0 in the baseline
+  advice: docs/guide.md:3: `Patron` was retired for `Member` by L4: use the current name.
+  advice: src/loan.rs:20: `patron_of` uses `Patron`, which L4 retired for `Member`: name it with `Member`.
+  passed: 0 violations, 0 in the baseline
   ```
+
+To have the name refused, add the rule to `.concepts/four-loops.toml` on an open store, and adopt it.
+The hook then refuses the edit, and the sweep prints `error:` and fails:
+
+```toml
+[rules]
+refuse = ["retired"]
+```
 
 To have documents checked as well as the names of Rust items, set `paths` in the table
 `[words]` of `.concepts/code.toml`, which may change in either state, then run
@@ -51,14 +73,14 @@ paths = ["docs/**/*.md", "README.md"]
 ## Rename the concept in the specification
 
 If the retired name is a declaration of the specification or the concept of an English entry,
-change the specification under the same ruling, as
-[Change the specification](change-the-specification.md) shows: rename the declaration, redraft
+change the specification under the same ruling, best before the owner accepts it, so that they read
+both at once, as [Change the specification](change-the-specification.md) shows: rename the declaration, redraft
 its entries, and rename the concept's table in `code.toml`, here `[concept.Patron]` to
 `[concept.Member]`.
 
 ## Clear the residue
 
-Rename what the sweep lists, and run it again until it passes.
+Rename what the sweep lists, and run it again until it lists nothing.
 
 - In Rust files the sweep judges the names of items only. Search comments and strings yourself,
   with `git grep -n -i patron` for instance.
@@ -80,8 +102,8 @@ passed: 0 violations, ... in the baseline
 refuses it to agents. When the residue finally goes, the sweep reports its entry as stale, and
 `four-loops sweep --prune` removes it.
 
-The ruling stays: a retired name is refused for good, so that it cannot come back from an old
+The ruling stays: a retired name is told for good, so that it cannot come back from an old
 branch, a document or an agent's habits.
 
 See [the hook](../reference/hook.md) for how names split into words, and
-[words and names](../explanation/words-and-names.md) for why retirements refuse for good.
+[words and names](../explanation/words-and-names.md) for why retirements hold for good.

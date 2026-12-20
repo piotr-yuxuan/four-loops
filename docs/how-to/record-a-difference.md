@@ -53,8 +53,8 @@ adopted differences/late-fee-on-undue-loans.toml
 
 ## Give a defect of the definition its ruling
 
-A defect of the definition is refused without a decision that answers it. Record the question
-first, or cite the ruling that already settled the disposition:
+A defect of the definition is refused without a decision that it cites. Propose a ruling first, when
+you have an answer (`four-loops decision new`), or record the question:
 
 ```console
 $ four-loops decision new --id Q1 --kind open-question --title "Are two copies of one title one book?"

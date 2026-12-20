@@ -6,45 +6,71 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::Path;
-use std::process::Command;
+use std::process::{Command, Output};
 
 use crate::alloy::{Runner, Setup};
 use crate::assembly::{Assembly, Sources};
-use crate::records::{Decision, Difference};
+use crate::records::{self, Decision, Difference};
 use crate::spec::{self, Description};
-use crate::store::{self, Store, Stores};
+use crate::store::{self, Lock, Store, Stores};
+use crate::translation::Entry;
 
-/// The files of every store at a revision, by their paths from the project's root.
-fn files_at(store: &Store, revision: &str) -> Result<BTreeMap<String, Vec<u8>>, String> {
-    let git = |args: &[&str]| {
-        Command::new("git")
-            .arg("-C")
-            .arg(&store.root)
-            .args(args)
-            .output()
-            .map_err(|error| format!("cannot run git: {error}"))
-    };
+/// Runs git in the project's root.
+fn git(store: &Store, args: &[&str]) -> Result<Output, String> {
+    let run = Command::new("git").arg("-C").arg(&store.root).args(args).output();
+    run.map_err(|error| format!("cannot run git: {error}"))
+}
+
+/// The last commit that holds a specification that the owner was shown and accepted, by its short
+/// name; None when none does. Its files must be those that they accepted, and not its lock alone: a
+/// draft may be committed before it is adopted, under a lock that still records the former one.
+pub fn accepted_revision(store: &Store) -> Result<Option<String>, String> {
+    let (decisions, _) = store.records::<Decision>("decisions", |d| &d.id);
+    if records::acceptances(&decisions).next().is_none() {
+        return Ok(None);
+    }
+    let lock = format!("./{}/{}", store::DIR, store::LOCK);
+    let log = git(store, &["log", "--format=%h", "--", &lock])?;
+    for revision in String::from_utf8_lossy(&log.stdout).lines() {
+        let content = git(store, &["show", &format!("{revision}:{lock}")])?;
+        let recorded = toml::from_str::<Lock>(&String::from_utf8_lossy(&content.stdout));
+        let Some(recorded) = recorded.ok().filter(|lock| lock.version == 2 && lock.accepted(&decisions)) else {
+            continue;
+        };
+        let digested = |(path, content): (String, Vec<u8>)| (path, store::file_digest(&content));
+        let files = files_at(store, revision)?.into_iter().map(digested).collect();
+        if (Lock { files, ..recorded }).accepted(&decisions) {
+            return Ok(Some(revision.to_owned()));
+        }
+    }
+    Ok(None)
+}
+
+/// The files of every store at a revision, by their managed paths.
+pub fn files_at(store: &Store, revision: &str) -> Result<BTreeMap<String, Vec<u8>>, String> {
     // The paths come relative to the project's root, which may lie below the repository's top,
     // and unquoted with `-z`; `./` makes `git show` read them from there.
-    let listing = git(&["ls-tree", "-r", "-z", "--name-only", revision, "--", "."])?;
+    let listing = git(store, &["ls-tree", "-r", "-z", "--name-only", revision, "--", "."])?;
     if !listing.status.success() {
         return Err(format!("git knows no revision {revision}: {}", String::from_utf8_lossy(&listing.stderr).trim()));
     }
     let mut files = BTreeMap::new();
     let listed = String::from_utf8_lossy(&listing.stdout);
+    let root = format!("{}/", store::DIR);
     for path in listed.split_terminator('\0').filter(|path| path.split('/').any(|part| part == store::DIR)) {
-        let content = git(&["show", &format!("{revision}:./{path}")])?;
+        let content = git(store, &["show", &format!("{revision}:./{path}")])?;
         if !content.status.success() {
             let error = String::from_utf8_lossy(&content.stderr);
             return Err(format!("git cannot read {path} at {revision}: {}", error.trim()));
         }
-        files.insert(path.to_owned(), content.stdout);
+        files.insert(path.strip_prefix(&root).unwrap_or(path).to_owned(), content.stdout);
     }
     Ok(files)
 }
 
 /// Each declaration of a description, by the folder of the store whose file declares it, then
-/// by kind and name, with its text by meaning: comments and layout left out.
+/// by kind and name, with its text by meaning: comments and layout left out. What a file says
+/// between its declarations, such as a command, an `open` or a macro, stands by its text.
 type Declared = BTreeMap<String, BTreeMap<String, String>>;
 
 /// Adds the declarations of a description to those of each store.
@@ -54,15 +80,27 @@ fn declarations(
     texts: &BTreeMap<String, String>,
     sources: &Sources,
 ) {
-    let mut add = |kind: &str, name: &str, span: &spec::Span| {
-        let file = texts.get(&span.file).map(String::as_str).unwrap_or("");
-        let at = sources.store_of(&span.file).unwrap_or_default().to_owned();
-        declared.entry(at).or_default().insert(format!("{kind} `{name}`"), spec::canonical(spec::excerpt(file, span)));
+    let text = |file: &str| texts.get(file).map_or("", String::as_str);
+    let mut add = |named: String, file: &str, meaning: String| {
+        let at = sources.store_of(file).unwrap_or_default().to_owned();
+        declared.entry(at).or_default().insert(named, meaning);
     };
-    description.sigs.iter().for_each(|s| add("sig", &s.name, &s.span));
-    description.functions.iter().for_each(|f| add(if f.pred { "pred" } else { "fun" }, &f.name, &f.span));
-    description.facts.iter().for_each(|p| add("fact", &p.name, &p.span));
-    description.assertions.iter().for_each(|p| add("assert", &p.name, &p.span));
+    // A signature's span starts at its name: its qualifiers, such as `one`, start the line.
+    let sigs = description.sigs.iter().map(|s| ("sig", &s.name, spec::Span { column: 1, ..s.span.clone() }));
+    let functions =
+        description.functions.iter().map(|f| (if f.pred { "pred" } else { "fun" }, &f.name, f.span.clone()));
+    let facts = description.facts.iter().map(|p| ("fact", &p.name, p.span.clone()));
+    let assertions = description.assertions.iter().map(|p| ("assert", &p.name, p.span.clone()));
+    let mut spans: BTreeMap<String, Vec<spec::Span>> = BTreeMap::new();
+    for (kind, name, span) in sigs.chain(functions).chain(facts).chain(assertions) {
+        add(format!("{kind} `{name}`"), &span.file, spec::canonical(spec::excerpt(text(&span.file), &span)));
+        spans.entry(span.file.clone()).or_default().push(span);
+    }
+    for (file, content) in texts {
+        for said in spec::between(content, spans.get(file).map_or(&[], Vec::as_slice)) {
+            add(format!("`{said}`"), file, String::new());
+        }
+    }
 }
 
 /// Lines `- added …`, `- removed …`, `- changed …` for two maps of named things.
@@ -72,10 +110,12 @@ fn compare<T: PartialEq>(
     show: impl Fn(&T) -> String,
 ) -> Vec<String> {
     let mut lines = Vec::new();
+    let shown =
+        |value: &T| Some(show(value)).filter(|text| !text.is_empty()).map_or(String::new(), |t| format!(": {t}"));
     for (name, value) in new {
         match old.get(name) {
-            None => lines.push(format!("- added {name}: {}", show(value))),
-            Some(before) if before != value => lines.push(format!("- changed {name}: {}", show(value))),
+            None => lines.push(format!("- added {name}{}", shown(value))),
+            Some(before) if before != value => lines.push(format!("- changed {name}{}", shown(value))),
             Some(_) => {}
         }
     }
@@ -94,14 +134,14 @@ fn assemblies(stores: &Stores, cache: &Path) -> Result<(Sources, Vec<Assembly>),
 /// The change by meaning of the store since a revision, in Markdown.
 pub fn run(store: &Store, revision: &str) -> Result<String, String> {
     let before = tempfile::tempdir().map_err(|error| error.to_string())?;
+    let old = Store::at(before.path());
     for (path, content) in files_at(store, revision)? {
-        let file = before.path().join(path);
+        let file = old.file(&path);
         fs::create_dir_all(file.parent().expect("in a store")).map_err(|error| error.to_string())?;
         fs::write(&file, content).map_err(|error| error.to_string())?;
     }
-    let old = Store::at(before.path());
     // The layout before pairs is read by `migrate` alone, which verified that nothing changed.
-    let old_lock = store::read_toml::<store::Lock>(&old.path(store::LOCK)).ok();
+    let old_lock = store::read_toml::<Lock>(&old.path(store::LOCK)).ok();
     if old_lock.is_some_and(|lock| lock.version == 1) {
         return Err(format!(
             "the store at {revision} has the layout before pairs: `four-loops migrate` verified the move \
@@ -141,15 +181,22 @@ pub fn run(store: &Store, revision: &str) -> Result<String, String> {
             sections.push((title("Specification", folder), compare(old, new, |text| text.chars().take(100).collect())));
         }
     }
-    let entries = |stores: &Stores, folder: &str| -> BTreeMap<String, String> {
+    let entries = |stores: &Stores, folder: &str| -> BTreeMap<String, (String, String)> {
         let all = stores.entries().0.into_iter().filter(|(path, _)| store::located(path).0 == folder);
-        all.map(|(path, entry)| (path, entry.body)).collect()
+        all.map(|(path, entry)| (path, (entry.summary(), entry.body))).collect()
     };
     for folder in &folders {
-        let lines = compare(&entries(&olds, folder), &entries(&stores, folder), |body| {
-            body.lines().find(|l| !l.trim().is_empty() && !l.starts_with('#')).unwrap_or("").to_owned()
-        });
+        let lines = compare(&entries(&olds, folder), &entries(&stores, folder), |(summary, _)| summary.clone());
         sections.push((title("Translations", folder), lines));
+    }
+    let avoided = |stores: &Stores, folder: &str| -> BTreeMap<String, ()> {
+        let all = stores.entries().0.into_iter().filter(|(path, _)| store::located(path).0 == folder);
+        let named = |entry: &Entry, word: String| (format!("{}: {word}", entry.front.concept), ());
+        all.flat_map(|(_, entry)| entry.avoided().map(|word| named(&entry, word)).collect::<Vec<_>>()).collect()
+    };
+    for folder in &folders {
+        let lines = compare(&avoided(&olds, folder), &avoided(&stores, folder), |()| String::new());
+        sections.push((title("Words to avoid", folder), lines));
     }
     let decisions = |store: &Store| -> BTreeMap<String, Decision> {
         store.records::<Decision>("decisions", |d| &d.id).0.into_iter().map(|d| (d.id.clone(), d)).collect()
@@ -176,6 +223,12 @@ pub fn run(store: &Store, revision: &str) -> Result<String, String> {
             compare(&homes(&olds, folder), &homes(&stores, folder), |home| home.clone()),
         ));
     }
+    // The settings at the revision may be absent, or written before there were rules.
+    let raised = |settings: store::Settings| -> BTreeMap<String, ()> {
+        settings.rules.refuse.iter().map(|rule| (format!("`{rule}`"), ())).collect()
+    };
+    let refusing = compare(&raised(old.settings().unwrap_or_default()), &raised(settings), |()| String::new());
+    sections.push(("Rules that refuse".to_owned(), refusing));
     let state = |store: &Store| {
         store.lock().map(|lock| format!("{:?}", lock.state).to_lowercase()).unwrap_or_else(|_| "absent".into())
     };
