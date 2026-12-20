@@ -59,6 +59,9 @@ four-loops check
 four-loops sweep
 ```
 
+`sweep` fails on the rules about names that the project has raised, `[rules] refuse`, and prints the
+others as advice ([its settings](../reference/store.md#four-loopstoml)).
+
 The step fails with the first non-zero status:
 
 | Status | Meaning | What to do |

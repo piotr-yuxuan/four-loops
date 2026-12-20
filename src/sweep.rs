@@ -2,10 +2,10 @@
 //! commit and CI.
 //!
 //! The edit hook judges what one edit adds; the sweep judges every file, since residue can
-//! sit in files that no edit touched. A baseline lists the violations that a codebase had
-//! when it adopted the tool, by rule and name: they are accepted, the rest fail, and the
-//! entries that no longer occur are reported, for `--prune` to remove, so that the baseline
-//! only shrinks.
+//! sit in files that no edit touched. A violation fails the sweep, or advises, as the project's
+//! settings say of its rule. A baseline lists the violations that a codebase had when it
+//! adopted the tool, by rule and name: they are accepted and no longer told, and the entries
+//! that no longer occur are reported, for `--prune` to remove, so that the baseline only shrinks.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -14,7 +14,7 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 
 use crate::adapter::{self, Declaration, Kind};
-use crate::rules::{Context, Rule, Violation};
+use crate::rules::{Context, Rule, Rules, Violation};
 use crate::store::{self, Code, Stores};
 
 /// `baseline.toml`: the violations accepted when the tool was adopted.
@@ -144,18 +144,26 @@ fn bindings(folder: &str, code: &Code, declared: &[(String, Declaration)]) -> Ve
     violations
 }
 
-/// The violations that fail, outside the baseline and not advice, and the baseline's entries
-/// that match no violation any more.
-pub fn judge<'a>(violations: &'a [Violation], baseline: &'a Baseline) -> (Vec<&'a Violation>, Vec<&'a Accepted>) {
-    let accepted: BTreeSet<&Accepted> = baseline.accepted.iter().collect();
-    let found: BTreeSet<Accepted> = violations.iter().map(Accepted::of).collect();
-    let failing =
-        violations.iter().filter(|v| v.rule != Rule::Advised && !accepted.contains(&Accepted::of(v))).collect();
-    let stale = baseline.accepted.iter().filter(|entry| !found.contains(*entry)).collect();
-    (failing, stale)
+/// What the sweep tells of a tree's violations, those that the baseline accepts left out.
+pub struct Judged<'a> {
+    /// Those of a rule that refuses, which fail the sweep.
+    pub failing: Vec<&'a Violation>,
+    pub advice: Vec<&'a Violation>,
+    /// The baseline's entries that match no violation any more.
+    pub stale: Vec<&'a Accepted>,
 }
 
-/// The baseline that accepts every current violation but advice.
+pub fn judge<'a>(violations: &'a [Violation], baseline: &'a Baseline, rules: &Rules) -> Judged<'a> {
+    let accepted: BTreeSet<&Accepted> = baseline.accepted.iter().collect();
+    let found: BTreeSet<Accepted> = violations.iter().map(Accepted::of).collect();
+    let told = violations.iter().filter(|v| !accepted.contains(&Accepted::of(v)));
+    let (failing, advice) = told.partition(|v| rules.refuses(v.rule));
+    let stale = baseline.accepted.iter().filter(|entry| !found.contains(*entry)).collect();
+    Judged { failing, advice, stale }
+}
+
+/// The baseline that accepts every current violation of a rule, whether it refuses or advises;
+/// a word that may well mean something else where it stands breaks none.
 pub fn baseline_of(violations: &[Violation]) -> Baseline {
     let accepted: BTreeSet<Accepted> =
         violations.iter().filter(|v| v.rule != Rule::Advised).map(Accepted::of).collect();
@@ -184,9 +192,16 @@ mod tests {
                 Accepted { rule: Rule::Retired, name: "Holder".into() },
             ],
         };
-        let (failing, stale) = judge(&violations, &baseline);
-        assert_eq!(failing.iter().map(|v| v.name.as_str()).collect::<Vec<_>>(), ["NodeList"]);
-        assert_eq!(stale.iter().map(|a| a.name.as_str()).collect::<Vec<_>>(), ["Holder"]);
+        let names = |violations: &[&Violation]| violations.iter().map(|v| v.name.clone()).collect::<Vec<_>>();
+        let raised = Rules { refuse: [Rule::Rejected].into() };
+        let judged = judge(&violations, &baseline, &raised);
+        assert_eq!(
+            (names(&judged.failing), names(&judged.advice)),
+            (vec!["NodeList".into()], vec!["source_rows".into()])
+        );
+        assert_eq!(judged.stale.iter().map(|a| a.name.as_str()).collect::<Vec<_>>(), ["Holder"]);
+        let judged = judge(&violations, &baseline, &Rules::default());
+        assert!(judged.failing.is_empty() && names(&judged.advice) == ["NodeList", "source_rows"]);
     }
 
     #[test]
@@ -198,6 +213,6 @@ mod tests {
         ];
         let baseline = baseline_of(&violations);
         assert_eq!(baseline.accepted, [Accepted { rule: Rule::Homeless, name: "Old".into() }]);
-        assert!(judge(&violations, &baseline).0.is_empty());
+        assert!(judge(&violations, &baseline, &Rules { refuse: [Rule::Homeless].into() }).failing.is_empty());
     }
 }

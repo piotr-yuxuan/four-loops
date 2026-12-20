@@ -202,6 +202,12 @@ pub fn run(store: &Store, revision: &str) -> Result<String, String> {
             compare(&homes(&olds, folder), &homes(&stores, folder), |home| home.clone()),
         ));
     }
+    // The settings at the revision may be absent, or written before there were rules.
+    let raised = |settings: store::Settings| -> BTreeMap<String, ()> {
+        settings.rules.refuse.iter().map(|rule| (format!("`{rule}`"), ())).collect()
+    };
+    let refusing = compare(&raised(old.settings().unwrap_or_default()), &raised(settings), |()| String::new());
+    sections.push(("Rules that refuse".to_owned(), refusing));
     let state = |store: &Store| {
         store.lock().map(|lock| format!("{:?}", lock.state).to_lowercase()).unwrap_or_else(|_| "absent".into())
     };

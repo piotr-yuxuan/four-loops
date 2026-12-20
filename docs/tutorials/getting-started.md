@@ -3,7 +3,7 @@
 In this tutorial you give a small Rust project, a lending library, a concept store: three
 concepts and a derived term, each written in Alloy beside its entry in English, authorised by
 a decision and checked by Alloy. You then watch four-loops find a concept defined twice,
-bind the concepts to the code, and refuse an edit that an agent might make. It takes about
+bind the concepts to the code, and advise an agent on an edit that it might make. It takes about
 fifteen minutes.
 
 You need `four-loops` on your `PATH`, a JDK 17 or later, and the Alloy 6.2 jar named by
@@ -229,7 +229,7 @@ $ four-loops home add Book Book
 adopted code.toml
 ```
 
-## See the hook refuse an edit
+## See the hook advise on an edit
 
 Claude Code runs `four-loops hook claude` before every edit, with the edit as JSON on
 standard input. Here is the edit an agent would send to add a type that no concept claims:
@@ -242,12 +242,21 @@ standard input. Here is the edit an agent would send to add a type that no conce
 ```console
 $ sed -i "s|\"src/book.rs\"|\"$PWD/src/book.rs\"|" edit.json
 $ four-loops hook claude < edit.json
-{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"four-loops: src/book.rs:2: `Shelf` is a struct that belongs to no concept. Every type has a home: if it serves an existing concept, run `four-loops home add <Concept> Shelf`; if it is a new concept, the specification changes first, through a decision, which a frozen store defers: meanwhile, record the need as a definition defect, `four-loops difference new --class definition-defect`."}}
+{"hookSpecificOutput":{"additionalContext":"four-loops: src/book.rs:2: `Shelf` is a struct that belongs to no concept. Every type has a home: if it serves an existing concept, run `four-loops home add <Concept> Shelf`; if it is a new concept, the specification changes first, through a decision, which a frozen store defers: meanwhile, record the need as a definition defect, `four-loops difference new --class definition-defect`.","hookEventName":"PreToolUse"}}
 ```
 
 The agent reads the reason and the repair: either the shelf serves an existing concept, and
 `four-loops home add` says so, or it is a new concept, which enters the specification first,
-through a decision.
+through a decision. The edit goes ahead: a rule advises until you trust it. When you do, have it
+refuse, in the store's settings:
+
+```console
+$ printf '\n[rules]\nrefuse = ["homeless"]\n' >> .concepts/four-loops.toml
+$ four-loops adopt .concepts/four-loops.toml
+adopted four-loops.toml
+$ four-loops hook claude < edit.json
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"four-loops: src/book.rs:2: `Shelf` is a struct that belongs to no concept. Every type has a home: if it serves an existing concept, run `four-loops home add <Concept> Shelf`; if it is a new concept, the specification changes first, through a decision, which a frozen store defers: meanwhile, record the need as a definition defect, `four-loops difference new --class definition-defect`."}}
+```
 
 ## Freeze the store
 
@@ -270,7 +279,7 @@ difference, in one of two roles, while the specification waits for the owner to 
 
 You wrote three concepts and a derived term in Alloy, each beside its entry, proposed the ruling
 that they follow, and accepted it into a store that Alloy checks. You saw a concept defined twice
-found, a file restored, the code bound to a concept, an edit refused, and the store frozen.
+found, a file restored, the code bound to a concept, an edit advised on, then refused, and the store frozen.
 
 Next: [install the hook in Claude Code](../how-to/install-the-hook.md), [adopt four-loops in
 an existing project](../how-to/adopt-in-an-existing-project.md), or read [why concepts come

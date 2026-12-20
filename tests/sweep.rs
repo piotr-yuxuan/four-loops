@@ -18,11 +18,12 @@ const CODE: &str = "[concept.Relation]\nhome = [\"Relation\"]\n\
 const SOURCE: &str =
     "pub struct Relation;\n\nimpl Relation {\n    pub fn read() -> Self {\n        Relation\n    }\n}\n";
 
-/// A project whose store four-loops made and recorded with `code` as its code binding, and
-/// the source files given, by path.
+/// A project whose store four-loops made and recorded with `code` as its code binding, its rules
+/// about names refusing, and the source files given, by path.
 fn project(code: &str, sources: &[(&str, &str)]) -> Project {
     let project = Project::new();
     project.ok(&["init", "--locale", "en-GB"]);
+    project.write(".concepts/four-loops.toml", common::REFUSING);
     project.write(".concepts/relation.en-GB.md", RELATION);
     project.write(".concepts/code.toml", code);
     project.ok(&["adopt"]);
@@ -80,6 +81,32 @@ fn the_baseline_accepts_what_it_lists_by_rule_and_name() {
     project.write("src/other.rs", "pub struct Other;\n");
     let output = fails(&project);
     assert!(output.contains("Other") && !output.contains("Stray"), "{output}");
+}
+
+#[test]
+fn a_rule_that_the_settings_do_not_raise_advises_and_passes() {
+    let sources =
+        [("src/relation.rs", SOURCE), ("src/stray.rs", "pub struct Stray;\n"), ("src/b.rs", "pub struct Stray;\n")];
+    let project = project(CODE, &sources);
+    let refuse = |rules: &str| {
+        project.write(".concepts/four-loops.toml", &format!("locale = \"en-GB\"\n\n[rules]\nrefuse = [{rules}]\n"));
+        project.ok(&["adopt"]);
+    };
+    refuse("\"defined-twice\"");
+    let output = fails(&project);
+    assert!(output.lines().any(|l| l.starts_with("advice: ") && l.contains("belongs to no concept")), "{output}");
+    assert!(output.lines().any(|l| l.starts_with("error: ") && l.contains("defined 2 times")), "{output}");
+    refuse("");
+    let output = project.ok(&["sweep"]);
+    assert_eq!(output.lines().filter(|line| line.starts_with("advice: ")).count(), 3, "{output}");
+    assert!(output.ends_with("passed: 0 violations, 0 in the baseline\n"), "{output}");
+    project.ok(&["sweep", "--write-baseline"]);
+    assert_eq!(baseline(&project), ["defined-twice Stray", "homeless Stray"]);
+    let output = project.ok(&["sweep"]);
+    assert!(!output.contains("Stray"), "an accepted advice is told no more: {output}");
+    project.write(".concepts/code.toml", &CODE.replace("home = [\"Relation\"]", "home = [\"Relation\", \"Gone\"]"));
+    project.ok(&["adopt"]);
+    assert!(fails(&project).contains("`Gone`"), "a home that names no type always fails");
 }
 
 #[test]

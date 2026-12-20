@@ -206,8 +206,8 @@ pub fn run(store: &Store, options: &Options) -> Result<Outcome, String> {
     let mut concepts = store::concepts(&entries);
     words(&mut outcome, &entries);
     let locale = &settings.locale;
-    let unlocalised = settings.problems().into_iter().filter(|problem| problem.contains("`locale`"));
-    outcome.extend(Level::Error, "settings", unlocalised.collect::<Vec<_>>());
+    let judged = |problem: &String| problem.contains("`locale`") || problem.contains("`[rules]");
+    outcome.extend(Level::Error, "settings", settings.problems().into_iter().filter(judged).collect::<Vec<_>>());
     let foreign = entries.iter().filter(|(path, _)| !path.ends_with(&format!(".{locale}.md")));
     let foreign = foreign.map(|(path, _)| format!("{path} is in another locale than the store's, `{locale}`"));
     outcome.extend(Level::Error, "translations", foreign.collect::<Vec<_>>());

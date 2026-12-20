@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use clap::{Args, Parser, Subcommand, ValueEnum};
-use four_loops::{change, check, diff, hook, migrate, page, records, rules, store, sweep, wordnet};
+use four_loops::{change, check, diff, hook, migrate, page, records, store, sweep, wordnet};
 use toml::value::Datetime;
 
 use four_loops::check::Verdict;
@@ -512,14 +512,14 @@ fn concepts(store: &Store, path: &Path) -> Result<bool, String> {
 }
 
 /// `four-loops sweep`: prints each advice, each failing violation and each entry of the
-/// baseline that no longer occurs. `--write-baseline` first accepts every violation but
-/// advice, and `--prune` first removes the entries that no longer occur, through the store.
+/// baseline that no longer occurs. `--write-baseline` first accepts every violation of a rule, and `--prune` first removes the entries that no longer occur, through the store.
 fn sweep(store: Store, write_baseline: bool, prune: bool, today: Datetime) -> Result<bool, String> {
     let violations = sweep::violations(&Stores::read(&store, false))?;
+    let rules = store.settings()?.rules;
     let path = store.path(store::BASELINE);
     let mut baseline: sweep::Baseline =
         if path.exists() { store::read_toml(&path)? } else { sweep::Baseline::default() };
-    let stale: Vec<sweep::Accepted> = sweep::judge(&violations, &baseline).1.into_iter().cloned().collect();
+    let stale: Vec<sweep::Accepted> = sweep::judge(&violations, &baseline, &rules).stale.into_iter().cloned().collect();
     let written = if write_baseline {
         baseline = sweep::baseline_of(&violations);
         let text = store.serialise(&baseline)?;
@@ -540,8 +540,8 @@ fn sweep(store: Store, write_baseline: bool, prune: bool, today: Datetime) -> Re
         Some(Ok(lines)) => lines,
         None => Vec::new(),
     };
-    let (failing, _) = sweep::judge(&violations, &baseline);
-    let advice = violations.iter().filter(|v| v.rule == rules::Rule::Advised).map(|v| format!("advice: {}", v.message));
+    let sweep::Judged { failing, advice, .. } = sweep::judge(&violations, &baseline, &rules);
+    let advice = advice.iter().map(|violation| format!("advice: {}", violation.message));
     let errors = failing.iter().map(|violation| format!("error: {}", violation.message));
     let entries = stale.iter().map(|entry| {
         if rewritten {

@@ -20,6 +20,7 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 use crate::records::{Decision, DecisionKind, DecisionStatus, Difference};
+use crate::rules::Rules;
 use crate::translation::Entry;
 use crate::vocabulary::{Retired, Vocabulary};
 
@@ -57,6 +58,9 @@ pub struct Settings {
     pub spec: SpecSettings,
     #[serde(default)]
     pub alloy: AlloySettings,
+    /// Left out when every rule advises, so that a project raises its first one on purpose.
+    #[serde(default, skip_serializing_if = "Rules::advise")]
+    pub rules: Rules,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
@@ -154,7 +158,7 @@ impl Settings {
     /// Why settings that parse would not serve, one reason each, naming the file: a header
     /// that cannot open a TOML file, a locale that is no BCP 47 tag, a scope or a timeout
     /// below 1, a confirming scope below the scope, a solver that is none of those the checks
-    /// name.
+    /// name, a rule that cannot refuse.
     pub fn problems(&self) -> Vec<String> {
         let (spec, alloy) = (&self.spec, &self.alloy);
         let wrong = [
@@ -168,6 +172,13 @@ impl Settings {
             (
                 !SOLVERS.contains(&alloy.solver.as_str()),
                 format!("`[alloy] solver` is one of `{}`", SOLVERS.join("`, `")),
+            ),
+            (
+                !self.rules.refuse.iter().all(|rule| Rules::RAISED.contains(rule)),
+                format!(
+                    "`[rules] refuse` lists rules among `{}`",
+                    Rules::RAISED.map(|rule| rule.to_string()).join("`, `")
+                ),
             ),
         ];
         let wrong = wrong.into_iter().filter(|(fails, _)| *fails).map(|(_, problem)| format!("{SETTINGS}: {problem}"));

@@ -17,7 +17,7 @@ and the Alloy 6.2 jar named by `FOUR_LOOPS_ALLOY_JAR`
 | Homes | a concept behind every type, and agents shown a concept's operations |
 | The hook | every edit of an agent checked as it is made |
 | A baseline | the sweep passing from the first day, then shrinking as the code is cleaned |
-| Decisions | every change of meaning authorised, and old names refused for good |
+| Decisions | every change of meaning accepted by the owner, and old names told for good |
 
 ## Create the store
 
@@ -161,8 +161,8 @@ adopted code.toml
 ```
 
 - `paths` claims files for a concept: an agent that adds an item there is shown the concept's
-  summary and operations, and a word that the concept rejects without a sense is refused there
-  rather than advised.
+  summary and operations, and a word that the concept rejects without a sense breaks a rule there,
+  where it is only a doubt elsewhere.
 - Leave a type that serves no concept yet without a home: the baseline accepts it until a
   concept claims it or the type goes.
 
@@ -177,13 +177,14 @@ The sweep applies the hook's rules to the whole tree:
 
 ```console
 $ four-loops sweep
-error: src/book.rs:7: `CatalogueItem` uses `item`, a word that Book rejects (its English entry lists it under `avoid`), in a file of Book: use the concept's own words.
+advice: src/book.rs:7: `CatalogueItem` uses `item`, a word that Book rejects (its English entry lists it under `avoid`), in a file of Book: use the concept's own words.
 ...
-error: src/loan.rs:12: `LoanHolder` is a struct that belongs to no concept. ...
-failed: 4 violations, 0 in the baseline
+advice: src/loan.rs:12: `LoanHolder` is a struct that belongs to no concept. ...
+passed: 0 violations, 0 in the baseline
 ```
 
-Fix what you can first: the baseline accepts every violation that remains. Then, as the owner and
+The rules advise at first, so the sweep passes; what it lists is what it would fail on once a rule is
+raised. Fix what you can first: the baseline accepts all that remains. Then, as the owner and
 on an open store, write it and commit `.concepts/baseline.toml`:
 
 ```console
@@ -193,8 +194,14 @@ passed: 0 violations, 4 in the baseline
 ```
 
 The hook refuses `sweep --write-baseline` to agents: only the owner adds to the baseline. From
-now on the sweep fails on new violations only, which makes it fit for CI
-([Run four-loops in CI](run-in-ci.md)).
+now on the sweep tells of new violations only. When the advice of a rule has proved right for a while,
+raise it in `.concepts/four-loops.toml`, and adopt the file: the hook refuses a new violation, and the
+sweep fails on it, which makes it fit for CI ([Run four-loops in CI](run-in-ci.md)).
+
+```toml
+[rules]
+refuse = ["retired", "homeless"]
+```
 
 ## Shrink the baseline
 

@@ -449,6 +449,21 @@ fn settings_that_would_not_serve_are_refused() {
 /// The lock opens with the header of the settings as they are, adopted or not: one that cannot
 /// open it refuses an adoption before any entry is stamped, and the entry stays as it was.
 #[test]
+fn a_rule_that_cannot_refuse_is_refused_and_a_change_of_one_that_does_is_in_the_diff() {
+    let open = project(State::Open);
+    let refusing = |rules: &str| format!("locale = \"en-GB\"\n\n[rules]\nrefuse = [{rules}]\n");
+    for rule in ["\"advised\"", "\"unknown-home\"", "\"retire\""] {
+        assert!(attempt(&open, &["write", "four-loops.toml"], &refusing(rule)).is_err(), "{rule}");
+    }
+    assert_eq!(attempt(&open, &["write", "four-loops.toml"], &refusing("\"retired\"")), Ok(()));
+    let diff = open.ok(&["diff", "HEAD"]);
+    assert!(diff.contains("## Rules that refuse\n\n- added `retired`\n"), "{diff}");
+    open.write(".concepts/four-loops.toml", &refusing("\"unknown-home\""));
+    let run = open.run(&["check"], "");
+    assert!(run.stdout().contains("error: settings: four-loops.toml: `[rules] refuse`"), "{}", run.stdout());
+}
+
+#[test]
 fn a_header_that_cannot_open_the_lock_refuses_before_any_stamp() {
     let project = project(State::Open);
     let entry = ENTRY.replace("tier = \"kernel\"\n", "tier = \"kernel\"\ndigest = \"sha256:00\"\n");

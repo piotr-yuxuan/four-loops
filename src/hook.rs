@@ -13,7 +13,7 @@ use serde_json::{Value, json};
 use crate::adapter;
 use crate::guidance;
 use crate::page;
-use crate::rules::{Context, Rule, Violation};
+use crate::rules::{Context, Violation};
 use crate::store::{self, Store, Stores};
 
 /// What the hook answers.
@@ -179,7 +179,7 @@ pub fn before(edit: &Edit, context: &Context, read: impl Fn(&Path) -> Option<Str
         (Vec::new(), Vec::new())
     };
     let (advice, refusals): (Vec<Violation>, Vec<Violation>) =
-        violations.into_iter().partition(|v| v.rule == Rule::Advised);
+        violations.into_iter().partition(|v| !context.rules.refuses(v.rule));
     let advice = advice.into_iter().map(|v| v.message);
     if !refusals.is_empty() {
         return Outcome::Deny(refusals.into_iter().map(|v| v.message).chain(advice).collect::<Vec<_>>().join("\n"));

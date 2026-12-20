@@ -10,6 +10,10 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 use std::sync::OnceLock;
 
+/// The settings of a store whose every rule about names refuses; by default they advise.
+pub const REFUSING: &str =
+    "locale = \"en-GB\"\n\n[rules]\nrefuse = [\"retired\", \"rejected\", \"homeless\", \"defined-twice\"]\n";
+
 /// A scratch project: a folder with a git repository, removed when dropped.
 pub struct Project {
     folder: tempfile::TempDir,

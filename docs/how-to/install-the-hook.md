@@ -69,13 +69,16 @@ EOF
 $ four-loops hook claude < edit.json
 ```
 
-A refusal prints one JSON object with `"permissionDecision":"deny"` and the reason; advice and
-steering print `additionalContext` only; an edit with nothing to say prints nothing.
+Advice and steering print `additionalContext` only; a refusal prints one JSON object with
+`"permissionDecision":"deny"` and the reason; an edit with nothing to say prints nothing.
 
 ## What the agent sees
 
-- A refused edit returns to the agent as the tool's error, with the rule, its reason and the
-  legitimate repair, such as `four-loops home add <Concept> <Type>`.
+- An edit that breaks a rule about names goes ahead, and the agent hears the rule, its reason and the
+  legitimate repair, such as `four-loops home add <Concept> <Type>`. Once you trust a rule, have it
+  refuse, with `[rules] refuse` in `.concepts/four-loops.toml`
+  ([its settings](../reference/store.md#four-loopstoml)): the same message then comes back as the
+  tool's error.
 - An edit that adds an item to a file that a concept's paths claim lets the edit through and
   puts the concept's definition and its operations in front of the agent, so that it reuses
   them rather than writing another.

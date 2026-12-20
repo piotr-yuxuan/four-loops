@@ -122,6 +122,9 @@ shortcuts = true
 solver = "minisat"
 symbolic_bounds = false
 timeout = 60
+
+[rules]
+refuse = ["retired"]
 ```
 
 `locale`, required, names the locale of the entries as BCP 47 writes it by convention: a
@@ -136,8 +139,20 @@ that `decision new`, `difference new`, `decision settle`, `difference close` and
 `code.toml` as `home add` writes it, the baseline that `sweep` writes, and the lock, above its
 own first line. A file written by hand keeps what its author wrote.
 
+`[rules] refuse`, optional, lists the rules about names that refuse an edit in the hook and fail the
+sweep. By default it is empty, and every rule advises: the hook lets the edit through and gives the
+agent the same message, and the sweep prints `advice:` and passes. Raise a rule once its advice has
+proved right in your project ([words and names](../explanation/words-and-names.md)).
+
+| Rule | Breaks it |
+|---|---|
+| `retired` | a name that an accepted ruling retired |
+| `rejected` | a word that a concept avoids, bare, in its own files |
+| `homeless` | a type that no concept's home names |
+| `defined-twice` | a type's name defined more than once outside tests, which only the sweep looks for |
+
 `adopt` refuses settings that would not serve: a `header` with a line that is not a comment,
-no `locale` or one that is no such tag, a `scope` or a `timeout` below 1, a `confirm_scope`
+no `locale` or one that is no such tag, a rule under `refuse` that is none of these, a `scope` or a `timeout` below 1, a `confirm_scope`
 below `scope`, or a `solver` other than `minisat`, `glucose` and `sat4j`. A header with such a
 line, written by hand and not adopted, refuses every command that writes the lock or a record,
 until the settings are restored or corrected.
@@ -347,7 +362,8 @@ rule = "homeless"
 name = "LegacyRow"
 ```
 
-The violations accepted when the tool was adopted, by rule and name. It only shrinks:
+The violations accepted when the tool was adopted, by rule and name, whether the rule refuses or
+advises: the sweep tells of them no more. It only shrinks:
 `four-loops sweep --prune` removes the entries that no longer occur, and only
 `four-loops sweep --write-baseline`, on an open store, adds entries. `--prune` starts from
 the baseline as recorded, committed or not, and refuses one changed outside four-loops. An

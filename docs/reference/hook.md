@@ -67,16 +67,20 @@ type, destructuring patterns, and `match` and `for` bindings are not read. Test 
 (`#[cfg(test)]`, `#[test]` and the like) and the members of trait implementations, whose names
 the trait fixes, are never judged.
 
+The rules `retired`, `homeless` and `rejected` advise by default: the decision is *inform*, with the
+message of the refusal. Each refuses once `[rules] refuse` in `four-loops.toml` lists it
+([store.md](store.md#four-loopstoml)). The store's own guard always refuses.
+
 | Rule | Applies to | Decision |
 |---|---|---|
 | store | an edit of any file under a `.concepts/`, a domain's too | refuse, naming the route that keeps the rest of the file byte for byte: copy it out of `.concepts/`, edit the copy, then run `four-loops write <path> < copy`, with `--decision <id>` for the specification; a domain's file is named from the project's root |
-| retired | an item whose name holds a name that a ruling retired, as consecutive words | refuse, naming the replacement and the ruling; inside an item, inform |
-| homeless | a struct, enum, union, trait or type alias that no concept's home names (when `[rust] homes`) | refuse: `four-loops home add <Concept> <Type>` if it serves an existing concept; otherwise the specification changes first, which a frozen store defers, and meanwhile the need is recorded as a `definition-defect` |
-| rejected | an item whose name holds a word that a concept's entry lists under `avoid` without a sense, in a file that the concept's `paths` claim, unless an item of that kind, scope and name stands already in another adapted file, which the edit then moves or copies | refuse |
+| retired | an item whose name holds a name that a ruling retired, as consecutive words | inform, or refuse when raised, naming the replacement and the ruling; inside an item, inform |
+| homeless | a struct, enum, union, trait or type alias that no concept's home names (when `[rust] homes`) | inform, or refuse when raised: `four-loops home add <Concept> <Type>` if it serves an existing concept; otherwise the specification changes first, which a frozen store defers, and meanwhile the need is recorded as a `definition-defect` |
+| rejected | an item whose name holds a word that a concept's entry lists under `avoid` without a sense, in a file that the concept's `paths` claim, unless an item of that kind, scope and name stands already in another adapted file, which the edit then moves or copies | inform, or refuse when raised |
 | advised | the same word elsewhere, or moved, or inside an item, or a word listed with a sense; never in a parameter or a local unless the word's `roles` name them, nor in the files of a concept that the word's `allow` names | inform |
 | guidance | an added name that a verdict names, or an added item | inform, after the verdicts: see [Guidance](#guidance) |
 | steer | an item added to a file that a concept's `paths` claim | inform: the concept's summary line and its operations |
-| retired in text | a retired name brought into a file under `[words] paths`, counted by the lines that hold it, so that a line moved or changed is not new | refuse, naming the lines that bring the name in: a line left unchanged, wherever it moved, stands first for one that held it already |
+| retired in text | the rule `retired`, for a retired name brought into a file under `[words] paths`, counted by the lines that hold it, so that a line moved or changed is not new | inform, or refuse when raised, naming the lines that bring the name in: a line left unchanged, wherever it moved, stands first for one that held it already |
 | shell | a command that redirects to, or runs `tee`, `rm`, `touch`, `truncate` on a path under `.concepts/`; `cp`, `mv`, `install`, `ln` into it; `sed -i` on it; `git checkout` or `git restore` of it, or run in it through `-C` or `--work-tree`; or `four-loops decision accept`, `open`, `ack` or `sweep --write-baseline`, which are the owner's | refuse |
 | broken store | a store that does not read | refuse edits of `.concepts/`; inform on edits of adapted Rust files; silence otherwise |
 

@@ -37,11 +37,12 @@ const LEGACY: &str = "pub struct Relation;\n\npub struct Stray;\n\n\
     pub fn holder_count() -> usize {\n    0\n}\n\n\
     pub fn node_count() -> usize {\n    0\n}\n";
 
-/// A project whose store four-loops made and recorded, with `src/relation.rs`, which
-/// Relation claims, and `src/other.rs`, which no concept claims.
+/// A project whose store four-loops made and recorded, its rules about names refusing, with
+/// `src/relation.rs`, which Relation claims, and `src/other.rs`, which no concept claims.
 fn project() -> Project {
     let project = Project::new();
     project.ok(&["init", "--locale", "en-GB"]);
+    project.write(".concepts/four-loops.toml", common::REFUSING);
     project.write(".concepts/relation.en-GB.md", RELATION);
     project.write(".concepts/decisions/R1.toml", RULING);
     project.write(".concepts/code.toml", CODE);
@@ -167,6 +168,36 @@ fn a_rejected_word_is_refused_in_a_file_that_its_concept_claims() {
     let input = add(&project, "src/relation.rs", "pub fn relations_of() {}\n", "pub fn node_count() {}\n");
     let reason = denied(answer(&project, &input));
     assert!(reason.contains("node_count") && reason.contains("Relation"), "{reason}");
+}
+
+#[test]
+fn a_rule_that_the_settings_do_not_raise_advises_in_the_same_words() {
+    let project = project();
+    let edits = [
+        add(&project, "src/other.rs", "pub fn other() {}\n", "pub fn holder_count() {}\n"),
+        add(&project, "src/other.rs", "pub fn other() {}\n", "pub struct Stray;\n"),
+        add(&project, "src/relation.rs", "pub fn relations_of() {}\n", "pub fn node_count() {}\n"),
+        write(&project, "notes/plan.md", "The Holder keeps it.\n"),
+    ];
+    let refusals: Vec<String> = edits.iter().map(|edit| denied(answer(&project, edit))).collect();
+    let refuse = |rules: &str| {
+        project.write(".concepts/four-loops.toml", &format!("locale = \"en-GB\"\n\n[rules]\nrefuse = [{rules}]\n"));
+        project.ok(&["adopt"]);
+    };
+    refuse("");
+    for (edit, refusal) in edits.iter().zip(&refusals) {
+        let advice = informed(answer(&project, edit));
+        assert!(
+            refusal.lines().all(|line| advice.contains(line.trim_start_matches("four-loops: "))),
+            "{refusal}\n{advice}"
+        );
+    }
+    denied(answer(&project, &write(&project, ".concepts/code.toml", "")));
+    refuse("\"retired\"");
+    denied(answer(&project, &edits[0]));
+    denied(answer(&project, &edits[3]));
+    informed(answer(&project, &edits[1]));
+    informed(answer(&project, &edits[2]));
 }
 
 #[test]

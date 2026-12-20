@@ -8,7 +8,7 @@ a coding agent's edits through a hook. These pages are arranged after
 ## Tutorials
 
 - [Your first concept store](tutorials/getting-started.md): a lending library, from an empty
-  folder to a checked store, a concept defined twice found, and an edit refused.
+  folder to a checked store, a concept defined twice found, and an edit advised on.
 
 ## How-to guides
 
