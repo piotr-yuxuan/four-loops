@@ -16,15 +16,19 @@ enum Step {
     Command { line: String, expected: Vec<String> },
 }
 
-/// The steps of a tutorial: fenced blocks whose info string names a `file=`, and console
-/// blocks, whose lines that open with `$ ` are commands.
+/// The steps of a tutorial: fenced blocks under a line that is a path alone, as in
+/// `` `src/book.rs`: ``, and console blocks, whose lines that open with `$ ` are commands.
 fn steps(text: &str) -> Vec<Step> {
     let mut steps = Vec::new();
     let mut lines = text.lines();
+    let mut above = "";
     while let Some(line) = lines.next() {
-        let Some(info) = line.strip_prefix("```") else { continue };
+        let Some(info) = line.strip_prefix("```") else {
+            above = if line.is_empty() { above } else { line };
+            continue;
+        };
         let body: Vec<&str> = lines.by_ref().take_while(|line| *line != "```").collect();
-        if let Some(path) = info.split_whitespace().find_map(|word| word.strip_prefix("file=")) {
+        if let Some(path) = std::mem::take(&mut above).strip_prefix('`').and_then(|line| line.strip_suffix("`:")) {
             steps.push(Step::File { path: path.to_owned(), text: body.join("\n") + "\n" });
         } else if info == "console" {
             for line in body {

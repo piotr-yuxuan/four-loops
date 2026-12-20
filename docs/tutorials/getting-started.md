@@ -26,17 +26,23 @@ British English, its README, empty folders for the decisions and the differences
 Each concept is a pair: its part of the specification in Alloy, `<concept>.als`, beside its
 entry, `<concept>.en-GB.md`. Write the concepts of the library in Alloy first, one file each:
 
-```alloy file=.concepts/book.als
+`.concepts/book.als`:
+
+```alloy
 -- Book: a copy that members can borrow.
 sig Book {}
 ```
 
-```alloy file=.concepts/member.als
+`.concepts/member.als`:
+
+```alloy
 -- Member: someone who may borrow books.
 sig Member {}
 ```
 
-```alloy file=.concepts/loan.als
+`.concepts/loan.als`:
+
+```alloy
 -- Loan: one book lent to one member.
 sig Loan { book: one Book, member: one Member }
 
@@ -47,7 +53,9 @@ assert LentOnce { all b: onLoan | one book.b }
 check LentOnce for 3
 ```
 
-```alloy file=.concepts/on-loan.als
+`.concepts/on-loan.als`:
+
+```alloy
 -- on loan: the books that a loan holds.
 fun onLoan: set Book { Loan.book }
 ```
@@ -90,7 +98,9 @@ Each concept gets its entry: what it means, first, in one sentence. An entry tha
 rule cites the fact or the assertion that states it, by name, so that a reader finds the
 Alloy that settles a doubt.
 
-```markdown file=.concepts/book.en-GB.md
+`.concepts/book.en-GB.md`:
+
+```markdown
 +++
 concept = "Book"
 tier = "kernel"
@@ -103,7 +113,9 @@ avoid = ["item", "copy: for the book itself"]
 A copy that members can borrow.
 ```
 
-```markdown file=.concepts/member.en-GB.md
+`.concepts/member.en-GB.md`:
+
+```markdown
 +++
 concept = "Member"
 tier = "kernel"
@@ -116,7 +128,9 @@ avoid = ["user", "customer"]
 Someone who may borrow books.
 ```
 
-```markdown file=.concepts/loan.en-GB.md
+`.concepts/loan.en-GB.md`:
+
+```markdown
 +++
 concept = "Loan"
 tier = "kernel"
@@ -129,7 +143,9 @@ One book lent to one member. A book is in at most one loan at a time (L1,
 `OneLoanPerBook`), so every book on loan is lent once (`LentOnce`).
 ```
 
-```markdown file=.concepts/on-loan.en-GB.md
+`.concepts/on-loan.en-GB.md`:
+
+```markdown
 +++
 concept = "on loan"
 tier = "derived"
@@ -216,7 +232,9 @@ restored on-loan.als
 
 The code renders the concepts. Write a module for books:
 
-```rust file=src/book.rs
+`src/book.rs`:
+
+```rust
 /// A copy that members can borrow.
 pub struct Book {
     pub title: String,
@@ -253,7 +271,9 @@ Once the hook is installed, every session of Claude Code begins with this page.
 The same hook, `four-loops hook claude`, also runs before every edit, with the edit as JSON on
 standard input. Here is the edit an agent would send to add a type that no concept claims:
 
-```json file=edit.json
+`edit.json`:
+
+```json
 {"session_id": "tutorial", "cwd": ".", "hook_event_name": "PreToolUse", "tool_name": "Edit",
  "tool_input": {"file_path": "src/book.rs", "old_string": "pub struct Book {", "new_string": "pub struct Shelf;\n\npub struct Book {", "replace_all": false}}
 ```
