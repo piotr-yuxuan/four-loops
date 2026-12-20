@@ -27,7 +27,31 @@ use crate::vocabulary::Avoid;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Level {
     Error,
+    /// Nothing is wrong, and the store does not pass: the owner has an answer to give.
+    Awaiting,
     Warning,
+}
+
+impl std::fmt::Display for Level {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        f.write_str(match self {
+            Level::Error => "error",
+            Level::Awaiting => "awaiting the owner",
+            Level::Warning => "warning",
+        })
+    }
+}
+
+/// What everything that the check found comes to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Verdict {
+    Passed,
+    Failed,
+    /// A command of Alloy passed its deadline, which can leave every check decided, as a joint run
+    /// does: neither a pass nor a defect found.
+    Undecided,
+    /// Nothing failed, and the owner has an answer to give.
+    Awaiting,
 }
 
 /// One thing the check found.
@@ -56,11 +80,14 @@ pub struct Outcome {
 }
 
 impl Outcome {
-    /// Whether the store passes: no error, and no command of Alloy past its deadline, which
-    /// can leave every verdict decided, as a joint run does, yet the check undecided.
-    pub fn passed(&self) -> bool {
-        self.findings.iter().all(|finding| finding.level == Level::Warning)
-            && self.alloy.iter().all(|checked| checked.report.undecided == 0)
+    pub fn verdict(&self) -> Verdict {
+        let found = |level: Level| self.findings.iter().any(|finding| finding.level == level);
+        match self.alloy.iter().any(|checked| checked.report.undecided > 0) {
+            true => Verdict::Undecided,
+            false if found(Level::Error) => Verdict::Failed,
+            false if found(Level::Awaiting) => Verdict::Awaiting,
+            false => Verdict::Passed,
+        }
     }
 
     fn add(&mut self, level: Level, area: &'static str, message: impl Into<String>) {
@@ -195,14 +222,24 @@ pub fn run(store: &Store, options: &Options) -> Result<Outcome, String> {
             specifications(&mut outcome, &read, &mut concepts)?
         }
     };
-    let authorised =
-        lock.spec_decision.as_ref().is_some_and(|id| decisions.iter().any(|d| &d.id == id && d.authorises()));
-    if failures.is_some() && !authorised {
-        outcome.add(
-            Level::Error,
-            "authorised",
-            "the recorded specification cites no accepted ruling: adopt it with `--decision <id>`",
-        );
+    if !lock.accepted(&decisions) {
+        let followed = decisions.iter().find(|d| lock.spec_decision.as_ref() == Some(&d.id));
+        match followed.filter(|ruling| ruling.proposed() || ruling.authorises()) {
+            Some(Decision { id, .. }) => outcome.add(
+                Level::Awaiting,
+                "authorised",
+                format!(
+                    "the specification follows {id}, and the owner has not accepted it as it is: ask them to run \
+                     `four-loops decision accept {id}` at a terminal"
+                ),
+            ),
+            None => outcome.add(
+                Level::Error,
+                "authorised",
+                "the specification follows no ruling that stands: `four-loops adopt <file>.als --decision <id>` cites \
+                 one, proposed or accepted",
+            ),
+        }
     }
     let differing = records::difference_problems(&differences, &decisions, &concepts, options.today).into_iter();
     outcome.extend(
@@ -213,6 +250,9 @@ pub fn run(store: &Store, options: &Options) -> Result<Outcome, String> {
     let pending = decisions.iter().filter(|d| d.pending).map(|d| &d.id);
     let pending = pending.chain(differences.iter().filter(|d| d.pending).map(|d| &d.id));
     outcome.extend(Level::Warning, "records", pending.map(|id| format!("{id} awaits the owner's acknowledgement")));
+    let proposed = decisions.iter().filter(|d| d.proposed());
+    let proposed = proposed.map(|d| format!("{} is proposed, and awaits the owner's acceptance", d.id));
+    outcome.extend(Level::Warning, "records", proposed);
     for (folder, _) in stores.all() {
         let code = stores.code(folder)?;
         let unbound =
@@ -524,15 +564,21 @@ fn specification(
 mod tests {
     use super::*;
 
-    /// Undecided is no pass (`docs/reference/commands.md`, status 3), even when every verdict
-    /// was decided after a joint run passed its deadline.
+    /// Undecided is no pass (`docs/reference/commands.md`, status 3), even when every check was
+    /// decided after a joint run passed its deadline; nor is an answer that the owner owes, status
+    /// 4, which an error hides.
     #[test]
-    fn an_undecided_command_is_no_pass() {
+    fn neither_an_undecided_command_nor_an_answer_awaited_is_a_pass() {
         let warning = Finding { level: Level::Warning, area: "records", message: "Q1 awaits".into() };
         let checked = |report| Checked { store: String::new(), report, cached: false };
         let decided = Outcome { findings: vec![warning.clone()], alloy: vec![checked(Report::default())] };
-        assert!(decided.passed());
+        assert_eq!(decided.verdict(), Verdict::Passed);
         let undecided = Report { undecided: 1, ..Report::default() };
-        assert!(!Outcome { findings: vec![warning], alloy: vec![checked(undecided)] }.passed());
+        let undecided = Outcome { findings: vec![warning.clone()], alloy: vec![checked(undecided)] };
+        assert_eq!(undecided.verdict(), Verdict::Undecided);
+        let of = |level| Finding { level, ..warning.clone() };
+        let findings = |findings: Vec<Finding>| Outcome { findings, alloy: vec![] }.verdict();
+        assert_eq!(findings(vec![of(Level::Awaiting), warning.clone()]), Verdict::Awaiting);
+        assert_eq!(findings(vec![of(Level::Awaiting), of(Level::Error)]), Verdict::Failed);
     }
 }

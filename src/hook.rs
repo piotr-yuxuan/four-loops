@@ -147,7 +147,7 @@ pub fn before(edit: &Edit, context: &Context, read: impl Fn(&Path) -> Option<Str
             "The concept store changes only through four-loops, so that every change is validated and \
              recorded. To keep the rest of the file byte for byte, copy it out of `.concepts/`, edit the copy, \
              then run `four-loops write {relative} < copy`, adding `--decision <id>` for the specification, \
-             citing an accepted ruling."
+             citing the ruling, proposed or accepted, that it follows."
         ));
     }
     let old = read(file).unwrap_or_default();
@@ -407,14 +407,16 @@ impl Simple {
                  report as tampering. Use `four-loops write <path> < file`, `four-loops adopt` or `four-loops restore`.",
             );
         }
+        let verb = |of: &[&str]| arguments.iter().copied().find(|argument| of.contains(argument));
         let owners = match subcommand(&["--root"]).map(|at| arguments[at]) {
             Some("open" | "ack") => true,
+            Some("decision") => verb(&["new", "accept", "settle"]) == Some("accept"),
             Some("sweep") => arguments.contains(&"--write-baseline"),
             _ => false,
         };
         (name == Some("four-loops") && owners).then_some(
-            "Only the owner opens the concept store, acknowledges records and accepts a baseline: ask them to run \
-             this command themselves.",
+            "Only the owner accepts a ruling, opens the concept store, acknowledges records and accepts a baseline: \
+             ask them to run this command themselves.",
         )
     }
 }

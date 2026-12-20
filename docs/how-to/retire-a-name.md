@@ -1,16 +1,29 @@
 # Retire a name
 
-This guide retires a name for good: a ruling records the old name and its replacement, after
-which the hook refuses any new item named with it and the sweep fails on every occurrence left.
+This guide retires a name for good: a ruling records the old name and its replacement; once the
+owner accepts it, the hook refuses any new item named with it and the sweep fails on every occurrence left.
 You then clear that residue, and accept into the baseline, for now, what cannot go yet.
 
 You need an open store. If the name is also a concept of the specification, renaming it there
 needs a JDK 17 or later and the Alloy 6.2 jar named by `FOUR_LOOPS_ALLOY_JAR`.
 
-## Record the ruling
+## Propose the ruling
 
 ```console
 $ four-loops decision new --id L4 --title "Member replaces patron" --retire Patron=Member
+adopted decisions/L4.toml
+```
+
+A proposed ruling retires nothing yet. The owner accepts it at a terminal
+([Have a meaning accepted](have-a-meaning-accepted.md)):
+
+```console
+$ four-loops decision accept L4
+L4: Member replaces patron
+
+It retires the name `Patron`, for `Member`.
+...
+> Yes. We have said member since the new desk opened.
 adopted decisions/L4.toml
 ```
 
@@ -51,8 +64,8 @@ paths = ["docs/**/*.md", "README.md"]
 ## Rename the concept in the specification
 
 If the retired name is a declaration of the specification or the concept of an English entry,
-change the specification under the same ruling, as
-[Change the specification](change-the-specification.md) shows: rename the declaration, redraft
+change the specification under the same ruling, best before the owner accepts it, so that they read
+both at once, as [Change the specification](change-the-specification.md) shows: rename the declaration, redraft
 its entries, and rename the concept's table in `code.toml`, here `[concept.Patron]` to
 `[concept.Member]`.
 

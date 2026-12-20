@@ -10,6 +10,8 @@ use common::Project;
 
 const RULING: &str =
     "id = \"R1\"\nkind = \"ruling\"\nstatus = \"accepted\"\ntitle = \"A relation has named columns\"\n";
+/// A ruling that awaits the owner's acceptance.
+const PROPOSAL: &str = "id = \"R2\"\nkind = \"ruling\"\nstatus = \"proposed\"\ntitle = \"A view is a relation\"\n";
 /// An open question recorded while the store was frozen, which awaits the owner.
 const QUESTION: &str =
     "id = \"Q1\"\nkind = \"open-question\"\nstatus = \"open\"\ntitle = \"Is a view a relation?\"\npending = true\n";
@@ -169,24 +171,30 @@ fn an_entry_is_approved_only_against_a_recorded_specification() {
     assert_eq!(attempt(&project, &both, ""), Ok(()));
 }
 
+/// A decision that the owner has not taken changes freely while the store is open.
 #[test]
-fn decisions_are_recorded_and_settled_while_open() {
+fn proposals_and_questions_change_in_any_way_while_open() {
     let open = project(State::Open);
-    assert_eq!(attempt(&open, &["write", "decisions/R2.toml"], &RULING.replace("R1", "R2")), Ok(()));
-    let superseded = format!("{}by = \"R2\"\n", RULING.replace("accepted", "superseded"));
-    assert_eq!(attempt(&open, &["write", "decisions/R1.toml"], &superseded), Ok(()));
+    assert_eq!(attempt(&open, &["write", "decisions/R2.toml"], PROPOSAL), Ok(()));
+    assert_eq!(attempt(&open, &["write", "decisions/R2.toml"], &PROPOSAL.replace("A view", "A table")), Ok(()));
+    assert_eq!(delete(&open, "decisions/R2.toml"), Ok(()));
+    assert_eq!(attempt(&open, &["write", "decisions/Q1.toml"], &QUESTION.replace("a view", "a table")), Ok(()));
+    assert_eq!(delete(&open, "decisions/Q1.toml"), Ok(()));
 }
 
 #[test]
-fn a_frozen_store_records_only_new_open_questions_pending() {
+fn a_frozen_store_records_only_new_decisions_that_await_the_owner() {
     let frozen = project(State::Frozen);
+    assert_eq!(attempt(&frozen, &["write", "decisions/R2.toml"], PROPOSAL), Ok(()));
+    frozen.commit("Propose");
+    assert!(attempt(&frozen, &["write", "decisions/R2.toml"], &PROPOSAL.replace("A view", "A table")).is_err());
     assert_eq!(attempt(&frozen, &["write", "decisions/Q2.toml"], &QUESTION.replace("Q1", "Q2")), Ok(()));
     let not_pending = QUESTION.replace("Q1", "Q3").replace("pending = true\n", "");
     assert!(attempt(&frozen, &["write", "decisions/Q3.toml"], &not_pending).is_err());
     let settled = QUESTION.replace("Q1", "Q4").replace("\"open\"", "\"settled\"");
     assert!(attempt(&frozen, &["write", "decisions/Q4.toml"], &settled).is_err());
-    let ruling = format!("{}pending = true\n", RULING.replace("R1", "R2"));
-    assert!(attempt(&frozen, &["write", "decisions/R2.toml"], &ruling).is_err());
+    let ruling = format!("{}pending = true\n", RULING.replace("R1", "R3"));
+    assert!(attempt(&frozen, &["write", "decisions/R3.toml"], &ruling).is_err());
     assert!(attempt(&frozen, &["write", "decisions/R1.toml"], &RULING.replace("named columns", "columns")).is_err());
     assert!(delete(&frozen, "decisions/R1.toml").is_err());
 }
@@ -228,7 +236,7 @@ fn a_frozen_store_names_the_two_roles_of_a_difference() {
     let refusals = [
         attempt(&frozen, &["write", "kernel.als", "--decision", "R1"], &SPEC.replace("{}", "{ c: set Relation }")),
         attempt(&frozen, &["write", "relation.en-GB.md"], &ENTRY.replace("rows", "tuples")),
-        attempt(&frozen, &["decision", "new", "--id", "R2", "--title", "A view is a relation"], ""),
+        attempt(&frozen, &["write", "decisions/Q1.toml"], &QUESTION.replace("a view", "a table")),
         attempt(&frozen, &["write", "four-loops.toml"], "[spec]\nscope = 4\n"),
     ];
     for refusal in refusals {
@@ -452,6 +460,7 @@ fn adopt_starts_a_lock_only_where_head_holds_none() {
     assert_eq!(field(&project, "concepts.lock", "state"), Some("frozen".into()));
     let written = Project::new();
     written.write(".concepts/decisions/R1.toml", RULING);
+    written.commit("Write a store by hand");
     written.ok(&["adopt"]);
     assert_eq!(field(&written, "concepts.lock", "state"), Some("open".into()));
 }
@@ -509,7 +518,7 @@ fn restore_returns_a_file_to_its_version_in_head() {
 fn restore_changes_no_file_when_one_of_them_cannot_be_restored() {
     let project = project(State::Open);
     // Recorded and not committed: HEAD holds no version of it.
-    assert_eq!(attempt(&project, &["write", "decisions/R2.toml"], &RULING.replace("R1", "R2")), Ok(()));
+    assert_eq!(attempt(&project, &["write", "decisions/R2.toml"], PROPOSAL), Ok(()));
     project.write(".concepts/decisions/R1.toml", "tampered\n");
     assert!(attempt(&project, &["restore", "decisions/R1.toml", "decisions/R2.toml"], "").is_err());
     assert_eq!(project.read(".concepts/decisions/R1.toml"), "tampered\n");
@@ -521,10 +530,10 @@ fn restore_changes_no_file_when_one_of_them_cannot_be_restored() {
 #[test]
 fn restore_refuses_when_head_does_not_hold_the_recorded_version() {
     let project = project(State::Open);
-    assert_eq!(attempt(&project, &["write", "decisions/R1.toml"], &RULING.replace("named columns", "columns")), Ok(()));
-    project.write(".concepts/decisions/R1.toml", "tampered\n");
-    assert!(attempt(&project, &["restore", "decisions/R1.toml"], "").is_err());
-    assert_eq!(project.read(".concepts/decisions/R1.toml"), "tampered\n");
+    assert_eq!(attempt(&project, &["write", "decisions/Q1.toml"], &QUESTION.replace("a view", "a table")), Ok(()));
+    project.write(".concepts/decisions/Q1.toml", "tampered\n");
+    assert!(attempt(&project, &["restore", "decisions/Q1.toml"], "").is_err());
+    assert_eq!(project.read(".concepts/decisions/Q1.toml"), "tampered\n");
 }
 
 /// The lock, the cache and a stray file are no managed files: they have no recorded version.
@@ -544,12 +553,12 @@ fn restore_refuses_a_file_that_is_not_managed() {
 fn restore_reads_head_for_a_store_below_the_repository_root() {
     let project = Project::new();
     project.ok(&["--root", "service", "init", "--locale", "en-GB"]);
-    project.write("service/.concepts/decisions/R1.toml", RULING);
+    project.write("service/.concepts/decisions/R2.toml", PROPOSAL);
     project.ok(&["--root", "service", "adopt"]);
     project.commit("Adopt the store");
-    project.write("service/.concepts/decisions/R1.toml", "tampered\n");
-    project.ok(&["--root", "service", "restore", "decisions/R1.toml"]);
-    assert_eq!(project.read("service/.concepts/decisions/R1.toml"), RULING);
+    project.write("service/.concepts/decisions/R2.toml", "tampered\n");
+    project.ok(&["--root", "service", "restore", "decisions/R2.toml"]);
+    assert_eq!(project.read("service/.concepts/decisions/R2.toml"), PROPOSAL);
 }
 
 #[test]
@@ -601,18 +610,28 @@ fn a_record_needs_an_identifier() {
 }
 
 #[test]
-fn settle_settles_an_open_question_and_supersedes_a_ruling_while_open() {
+fn settle_settles_a_question_while_open() {
     let open = project(State::Open);
-    assert_eq!(attempt(&open, &["decision", "settle", "Q1"], ""), Ok(()));
+    open.ok(&["decision", "new", "--id", "R2", "--title", "A view is a relation"]);
+    assert!(attempt(&open, &["decision", "settle", "Q1", "--by", "R2"], "").is_err(), "R2 is not accepted");
+    assert_eq!(attempt(&open, &["decision", "settle", "Q1", "--by", "R1"], ""), Ok(()));
     assert_eq!(field(&open, "decisions/Q1.toml", "status"), Some("settled".into()));
+    assert_eq!(field(&open, "decisions/Q1.toml", "by"), Some("R1".into()));
     assert!(attempt(&open, &["decision", "settle", "Q1"], "").is_err(), "settled already");
-    open.ok(&["decision", "new", "--id", "R2", "--title", "A relation's columns are named"]);
-    assert!(attempt(&open, &["decision", "settle", "R1"], "").is_err(), "a ruling is superseded by a decision");
-    assert_eq!(attempt(&open, &["decision", "settle", "R1", "--by", "R2"], ""), Ok(()));
-    assert_eq!(field(&open, "decisions/R1.toml", "status"), Some("superseded".into()));
-    assert_eq!(field(&open, "decisions/R1.toml", "by"), Some("R2".into()));
     let frozen = project(State::Frozen);
     assert!(attempt(&frozen, &["decision", "settle", "Q1"], "").is_err());
+}
+
+#[test]
+fn settle_withdraws_a_proposal_and_leaves_what_the_owner_accepted() {
+    let open = project(State::Open);
+    open.ok(&["decision", "new", "--id", "R2", "--title", "A view is a relation"]);
+    assert_eq!(attempt(&open, &["decision", "settle", "R2"], ""), Ok(()));
+    assert_eq!(field(&open, "decisions/R2.toml", "status"), Some("withdrawn".into()));
+    for by in [&["decision", "settle", "R1"][..], &["decision", "settle", "R1", "--by", "R2"]] {
+        assert!(attempt(&open, by, "").is_err(), "the owner accepted R1");
+    }
+    assert_eq!(field(&open, "decisions/R1.toml", "status"), Some("accepted".into()));
 }
 
 #[test]
@@ -636,7 +655,7 @@ fn writing_an_entry_advises_the_facts_it_never_names() {
     common::alloy();
     let project = Project::new();
     project.ok(&["init", "--locale", "en-GB"]);
-    project.write(".concepts/decisions/R1.toml", RULING);
+    project.write(".concepts/decisions/R2.toml", PROPOSAL);
     project.write(".concepts/book.als", "--@ four-loops/aux\nsig Book {}\n");
     let loan = "sig Loan { book: one Book }\n\nfact OneLoanPerBook { all b: Book | lone book.b }\n\n\
                 assert LentOnce { all b: Loan.book | one book.b }\ncheck LentOnce for 3\n";
@@ -645,7 +664,7 @@ fn writing_an_entry_advises_the_facts_it_never_names() {
         format!("+++\nconcept = \"Loan\"\ntier = \"kernel\"\nalloy = [\"Loan\"]\n+++\n\n# Loan\n\n{body}\n")
     };
     project.write(".concepts/loan.en-GB.md", &entry("One book lent to one member."));
-    let adopted = project.ok(&["adopt", "--decision", "R1"]);
+    let adopted = project.ok(&["adopt", "--decision", "R2"]);
     let advice = "advice: loan.en-GB.md does not name OneLoanPerBook, LentOnce, of loan.als: cite each where the entry \
                   restates it";
     assert!(adopted.lines().any(|line| line == advice), "{adopted}");

@@ -48,9 +48,9 @@ recorded while it is built:
 
 1. While the store is open, declare in the plan the concept changes that it needs, the rulings
    and the declarations added, changed or removed, and answer the questions that it raises.
-2. Once the owner approves the plan, make those changes: record the rulings, change the
-   specification and redraft the entries, until `four-loops check` passes
-   ([Change the specification](change-the-specification.md)).
+2. Once the owner approves the plan, make those changes: propose the rulings, change the
+   specification and redraft the entries, then have the owner accept them, until `four-loops check`
+   passes ([Change the specification](change-the-specification.md)).
 3. Put the diff since the plan's starting point in the plan, under its concept changes. `sed`
    demotes the diff's headings below the plan's own:
 
@@ -91,7 +91,9 @@ show reversed. Read the diff against the plan:
 - each home added claims a type for the right concept;
 - each open question and difference recorded while the store was frozen awaits the owner, who
   acknowledges it with `four-loops ack` and then settles, closes or keeps it
-  ([Record a difference](record-a-difference.md)).
+  ([Record a difference](record-a-difference.md));
+- each ruling that is proposed awaits their acceptance
+  ([Have a meaning accepted](have-a-meaning-accepted.md)).
 
 Run `four-loops sweep` in the review as well: the hook judged only what each edit added, and the
 sweep finds residue anywhere in the tree, in files that the plan did not touch included.

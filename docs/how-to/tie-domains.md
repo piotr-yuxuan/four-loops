@@ -6,7 +6,7 @@ of ties, in the store above both, and is checked with both domains assembled, ne
 root alone.
 
 You need two domains with stores of their own ([add a domain](add-a-domain.md)), an open
-store and an accepted ruling.
+store and a ruling, proposed or accepted.
 
 ## Write the file of ties
 

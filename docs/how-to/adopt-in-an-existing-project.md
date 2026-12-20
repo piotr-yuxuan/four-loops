@@ -89,7 +89,7 @@ provisional are the specification's own baseline: formalise them later, one ruli
    `.concepts/book.en-GB.md`: four-loops assembles the store's files into one specification,
    so no file opens another, and none has a `module` line.
 
-2. Record the ruling that authorises the kernel:
+2. Propose the ruling that authorises the kernel:
 
    ```console
    $ four-loops decision new --id L1 --title "A book is lent to one member at a time"
@@ -99,18 +99,25 @@ provisional are the specification's own baseline: formalise them later, one ruli
 3. Cite the ruling on the line above each fact that states it, `--@ four-loops/decision: L1`,
    and give each formalised entry the declarations it translates, such as `alloy = ["Book"]`.
 
-4. Adopt every change, citing the ruling, then check:
+4. Adopt every change, citing the ruling; the owner accepts both
+   ([Have a meaning accepted](have-a-meaning-accepted.md)); then check:
 
    ```console
    $ four-loops adopt --decision L1
    adopted book.als
    ...
    adopted member.en-GB.md
+   $ four-loops decision accept L1
+   ...
    $ four-loops check
    alloy: ...
    ...
    passed: the store is open
    ```
+
+Rulings that the owner took before four-loops was adopted need no second answer: write each under
+`.concepts/decisions/` as `accepted`, commit them, then run `four-loops adopt`, which takes what HEAD
+holds as said.
 
 Commit the store. [Your first concept store](../tutorials/getting-started.md) writes such a
 kernel from scratch.

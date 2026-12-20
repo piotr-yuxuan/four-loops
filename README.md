@@ -16,7 +16,7 @@ The design behind it works in four loops, by cadence; four-loops serves each:
 
 | Loop | Cadence | four-loops |
 |---|---|---|
-| Concepts | per target state | `check`: Alloy finds contradictions, vacuous concepts, concepts defined twice and concepts that others fix; decisions authorise every change; translations stay in step |
+| Concepts | per target state | `check`: Alloy finds contradictions, vacuous concepts, concepts defined twice and concepts that others fix; the owner accepts every change of meaning, in their own words; translations stay in step |
 | Outlines and chain close | per chain of plans | `diff <revision>`: the change by meaning; `sweep`: the whole tree against the vocabulary |
 | Review | per plan | `diff` in the review, `check` and `sweep` in CI |
 | The edit hook | every edit, in milliseconds | `hook claude`: refuses homeless types, retired names, rejected words and edits of the store, and shows the agent the concept a file serves |

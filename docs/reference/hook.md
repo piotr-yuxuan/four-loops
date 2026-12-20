@@ -77,15 +77,15 @@ the trait fixes, are never judged.
 | guidance | an added name that a verdict names, or an added item | inform, after the verdicts: see [Guidance](#guidance) |
 | steer | an item added to a file that a concept's `paths` claim | inform: the concept's summary line and its operations |
 | retired in text | a retired name brought into a file under `[words] paths`, counted by the lines that hold it, so that a line moved or changed is not new | refuse, naming the lines that bring the name in: a line left unchanged, wherever it moved, stands first for one that held it already |
-| shell | a command that redirects to, or runs `tee`, `rm`, `touch`, `truncate` on a path under `.concepts/`; `cp`, `mv`, `install`, `ln` into it; `sed -i` on it; `git checkout` or `git restore` of it, or run in it through `-C` or `--work-tree`; or `four-loops open`, `ack` or `sweep --write-baseline` | refuse |
+| shell | a command that redirects to, or runs `tee`, `rm`, `touch`, `truncate` on a path under `.concepts/`; `cp`, `mv`, `install`, `ln` into it; `sed -i` on it; `git checkout` or `git restore` of it, or run in it through `-C` or `--work-tree`; or `four-loops decision accept`, `open`, `ack` or `sweep --write-baseline`, which are the owner's | refuse |
 | broken store | a store that does not read | refuse edits of `.concepts/`; inform on edits of adapted Rust files; silence otherwise |
 
 Heredoc bodies are left out of the shell rule, so that `four-loops write <path> <<'EOF'` with
 Alloy's `->` and `=>` in its body passes. A body ends at the line that is its delimiter; a `<<`
 that no such line follows, such as the shift of `$((1<<2))`, leaves out nothing. The shell rule
 is evidence, not prevention: it reads neither the commands in backticks nor the argument of
-`bash -c`, and an agent with a shell can always write a file, which the store's check then
-reports as tampering.
+`bash -c`, nor what a harness's other tools run, such as one that types into a terminal; and an
+agent with a shell can always write a file, which the store's check then reports as tampering.
 
 ## Guidance
 

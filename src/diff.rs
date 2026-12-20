@@ -6,7 +6,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::Path;
-use std::process::Command;
+use std::process::{Command, Output};
 
 use crate::alloy::{Runner, Setup};
 use crate::assembly::{Assembly, Sources};
@@ -14,26 +14,40 @@ use crate::records::{Decision, Difference};
 use crate::spec::{self, Description};
 use crate::store::{self, Store, Stores};
 
+/// Runs git in the project's root.
+fn git(store: &Store, args: &[&str]) -> Result<Output, String> {
+    let run = Command::new("git").arg("-C").arg(&store.root).args(args).output();
+    run.map_err(|error| format!("cannot run git: {error}"))
+}
+
+/// The last commit whose lock records a specification that the owner accepted, by its short name;
+/// None when no commit holds one.
+pub fn accepted_revision(store: &Store) -> Result<Option<String>, String> {
+    let (decisions, _) = store.records::<Decision>("decisions", |d| &d.id);
+    let lock = format!("./{}/{}", store::DIR, store::LOCK);
+    let log = git(store, &["log", "--format=%h", "--", &lock])?;
+    for revision in String::from_utf8_lossy(&log.stdout).lines() {
+        let content = git(store, &["show", &format!("{revision}:{lock}")])?;
+        let recorded = toml::from_str::<store::Lock>(&String::from_utf8_lossy(&content.stdout));
+        if recorded.is_ok_and(|lock| lock.version == 2 && lock.accepted(&decisions)) {
+            return Ok(Some(revision.to_owned()));
+        }
+    }
+    Ok(None)
+}
+
 /// The files of every store at a revision, by their paths from the project's root.
 fn files_at(store: &Store, revision: &str) -> Result<BTreeMap<String, Vec<u8>>, String> {
-    let git = |args: &[&str]| {
-        Command::new("git")
-            .arg("-C")
-            .arg(&store.root)
-            .args(args)
-            .output()
-            .map_err(|error| format!("cannot run git: {error}"))
-    };
     // The paths come relative to the project's root, which may lie below the repository's top,
     // and unquoted with `-z`; `./` makes `git show` read them from there.
-    let listing = git(&["ls-tree", "-r", "-z", "--name-only", revision, "--", "."])?;
+    let listing = git(store, &["ls-tree", "-r", "-z", "--name-only", revision, "--", "."])?;
     if !listing.status.success() {
         return Err(format!("git knows no revision {revision}: {}", String::from_utf8_lossy(&listing.stderr).trim()));
     }
     let mut files = BTreeMap::new();
     let listed = String::from_utf8_lossy(&listing.stdout);
     for path in listed.split_terminator('\0').filter(|path| path.split('/').any(|part| part == store::DIR)) {
-        let content = git(&["show", &format!("{revision}:./{path}")])?;
+        let content = git(store, &["show", &format!("{revision}:./{path}")])?;
         if !content.status.success() {
             let error = String::from_utf8_lossy(&content.stderr);
             return Err(format!("git cannot read {path} at {revision}: {}", error.trim()));

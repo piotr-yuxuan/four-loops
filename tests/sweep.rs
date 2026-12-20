@@ -260,6 +260,8 @@ fn domains(sources: &[(&str, &str)]) -> Project {
     project.write("src/engine/.concepts/code.toml", ENGINE_CODE);
     project.write("src/answer/.concepts/plan.en-GB.md", &ENGINE_PLAN.replace("avoid = [\"queue\"]\n", ""));
     project.write("src/answer/.concepts/code.toml", ENGINE_CODE);
+    // A ruling that the owner took before four-loops is committed, then adopted.
+    project.commit("Write the stores");
     project.ok(&["adopt"]);
     for (path, text) in sources {
         project.write(path, text);

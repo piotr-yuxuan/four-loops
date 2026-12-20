@@ -17,6 +17,7 @@ a coding agent's edits through a hook. These pages are arranged after
 - [Point the docs at the concepts](how-to/point-the-docs-at-the-concepts.md)
 - [Add a domain](how-to/add-a-domain.md)
 - [Tie domains together](how-to/tie-domains.md)
+- [Have a meaning accepted](how-to/have-a-meaning-accepted.md)
 - [Change the specification](how-to/change-the-specification.md)
 - [Migrate a store to pairs](how-to/migrate-to-pairs.md)
 - [Retire a name](how-to/retire-a-name.md)

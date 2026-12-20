@@ -45,6 +45,8 @@ fn project() -> Project {
     project.write(".concepts/relation.en-GB.md", RELATION);
     project.write(".concepts/decisions/R1.toml", RULING);
     project.write(".concepts/code.toml", CODE);
+    // A ruling that the owner took before four-loops is committed, then adopted.
+    project.commit("Write the store");
     project.ok(&["adopt"]);
     project.write("src/relation.rs", SOURCE);
     project.write("src/other.rs", "pub fn other() {}\n");
@@ -458,6 +460,9 @@ fn the_commands_that_only_the_owner_runs_are_refused() {
     for command in [
         "four-loops open",
         "four-loops ack D1",
+        "four-loops decision accept R2",
+        "four-loops --root . decision --root . accept R2",
+        "echo Yes | four-loops decision accept R2",
         "four-loops sweep --write-baseline",
         "./target/debug/four-loops open",
         "four-loops --root . open",
@@ -473,6 +478,8 @@ fn the_commands_that_only_the_owner_runs_are_refused() {
             "four-loops sweep",
             "four-loops sweep --prune",
             "four-loops decision new --id Q1 --title open --kind open-question",
+            "four-loops decision new --id R2 --title accept",
+            "four-loops decision settle R2",
             "git add .concepts/decisions/Q1.toml && git commit -q -m 'Record Q1'",
             "git diff -- .concepts",
         ],

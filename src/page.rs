@@ -6,6 +6,7 @@
 
 use std::path::Path;
 
+use crate::records::Decision;
 use crate::store::{self, Binding, Stores};
 use crate::translation::Entry;
 
@@ -52,6 +53,12 @@ fn written(stores: &Stores, path: &str, detail: Detail) -> Result<String, String
     let mut page = OPENING.to_owned();
     if detail < Detail::Whole {
         page += "\nThis page is shortened: `four-loops concepts` prints it whole.\n";
+    }
+    let (decisions, _) = stores.root().records::<Decision>("decisions", |d| &d.id);
+    let proposed = decisions.iter().filter(|d| d.proposed());
+    let proposed: Vec<String> = proposed.map(|d| format!("- {}: {}\n", d.id, d.title)).collect();
+    if !proposed.is_empty() {
+        page += &format!("\nProposed, and not accepted by the owner yet:\n\n{}", proposed.concat());
     }
     let read = stores.of(path);
     for (folder, store) in &read {

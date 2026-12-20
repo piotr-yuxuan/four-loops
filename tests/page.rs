@@ -76,6 +76,16 @@ fn a_concept_has_its_word_meaning_words_to_avoid_entry_and_operations() {
 }
 
 #[test]
+fn the_page_names_the_rulings_that_await_the_owner() {
+    let project = project();
+    project.ok(&["decision", "new", "--id", "R7", "--title", "A loan holds one book"]);
+    project.ok(&["decision", "new", "--id", "Q7", "--title", "Who pays?", "--kind", "open-question"]);
+    let page = project.ok(&["concepts"]);
+    assert!(page.contains("\nProposed, and not accepted by the owner yet:\n\n- R7: A loan holds one book\n"), "{page}");
+    assert!(!page.contains("Q7"), "{page}");
+}
+
+#[test]
 fn a_session_and_a_subagent_start_with_the_page() {
     let project = project();
     let page = project.ok(&["concepts"]);

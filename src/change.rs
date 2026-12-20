@@ -10,7 +10,7 @@ use toml::value::Datetime;
 
 use crate::assembly::Sources;
 use crate::check::{self, Level};
-use crate::records::{self, Decision, DecisionKind, DecisionStatus, Difference};
+use crate::records::{self, Acceptance, Decision, DecisionKind, DecisionStatus, Difference};
 use crate::spec;
 use crate::store::{self, Change, Kind, Lock, State, Store, Stores};
 use crate::translation::Entry;
@@ -32,7 +32,8 @@ pub const README: &str = "# Concepts\n\n\
     - `four-loops adopt <path>` validates and records an edit made by hand;\n\
     - `four-loops write <path> < file` writes a file and records it, for agents;\n\
     - `four-loops restore <path>` returns a file to its recorded version;\n\
-    - `four-loops decision new`, `four-loops difference new` and `four-loops home add`;\n\
+    - `four-loops decision new` proposes a ruling, which the owner accepts at a terminal with\n\
+      `four-loops decision accept`; `four-loops difference new` and `four-loops home add`;\n\
     - `four-loops decision settle`, `four-loops difference close` and `four-loops ack` settle records;\n\
     - `four-loops freeze` and `four-loops open` set the state.\n";
 
@@ -76,7 +77,7 @@ pub fn init(store: &Store, locale: &str) -> Result<(), String> {
 
 /// Validates the changes to the named files, or to every changed file, and records them.
 /// The policy judges each change from the file's text in HEAD and as it is. A change to the
-/// specification needs an accepted ruling and passing checks; an entry is stamped
+/// specification needs a ruling, proposed or accepted, and passing checks; an entry is stamped
 /// with the digest of the fragment it translates.
 pub fn adopt(store: &Store, paths: &[String], decision: Option<&str>, today: Datetime) -> Result<Vec<String>, String> {
     // A store written by hand has no lock yet: adopting it records every file. A store whose
@@ -97,9 +98,15 @@ pub fn adopt(store: &Store, paths: &[String], decision: Option<&str>, today: Dat
     let every = store::changes(&lock.files, &current);
     let named = |path: &str| paths.is_empty() || paths.iter().any(|given| given == path);
     let mut changes: Vec<Change> = every.iter().filter(|change| named(change.path())).cloned().collect();
-    // A named entry that has not changed is approved again: an edit, which the policy judges.
+    // A named entry that has not changed is approved again, and so is a file of the specification
+    // under the ruling given: an edit, which the policy judges.
+    let approved = |path: &str| match Kind::at(path) {
+        Some(Kind::Translation) => true,
+        Some(Kind::Spec) => decision.is_some() && lock.files.contains_key(path),
+        _ => false,
+    };
     let again: Vec<Change> = (paths.iter())
-        .filter(|path| Kind::at(path) == Some(Kind::Translation) && !changes.iter().any(|c| c.path() == *path))
+        .filter(|path| approved(path) && !changes.iter().any(|c| c.path() == *path))
         .map(|path| Change::Edited(path.clone()))
         .collect();
     changes.extend(again);
@@ -175,15 +182,17 @@ fn validate_records(stores: &Stores, changes: &[Change], today: Datetime) -> Res
     if messages.is_empty() { Ok(()) } else { Err(messages.join("\n")) }
 }
 
-/// A change to the specification cites an accepted ruling, and the specification as it is
-/// passes every check.
+/// A change to the specification cites a ruling, proposed to the owner or accepted, and the
+/// specification as it is passes every check. Whether the owner accepted it is the check's to say.
 fn authorise(store: &Store, decision: Option<&str>, today: Datetime) -> Result<(), String> {
     let id =
         decision.ok_or("a change to the specification cites the ruling that authorises it: add `--decision <id>`")?;
     let (decisions, _) = store.records::<Decision>("decisions", |d| &d.id);
     let ruling = decisions.iter().find(|d| d.id == id).ok_or(format!("no record holds the decision {id}"))?;
-    if !ruling.authorises() {
-        return Err(format!("{id} is not an accepted ruling, so it cannot authorise a change to the specification"));
+    if !ruling.authorises() && !ruling.proposed() {
+        return Err(format!(
+            "{id} is not a ruling, proposed or accepted, so no change to the specification follows it"
+        ));
     }
     let outcome = check::run(store, &check::Options { fresh: false, today })?;
     let failures: Vec<String> = outcome
@@ -274,6 +283,12 @@ pub fn write(
     }
     let file = store.file(path);
     let before = fs::read(&file).ok();
+    // A ruling may be accepted and not committed yet, so that HEAD does not hold it as accepted.
+    let recorded = before.as_deref().and_then(|content| std::str::from_utf8(content).ok());
+    let refused = store::unaccepted(recorded, Some(text)).filter(|_| Kind::at(path) == Some(Kind::Decision));
+    if let Some(reason) = refused {
+        return Err(reason);
+    }
     let folder = file.parent().expect("a file of a store is in a folder");
     let made = !folder.exists();
     fs::create_dir_all(folder).map_err(|error| error.to_string())?;
@@ -299,7 +314,7 @@ pub fn write_baseline(store: &Store, text: &str, _today: Datetime) -> Result<Vec
                 .into(),
         );
     }
-    record_baseline(store, lock, text)
+    record(store, lock, &[(store::BASELINE.to_owned(), text.to_owned())])
 }
 
 /// Writes `baseline.toml` with entries removed and records it, as `four-loops sweep --prune`
@@ -315,16 +330,18 @@ pub fn prune_baseline(store: &Store, text: &str) -> Result<Vec<String>, String> 
     if let Some(reason) = store::refusal(lock.state, &change, Some(&recorded), Some(text)) {
         return Err(reason);
     }
-    record_baseline(store, lock, text)
+    record(store, lock, &[(store::BASELINE.to_owned(), text.to_owned())])
 }
 
-/// Writes `baseline.toml` and records its digest in the lock.
-fn record_baseline(store: &Store, mut lock: Lock, text: &str) -> Result<Vec<String>, String> {
-    store::put(&store.path(store::BASELINE), text.as_bytes())
-        .map_err(|error| format!("{}: {error}", store::BASELINE))?;
-    lock.files.insert(store::BASELINE.to_owned(), store::file_digest(text.as_bytes()));
+/// Writes files of the root store, each by its path with its text, and records their digests in the
+/// lock: for the changes that the policy refuses to `adopt`, each of which one command alone makes.
+fn record(store: &Store, mut lock: Lock, files: &[(String, String)]) -> Result<Vec<String>, String> {
+    for (path, text) in files {
+        store::put(&store.path(path), text.as_bytes()).map_err(|error| format!("{path}: {error}"))?;
+        lock.files.insert(path.clone(), store::file_digest(text.as_bytes()));
+    }
     store.write_lock(&lock)?;
-    Ok(vec![format!("adopted {}", store::BASELINE)])
+    Ok(files.iter().map(|(path, _)| format!("adopted {path}")).collect())
 }
 
 /// A managed file as HEAD holds it, None when HEAD holds no such file. The path given to git
@@ -399,10 +416,10 @@ pub fn restore(store: &Store, paths: &[String]) -> Result<Vec<String>, String> {
 pub fn set_state(store: &Store, state: State, today: Datetime) -> Result<(), String> {
     if state == State::Frozen {
         let outcome = check::run(store, &check::Options { fresh: false, today })?;
-        if !outcome.passed() {
+        if outcome.verdict() != check::Verdict::Passed {
             let header = "the store does not pass its check, and a frozen store could not mend it: `four-loops check` \
-                          names what fails or is undecided; mend it, then freeze the store";
-            let errors = outcome.findings.iter().filter(|f| f.level == Level::Error);
+                          names what fails, is undecided or awaits the owner; mend it, then freeze the store";
+            let errors = outcome.findings.iter().filter(|f| f.level < Level::Warning);
             let lines: Vec<String> = std::iter::once(header.to_owned())
                 .chain(errors.map(|f| format!("{}: {}", f.area, f.message)))
                 .collect();
@@ -414,10 +431,15 @@ pub fn set_state(store: &Store, state: State, today: Datetime) -> Result<(), Str
     store.write_lock(&lock)
 }
 
-/// Records a decision; while the store is frozen, only an open question, pending.
+/// Records a decision: a ruling, proposed to the owner, or an open question. A question recorded
+/// while the store is frozen is pending their acknowledgement; a ruling awaits more than that.
 pub fn new_decision(store: &Store, mut decision: Decision, today: Datetime) -> Result<Vec<String>, String> {
     let path = format!("decisions/{}.toml", records::identifier(&decision.id)?);
-    decision.pending = store.frozen()?;
+    decision.status = match decision.kind {
+        DecisionKind::Ruling => DecisionStatus::Proposed,
+        DecisionKind::OpenQuestion => DecisionStatus::Open,
+    };
+    decision.pending = store.frozen()? && decision.kind == DecisionKind::OpenQuestion;
     decision.date = decision.date.or(Some(today));
     let text = store.serialise(&decision)?;
     write(store, &path, &text, None, today)
@@ -453,19 +475,81 @@ pub fn ack(store: &Store, id: &str, today: Datetime) -> Result<Vec<String>, Stri
     write(store, &path, &text?, None, today)
 }
 
-/// Settles a decision: an open question becomes settled, by the decision `by` if one is
-/// named; a ruling becomes superseded by the decision `by`, without which its record is
-/// refused.
+/// What the owner is shown before they accept a ruling, and what they then accept.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Proposal {
+    pub ruling: Decision,
+    /// The rulings that give way to it.
+    pub replaced: Vec<Decision>,
+    /// Whether the owner accepted the specification as it is already.
+    pub settled: bool,
+    pub lock: Lock,
+}
+
+impl Proposal {
+    /// A ruling that awaits the owner: one proposed, or one accepted, when the specification that
+    /// follows it has changed since. Every file of the stores is as the lock records it, so that
+    /// what the owner reads is what they accept.
+    pub fn read(store: &Store, id: &str) -> Result<Proposal, String> {
+        let lock = store.lock()?;
+        let current = Stores::read(store, true).digests().map_err(|error| error.to_string())?;
+        if let Some(change) = store::changes(&lock.files, &current).first() {
+            return Err(format!("{} was changed outside four-loops: adopt or restore it first", change.path()));
+        }
+        let (decisions, _) = store.records::<Decision>("decisions", |d| &d.id);
+        let ruling = decisions.iter().find(|d| d.id == id).ok_or(format!("no decision has the identifier {id}"))?;
+        let settled = lock.accepted(&decisions);
+        let again = ruling.authorises() && !settled && lock.spec_decision.as_deref() == Some(id);
+        if ruling.kind == DecisionKind::OpenQuestion {
+            return Err(format!("{id} is a question, which `four-loops decision settle {id}` settles"));
+        }
+        if !ruling.proposed() && !again {
+            return Err(format!("{id} is {:?} already", ruling.status));
+        }
+        let gives_way = |d: &&Decision| ruling.supersedes.contains(&d.id) && (d.authorises() || d.proposed());
+        let replaced = decisions.iter().filter(gives_way).cloned().collect();
+        Ok(Proposal { ruling: ruling.clone(), replaced, settled, lock })
+    }
+
+    /// Whether the owner's acceptance is of the specification as it is, too.
+    pub fn follows(&self) -> bool {
+        self.settled || self.lock.spec_decision.as_ref() == Some(&self.ruling.id)
+    }
+}
+
+/// Accepts a ruling as of today, in the owner's words, and with it the specification that follows
+/// it, in either state: the only way a ruling becomes accepted. The command line asks the owner for
+/// the words at a terminal, and the hook keeps it from agents. What they were shown is read again
+/// first: they accept nothing that changed while they read.
+pub fn accept(store: &Store, shown: &Proposal, words: &str, today: Datetime) -> Result<Vec<String>, String> {
+    let id = &shown.ruling.id;
+    if Proposal::read(store, id)? != *shown {
+        return Err(format!("the store changed meanwhile: run `four-loops decision accept {id}` again"));
+    }
+    let specification = shown.lock.specification().filter(|_| shown.follows());
+    let mut ruling = shown.ruling.clone();
+    ruling.status = DecisionStatus::Accepted;
+    ruling.acceptance.push(Acceptance { on: today, words: words.to_owned(), specification });
+    let replaced = shown.replaced.iter().cloned();
+    let replaced = replaced.map(|d| Decision { status: DecisionStatus::Superseded, by: Some(id.clone()), ..d });
+    let files = std::iter::once(ruling).chain(replaced);
+    let files = files.map(|d| Ok((format!("decisions/{}.toml", d.id), store.serialise(&d)?)));
+    record(store, shown.lock.clone(), &files.collect::<Result<Vec<_>, String>>()?)
+}
+
+/// Settles a decision that the owner has not taken: an open question becomes settled, by the
+/// accepted ruling `by` if one is named; a proposed ruling is withdrawn.
 pub fn settle(store: &Store, id: &str, by: Option<&str>, today: Datetime) -> Result<Vec<String>, String> {
     let (decisions, _) = store.records::<Decision>("decisions", |d| &d.id);
+    if let Some(by) = by.filter(|by| !decisions.iter().any(|d| d.id == *by && d.authorises())) {
+        return Err(format!("{by} is not a ruling that the owner accepted, so it settles nothing"));
+    }
     let mut decision =
         decisions.into_iter().find(|d| d.id == id).ok_or(format!("no decision has the identifier {id}"))?;
-    decision.status = match (decision.kind, decision.status) {
-        (_, status @ (DecisionStatus::Settled | DecisionStatus::Superseded | DecisionStatus::Withdrawn)) => {
-            return Err(format!("{id} is {status:?} already"));
-        }
-        (DecisionKind::OpenQuestion, _) => DecisionStatus::Settled,
-        (DecisionKind::Ruling, _) => DecisionStatus::Superseded,
+    decision.status = match decision.status {
+        DecisionStatus::Open => DecisionStatus::Settled,
+        DecisionStatus::Proposed => DecisionStatus::Withdrawn,
+        status => return Err(format!("{id} is {status:?} already")),
     };
     decision.by = by.map(str::to_owned);
     let text = store.serialise(&decision)?;

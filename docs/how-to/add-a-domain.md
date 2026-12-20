@@ -5,8 +5,8 @@ words mean what the domain means, whatever they mean elsewhere. The root store k
 seminal concepts that every domain uses; the domain's store keeps its own, which only its
 files hear of.
 
-You need a project with a root store, open, and an accepted ruling that authorises the
-change to the specification.
+You need a project with a root store, open, and a ruling, proposed or accepted, that
+the change to the specification follows.
 
 ## Choose the folder
 

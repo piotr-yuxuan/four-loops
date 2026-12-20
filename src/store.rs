@@ -250,10 +250,34 @@ impl Binding {
 pub struct Lock {
     pub version: u32,
     pub state: State,
-    /// The decision that authorised the specification as recorded.
+    /// The ruling that the specification follows: the one that its last change cited.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub spec_decision: Option<String>,
     pub files: BTreeMap<String, String>,
+}
+
+impl Lock {
+    /// The digest of the specification as recorded: of every `.als` file of the project's stores,
+    /// by path and content. None when there is none.
+    pub fn specification(&self) -> Option<String> {
+        let files = self.files.iter().filter(|(path, _)| Kind::at(path) == Some(Kind::Spec));
+        let files: String = files.map(|(path, digest)| format!("{path} {digest}\n")).collect();
+        (!files.is_empty()).then(|| digest(files.as_bytes()))
+    }
+
+    /// Whether the owner accepted the specification as recorded: an acceptance holds its digest.
+    /// Rulings that were all accepted before acceptances were kept hold none, and then it is enough
+    /// that the specification follows one of them. Where there is no specification, there is
+    /// nothing to accept.
+    pub fn accepted(&self, decisions: &[Decision]) -> bool {
+        let Some(specification) = self.specification() else { return true };
+        let follows = |decision: &Decision| self.spec_decision.as_ref() == Some(&decision.id);
+        let mut acceptances = decisions.iter().flat_map(|decision| &decision.acceptance).peekable();
+        match acceptances.peek() {
+            Some(_) => acceptances.any(|acceptance| acceptance.specification.as_ref() == Some(&specification)),
+            None => decisions.iter().any(|decision| follows(decision) && decision.authorises()),
+        }
+    }
 }
 
 impl Default for Lock {
@@ -472,10 +496,10 @@ const ROLES: &str = "Meanwhile, a need that the code finds is recorded as a diff
                      `four-loops difference new`, in one of two roles:\n\
                      - the code cannot or should not follow the concept yet: `--class code-defect`, `aspiration` \
                      or `intended-gap`, and the work goes on;\n\
-                     - the concept itself is wrong: `--class definition-defect`, citing under `--ruling` an open \
-                     question, recorded first with `four-loops decision new --kind open-question`, or a ruling; \
-                     neither side is fixed silently, and the specification changes through a ruling once the owner \
-                     opens the store.";
+                     - the concept itself is wrong: `--class definition-defect`, citing under `--ruling` a ruling \
+                     recorded first with `four-loops decision new`, which proposes the answer to the owner, or with \
+                     `--kind open-question` when there is none to propose; neither side is fixed silently, and the \
+                     specification changes once the owner opens the store.";
 
 /// The refusal of a change that adds an entry to the baseline.
 const SHRINKS: &str = "the baseline only shrinks: four-loops sweep --write-baseline on an open store accepts \
@@ -485,8 +509,9 @@ const SHRINKS: &str = "the baseline only shrinks: four-loops sweep --write-basel
 /// HEAD, or as recorded for a prune of the baseline, and `after` its text as it is to be
 /// recorded, None where there is no such file.
 ///
-/// A frozen store refuses changes to the specification, translations, settings and
-/// boilerplate, and records only new open questions and new differences, pending the owner's
+/// In both states, only the owner accepts a ruling (`unaccepted`). A frozen store refuses changes
+/// to the specification, translations, settings and boilerplate, and records only new rulings,
+/// proposed, and new open questions and differences, pending the owner's
 /// acknowledgement; each refusal that only a frozen store gives, but a difference's, ends with
 /// `ROLES`. In both states the code binding changes freely, the baseline only
 /// shrinks (`change::write_baseline` alone adds to it), and an acknowledgement is accepted: a
@@ -495,9 +520,9 @@ pub fn refusal(state: State, change: &Change, before: Option<&str>, after: Optio
     let path = change.path();
     let kind = Kind::at(path)?;
     let added = matches!(change, Change::Added(_));
-    let question = |text: &str| {
-        toml::from_str::<Decision>(text)
-            .is_ok_and(|d| d.kind == DecisionKind::OpenQuestion && d.status == DecisionStatus::Open && d.pending)
+    let undecided = |text: &str| {
+        let question = |d: &Decision| d.kind == DecisionKind::OpenQuestion && d.status == DecisionStatus::Open;
+        toml::from_str::<Decision>(text).is_ok_and(|d| d.proposed() || question(&d) && d.pending)
     };
     let difference = |text: &str| toml::from_str::<Difference>(text).is_ok_and(|d| d.pending);
     match kind {
@@ -510,10 +535,11 @@ pub fn refusal(state: State, change: &Change, before: Option<&str>, after: Optio
                 (!entries.is_subset(&approved)).then(|| SHRINKS.to_owned())
             }
         },
+        Kind::Decision if unaccepted(before, after).is_some() => unaccepted(before, after),
         _ if state == State::Open => None,
         Kind::Decision
             if acknowledges(before, after, |d: &mut Decision| &mut d.pending)
-                || added && after.is_some_and(question) =>
+                || added && after.is_some_and(undecided) =>
         {
             None
         }
@@ -523,11 +549,36 @@ pub fn refusal(state: State, change: &Change, before: Option<&str>, after: Optio
         {
             None
         }
-        Kind::Decision => {
-            Some(format!("the store is frozen: only a new open question, pending, can be recorded\n{ROLES}"))
-        }
+        Kind::Decision => Some(format!(
+            "the store is frozen: only a new ruling, proposed, or a new open question can be recorded\n{ROLES}"
+        )),
         Kind::Difference => Some("the store is frozen: only a new difference, pending, can be recorded".to_owned()),
         _ => Some(format!("the store is frozen: {path} cannot change until the owner opens it\n{ROLES}")),
+    }
+}
+
+/// Why a decision's record cannot go from one text to another without the owner, if it cannot: a
+/// ruling that they have not accepted would become accepted, or one that they accepted, superseded
+/// since or not, would change. `change::accept` alone does both.
+pub fn unaccepted(before: Option<&str>, after: Option<&str>) -> Option<String> {
+    let taken = |decision: &Decision| {
+        decision.kind == DecisionKind::Ruling
+            && matches!(decision.status, DecisionStatus::Accepted | DecisionStatus::Superseded)
+    };
+    let read = |text: Option<&str>| text.and_then(|text| toml::from_str::<Decision>(text).ok());
+    let (before, after) = (read(before).filter(taken), read(after));
+    match before {
+        Some(before) if after.as_ref() == Some(&before) => None,
+        Some(Decision { id, .. }) => Some(format!(
+            "{id} stays as the owner accepted it: to change what it says, propose a ruling that takes its place, \
+             `four-loops decision new --supersedes {id}`"
+        )),
+        None => after.filter(taken).map(|Decision { id, .. }| {
+            format!(
+                "only the owner accepts a ruling: record {id} as `proposed`, and ask them to run `four-loops \
+                 decision accept {id}` at a terminal"
+            )
+        }),
     }
 }
 
@@ -993,9 +1044,11 @@ mod tests {
     }
 
     #[test]
-    fn a_frozen_store_records_only_new_open_questions_pending() {
+    fn a_frozen_store_records_only_new_decisions_that_await_the_owner() {
         let added = Change::Added("decisions/Q9.toml".into());
         assert_eq!(refusal(State::Frozen, &added, None, Some(QUESTION)), None);
+        let proposed = QUESTION.replace("open-question", "ruling").replace("\"open\"", "\"proposed\"");
+        assert_eq!(refusal(State::Frozen, &added, None, Some(&proposed.replace("pending = true\n", ""))), None);
         let ruling = QUESTION.replace("open-question", "ruling");
         let not_pending = QUESTION.replace("pending = true\n", "");
         let settled = QUESTION.replace("status = \"open\"", "status = \"settled\"");

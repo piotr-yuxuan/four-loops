@@ -1,8 +1,8 @@
 # Change the specification
 
-This guide changes what the project's concepts mean: it records the ruling that authorises the
+This guide changes what the project's concepts mean: it proposes the ruling that authorises the
 change, changes the Alloy specification under that ruling, then redrafts the entries that the
-change leaves out of step, until the store passes again.
+change leaves out of step, until nothing is left but the owner's acceptance.
 
 You need an open store, a JDK 17 or later and the Alloy 6.2 jar named by
 `FOUR_LOOPS_ALLOY_JAR`. If `four-loops check` ends with `the store is frozen`, the owner opens
@@ -17,20 +17,22 @@ recorded while it is built:
 2. The plan declares its concept changes: the rulings that it needs, and the declarations that
    it adds, changes or removes.
 3. The owner approves the plan.
-4. The ruling is recorded, the specification changed citing it, and the entries redrafted, as
-   the sections below show, until `four-loops check` passes.
+4. The ruling is proposed, the specification changed citing it, and the entries redrafted, as
+   the sections below show, until `four-loops check` only awaits the owner, who accepts them
+   ([Have a meaning accepted](have-a-meaning-accepted.md)).
 5. `four-loops freeze` freezes the store, and refuses one that does not pass its check.
 6. The plan is built. A need that its code finds meanwhile is a difference, in one of its two
    roles ([Record a difference](record-a-difference.md)), never a change of the specification.
 
-## Record the ruling
+## Propose the ruling
 
 ```console
 $ four-loops decision new --id L2 --title "A loan falls due on a day" --text "Every loan has one due day."
 adopted decisions/L2.toml
 ```
 
-Only an accepted ruling authorises a change to the specification: an open question does not.
+The ruling is recorded as `proposed`. The specification may follow it at once, so that Alloy checks
+the draft and the owner reads it before they accept it. An open question authorises nothing.
 
 ## Change the specification
 
@@ -87,6 +89,7 @@ translation:
   names one of them, since the entry was last approved;
 - *has no entry*: a new signature or parameterless function needs an entry, or the
   annotation `--@ four-loops/aux` above it if it is a helper that people need not read about;
+- *awaiting the owner*: the owner has not accepted the specification as it is. Leave it for last;
 - *translates `X`, which the specification does not declare*: the entry names a declaration that
   the change removed or renamed.
 
@@ -112,25 +115,25 @@ adopted loan.en-GB.md
 
 ```console
 $ four-loops check
-alloy: ...
+awaiting the owner: authorised: the specification follows L2, and the owner has not accepted it as it is: ask them to run `four-loops decision accept L2` at a terminal
 ...
-passed: the store is open
+awaiting the owner: the store is open
 ```
 
-Commit the store. For review, `four-loops diff` shows the change by meaning
+Nothing is left but the owner's answer, `four-loops decision accept L2`
+([Have a meaning accepted](have-a-meaning-accepted.md)), after which the check passes. Commit the store. For review, `four-loops diff` shows the change by meaning
 ([Review a plan with the kernel diff](review-with-the-diff.md)).
 
 ## Settle what the ruling answers
 
-If the ruling answers an open question, or replaces an earlier ruling, record that once the
-change is adopted, so that the store's specification never rests on a superseded ruling:
+If the ruling answers an open question, record that once the owner has accepted it:
 
 ```console
 $ four-loops decision settle Q1 --by L2
-$ four-loops decision settle L1 --by L2
 ```
 
-A ruling is superseded only by another record, so `settle` needs `--by` for it.
+An earlier ruling that this one replaces is named when this one is proposed, `--supersedes L1`, and
+gives way when the owner accepts it: nothing else undoes what they accepted.
 
 See [commands](../reference/commands.md) for every option, [the store](../reference/store.md)
 for how an entry's fragment is defined, and [the formal checks](../explanation/formal-checks.md)
