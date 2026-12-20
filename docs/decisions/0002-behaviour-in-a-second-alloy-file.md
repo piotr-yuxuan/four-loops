@@ -55,7 +55,8 @@ store can pass its check with a specification that the owner never read.
 | The check asks whether the owner accepted the specification as it is, by its digest | no | 5 rulings, 12 steps |
 | The same, but the digest is kept even when the owner was not shown the text | **yes** | 3 rulings, 8 steps |
 
-Every answer came in less than three seconds. The trial taught two things. The first design was
+Every answer came in less than three seconds. The second row was run by hand at that size: the file asks
+for 4 rulings and 10 steps, to stay quick. The trial taught two things. The first design was
 wrong before a line of it was written, and no test would have said so, since each of its steps was
 right by itself. And a model answers the question that it is asked: its first version asked whether
 each change *cited* an accepted ruling, and said that all was well, with two mends. Two readers
