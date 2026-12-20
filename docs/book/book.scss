@@ -92,6 +92,8 @@ code span.dt, code span.dv, code span.cn { color: $link; } code span.st { color:
 code span.co { color: var(--muted); font-style: italic; }
 code span.op, code span.fu, code span.at, code span.va, code span.ot, code span.pp { color: inherit; }
 :not(pre) > code { white-space: normal; font-size: 0.82em; padding: 0.1em 0.32em; border-radius: 4px; overflow-wrap: anywhere; }
+/* In a table, a column is as wide as its longest name, which is then not cut. */
+:is(td, th) code { overflow-wrap: break-word; }
 blockquote.blockquote { border: 0; color: var(--ink); font-style: italic; font-size: 1.04rem; margin: 1.6rem 0; padding: 0 1.8rem; }
 table { font: 0.86rem/1.45 $interface; margin: 0; }
 .wide-table { overflow-x: auto; margin: 1.6rem 0 1.9rem; }

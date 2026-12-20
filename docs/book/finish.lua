@@ -47,14 +47,23 @@ edit(libs .. "quarto-search/quarto-search.js", {
 })
 write(libs .. "quarto-search/index.js", "window.bookIndex = " .. read(out .. "/search.json") .. ";\n")
 
-for _, page in ipairs(pandoc.system.list_directory(out)) do
-  if page:match("%.html$") then
-    edit(out .. "/" .. page, {
-      { '<script src="site_libs/quarto-html/quarto.js" type="module"></script>',
-        '<script src="site_libs/quarto-html/quarto.js" defer></script>' },
-      { '<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>',
-        '<script src="site_libs/quarto-search/index.js" defer></script>' },
-      { "return window.location.protocol === 'file:';", "return false;" },
-    })
+-- The pages of a folder, and of those below it, `root` being the way back to the book's.
+local function pages(folder, root)
+  for _, name in ipairs(pandoc.system.list_directory(folder)) do
+    local path = folder .. "/" .. name
+    if name:match("%.html$") then
+      local libs = root .. "site_libs/"
+      edit(path, {
+        { '<script src="' .. libs .. 'quarto-html/quarto.js" type="module"></script>',
+          '<script src="' .. libs .. 'quarto-html/quarto.js" defer></script>' },
+        { '<script src="' .. libs .. 'quarto-html/tabsets/tabsets.js" type="module"></script>',
+          '<script src="' .. libs .. 'quarto-search/index.js" defer></script>' },
+        { "return window.location.protocol === 'file:';", "return false;" },
+      })
+      write(path, (read(path):gsub('url%("fonts/', 'url("' .. root .. "fonts/")))
+    elseif not name:match("%.") and name ~= "site_libs" and name ~= "fonts" then
+      pages(path, root .. "../")
+    end
   end
 end
+pages(out, "")

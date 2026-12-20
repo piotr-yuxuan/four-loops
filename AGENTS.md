@@ -21,6 +21,8 @@ exports; `make bench` measures, against a clone of static-sql-lineage.
   the design, never from the implementation. A test that needs a git repository or a
   home directory makes its own, through `tests/common/mod.rs`, with the identity
   `tests@example.invalid`.
+- A page of `docs/` is listed in `docs/index.md` and in `docs/_quarto.yml`, from which `make book`
+  makes the books of the documentation and of the monograph.
 - The tutorial's commands are run by `tests/tutorial.rs`, and the example store of
   static-sql-lineage is checked by `tests/demo.rs`: a change that alters what a command
   prints updates the tutorial in the same commit.
@@ -111,7 +113,7 @@ java/                the runner, one Java file embedded in the binary, and Kodko
 examples/            the concept store of static-sql-lineage, in pairs, which tests/demo.rs
                      checks
 docs/                tutorials, how-to guides, reference, explanation (Diátaxis), and the
-                     decisions about the tool
+                     decisions about the tool; `book/` is the design of the two books
 tests/               integration tests and their fixtures, a store before pairs among them
 scripts/             the benchmarks and the build of optimised native solvers
 scripts/minisat/     the JNI wrapper of MiniSat that the build compiles, which runs

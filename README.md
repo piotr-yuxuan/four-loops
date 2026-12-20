@@ -54,8 +54,7 @@ measurements](docs/explanation/alloy-measurements.md) the figures and their sour
 ## Documentation
 
 [docs/index.md](docs/index.md) lists every page, after [Diátaxis](https://diataxis.fr/): tutorials
-to learn, how-to guides for a task, reference to look up, explanation to understand. `make docs`
-makes a book of them, `docs/_book/index.html`, which opens without a server. four-loops keeps its
+to learn, how-to guides for a task, reference to look up, explanation to understand. `make book` makes a book of them, `docs/_book/index.html`, which opens without a server. four-loops keeps its
 own concepts with itself, in [.concepts/](.concepts/README.md).
 [examples/static-sql-lineage/](examples/static-sql-lineage/README.md) holds the concept store of a
 real Rust project, which the tests check.

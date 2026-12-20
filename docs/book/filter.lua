@@ -1,5 +1,6 @@
--- What the book adds to the chapters, whose Markdown stays as it is: their sources in notes,
--- figures drawn inline, the time that a chapter takes, and links that hold from `_book/`.
+-- What the two books, the documentation and the monograph, add to their pages, whose Markdown
+-- stays as it is: sources in notes, figures drawn inline, the time that a chapter takes, and
+-- links that hold from `_book/`.
 
 -- From the top down, so that a table can keep its cells from what is done to the prose.
 traverse = "topdown"
@@ -128,14 +129,40 @@ function Inlines(inlines)
   return label(cite(inlines), html)
 end
 
--- The rendered pages stand one folder below the chapters, so a link out of the book climbs
--- one step more. An e-book leaves its files behind, and there only a link to a heading of a
--- chapter is followed: any other link to a file is only its words.
+-- The two books, which lead to each other, and the pages of each, as its settings list them.
+local docs = quarto.project.directory:gsub("/research/monograph$", "")
+local books = {}
+for _, folder in ipairs({ docs, docs .. "/research/monograph" }) do
+  local settings = assert(io.open(folder .. "/_quarto.yml"))
+  books[folder] = {}
+  for page in settings:read("a"):gmatch("%- ([%w/-]+)%.md\n") do books[folder][page .. ".md"] = true end
+  settings:close()
+end
+
+-- Where a file is once the books are made: a page of a book is in its `_book/`.
+local function made(file)
+  for folder, pages in pairs(books) do
+    local page = pandoc.path.make_relative(file, folder)
+    if pages[page] then return folder .. "/_book/" .. page:gsub("%.md$", ".html") end
+  end
+  return file
+end
+
+-- Quarto follows a link between two pages of one book. Any other link to a file is taken from
+-- where the page will be. An e-book leaves its files behind, and there only a link to a heading
+-- of a chapter is followed: any other link to a file is only its words.
 function Link(link)
-  local kept = link.target:match("^https?:") or link.target:match("^[%w-]+%.md#")
-  if not html and not kept then return link.content end
-  if link.target:sub(1, 3) ~= "../" then return nil end
-  link.target = "../" .. link.target
+  if link.target:match("^%l+:") or link.target:sub(1, 1) == "#" then return nil end
+  if not html then return link.target:match("^[%w-]+%.md#") and link or link.content end
+  local book = quarto.project.directory
+  local page = pandoc.path.make_relative(quarto.doc.input_file, book)
+  local path, anchor = link.target:match("^([^#]*)(.*)$")
+  local from = pandoc.path.directory(page)
+  local file = pandoc.path.normalize(pandoc.path.join({ book, from, path }))
+  while file:match("/[^/]+/%.%./") do file = file:gsub("/[^/]+/%.%./", "/", 1) end
+  if books[book][pandoc.path.make_relative(file, book)] then return nil end
+  local there = pandoc.path.normalize(book .. "/_book/" .. from)
+  link.target = pandoc.path.make_relative(made(file), there, true) .. anchor
   link.classes:insert("record")
   return link
 end
@@ -152,8 +179,10 @@ function Para(para)
   return blocks
 end
 
--- In a cell, the name of a source is part of what the table says: it stays there.
+-- In a cell, the name of a source is part of what the table says: it stays there. Columns of
+-- equal widths were given them by nobody: each takes the room that its content needs.
 function Table(element)
+  for _, column in ipairs(element.colspecs) do column[2] = nil end
   local cells = element:walk({
     Inlines = function(inlines) return label(inlines, false) end,
     Link = Link,

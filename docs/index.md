@@ -1,11 +1,9 @@
-# four-loops
+# Where to begin
 
 four-loops keeps the words of a project clean while coding agents write its code. The meaning of each
 word is stated in Alloy, where a program can check it, and in plain language beside it, where people
 can. The owner accepts every change of meaning. The agents are given the words at the start of each
 session and at each edit.
-
-## Where to begin
 
 **You own a project, and wonder whether this is for you.** Read
 [Concepts first](explanation/concepts-first.md), then
