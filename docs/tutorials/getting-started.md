@@ -7,7 +7,8 @@ bind the concepts to the code, and advise an agent on an edit that it might make
 fifteen minutes.
 
 You need `four-loops` on your `PATH`, a JDK 17 or later, and the Alloy 6.2 jar named by
-`FOUR_LOOPS_ALLOY_JAR`; `nix develop` in the four-loops repository provides the last two.
+`FOUR_LOOPS_ALLOY_JAR` ([install four-loops](../how-to/install-four-loops.md)); `nix develop` in
+the four-loops repository provides the last two.
 Work in an empty folder that is a git repository.
 
 ## Create the store
@@ -229,9 +230,27 @@ $ four-loops home add Book Book
 adopted code.toml
 ```
 
+## Read the page that a session begins with
+
+An agent should meet these words before it writes anything. This is the page that four-loops
+gives it:
+
+```console
+$ four-loops concepts
+# The words of this project
+...
+- **Book**: A copy that members can borrow. Avoid: item, copy (for the book itself). [book.en-GB.md]
+- **Loan**: One book lent to one member. A book is in at most one loan at a time ...
+- **Member**: Someone who may borrow books. Avoid: user, customer. [member.en-GB.md]
+- **on loan**: The books that a loan holds. [on-loan.en-GB.md]
+```
+
+Each line is a concept, the first paragraph of its entry, the words to avoid and the file to open.
+Once the hook is installed, every session of Claude Code begins with this page.
+
 ## See the hook advise on an edit
 
-Claude Code runs `four-loops hook claude` before every edit, with the edit as JSON on
+The same hook, `four-loops hook claude`, also runs before every edit, with the edit as JSON on
 standard input. Here is the edit an agent would send to add a type that no concept claims:
 
 ```json file=edit.json
@@ -279,7 +298,8 @@ difference, in one of two roles, while the specification waits for the owner to 
 
 You wrote three concepts and a derived term in Alloy, each beside its entry, proposed the ruling
 that they follow, and accepted it into a store that Alloy checks. You saw a concept defined twice
-found, a file restored, the code bound to a concept, an edit advised on, then refused, and the store frozen.
+found, a file restored, the code bound to a concept, the page that an agent begins with, an edit
+advised on, then refused, and the store frozen.
 
 Next: [install the hook in Claude Code](../how-to/install-the-hook.md), [adopt four-loops in
 an existing project](../how-to/adopt-in-an-existing-project.md), or read [why concepts come
