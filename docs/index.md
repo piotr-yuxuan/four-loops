@@ -1,3 +1,7 @@
+---
+toc: false
+---
+
 # Where to begin
 
 four-loops keeps the words of a project clean while coding agents write its code. The meaning of each

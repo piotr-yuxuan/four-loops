@@ -20,14 +20,21 @@ local function blank(inline)
   return inline and (inline.t == "Space" or inline.t == "SoftBreak")
 end
 
--- The parenthesis that opens at `first`, if it holds a link: what it holds, the punctuation
+-- Whether an inline is a link to a source. Every link of the monograph is one. In the
+-- documentation, a link to another page leads the reader on, and stays in its sentence.
+local monograph = quarto.project.directory:match("/research/monograph$")
+local function source(inline)
+  return inline.t == "Link" and (monograph or inline.target:match("^https?:"))
+end
+
+-- The parenthesis that opens at `first`, if it holds a source: what it holds, the punctuation
 -- after it, and where it ends.
 local function parenthesis(inlines, first)
   local opening = text(inlines[first]):match("^%(([^()]*)$")
   if not opening then return nil end
   local held, depth, link = pandoc.List({ pandoc.Str(opening) }), 1, false
   for at = first + 1, #inlines do
-    link = link or inlines[at].t == "Link"
+    link = link or source(inlines[at])
     for place, sign in text(inlines[at]):gmatch("()([()])") do
       depth = depth + (sign == "(" and 1 or -1)
       if depth == 0 then
