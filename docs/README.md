@@ -50,6 +50,16 @@ a coding agent's edits through a hook. These pages are arranged after
 - [Words and names](explanation/words-and-names.md): the vocabulary, and why most rejected
   words only advise.
 
+## Decisions
+
+Why the tool is as it is, one page per decision, in the short form of
+[MADR](https://adr.github.io/madr/):
+
+- [Keep decisions about the tool in MADR pages](decisions/0001-keep-decisions-about-the-tool-in-madr.md):
+  accepted.
+- [Model behaviour in a second file of Alloy, and TLA+ only after
+  it](decisions/0002-behaviour-in-a-second-alloy-file.md): proposed, for the owner to answer.
+
 ## Research
 
 - [The idea's record](research/README.md): every document, note and session that recorded
