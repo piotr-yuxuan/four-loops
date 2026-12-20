@@ -3,6 +3,7 @@
 //! store's state and contents before the lock records it, so that the lock only ever records
 //! a store that the tool accepted.
 
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::process::Command;
 
@@ -10,6 +11,7 @@ use toml::value::Datetime;
 
 use crate::assembly::Sources;
 use crate::check::{self, Level};
+use crate::diff;
 use crate::records::{self, Acceptance, Decision, DecisionKind, DecisionStatus, Difference};
 use crate::spec;
 use crate::store::{self, Change, Kind, Lock, State, Store, Stores};
@@ -135,8 +137,7 @@ pub fn adopt(store: &Store, paths: &[String], decision: Option<&str>, today: Dat
     settings.header()?;
     let (stamped, advice) = stamp(&stores, &changes, &every)?;
     let current = stores.digests().map_err(|error| error.to_string())?;
-    let paths: std::collections::BTreeSet<&str> =
-        changes.iter().map(Change::path).chain(stamped.iter().map(String::as_str)).collect();
+    let paths: BTreeSet<&str> = changes.iter().map(Change::path).chain(stamped.iter().map(String::as_str)).collect();
     for path in &paths {
         match current.get(*path) {
             Some(digest) => lock.files.insert((*path).to_owned(), digest.clone()),
@@ -195,7 +196,16 @@ fn authorise(store: &Store, decision: Option<&str>, today: Datetime) -> Result<(
             "{id} is not a ruling, proposed or accepted, so no change to the specification follows it"
         ));
     }
-    let outcome = check::run(store, &check::Options { fresh: false, today })?;
+    // The check reads the lock, which a store adopted for the first time does not have yet.
+    let first = !store.path(store::LOCK).exists();
+    if first {
+        store.write_lock(&Lock::default())?;
+    }
+    let outcome = check::run(store, &check::Options { fresh: false, today });
+    if first {
+        fs::remove_file(store.path(store::LOCK)).map_err(|error| error.to_string())?;
+    }
+    let outcome = outcome?;
     let failures: Vec<String> = outcome
         .findings
         .iter()
@@ -241,7 +251,7 @@ fn stamp(stores: &Stores, changes: &[Change], every: &[Change]) -> Result<(Vec<S
         ));
     }
     let sources = Sources::read(stores)?;
-    let mut described = std::collections::BTreeMap::new();
+    let mut described = BTreeMap::new();
     for folder in read.iter().map(|(path, _, _)| store::located(path).0) {
         if !described.contains_key(folder) {
             let assembly = sources.assembly(folder, &store.cache())?;
@@ -385,7 +395,63 @@ pub fn restore(store: &Store, paths: &[String]) -> Result<Vec<String>, String> {
         };
         versions.push((path, version));
     }
-    let mut restored = Vec::new();
+    put_back(store, &versions)?;
+    let told = versions.iter().map(|(path, version)| match version {
+        None => format!("removed {path}, which the lock does not record"),
+        Some(_) => format!("restored {path}"),
+    });
+    Ok(told.collect())
+}
+
+/// Puts the specification and its entries back as the last commit that holds a specification that
+/// the owner accepted has them, under the ruling by which they accepted it: what follows when they
+/// decline a draft. Files that the draft added go. It puts nothing over what the owner accepted: a
+/// specification recorded as accepted stays, and one that they accepted since, which no commit
+/// holds, is said. On refusal every file returns to what it was.
+pub fn restore_accepted(store: &Store, today: Datetime) -> Result<Vec<String>, String> {
+    let (decisions, _) = store.records::<Decision>("decisions", |d| &d.id);
+    if store.lock()?.accepted(&decisions) {
+        return Ok(vec!["nothing of the specification awaits the owner: nothing goes back".into()]);
+    }
+    let revision = diff::accepted_revision(store)?.ok_or("no commit holds a specification that the owner accepted")?;
+    let former = diff::files_at(store, &revision)?;
+    let digests = |(path, content): (&String, &Vec<u8>)| (path.clone(), store::file_digest(content));
+    let files: BTreeMap<String, String> = former.iter().map(digests).collect();
+    let accepted = Lock { files: files.clone(), ..Lock::default() }.specification();
+    let committed = |d: &Decision| -> Vec<Acceptance> {
+        let content = former.get(&format!("decisions/{}.toml", d.id)).map(|content| String::from_utf8_lossy(content));
+        content.and_then(|text| toml::from_str::<Decision>(&text).ok()).map_or_else(Vec::new, |d| d.acceptance)
+    };
+    let other = |a: &&Acceptance| a.specification.as_ref().is_some_and(|specification| *specification != accepted);
+    let since = |d: &&Decision| d.acceptance.iter().filter(other).any(|a| !committed(d).contains(a));
+    if let Some(Decision { id, .. }) = decisions.iter().filter(|d| d.taken()).find(since) {
+        return Err(format!(
+            "the owner accepted a later specification than that of {revision}, with {id}, and no commit holds it: put \
+             its files back by hand, then adopt them, or propose what is to follow"
+        ));
+    }
+    let holds = |d: &&Decision| d.acceptance.iter().any(|a| a.specification.as_ref() == Some(&accepted));
+    let ruling = (decisions.iter().filter(|d| d.authorises()).find(holds))
+        .ok_or(format!("no ruling that stands accepted the specification of {revision}: propose one that does"))?;
+    let current = Stores::read(store, true).digests().map_err(|error| error.to_string())?;
+    let changes = store::changes(&current, &files).into_iter().map(|change| change.path().to_owned());
+    let drafted = changes.filter(|path| matches!(Kind::at(path), Some(Kind::Spec | Kind::Translation)));
+    let drafted: Vec<String> = drafted.collect();
+    if drafted.is_empty() {
+        return Ok(vec![format!("the specification and its entries are as at {revision}")]);
+    }
+    let draft: Vec<_> = drafted.iter().map(|path| (path, fs::read(store.file(path)).ok())).collect();
+    let versions: Vec<_> = drafted.iter().map(|path| (path, former.get(path).cloned())).collect();
+    let adopted = put_back(store, &versions).and_then(|()| adopt(store, &drafted, Some(&ruling.id), today));
+    if adopted.is_err() {
+        put_back(store, &draft).map_err(|error| format!("could not undo the restoration: {error}"))?;
+    }
+    let told = std::iter::once(format!("the specification and its entries are back as at {revision}"));
+    Ok(told.chain(adopted?).collect())
+}
+
+/// Puts each file of the stores back to a version, or removes it where there is none.
+fn put_back(store: &Store, versions: &[(&String, Option<Vec<u8>>)]) -> Result<(), String> {
     for (path, version) in versions {
         let file = store.file(path);
         let folder = file.parent().expect("a file of a store is in a folder");
@@ -393,21 +459,20 @@ pub fn restore(store: &Store, paths: &[String]) -> Result<Vec<String>, String> {
         let emptied =
             || !store::located(path).0.is_empty() && fs::read_dir(folder).is_ok_and(|mut items| items.next().is_none());
         match version {
+            None if !file.exists() => {}
             None => {
                 fs::remove_file(&file).map_err(|error| format!("{path}: {error}"))?;
                 if emptied() {
                     fs::remove_dir(folder).map_err(|error| format!("{path}: {error}"))?;
                 }
-                restored.push(format!("removed {path}, which the lock does not record"));
             }
             Some(content) => {
-                let put = fs::create_dir_all(folder).and_then(|()| store::put(&file, &content));
+                let put = fs::create_dir_all(folder).and_then(|()| store::put(&file, content));
                 put.map_err(|error| format!("{path}: {error}"))?;
-                restored.push(format!("restored {path}"));
             }
         }
     }
-    Ok(restored)
+    Ok(())
 }
 
 /// Sets the store's state. A store is frozen only when it passes its check, as of `today`,

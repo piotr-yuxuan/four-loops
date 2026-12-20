@@ -133,7 +133,8 @@ $ four-loops decision settle Q1 --by L2
 ```
 
 An earlier ruling that this one replaces is named when this one is proposed, `--supersedes L1`, and
-gives way when the owner accepts it.
+gives way when the owner accepts it. A draft that they decline goes with
+`four-loops restore --accepted`, which brings back the specification that they accepted last.
 
 See [commands](../reference/commands.md) for every option, [the store](../reference/store.md)
 for how an entry's fragment is defined, and [the formal checks](../explanation/formal-checks.md)

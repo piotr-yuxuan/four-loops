@@ -70,17 +70,18 @@ puts the former specification back, with its entries, and withdraws the ruling. 
 with nothing more for you to do, since the former specification is one that you accepted:
 
 ```console
-$ git show 3f1c9ab:.concepts/loan.als | four-loops write .concepts/loan.als --decision L2
+$ four-loops restore --accepted
+the specification and its entries are back as at 3f1c9ab
+adopted day.als, removed
+adopted day.en-GB.md, removed
 adopted loan.als
-$ git show 3f1c9ab:.concepts/loan.en-GB.md | four-loops write .concepts/loan.en-GB.md
 adopted loan.en-GB.md
 $ four-loops decision settle L2
 adopted decisions/L2.toml
 ```
 
-A file that the draft added, such as `day.als` with its entry, is removed by hand, then
-`four-loops adopt --decision L2` records that it is gone. The hook keeps an agent from removing it, so
-that is yours to do.
+To keep the good half of a draft, change the files with `four-loops write`, under the same ruling or
+another, and ask again.
 
 ## While the owner is away
 

@@ -346,6 +346,97 @@ fn what_the_owner_reads_holds_no_character_that_a_terminal_obeys() {
     assert!(shown.contains("R2: Books are sold\\u{1b}[2K\\u{d}Books are lent \\u{202e}dlos"), "{shown:?}");
 }
 
+/// The owner declines a draft of several files: one command puts all of them back, and one withdraws
+/// the ruling.
+#[test]
+fn a_declined_draft_goes_back_to_what_the_owner_accepted() {
+    for committed in [false, true] {
+        let project = settled();
+        let before = project.read(".concepts/library.als");
+        propose(&project, "R2", "Books are lent");
+        change(&project, LOANS, "R2");
+        let day = project.run(&["write", "day.als", "--decision", "R2"], "sig Day {}\n");
+        assert_eq!(day.code(), 0, "{}", day.stderr());
+        let entry = "+++\nconcept = \"Day\"\ntier = \"kernel\"\nalloy = [\"Day\"]\n+++\n\n# Day\n\nA day.\n";
+        assert_eq!(project.run(&["write", "day.en-US.md"], entry).code(), 0);
+        if committed {
+            project.commit("Draft the loans");
+        }
+        let told = project.ok(&["restore", "--accepted"]);
+        for line in ["adopted library.als\n", "adopted day.als, removed\n", "adopted day.en-US.md, removed\n"] {
+            assert!(told.contains(line), "{line}: {told}");
+        }
+        project.ok(&["decision", "settle", "R2"]);
+        assert_eq!(project.read(".concepts/library.als"), before);
+        assert!(!project.root().join(".concepts/day.als").exists());
+        let (code, output) = check(&project);
+        assert_eq!(code, 0, "{output}");
+    }
+}
+
+#[test]
+fn a_restoration_with_nothing_to_put_back_or_refused_changes_nothing() {
+    let project = settled();
+    assert!(project.ok(&["restore", "--accepted"]).contains("nothing goes back"));
+    propose(&project, "R2", "Books are lent");
+    change(&project, LOANS, "R2");
+    project.write(".concepts/four-loops.toml", "locale = \"en-US\"\nunknown = 1\n");
+    let lock = project.read(".concepts/concepts.lock");
+    assert_ne!(project.run(&["restore", "--accepted"], "").code(), 0);
+    assert_eq!((project.read(".concepts/library.als"), project.read(".concepts/concepts.lock")), (LOANS.into(), lock));
+    let never = Project::new();
+    never.ok(&["init", "--locale", "en-US"]);
+    propose(&never, "R1", "There are books");
+    change(&never, BOOKS, "R1");
+    let refused = never.run(&["restore", "--accepted"], "");
+    assert!(refused.code() == 1 && refused.stderr().contains("no commit holds"), "{}", refused.stderr());
+}
+
+/// What the owner accepted and nobody committed yet is in no commit to come back from: it is never
+/// written over.
+#[test]
+fn a_restoration_keeps_what_the_owner_accepted_since_the_last_commit() {
+    let project = settled();
+    propose(&project, "R2", "Books are lent");
+    change(&project, LOANS, "R2");
+    accepted(&project, "R2");
+    project.ok(&["restore", "--accepted"]);
+    assert_eq!(project.read(".concepts/library.als"), LOANS);
+    // A later draft over it has nothing to go back to.
+    propose(&project, "R3", "Members are people");
+    let members = format!("{LOANS}--@ four-loops/aux\nsig Member {{}}\n");
+    change(&project, &members, "R3");
+    let refused = project.run(&["restore", "--accepted"], "");
+    assert!(
+        refused.code() == 1 && refused.stderr().contains("with R2, and no commit holds it"),
+        "{}",
+        refused.stderr()
+    );
+    assert_eq!(project.read(".concepts/library.als"), members);
+    // Committed, what the owner accepted comes back.
+    change(&project, LOANS, "R3");
+    project.commit("Accept the loans");
+    change(&project, &members, "R3");
+    project.ok(&["restore", "--accepted"]);
+    assert_eq!(project.read(".concepts/library.als"), LOANS);
+}
+
+/// A store written by hand, its ruling beside its specification, is adopted in one call.
+#[test]
+fn a_store_without_a_lock_is_adopted_with_its_specification() {
+    common::alloy();
+    let project = Project::new();
+    project.write(".concepts/four-loops.toml", "locale = \"en-US\"\n");
+    let ruling = "id = \"R1\"\nkind = \"ruling\"\nstatus = \"proposed\"\ntitle = \"There are books\"\n";
+    project.write(".concepts/decisions/R1.toml", ruling);
+    project.write(".concepts/library.als", "sig Book {");
+    assert_eq!(project.run(&["adopt", "--decision", "R1"], "").code(), 1);
+    assert!(!project.root().join(".concepts/concepts.lock").exists(), "a refusal leaves no lock");
+    project.write(".concepts/library.als", BOOKS);
+    project.ok(&["adopt", "--decision", "R1"]);
+    assert_eq!(check(&project).0, AWAITING);
+}
+
 /// A store settled before four-loops kept acceptances passes as it did, and is told how to have each
 /// change await the owner: they accept once the ruling that its specification follows.
 #[test]
