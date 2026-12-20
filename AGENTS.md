@@ -13,6 +13,10 @@ this repository: plans are `docs/work/plans/NNN-slug.md`, not tracked; the check
 that the tests need. `make natives` builds the optimised solvers that the shell then
 exports; `make bench` measures, against a clone of static-sql-lineage.
 
+- Plans here make no move on a concept: the parts of `workflow:plans` on such a move (the
+  last paragraph of its step 1, and what steps 2, 4 and 5 say of a move) and the skill
+  `principles:concept-design` do not apply, by the owner's word of 19 December 2026. The
+  rest of `workflow:plans` does.
 - Tests take their expectations from the documentation in `docs/reference/` and from
   the design, never from the implementation. A test that needs a git repository or a
   home directory makes its own, through `tests/common/mod.rs`, with the identity
@@ -23,10 +27,19 @@ exports; `make bench` measures, against a clone of static-sql-lineage.
 - clippy's `cognitive_complexity` at 10 stands for the owner's McCabe limit of 10; the
   command line's flat dispatch in `src/main.rs` is the stated exception.
 - A new dependency is named in its plan's *Decisions*.
+- A decision about the tool whose reasons will be asked for again is a page of
+  `docs/decisions/`, in MADR's short form; a decision on which a program acts is a ruling.
 - A change to `scripts/minisat/` is checked by `make natives`, which runs the check on
   the library and on a variant with a budget of 0 before it installs anything. The
   budget itself, 16 propagations per literal, is checked by measurement only: a change of
   it comes with new measurements, as in `docs/explanation/running-alloy-fast.md`.
+- Alloy is fast only with the optimised solvers. `make natives` builds them once per
+  machine for these sources, into `~/.cache/four-loops/natives/<key>`, which
+  `scripts/build-native-solvers.sh --where` names; `nix develop`, in any clone or
+  worktree, exports that folder as `FOUR_LOOPS_ALLOY_NATIVE`, or says in one line that it
+  is missing. They are in use when the line `alloy:` of `four-loops check --fresh` reads
+  "with optimised natives": measure Alloy only then. After `make natives`, enter the shell
+  again.
 
 ## Its own concepts
 
@@ -83,6 +96,7 @@ src/vocabulary.rs    words: splitting names, rejected words, retired names, home
 src/adapter.rs       the Rust adapter: declarations of a source file, by tree-sitter
 src/rules.rs         the rules that names follow, which the hook and the sweep apply
 src/hook.rs          Claude Code's hook protocol, and its decisions
+src/page.rs          the page of concepts, which `concepts` prints and a session begins with
 src/guidance.rs      what the hook adds of a name: its replacement, its bearers, its twins
 src/wordnet.rs       a wordnet in WN-LMF, which `wordnet` reads for authors; never the hook
 src/sweep.rs         the whole tree checked against the vocabulary, and the baseline
@@ -91,7 +105,8 @@ java/                the runner, one Java file embedded in the binary, and Kodko
                      MiniSat prover as upstream fixed it
 examples/            the concept store of static-sql-lineage, in pairs, which tests/demo.rs
                      checks
-docs/                tutorials, how-to guides, reference, explanation (Diátaxis)
+docs/                tutorials, how-to guides, reference, explanation (Diátaxis), and the
+                     decisions about the tool
 tests/               integration tests and their fixtures, a store before pairs among them
 scripts/             the benchmarks and the build of optimised native solvers
 scripts/minisat/     the JNI wrapper of MiniSat that the build compiles, which runs

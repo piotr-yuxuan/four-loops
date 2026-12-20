@@ -122,6 +122,9 @@ shortcuts = true
 solver = "minisat"
 symbolic_bounds = false
 timeout = 60
+
+[rules]
+refuse = ["retired"]
 ```
 
 `locale`, required, names the locale of the entries as BCP 47 writes it by convention: a
@@ -136,8 +139,20 @@ that `decision new`, `difference new`, `decision settle`, `difference close` and
 `code.toml` as `home add` writes it, the baseline that `sweep` writes, and the lock, above its
 own first line. A file written by hand keeps what its author wrote.
 
+`[rules] refuse`, optional, lists the rules about names that refuse an edit in the hook and fail the
+sweep. By default it is empty, and every rule advises: the hook lets the edit through and gives the
+agent the same message, and the sweep prints `advice:` and passes. Raise a rule once its advice has
+proved right in your project ([words and names](../explanation/words-and-names.md)).
+
+| Rule | Breaks it |
+|---|---|
+| `retired` | a name that an accepted ruling retired |
+| `rejected` | a word that a concept avoids, bare, in its own files |
+| `homeless` | a type that no concept's home names |
+| `defined-twice` | a type's name defined more than once outside tests, which only the sweep looks for |
+
 `adopt` refuses settings that would not serve: a `header` with a line that is not a comment,
-no `locale` or one that is no such tag, a `scope` or a `timeout` below 1, a `confirm_scope`
+no `locale` or one that is no such tag, a rule under `refuse` that is none of these, a `scope` or a `timeout` below 1, a `confirm_scope`
 below `scope`, or a `solver` other than `minisat`, `glucose` and `sat4j`. A header with such a
 line, written by hand and not adopted, refuses every command that writes the lock or a record,
 until the settings are restored or corrected.
@@ -214,8 +229,8 @@ avoid = [
 | `allow` | Concepts in whose files, as `code.toml`'s `paths` claim them, the word is not judged, since it means something else there. `check` reports a concept that no entry translates. |
 | `roles` | Where the word is judged, among `type` (struct, enum, union, trait, type alias), `function`, `constant` (and static), `module`, `macro`, `field`, `variant`, `parameter` and `local`; by default every role but `parameter` and `local`. |
 
-The first line of the body that is not a heading is the entry's summary: the hook shows it to
-agents. Every signature but enumeration atoms, and every parameterless function, must be
+The first paragraph of the body, however its lines are broken, is the entry's summary: the page of
+concepts and the hook show it to agents. Every signature but enumeration atoms, and every parameterless function, must be
 translated by an entry or marked `--@ four-loops/aux`. The fragment of an entry is the text
 of the declarations it names, a signature with its fields, and of every fact and assertion
 that names one of them, comments and layout left out, wherever each sits: moving a fact from
@@ -240,7 +255,7 @@ Pairs guide; they never fail a check:
 ```toml
 id = "R12"
 kind = "ruling"            # ruling or open-question
-status = "accepted"        # a ruling: open, accepted, superseded, withdrawn
+status = "accepted"        # a ruling: proposed, accepted, superseded, withdrawn
                            # a question: open, settled, withdrawn
 title = "A contribute write leaves its target as it was"
 date = 2026-11-23
@@ -248,12 +263,41 @@ text = """The ruling, as stated."""
 rationale = """Why."""     # optional
 cites = ["Q3"]             # other records it cites; each must exist
 by = "R30"                 # required when superseded: the record that did it
+supersedes = ["R7"]        # rulings that give way to this one once it is accepted
 retires = [{ name = "Holder", replaced_by = "Piece" }]
-pending = true             # recorded while frozen, until the owner acknowledges it
+pending = true             # a question recorded while frozen, until the owner acknowledges it
+
+[[acceptance]]             # each time that the owner accepted the ruling
+on = 2026-11-24
+words = "Yes. A target that a contribute write changes is another relation."
+specification = "sha256:..."
 ```
 
-Only an accepted ruling that is not pending authorises a change to the specification. A
-ruling's `retires` makes each name refused for good by the hook and the sweep.
+A ruling is *proposed* until the owner accepts it, with `four-loops decision accept`, the only way
+that it becomes accepted. Accepted, its `retires` makes each name refused for good by the hook and
+the sweep, and the rulings under `supersedes` become superseded by it.
+
+An `[[acceptance]]` holds the date, what the owner answered, and the digest of the *specification as
+it was then*: of every `.als` file that the lock records, the domains' included. It holds the digest
+only when the specification followed this ruling, or was one that the owner had accepted already. A
+store that holds no `.als` file yet has an empty specification, with a digest of its own, so that a
+specification deleted whole awaits the owner as any other change of it does. The store passes its check when one
+acceptance, of any ruling, holds the digest of the specification as it is; otherwise it awaits the
+owner, status 4. So a specification put back as it was passes by itself, and one that changed under
+an old ruling does not. In a store where no ruling has an acceptance, all having been accepted before
+four-loops kept them, it is enough that the specification follows an accepted ruling, and `check` warns
+that a change of it would not await the owner: once they run `four-loops decision accept <id>` on the
+ruling that it follows, every change does.
+
+What the owner accepted stays as they accepted it: `write` and `adopt` refuse any change of a ruling
+that HEAD holds as accepted or superseded, its title, its words and the names that it retires
+included, and its deletion; `write` also refuses one accepted and not committed yet. Both refuse an
+`[[acceptance]]` written into a record, which the check would not count on any ruling but one that is
+accepted or superseded. To correct it, or to use a retired name again, propose a ruling that
+supersedes it. A ruling that HEAD already holds
+as accepted is adopted as it is: this is how a project brings in the rulings that it took before
+four-loops, and how a merge brings in another branch's, once the merge is committed. After a merge
+that changed the specification on both sides, the owner accepts the result.
 
 ## differences/
 
@@ -282,7 +326,7 @@ A difference plays one of two roles, which its class gives:
 | Role | Classes | What follows |
 |---|---|---|
 | the code cannot or should not follow the concept yet | `code-defect`, `aspiration`, `intended-gap` | the work goes on |
-| the concept itself is wrong | `definition-defect` | it cites an open question or a ruling under `ruling`; neither side is fixed silently; the specification changes later, through a ruling, once the store is open again |
+| the concept itself is wrong | `definition-defect` | it cites under `ruling` a ruling, proposed when the one who records it has an answer, or an open question when they have none; neither side is fixed silently; the specification changes later, through a ruling, once the store is open again |
 
 A frozen store's refusals name both roles, but its refusal of a change to a difference; the
 hook's refusal of a type without a home names the second; `four-loops difference new --help`
@@ -323,7 +367,8 @@ rule = "homeless"
 name = "LegacyRow"
 ```
 
-The violations accepted when the tool was adopted, by rule and name. It only shrinks:
+The violations accepted when the tool was adopted, by rule and name, whether the rule refuses or
+advises: the sweep tells of them no more. It only shrinks:
 `four-loops sweep --prune` removes the entries that no longer occur, and only
 `four-loops sweep --write-baseline`, on an open store, adds entries. `--prune` starts from
 the baseline as recorded, committed or not, and refuses one changed outside four-loops. An
@@ -347,7 +392,7 @@ them, which `four-loops migrate` alone reads. `[files]` names each file of the r
 its path in it, and each of a domain's store by its path from the project's root: the root's
 lock records every store, and the domains it records are those that the hook and the sweep
 know. `state` is `open` while concepts and outlines are worked on, `frozen` while plans are
-executed; `spec_decision` the ruling that authorised the specification as recorded. Digests
+executed; `spec_decision` the ruling that the specification follows, cited by its last change. Digests
 read line endings as `\n`, so that a checkout with CRLF is not tampering. Only four-loops
 writes the lock, opened by the settings' `header`, and whole: through a temporary file and a
 rename, so that an interruption leaves the lock as it was.
@@ -356,9 +401,10 @@ rename, so that an interruption leaves the lock as it was.
 
 | Artefact | Open | Frozen |
 |---|---|---|
-| `*.als`, a domain's included | through the tool, citing an accepted ruling, its checks passing | refused |
-| entries, a domain's included | redrafted, then approved | refused |
-| `decisions/` | recorded and settled | a new open question, pending |
+| `*.als`, a domain's included | through the tool, citing a ruling, proposed or accepted, its checks passing | refused |
+| entries, a domain's included | redrafted, then approved | more items under `avoid`, and nothing else |
+| `decisions/` | any change, but to a ruling that the owner accepted | a new ruling, proposed, or a new open question, pending |
+| accepting a ruling, `decision accept` | allowed | allowed |
 | `differences/` | any change | a new difference, pending |
 | `code.toml`, a domain's included | any change | any change |
 | `baseline.toml` | removals; additions by `sweep --write-baseline` | removals |

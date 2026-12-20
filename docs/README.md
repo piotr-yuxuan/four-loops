@@ -8,7 +8,7 @@ a coding agent's edits through a hook. These pages are arranged after
 ## Tutorials
 
 - [Your first concept store](tutorials/getting-started.md): a lending library, from an empty
-  folder to a checked store, a concept defined twice found, and an edit refused.
+  folder to a checked store, a concept defined twice found, and an edit advised on.
 
 ## How-to guides
 
@@ -17,6 +17,7 @@ a coding agent's edits through a hook. These pages are arranged after
 - [Point the docs at the concepts](how-to/point-the-docs-at-the-concepts.md)
 - [Add a domain](how-to/add-a-domain.md)
 - [Tie domains together](how-to/tie-domains.md)
+- [Have a meaning accepted](how-to/have-a-meaning-accepted.md)
 - [Change the specification](how-to/change-the-specification.md)
 - [Migrate a store to pairs](how-to/migrate-to-pairs.md)
 - [Retire a name](how-to/retire-a-name.md)
@@ -49,6 +50,22 @@ a coding agent's edits through a hook. These pages are arranged after
   guarantee comes from.
 - [Words and names](explanation/words-and-names.md): the vocabulary, and why most rejected
   words only advise.
+
+## Decisions
+
+Why the tool is as it is, one page per decision, in the short form of
+[MADR](https://adr.github.io/madr/):
+
+- [Keep decisions about the tool in MADR pages](decisions/0001-keep-decisions-about-the-tool-in-madr.md):
+  accepted.
+- [Model behaviour in a second file of Alloy, and TLA+ only after
+  it](decisions/0002-behaviour-in-a-second-alloy-file.md): proposed, for the owner to answer.
+
+## Research
+
+- [The idea's record](research/README.md): every document, note and session that recorded
+  the idea behind four-loops, from October 2026, each with its dates and history; how each
+  project used it; the owner's dated positions. Kept as written, not kept up to date.
 
 ## Example
 

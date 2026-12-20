@@ -16,10 +16,10 @@ The design behind it works in four loops, by cadence; four-loops serves each:
 
 | Loop | Cadence | four-loops |
 |---|---|---|
-| Concepts | per target state | `check`: Alloy finds contradictions, vacuous concepts, concepts defined twice and concepts that others fix; decisions authorise every change; translations stay in step |
+| Concepts | per target state | `check`: Alloy finds contradictions, vacuous concepts, concepts defined twice and concepts that others fix; the owner accepts every change of meaning, in their own words; translations stay in step |
 | Outlines and chain close | per chain of plans | `diff <revision>`: the change by meaning; `sweep`: the whole tree against the vocabulary |
 | Review | per plan | `diff` in the review, `check` and `sweep` in CI |
-| The edit hook | every edit, in milliseconds | `hook claude`: refuses homeless types, retired names, rejected words and edits of the store, and shows the agent the concept a file serves |
+| The edit hook | every edit, in milliseconds | `hook claude`: tells the agent of homeless types, retired names and rejected words, or refuses them once the project raises the rule, refuses edits of the store, and shows the concept a file serves |
 
 ## Quick start
 
@@ -33,7 +33,9 @@ $ cd ~/my-project && four-loops init --locale en-GB
 
 Then write each concept in `.concepts/`, its Alloy, `<concept>.als`, beside its entry,
 `<concept>.en-GB.md`; follow [the tutorial](docs/tutorials/getting-started.md),
-and [install the hook](docs/how-to/install-the-hook.md).
+and [install the hook](docs/how-to/install-the-hook.md), which gives each session of Claude Code the
+project's words. For any other agent, one line in the project's `AGENTS.md` does it: "Before you
+name or change anything, run `four-loops concepts <path>`."
 
 ## Alloy 6.2, made fast and kept sound
 

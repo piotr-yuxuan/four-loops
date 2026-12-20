@@ -3,7 +3,7 @@
 In this tutorial you give a small Rust project, a lending library, a concept store: three
 concepts and a derived term, each written in Alloy beside its entry in English, authorised by
 a decision and checked by Alloy. You then watch four-loops find a concept defined twice,
-bind the concepts to the code, and refuse an edit that an agent might make. It takes about
+bind the concepts to the code, and advise an agent on an edit that it might make. It takes about
 fifteen minutes.
 
 You need `four-loops` on your `PATH`, a JDK 17 or later, and the Alloy 6.2 jar named by
@@ -62,7 +62,6 @@ $ four-loops check
 error: translations: Book has no entry: write `book.en-GB.md` beside `book.als`, or mark it `--@ four-loops/aux`
 ...
 error: decisions: .../loan.als:5 cites L1, which no record holds
-error: authorised: the recorded specification cites no accepted ruling: adopt it with `--decision <id>`
 alloy: 6 of 6 checks passed in ... ms, ...
 runs: asserted 1, consistent 1, independent 2, not vacuous 1; ... clauses
 pairs: 0 of the same type, 0 told apart by earlier instances
@@ -71,10 +70,13 @@ failed: the store is open
 
 Alloy found no defect in the concepts themselves: the specification is consistent, every
 concept can exist, both fields of a loan are free of the other concepts, and the assertion
-holds. The errors say what the store still lacks: entries, a decision for the fact that cites
+holds. The errors say what the store still lacks: entries, a ruling for the fact that cites
 `L1`, and the record of these files in the lock.
 
-## Record the decision
+## Propose the ruling
+
+A change of meaning is authorised by a *ruling*, which anyone may propose, an agent included, and
+which the owner of the project alone accepts:
 
 ```console
 $ four-loops decision new --id L1 --title "A book is lent to one member at a time"
@@ -141,7 +143,7 @@ The books that a loan holds.
 ## Adopt the store
 
 `adopt` validates every change and records it in the lock. A change to the specification
-cites the decision that authorises it:
+cites the ruling that it follows:
 
 ```console
 $ four-loops adopt --decision L1
@@ -151,12 +153,36 @@ adopted on-loan.en-GB.md
 
 ```console
 $ four-loops check
+awaiting the owner: authorised: the specification follows L1, and the owner has not accepted it as it is: ask them to run `four-loops decision accept L1` at a terminal
+warning: records: L1 is proposed, and awaits the owner's acceptance
+alloy: 6 of 6 checks passed in ... ms, ..., cached
+...
+awaiting the owner: the store is open
+```
+
+The checks ran when `adopt` asked for them, so this time they come from the cache. Nothing is
+wrong with the draft, and nothing is settled either.
+
+## Accept the ruling
+
+In this library, you are the owner. The command shows what you are about to accept, then waits for
+your own words, which the record keeps. It answers at a terminal alone, and the hook refuses it to
+an agent:
+
+```console
+$ four-loops decision accept L1
+L1: A book is lent to one member at a time
+
+No commit holds a specification that you accepted: read the files of `.concepts/`.
+
+Your words accept it, and the record keeps them. An empty line changes nothing.
+> Yes. Two members never share one copy.
+adopted decisions/L1.toml
+$ four-loops check
 alloy: 6 of 6 checks passed in ... ms, ..., cached
 ...
 passed: the store is open
 ```
-
-The checks ran when `adopt` asked for them, so this time they come from the cache.
 
 The store passes. Commit it, so that four-loops can restore any file to this version:
 
@@ -203,7 +229,7 @@ $ four-loops home add Book Book
 adopted code.toml
 ```
 
-## See the hook refuse an edit
+## See the hook advise on an edit
 
 Claude Code runs `four-loops hook claude` before every edit, with the edit as JSON on
 standard input. Here is the edit an agent would send to add a type that no concept claims:
@@ -216,12 +242,21 @@ standard input. Here is the edit an agent would send to add a type that no conce
 ```console
 $ sed -i "s|\"src/book.rs\"|\"$PWD/src/book.rs\"|" edit.json
 $ four-loops hook claude < edit.json
-{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"four-loops: src/book.rs:2: `Shelf` is a struct that belongs to no concept. Every type has a home: if it serves an existing concept, run `four-loops home add <Concept> Shelf`; if it is a new concept, the specification changes first, through a decision, which a frozen store defers: meanwhile, record the need as a definition defect, `four-loops difference new --class definition-defect`."}}
+{"hookSpecificOutput":{"additionalContext":"four-loops: src/book.rs:2: `Shelf` is a struct that belongs to no concept. Every type has a home: if it serves an existing concept, run `four-loops home add <Concept> Shelf`; if it is a new concept, the specification changes first, through a decision, which a frozen store defers: meanwhile, record the need as a definition defect, `four-loops difference new --class definition-defect`.","hookEventName":"PreToolUse"}}
 ```
 
 The agent reads the reason and the repair: either the shelf serves an existing concept, and
 `four-loops home add` says so, or it is a new concept, which enters the specification first,
-through a decision.
+through a decision. The edit goes ahead: a rule advises until you trust it. When you do, have it
+refuse, in the store's settings:
+
+```console
+$ printf '\n[rules]\nrefuse = ["homeless"]\n' >> .concepts/four-loops.toml
+$ four-loops adopt .concepts/four-loops.toml
+adopted four-loops.toml
+$ four-loops hook claude < edit.json
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"four-loops: src/book.rs:2: `Shelf` is a struct that belongs to no concept. Every type has a home: if it serves an existing concept, run `four-loops home add <Concept> Shelf`; if it is a new concept, the specification changes first, through a decision, which a frozen store defers: meanwhile, record the need as a definition defect, `four-loops difference new --class definition-defect`."}}
+```
 
 ## Freeze the store
 
@@ -234,7 +269,7 @@ $ printf '\n-- A note.\n' | cat .concepts/loan.als - | four-loops write .concept
 four-loops: the store is frozen: loan.als cannot change until the owner opens it
 Meanwhile, a need that the code finds is recorded as a difference, `four-loops difference new`, in one of two roles:
 - the code cannot or should not follow the concept yet: `--class code-defect`, `aspiration` or `intended-gap`, and the work goes on;
-- the concept itself is wrong: `--class definition-defect`, citing under `--ruling` an open question, recorded first with `four-loops decision new --kind open-question`, or a ruling; neither side is fixed silently, and the specification changes through a ruling once the owner opens the store.
+- the concept itself is wrong: `--class definition-defect`, citing under `--ruling` a ruling recorded first with `four-loops decision new`, which proposes the answer to the owner, or with `--kind open-question` when there is none to propose; neither side is fixed silently, and the specification changes once the owner opens the store.
 ```
 
 The refusal says what may be recorded meanwhile: a need that the code finds becomes a
@@ -242,9 +277,9 @@ difference, in one of two roles, while the specification waits for the owner to 
 
 ## What you have done
 
-You wrote three concepts and a derived term in Alloy, each beside its entry, authorised them
-by a decision, and adopted them into a store that Alloy checks. You saw a concept defined twice
-found, a file restored, the code bound to a concept, an edit refused, and the store frozen.
+You wrote three concepts and a derived term in Alloy, each beside its entry, proposed the ruling
+that they follow, and accepted it into a store that Alloy checks. You saw a concept defined twice
+found, a file restored, the code bound to a concept, an edit advised on, then refused, and the store frozen.
 
 Next: [install the hook in Claude Code](../how-to/install-the-hook.md), [adopt four-loops in
 an existing project](../how-to/adopt-in-an-existing-project.md), or read [why concepts come

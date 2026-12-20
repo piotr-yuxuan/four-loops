@@ -18,7 +18,7 @@ import org.alloytools.solvers.natv.minisat.MiniSatRef;
  * first failure. In `nix develop`, from the repository's root:
  *
  * <pre>
- * java -Dalloy.native.lib.minisat=target/alloy-native/libminisat.so -cp "$FOUR_LOOPS_ALLOY_JAR" scripts/minisat/check.java
+ * java -Dalloy.native.lib.minisat="$FOUR_LOOPS_ALLOY_NATIVE/libminisat.so" -cp "$FOUR_LOOPS_ALLOY_JAR" scripts/minisat/check.java
  * </pre>
  *
  * <p>The formula: primary variables x1..x6, each g_i defined as x_i and x_i+1 by Tseitin's

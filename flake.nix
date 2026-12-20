@@ -23,11 +23,26 @@
         JAVA_HOME = "${pkgs.jdk21_headless}";
         # The JNI solvers bundled in the jar, MiniSat and Glucose, link libstdc++.
         LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath [ pkgs.stdenv.cc.cc.lib ];
-        # The optimised native solvers, once `make natives` has built them.
+        # The optimised native solvers of these sources, in the user's cache, once
+        # `make natives` has built them (scripts/build-native-solvers.sh --where). A value
+        # outside that cache is the user's and kept; outside four-loops, nothing is said.
         shellHook = ''
-          if [ -z "''${FOUR_LOOPS_ALLOY_NATIVE:-}" ] && [ -f "$PWD/target/alloy-native/SOURCES" ]; then
-            export FOUR_LOOPS_ALLOY_NATIVE="$PWD/target/alloy-native"
-          fi
+          natives="''${XDG_CACHE_HOME:-$HOME/.cache}/four-loops/natives/"
+          case "''${FOUR_LOOPS_ALLOY_NATIVE:-$natives}" in
+            "$natives"*)
+              root="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+              if folder="$("$root/scripts/build-native-solvers.sh" --where 2>/dev/null)"; then
+                if [ -f "$folder/SOURCES" ]; then
+                  export FOUR_LOOPS_ALLOY_NATIVE="$folder"
+                else
+                  unset FOUR_LOOPS_ALLOY_NATIVE
+                  echo "four-loops: Alloy's optimised solvers are not built for these sources;" \
+                    "make natives builds them, several times faster; then enter the shell again." >&2
+                fi
+              fi
+              ;;
+          esac
+          unset natives root folder
         '';
       };
     in

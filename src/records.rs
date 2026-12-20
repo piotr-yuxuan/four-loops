@@ -1,8 +1,8 @@
 //! Decision records and difference records: one TOML file each, under `decisions/` and
 //! `differences/`, named after their identifier.
 //!
-//! A decision is a ruling, which authorises changes to the specification, or an open
-//! question, which blocks what depends on it. A difference is a known place where the code
+//! A decision is a ruling, proposed until the owner accepts it, or an open question, which blocks
+//! what depends on it. A difference is a known place where the code
 //! and the specification disagree, with its class and its disposition.
 
 use std::collections::BTreeSet;
@@ -33,12 +33,32 @@ pub struct Decision {
     /// For a superseded ruling or a settled question: the decision that did it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub by: Option<String>,
+    /// Rulings that give way to this one once the owner accepts it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub supersedes: Vec<String>,
     /// Names that this ruling retires, each checked for good by the hook and the sweep.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub retires: Vec<Retirement>,
     /// Recorded while the store was frozen, and not yet acknowledged by the owner.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub pending: bool,
+    /// Each time that the owner accepted this ruling; none for one that was accepted before
+    /// four-loops kept them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub acceptance: Vec<Acceptance>,
+}
+
+/// The owner's acceptance of a ruling, and of the specification as they were shown it.
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Acceptance {
+    pub on: Datetime,
+    /// What the owner answered, as they typed it.
+    pub words: String,
+    /// The digest of the specification, `Lock::specification`, when the acceptance is of it too:
+    /// it followed this ruling, or was one that the owner had accepted.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub specification: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
@@ -48,12 +68,13 @@ pub enum DecisionKind {
     OpenQuestion,
 }
 
-/// A ruling is open (proposed), accepted, superseded or withdrawn; a question is open,
-/// settled or withdrawn.
+/// A ruling is proposed, accepted, superseded or withdrawn; a question is open, settled or
+/// withdrawn.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum DecisionStatus {
     Open,
+    Proposed,
     Accepted,
     Settled,
     Superseded,
@@ -69,9 +90,20 @@ pub struct Retirement {
 }
 
 impl Decision {
-    /// Whether this decision may authorise a change to the specification.
+    /// Whether this is a ruling that the owner accepted, and that no other has superseded.
     pub fn authorises(&self) -> bool {
         self.kind == DecisionKind::Ruling && self.status == DecisionStatus::Accepted && !self.pending
+    }
+
+    /// Whether this is a ruling that the owner accepted, superseded since or not.
+    pub fn taken(&self) -> bool {
+        let taken = matches!(self.status, DecisionStatus::Accepted | DecisionStatus::Superseded);
+        self.kind == DecisionKind::Ruling && taken
+    }
+
+    /// Whether this is a ruling that awaits the owner's acceptance.
+    pub fn proposed(&self) -> bool {
+        self.kind == DecisionKind::Ruling && self.status == DecisionStatus::Proposed
     }
 }
 
@@ -130,6 +162,12 @@ pub struct Problem {
     pub message: String,
 }
 
+/// What the owner accepted, act by act: the acceptances of the rulings that they accepted, and none
+/// that another record holds, which no command gave it.
+pub fn acceptances(decisions: &[Decision]) -> impl Iterator<Item = &Acceptance> {
+    decisions.iter().filter(|decision| decision.taken()).flat_map(|decision| &decision.acceptance)
+}
+
 /// The problems of a set of decisions: identifiers unique and well formed, statuses that fit
 /// their kind, and references to decisions that exist.
 pub fn decision_problems(decisions: &[Decision]) -> Vec<Problem> {
@@ -138,15 +176,16 @@ pub fn decision_problems(decisions: &[Decision]) -> Vec<Problem> {
     for decision in decisions {
         let mut problem = |message: String| problems.push(Problem { id: decision.id.clone(), message });
         let fits = match decision.kind {
-            DecisionKind::Ruling => decision.status != DecisionStatus::Settled,
-            DecisionKind::OpenQuestion => {
-                !matches!(decision.status, DecisionStatus::Accepted | DecisionStatus::Superseded)
-            }
+            DecisionKind::Ruling => !matches!(decision.status, DecisionStatus::Open | DecisionStatus::Settled),
+            DecisionKind::OpenQuestion => !matches!(
+                decision.status,
+                DecisionStatus::Proposed | DecisionStatus::Accepted | DecisionStatus::Superseded
+            ),
         };
         if !fits {
             problem(format!("a {:?} cannot be {:?}", decision.kind, decision.status));
         }
-        for cited in decision.cites.iter().chain(&decision.by) {
+        for cited in decision.cites.iter().chain(&decision.by).chain(&decision.supersedes) {
             if !ids.contains(cited.as_str()) {
                 problem(format!("cites {cited}, which no record holds"));
             }
@@ -262,8 +301,10 @@ mod tests {
             rationale: String::new(),
             cites: vec![],
             by: None,
+            supersedes: vec![],
             retires: vec![],
             pending: false,
+            acceptance: vec![],
         }
     }
 

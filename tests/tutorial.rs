@@ -1,7 +1,8 @@
 //! The tutorial, run as a reader follows it: every file it shows is written, every command
 //! of its console blocks is run, in order, in a scratch project, and each output is compared
 //! with the lines the tutorial prints under the command. A line `...` stands for any number
-//! of lines, and `...` within a line for any text, such as a time.
+//! of lines, and `...` within a line for any text, such as a time. A line `> <words>` is what
+//! the owner answers to `four-loops decision accept`, which then runs at a terminal.
 
 mod common;
 
@@ -79,7 +80,11 @@ fn the_tutorial_runs_as_written() {
         match step {
             Step::File { path, text } => project.write(&path, &text),
             Step::Command { line, expected } => {
-                let run = project.shell(&line);
+                let words = expected.iter().find_map(|line| line.strip_prefix("> "));
+                let run = match line.strip_prefix("four-loops decision accept ").zip(words) {
+                    Some((id, words)) => project.accept(id, words),
+                    None => project.shell(&line),
+                };
                 let output = format!("{}{}", run.stdout(), run.stderr());
                 let actual: Vec<&str> = output.lines().collect();
                 assert!(agrees(&actual, &expected), "$ {line}\nexpected:\n{}\nactual:\n{output}", expected.join("\n"));

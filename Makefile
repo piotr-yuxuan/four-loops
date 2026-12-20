@@ -15,9 +15,11 @@ fmt:
 clippy:
 	@cargo clippy --locked -j $(CARGO_JOBS) --all-targets -- -D warnings
 
-# No en dash or em dash in tracked text, as the owner writes.
+# No en dash or em dash in tracked text, as the owner writes; the research record's copies
+# and quotes keep others' text verbatim.
 dashes:
-	@! git grep -n -I -P '\x{2013}|\x{2014}' -- . ':!Cargo.lock'
+	@! git grep -n -I -P '\x{2013}|\x{2014}' -- . ':!Cargo.lock' \
+		':!docs/research/sources' ':!docs/research/words'
 
 # The benchmark's own judgement of its measurements, which needs no measurement.
 doctest:
@@ -37,11 +39,12 @@ install:
 	@bin=$$(command -v four-loops); \
 	cargo install --locked --force --path . $${bin:+--root "$$(dirname "$$(dirname "$$bin")")"}
 
-# Optimised builds of Alloy's native solvers, which `nix develop` then exports as
-# FOUR_LOOPS_ALLOY_NATIVE; MiniSat's is checked before it is installed. They need nix
-# and the network.
+# Optimised builds of Alloy's native solvers, into the folder of their sources in the
+# user's cache that every checkout of the same sources shares, which `nix develop` then
+# exports as FOUR_LOOPS_ALLOY_NATIVE; MiniSat's is checked before it is installed. They
+# need nix and the network.
 natives:
-	@scripts/build-native-solvers.sh target/alloy-native
+	@scripts/build-native-solvers.sh "$$(scripts/build-native-solvers.sh --where)"
 
 # The measurements of docs/explanation/running-alloy-fast.md, on the release build; they
 # need a clone of static-sql-lineage (FOUR_LOOPS_SSL, by default the owner's).
