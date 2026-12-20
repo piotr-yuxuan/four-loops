@@ -400,7 +400,7 @@ fn accept(store: &Store, id: &str, today: Datetime) -> Result<Vec<String>, Strin
     });
     said.chain(replaced).chain(retired).for_each(|paragraph| println!("\n{}", paragraph.trim()));
     match (shown.settled, shown.follows(), diff::accepted_revision(store)?) {
-        (true, ..) => println!("\nThe specification stays as you accepted it."),
+        (true, ..) => println!("\nNothing in the specification awaits your answer."),
         (_, false, _) => println!(
             "\nThe specification changed under another ruling, {}, and your answer here does not accept that change.",
             shown.lock.spec_decision.as_deref().unwrap_or("which the lock does not name")
