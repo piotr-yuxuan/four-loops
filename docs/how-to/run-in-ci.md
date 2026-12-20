@@ -4,8 +4,8 @@ This guide runs `four-loops check` and `four-loops sweep` on every change in con
 integration, with Alloy's results cached between runs, and the same two commands before each
 commit. It ends with what turns these checks into a guarantee.
 
-You need a project with a committed store, and a runner with `four-loops` on its `PATH`, built
-by `cargo build --release` in the four-loops repository.
+You need a project with a committed store, and a runner with `four-loops` on its `PATH`
+([install it](install-four-loops.md)).
 
 ## Provide Java and the Alloy jar
 
@@ -69,7 +69,7 @@ The step fails with the first non-zero status:
 | 0 | the store passes; a warning, such as a record awaiting the owner's acknowledgement, does not fail it | nothing |
 | 1 | a problem found, which the lines `error:` name | fix it, or record it as a difference ([Record a difference](record-a-difference.md)); but a line `error: specification:` about Java, such as `cannot run .../javac`, is the runner's: give it a JDK 17 or later |
 | 2 | the command could not run, for the reason it prints: no store, no lock, `FOUR_LOOPS_ALLOY_JAR` naming no jar, or `FOUR_LOOPS_ALLOY_NATIVE` naming no folder | fix the runner, or check out the whole store |
-| 3 | `check` only: undecided, a command of Alloy passed its deadline | raise `[alloy] timeout` or lower a scope ([Speed up Alloy](speed-up-alloy.md)) |
+| 3 | `check` only: undecided, a command of Alloy passed its deadline | mend what any line `error:` names, since 3 hides a 1; then raise `[alloy] timeout` or lower a scope ([Speed up Alloy](speed-up-alloy.md)) |
 | 4 | `check` only: awaiting the owner, who has not accepted the specification as it is | have them run `four-loops decision accept` and commit its record ([Have a meaning accepted](have-a-meaning-accepted.md)) |
 
 Undecided is neither a pass nor a defect: keep it failing the job, and read it as a runner too

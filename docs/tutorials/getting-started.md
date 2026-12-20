@@ -7,7 +7,8 @@ bind the concepts to the code, and advise an agent on an edit that it might make
 fifteen minutes.
 
 You need `four-loops` on your `PATH`, a JDK 17 or later, and the Alloy 6.2 jar named by
-`FOUR_LOOPS_ALLOY_JAR`; `nix develop` in the four-loops repository provides the last two.
+`FOUR_LOOPS_ALLOY_JAR` ([install four-loops](../how-to/install-four-loops.md)); `nix develop` in
+the four-loops repository provides the last two.
 Work in an empty folder that is a git repository.
 
 ## Create the store
@@ -25,17 +26,23 @@ British English, its README, empty folders for the decisions and the differences
 Each concept is a pair: its part of the specification in Alloy, `<concept>.als`, beside its
 entry, `<concept>.en-GB.md`. Write the concepts of the library in Alloy first, one file each:
 
-```alloy file=.concepts/book.als
+`.concepts/book.als`:
+
+```alloy
 -- Book: a copy that members can borrow.
 sig Book {}
 ```
 
-```alloy file=.concepts/member.als
+`.concepts/member.als`:
+
+```alloy
 -- Member: someone who may borrow books.
 sig Member {}
 ```
 
-```alloy file=.concepts/loan.als
+`.concepts/loan.als`:
+
+```alloy
 -- Loan: one book lent to one member.
 sig Loan { book: one Book, member: one Member }
 
@@ -46,7 +53,9 @@ assert LentOnce { all b: onLoan | one book.b }
 check LentOnce for 3
 ```
 
-```alloy file=.concepts/on-loan.als
+`.concepts/on-loan.als`:
+
+```alloy
 -- on loan: the books that a loan holds.
 fun onLoan: set Book { Loan.book }
 ```
@@ -89,7 +98,9 @@ Each concept gets its entry: what it means, first, in one sentence. An entry tha
 rule cites the fact or the assertion that states it, by name, so that a reader finds the
 Alloy that settles a doubt.
 
-```markdown file=.concepts/book.en-GB.md
+`.concepts/book.en-GB.md`:
+
+```markdown
 +++
 concept = "Book"
 tier = "kernel"
@@ -102,7 +113,9 @@ avoid = ["item", "copy: for the book itself"]
 A copy that members can borrow.
 ```
 
-```markdown file=.concepts/member.en-GB.md
+`.concepts/member.en-GB.md`:
+
+```markdown
 +++
 concept = "Member"
 tier = "kernel"
@@ -115,7 +128,9 @@ avoid = ["user", "customer"]
 Someone who may borrow books.
 ```
 
-```markdown file=.concepts/loan.en-GB.md
+`.concepts/loan.en-GB.md`:
+
+```markdown
 +++
 concept = "Loan"
 tier = "kernel"
@@ -128,7 +143,9 @@ One book lent to one member. A book is in at most one loan at a time (L1,
 `OneLoanPerBook`), so every book on loan is lent once (`LentOnce`).
 ```
 
-```markdown file=.concepts/on-loan.en-GB.md
+`.concepts/on-loan.en-GB.md`:
+
+```markdown
 +++
 concept = "on loan"
 tier = "derived"
@@ -215,7 +232,9 @@ restored on-loan.als
 
 The code renders the concepts. Write a module for books:
 
-```rust file=src/book.rs
+`src/book.rs`:
+
+```rust
 /// A copy that members can borrow.
 pub struct Book {
     pub title: String,
@@ -229,12 +248,32 @@ $ four-loops home add Book Book
 adopted code.toml
 ```
 
+## Read the page that a session begins with
+
+An agent should meet these words before it writes anything. This is the page that four-loops
+gives it:
+
+```console
+$ four-loops concepts
+# The words of this project
+...
+- **Book**: A copy that members can borrow. Avoid: item, copy (for the book itself). [book.en-GB.md]
+- **Loan**: One book lent to one member. A book is in at most one loan at a time ...
+- **Member**: Someone who may borrow books. Avoid: user, customer. [member.en-GB.md]
+- **on loan**: The books that a loan holds. [on-loan.en-GB.md]
+```
+
+Each line is a concept, the first paragraph of its entry, the words to avoid and the file to open.
+Once the hook is installed, every session of Claude Code begins with this page.
+
 ## See the hook advise on an edit
 
-Claude Code runs `four-loops hook claude` before every edit, with the edit as JSON on
+The same hook, `four-loops hook claude`, also runs before every edit, with the edit as JSON on
 standard input. Here is the edit an agent would send to add a type that no concept claims:
 
-```json file=edit.json
+`edit.json`:
+
+```json
 {"session_id": "tutorial", "cwd": ".", "hook_event_name": "PreToolUse", "tool_name": "Edit",
  "tool_input": {"file_path": "src/book.rs", "old_string": "pub struct Book {", "new_string": "pub struct Shelf;\n\npub struct Book {", "replace_all": false}}
 ```
@@ -279,7 +318,8 @@ difference, in one of two roles, while the specification waits for the owner to 
 
 You wrote three concepts and a derived term in Alloy, each beside its entry, proposed the ruling
 that they follow, and accepted it into a store that Alloy checks. You saw a concept defined twice
-found, a file restored, the code bound to a concept, an edit advised on, then refused, and the store frozen.
+found, a file restored, the code bound to a concept, the page that an agent begins with, an edit
+advised on, then refused, and the store frozen.
 
 Next: [install the hook in Claude Code](../how-to/install-the-hook.md), [adopt four-loops in
 an existing project](../how-to/adopt-in-an-existing-project.md), or read [why concepts come

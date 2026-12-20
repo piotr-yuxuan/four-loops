@@ -59,8 +59,10 @@ of one name, `home add` asks which: `--domain src/lending`.
 ```console
 $ four-loops check
 ...
-alloy: the root: 9 of 9 checks passed in 120 ms, minisat, cached
-alloy: src/lending: 14 of 14 checks passed in 310 ms, minisat, ran
+alloy: the root: 9 of 9 checks passed in 120 ms, minisat with the jar's natives, Alloy 6.2.0..., Java 21..., cached
+...
+alloy: src/lending: 14 of 14 checks passed in 310 ms, minisat with the jar's natives, Alloy 6.2.0..., Java 21..., ran
+...
 passed: the store is open
 ```
 

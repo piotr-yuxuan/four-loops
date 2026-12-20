@@ -46,13 +46,14 @@ install:
 natives:
 	@scripts/build-native-solvers.sh "$$(scripts/build-native-solvers.sh --where)"
 
-# The measurements of docs/explanation/running-alloy-fast.md, on the release build; they
+# The measurements of docs/explanation/alloy-measurements.md, on the release build; they
 # need a clone of static-sql-lineage (FOUR_LOOPS_SSL, by default the owner's).
 bench:
 	@cargo build --release --locked -j $(CARGO_JOBS)
 	@python3 scripts/bench.py --check
 
-# The monograph as a book, from docs/research/monograph/ into its _book/, whose index.html
-# opens without a server; its shell brings Quarto and the fonts. It needs nix.
+# The two books, the documentation and the monograph, which lead to each other: each into its
+# own _book/, whose index.html opens without a server. Their shell brings Quarto and the fonts.
+# It needs nix.
 book:
-	@nix develop .#book -c quarto render docs/research/monograph
+	@nix develop .#book -c sh -c 'quarto render docs/research/monograph && quarto render docs'

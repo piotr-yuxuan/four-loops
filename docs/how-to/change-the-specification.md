@@ -64,11 +64,14 @@ store, then pass it on standard input: `write` adopts it in the same step, and p
 back when the adoption is refused.
 
 ```console
+$ four-loops write .concepts/day.als --decision L2 < day.als
+adopted day.als
 $ four-loops write .concepts/loan.als --decision L2 < loan.als
 adopted loan.als
 ```
 
-A heredoc, `four-loops write .concepts/loan.als --decision L2 <<'EOF'`, works as well: the hook
+Each file must pass the checks with those already there, so a new concept comes before the one that
+names it. A heredoc, `four-loops write .concepts/loan.als --decision L2 <<'EOF'`, works as well: the hook
 leaves its body alone.
 
 ## Read the check's findings
@@ -77,6 +80,7 @@ leaves its body alone.
 $ four-loops check
 error: translations: Day has no entry: write `day.en-GB.md` beside `day.als`, or mark it `--@ four-loops/aux`
 error: translations: loan.en-GB.md is out of step with the specification: redraft it, then `four-loops adopt loan.en-GB.md`
+...
 alloy: ...
 ...
 failed: the store is open

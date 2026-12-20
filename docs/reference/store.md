@@ -97,7 +97,7 @@ fact EachPlanAnswers { all p: Plan | some p.answers }
   is marked `--@ four-loops/aux`. `four-loops/domains` stands above a fact or an assertion
   only.
 - Its domains are checked together, in the assembly of each of them, and never in the root's
-  alone ([checks.md](checks.md)).
+  alone ([checks](checks.md)).
 - It belongs in the nearest store above all its domains; in another, `check` advises moving it
   there. A name that holds no store below the file's store is an error.
 - Two domains that a file of ties joins cannot declare one name: the tie assembles them into
@@ -107,7 +107,7 @@ fact EachPlanAnswers { all p: Plan | some p.answers }
 ## four-loops.toml
 
 The settings of the checks, and the header of the files that four-loops writes;
-[checks.md](checks.md) gives every key of `[spec]` and `[alloy]`.
+[Checks](checks.md) gives every key of `[spec]` and `[alloy]`.
 
 ```toml
 header = "# SPDX-License-Identifier: EUPL-1.2"
@@ -135,7 +135,8 @@ it as `--locale`, and `check` reports an entry in another.
 
 `header`, optional and above every table, holds comment lines, each starting with `#`, such
 as a licence's identifier. Every TOML file that four-loops writes opens with them: the records
-that `decision new`, `difference new`, `decision settle`, `difference close` and `ack` write,
+that `decision new`, `decision accept`, `difference new`, `decision settle`, `difference close`
+and `ack` write,
 `code.toml` as `home add` writes it, the baseline that `sweep` writes, and the lock, above its
 own first line. A file written by hand keeps what its author wrote.
 
@@ -328,9 +329,8 @@ A difference plays one of two roles, which its class gives:
 | the code cannot or should not follow the concept yet | `code-defect`, `aspiration`, `intended-gap` | the work goes on |
 | the concept itself is wrong | `definition-defect` | it cites under `ruling` a ruling, proposed when the one who records it has an answer, or an open question when they have none; neither side is fixed silently; the specification changes later, through a ruling, once the store is open again |
 
-A frozen store's refusals name both roles, but its refusal of a change to a difference; the
-hook's refusal of a type without a home names the second; `four-loops difference new --help`
-gives each class its role.
+A frozen store's refusals name both roles, but its refusal of a change to a difference;
+`four-loops difference new --help` gives each class its role.
 
 ## code.toml
 
@@ -367,8 +367,9 @@ rule = "homeless"
 name = "LegacyRow"
 ```
 
-The violations accepted when the tool was adopted, by rule and name, whether the rule refuses or
-advises: the sweep tells of them no more. It only shrinks:
+The violations accepted when the tool was adopted, by rule and name, whether the project has raised
+the rule or not: the sweep tells of them no more. It never holds a violation of the rule `advised`
+([the hook](hook.md#rules)), which the sweep prints each time. It only shrinks:
 `four-loops sweep --prune` removes the entries that no longer occur, and only
 `four-loops sweep --write-baseline`, on an open store, adds entries. `--prune` starts from
 the baseline as recorded, committed or not, and refuses one changed outside four-loops. An

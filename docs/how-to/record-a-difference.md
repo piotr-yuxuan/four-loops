@@ -105,7 +105,8 @@ passed: the store is frozen
 $ four-loops ack fines-round-down
 ```
 
-`ack` works in either state, and is the owner's: the hook refuses it to agents.
+`ack` works in either state, and is the owner's: the hook refuses it to agents. While the store is
+frozen, commit the record first: `ack` refuses one that git does not hold yet.
 
 See [the store](../reference/store.md) for every field of a record and what the check requires
 of it, and [concepts first](../explanation/concepts-first.md) for why a difference is recorded

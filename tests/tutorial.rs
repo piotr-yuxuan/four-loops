@@ -16,25 +16,31 @@ enum Step {
     Command { line: String, expected: Vec<String> },
 }
 
-/// The steps of a tutorial: fenced blocks whose info string names a `file=`, and console
-/// blocks, whose lines that open with `$ ` are commands.
+/// The steps of a tutorial: console blocks, whose lines that open with `$ ` are commands, and
+/// files, each a block under a line that is its path alone, as in `` `src/book.rs`: ``.
 fn steps(text: &str) -> Vec<Step> {
     let mut steps = Vec::new();
     let mut lines = text.lines();
+    let mut above = "";
     while let Some(line) = lines.next() {
-        let Some(info) = line.strip_prefix("```") else { continue };
+        let Some(info) = line.strip_prefix("```") else {
+            above = if line.is_empty() { above } else { line };
+            continue;
+        };
         let body: Vec<&str> = lines.by_ref().take_while(|line| *line != "```").collect();
-        if let Some(path) = info.split_whitespace().find_map(|word| word.strip_prefix("file=")) {
+        let named = std::mem::take(&mut above).strip_prefix('`').and_then(|line| line.strip_suffix("`:"));
+        if info != "console" {
+            let path = named.unwrap_or_else(|| panic!("a block of {info} under no name of a file: {body:?}"));
             steps.push(Step::File { path: path.to_owned(), text: body.join("\n") + "\n" });
-        } else if info == "console" {
-            for line in body {
-                match line.strip_prefix("$ ") {
-                    Some(command) => steps.push(Step::Command { line: command.to_owned(), expected: vec![] }),
-                    None => match steps.last_mut() {
-                        Some(Step::Command { expected, .. }) => expected.push(line.to_owned()),
-                        _ => panic!("output before any command: {line}"),
-                    },
-                }
+            continue;
+        }
+        for line in body {
+            match line.strip_prefix("$ ") {
+                Some(command) => steps.push(Step::Command { line: command.to_owned(), expected: vec![] }),
+                None => match steps.last_mut() {
+                    Some(Step::Command { expected, .. }) => expected.push(line.to_owned()),
+                    _ => panic!("output before any command: {line}"),
+                },
             }
         }
     }

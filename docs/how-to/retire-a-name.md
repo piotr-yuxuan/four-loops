@@ -82,7 +82,8 @@ its entries, and rename the concept's table in `code.toml`, here `[concept.Patro
 
 Rename what the sweep lists, and run it again until it lists nothing.
 
-- In Rust files the sweep judges the names of items only. Search comments and strings yourself,
+- In Rust files the sweep judges names: those of items, and of the fields, variants, parameters and
+  local variables inside them, for which it only ever advises. Search comments and strings yourself,
   with `git grep -n -i patron` for instance.
 - Where a home in `code.toml` names a type that you renamed, rename it there too.
 
@@ -99,7 +100,8 @@ passed: 0 violations, ... in the baseline
 ```
 
 `--write-baseline` accepts every current violation, which is why it comes last, and the hook
-refuses it to agents. When the residue finally goes, the sweep reports its entry as stale, and
+refuses it to agents. It leaves out the names inside items, and the words to avoid outside their
+concept's files: those are only ever advice, and the sweep goes on printing them. When the residue finally goes, the sweep reports its entry as stale, and
 `four-loops sweep --prune` removes it.
 
 The ruling stays: a retired name is told for good, so that it cannot come back from an old

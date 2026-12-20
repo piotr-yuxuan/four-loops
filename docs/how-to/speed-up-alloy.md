@@ -16,15 +16,15 @@ Run Alloy again, past the cache:
 ```console
 $ four-loops check --fresh
 ...
-alloy: ... checks passed in ... ms, minisat, ...
+alloy: ... checks passed in ... ms, minisat with the jar's natives, ...
 ...
 ```
 
 The line `alloy:` gives the milliseconds that Alloy took and the solver that ran. `sat4j` there
 means that the native solver did not load and Alloy fell back to SAT4J, its solver written in
 Java: see the last step of the next section.
-[Running Alloy fast](../explanation/running-alloy-fast.md#where-the-time-goes-on-a-real-model)
-gives the times measured on the example store of static-sql-lineage, with each solver.
+[The measurements](../explanation/alloy-measurements.md#the-example-store-26-november-2026)
+give the times of the example store of static-sql-lineage with each solver.
 
 ## Build the optimised native solvers
 

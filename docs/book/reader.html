@@ -1,0 +1,38 @@
+<script>
+// The arrows turn the page, and the first page leads back to where the reader stopped. The
+// place is kept in this browser only.
+(function () {
+  const key = "concepts-that-hold";
+  const page = location.pathname.split("/").pop() || "index.html";
+  const saved = () => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
+
+  document.addEventListener("keydown", (event) => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (event.target.closest("input, textarea, .aa-DetachedContainer")) return;
+    const side = { ArrowLeft: "previous", ArrowRight: "next" }[event.key];
+    const link = side && document.querySelector(`.nav-page-${side} a`);
+    if (link) link.click();
+  });
+
+  if (/^\d\d-/.test(page)) {
+    const title = document.querySelector("h1.title").textContent.trim();
+    const keep = () => localStorage.setItem(key, JSON.stringify({ page, title, y: Math.round(scrollY) }));
+    addEventListener("scrollend", keep);
+    addEventListener("pagehide", keep);
+    addEventListener("load", () => {
+      const place = saved();
+      if (location.hash === "#resume" && place && place.page === page) scrollTo(0, place.y);
+    });
+    return;
+  }
+  const place = saved();
+  if (page !== "index.html" || !place || !/^\d\d-[a-z-]+\.html$/.test(place.page)) return;
+  // Both books keep their places in one browser: this one may not have the page.
+  if (!document.querySelector(`#quarto-sidebar a[href$="/${place.page}"]`)) return;
+  const link = document.createElement("a");
+  link.className = "resume";
+  link.href = place.page + "#resume";
+  link.textContent = "Carry on reading: " + place.title;
+  document.querySelector("#title-block-header").append(link);
+})();
+</script>
