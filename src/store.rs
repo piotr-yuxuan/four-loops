@@ -513,7 +513,8 @@ const SHRINKS: &str = "the baseline only shrinks: four-loops sweep --write-basel
 /// to the specification, translations, settings and boilerplate, and records only new rulings,
 /// proposed, and new open questions and differences, pending the owner's
 /// acknowledgement; each refusal that only a frozen store gives, but a difference's, ends with
-/// `ROLES`. In both states the code binding changes freely, the baseline only
+/// `ROLES`. A frozen store also takes more words to avoid in an entry, since they are learnt while
+/// the code is written. In both states the code binding changes freely, the baseline only
 /// shrinks (`change::write_baseline` alone adds to it), and an acknowledgement is accepted: a
 /// record whose only change is that it is pending no more.
 pub fn refusal(state: State, change: &Change, before: Option<&str>, after: Option<&str>) -> Option<String> {
@@ -549,10 +550,14 @@ pub fn refusal(state: State, change: &Change, before: Option<&str>, after: Optio
         {
             None
         }
+        Kind::Translation if avoids_more(before, after) => None,
         Kind::Decision => Some(format!(
             "the store is frozen: only a new ruling, proposed, or a new open question can be recorded\n{ROLES}"
         )),
         Kind::Difference => Some("the store is frozen: only a new difference, pending, can be recorded".to_owned()),
+        Kind::Translation => Some(format!(
+            "the store is frozen: {path} cannot change until the owner opens it, but for more words under `avoid`\n{ROLES}"
+        )),
         _ => Some(format!("the store is frozen: {path} cannot change until the owner opens it\n{ROLES}")),
     }
 }
@@ -606,6 +611,16 @@ fn acknowledges<T: serde::de::DeserializeOwned + PartialEq>(
     let read = |text: Option<&str>| toml::from_str::<T>(text?).ok();
     let (Some(mut before), Some(after)) = (read(before), read(after)) else { return false };
     std::mem::replace(pending(&mut before), false) && before == after
+}
+
+/// Whether the only effect of a change of an entry is more words to avoid; its digest is
+/// four-loops' own.
+fn avoids_more(before: Option<&str>, after: Option<&str>) -> bool {
+    let read = |text: Option<&str>| Entry::read(text?).ok();
+    let (Some(before), Some(mut after)) = (read(before), read(after)) else { return false };
+    let words = std::mem::replace(&mut after.front.avoid, before.front.avoid.clone());
+    after.front.digest.clone_from(&before.front.digest);
+    before == after && words.len() > before.front.avoid.len() && before.front.avoid.iter().all(|w| words.contains(w))
 }
 
 /// The changes between the recorded digests and the current ones, in path order.

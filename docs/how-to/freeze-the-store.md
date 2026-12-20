@@ -42,6 +42,7 @@ Agents and people may go on recording these while the plans are executed:
 | A new open question | `four-loops decision new --kind open-question ...` | recorded, pending |
 | A new ruling, proposed | `four-loops decision new ...` | recorded, and awaits the owner's acceptance |
 | A new difference | `four-loops difference new ...` | recorded, pending |
+| A word to avoid | `four-loops write` of the entry, with one more item under `avoid` | recorded |
 | A home, an operation or a path | `four-loops home add`, or `code.toml` edited and adopted | recorded |
 | A stale entry of the baseline removed | `four-loops sweep --prune` | recorded |
 
@@ -54,7 +55,7 @@ $ four-loops decision new --id Q2 --kind open-question --title "Can a member res
 adopted decisions/Q2.toml
 ```
 
-Everything else waits until the store is open: the specification, the entries, a correction of a
+Everything else waits until the store is open: the specification, the entries but for their words to avoid, a correction of a
 decision already recorded, settling a decision, closing a difference, the settings, and additions to the baseline. The
 refusal says so, and how the need is recorded meanwhile:
 
@@ -83,8 +84,8 @@ warning: records: L5 is proposed, and awaits the owner's acceptance
 passed: the store is frozen
 ```
 
-`four-loops diff` lists the homes and the records that a plan added while the store was frozen,
-for its review ([Review a plan with the kernel diff](review-with-the-diff.md)).
+`four-loops diff` lists the homes, the words to avoid and the records that a plan added while the store
+was frozen, for its review ([Review a plan with the kernel diff](review-with-the-diff.md)).
 
 ## Open it again
 

@@ -128,6 +128,30 @@ fn translations_change_only_while_open() {
 /// adopted, or a `code.toml` that binds a concept the store does not define, keeps it open and
 /// its lock as it was, until mended.
 #[test]
+fn a_frozen_store_takes_more_words_to_avoid_and_nothing_else_of_an_entry() {
+    let avoiding =
+        |words: &str| ENTRY.replace("tier = \"kernel\"\n", &format!("tier = \"kernel\"\navoid = [{words}]\n"));
+    let frozen = project(State::Frozen);
+    let write = |text: &str| attempt(&frozen, &["write", "relation.en-GB.md"], text);
+    assert_eq!(write(&avoiding("\"object\"")), Ok(()));
+    assert_eq!(write(&avoiding("\"object\", { word = \"node\", use = [\"relation\"] }")), Ok(()));
+    let diff = frozen.ok(&["diff", "HEAD"]);
+    assert!(
+        diff.contains("## Words to avoid\n\n- added Relation: node (say relation)\n- added Relation: object\n"),
+        "{diff}"
+    );
+    frozen.commit("Avoid two words");
+    for text in [
+        avoiding("\"object\""),
+        avoiding("\"object\", \"vertex\""),
+        avoiding("\"object\", { word = \"node\", use = [\"relation\"] }, \"vertex\"").replace("A named", "One named"),
+        avoiding("\"object\", { word = \"node\", use = [\"relation\"] }, \"vertex\"").replace("kernel", "part"),
+    ] {
+        assert!(write(&text).unwrap_err().contains("frozen"), "{text}");
+    }
+}
+
+#[test]
 fn freeze_refuses_a_store_whose_check_fails() {
     let project = project(State::Open);
     project.write(".concepts/relation.en-GB.md", &ENTRY.replace("rows", "tuples"));

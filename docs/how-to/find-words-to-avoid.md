@@ -68,8 +68,9 @@ domain's left out.
 
 ## Record the words to avoid
 
-On an open store, copy the entry out of `.concepts/`, add the words under `avoid`, and write
-it back:
+Copy the entry out of `.concepts/`, add the words under `avoid`, and write it back. A frozen store
+takes more words too, and no other change of an entry, since a word is best recorded on the day when
+an agent reaches for it:
 
 ```console
 $ cp .concepts/relation.en-GB.md relation.en-GB.md

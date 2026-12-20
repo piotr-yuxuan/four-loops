@@ -82,17 +82,7 @@ fn written(stores: &Stores, path: &str, detail: Detail) -> Result<String, String
 /// is done in its home.
 fn concept(file: &str, entry: &Entry, binding: Option<&Binding>, detail: Detail) -> String {
     let name = &entry.front.concept;
-    let avoided: Vec<String> = (entry.front.avoid.iter())
-        .filter_map(|word| word.rejected(name))
-        .map(|rejected| {
-            let instead: Vec<&str> =
-                rejected.instead.iter().map(String::as_str).filter(|word| *word != name.as_str()).collect();
-            let instead = (!instead.is_empty()).then(|| format!("say {}", instead.join(" or ")));
-            let notes: Vec<String> = rejected.sense.iter().cloned().chain(instead).collect();
-            let notes = if notes.is_empty() { String::new() } else { format!(" ({})", notes.join("; ")) };
-            rejected.phrase() + &notes
-        })
-        .collect();
+    let avoided: Vec<String> = entry.avoided().collect();
     let avoid = if avoided.is_empty() { String::new() } else { format!(" Avoid: {}.", avoided.join(", ")) };
     if detail == Detail::Words {
         return format!("- **{name}**.{avoid}\n");

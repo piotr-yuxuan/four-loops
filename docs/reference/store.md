@@ -381,7 +381,7 @@ rename, so that an interruption leaves the lock as it was.
 | Artefact | Open | Frozen |
 |---|---|---|
 | `*.als`, a domain's included | through the tool, citing a ruling, proposed or accepted, its checks passing | refused |
-| entries, a domain's included | redrafted, then approved | refused |
+| entries, a domain's included | redrafted, then approved | more items under `avoid`, and nothing else |
 | `decisions/` | any change, but to a ruling that the owner accepted | a new ruling, proposed, or a new open question, pending |
 | accepting a ruling, `decision accept` | allowed | allowed |
 | `differences/` | any change | a new difference, pending |

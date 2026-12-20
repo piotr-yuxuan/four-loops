@@ -13,6 +13,7 @@ use crate::assembly::{Assembly, Sources};
 use crate::records::{Decision, Difference};
 use crate::spec::{self, Description};
 use crate::store::{self, Store, Stores};
+use crate::translation::Entry;
 
 /// Runs git in the project's root.
 fn git(store: &Store, args: &[&str]) -> Result<Output, String> {
@@ -86,10 +87,12 @@ fn compare<T: PartialEq>(
     show: impl Fn(&T) -> String,
 ) -> Vec<String> {
     let mut lines = Vec::new();
+    let shown =
+        |value: &T| Some(show(value)).filter(|text| !text.is_empty()).map_or(String::new(), |t| format!(": {t}"));
     for (name, value) in new {
         match old.get(name) {
-            None => lines.push(format!("- added {name}: {}", show(value))),
-            Some(before) if before != value => lines.push(format!("- changed {name}: {}", show(value))),
+            None => lines.push(format!("- added {name}{}", shown(value))),
+            Some(before) if before != value => lines.push(format!("- changed {name}{}", shown(value))),
             Some(_) => {}
         }
     }
@@ -164,6 +167,15 @@ pub fn run(store: &Store, revision: &str) -> Result<String, String> {
             body.lines().find(|l| !l.trim().is_empty() && !l.starts_with('#')).unwrap_or("").to_owned()
         });
         sections.push((title("Translations", folder), lines));
+    }
+    let avoided = |stores: &Stores, folder: &str| -> BTreeMap<String, ()> {
+        let all = stores.entries().0.into_iter().filter(|(path, _)| store::located(path).0 == folder);
+        let named = |entry: &Entry, word: String| (format!("{}: {word}", entry.front.concept), ());
+        all.flat_map(|(_, entry)| entry.avoided().map(|word| named(&entry, word)).collect::<Vec<_>>()).collect()
+    };
+    for folder in &folders {
+        let lines = compare(&avoided(&olds, folder), &avoided(&stores, folder), |()| String::new());
+        sections.push((title("Words to avoid", folder), lines));
     }
     let decisions = |store: &Store| -> BTreeMap<String, Decision> {
         store.records::<Decision>("decisions", |d| &d.id).0.into_iter().map(|d| (d.id.clone(), d)).collect()

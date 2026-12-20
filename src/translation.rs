@@ -103,6 +103,19 @@ impl Entry {
         self.front.alloy.is_empty()
     }
 
+    /// The words to avoid as people read them: each with the sense in which it is avoided, and what
+    /// to say when that is not the concept's name.
+    pub fn avoided(&self) -> impl Iterator<Item = String> + '_ {
+        let name = &self.front.concept;
+        self.front.avoid.iter().filter_map(|word| word.rejected(name)).map(move |rejected| {
+            let instead: Vec<&str> = rejected.instead.iter().filter(|word| *word != name).map(String::as_str).collect();
+            let instead = (!instead.is_empty()).then(|| format!("say {}", instead.join(" or ")));
+            let notes: Vec<String> = rejected.sense.iter().cloned().chain(instead).collect();
+            let notes = if notes.is_empty() { String::new() } else { format!(" ({})", notes.join("; ")) };
+            rejected.phrase() + &notes
+        })
+    }
+
     /// The entry's first sentence or line, for a short reminder of what the concept means.
     pub fn summary(&self) -> &str {
         let line = self.body.lines().map(str::trim).find(|line| !line.is_empty() && !line.starts_with('#'));
