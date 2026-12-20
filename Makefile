@@ -46,7 +46,7 @@ install:
 natives:
 	@scripts/build-native-solvers.sh "$$(scripts/build-native-solvers.sh --where)"
 
-# The measurements of docs/explanation/running-alloy-fast.md, on the release build; they
+# The measurements of docs/explanation/alloy-measurements.md, on the release build; they
 # need a clone of static-sql-lineage (FOUR_LOOPS_SSL, by default the owner's).
 bench:
 	@cargo build --release --locked -j $(CARGO_JOBS)

@@ -32,7 +32,7 @@ exports; `make bench` measures, against a clone of static-sql-lineage.
 - A change to `scripts/minisat/` is checked by `make natives`, which runs the check on
   the library and on a variant with a budget of 0 before it installs anything. The
   budget itself, 16 propagations per literal, is checked by measurement only: a change of
-  it comes with new measurements, as in `docs/explanation/running-alloy-fast.md`.
+  it comes with new measurements, added to `docs/explanation/alloy-measurements.md`.
 - Alloy is fast only with the optimised solvers. `make natives` builds them once per
   machine for these sources, into `~/.cache/four-loops/natives/<key>`, which
   `scripts/build-native-solvers.sh --where` names; `nix develop`, in any clone or
