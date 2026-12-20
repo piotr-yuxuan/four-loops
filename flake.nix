@@ -45,9 +45,22 @@
           unset natives root folder
         '';
       };
+      # The shell of `make book`, apart from the everyday one, which it would weigh down:
+      # Quarto without the R and the Python that it runs in documents, for none here does.
+      book = pkgs: pkgs.mkShellNoCC {
+        packages = [ (pkgs.quarto.override { rWrapper = null; python3 = null; }) ];
+        BOOK_FONTS = pkgs.runCommand "book-fonts" { } ''
+          mkdir $out
+          cp "${pkgs.literata}/share/fonts/truetype/Literata[opsz,wght].ttf" $out/Literata.ttf
+          cp "${pkgs.literata}/share/fonts/truetype/Literata-Italic[opsz,wght].ttf" $out/Literata-Italic.ttf
+          cp ${pkgs.source-sans}/share/fonts/truetype/SourceSans3VF-Upright.ttf $out/SourceSans3.ttf
+          cp "${pkgs.jetbrains-mono}/share/fonts/truetype/JetBrainsMono[wght].ttf" $out/JetBrainsMono.ttf
+        '';
+      };
+      shells = pkgs: { default = shell pkgs; book = book pkgs; };
     in
     {
-      devShells.x86_64-linux.default = shell nixpkgs.legacyPackages.x86_64-linux;
-      devShells.aarch64-darwin.default = shell nixpkgs.legacyPackages.aarch64-darwin;
+      devShells.x86_64-linux = shells nixpkgs.legacyPackages.x86_64-linux;
+      devShells.aarch64-darwin = shells nixpkgs.legacyPackages.aarch64-darwin;
     };
 }

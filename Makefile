@@ -5,7 +5,7 @@
 CARGO_JOBS ?= 4
 TEST_THREADS ?= 4
 
-.PHONY: check fmt clippy dashes doctest test concepts install bench natives
+.PHONY: check fmt clippy dashes doctest test concepts install bench natives book
 
 check: fmt clippy dashes doctest test concepts
 
@@ -51,3 +51,8 @@ natives:
 bench:
 	@cargo build --release --locked -j $(CARGO_JOBS)
 	@python3 scripts/bench.py --check
+
+# The monograph as a book, from docs/research/monograph/ into its _book/, whose index.html
+# opens without a server; its shell brings Quarto and the fonts. It needs nix.
+book:
+	@nix develop .#book -c quarto render docs/research/monograph
