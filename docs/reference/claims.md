@@ -191,8 +191,9 @@ error: claim: src/run/CONCEPT.als:23: EndsOnce breaks: "A run ends once."
   Lent`, then each of its fields, with `nothing` for an empty one. The atoms that no variable names
   follow in the same way, and at last, on one line, those that have neither field nor subset.
 - The last line is the command that puts the case to the owner [as a
-  question](questions.md#a-claim-that-breaks). A claim without a name has none: the line says how to name
-  it.
+  question](questions.md#a-claim-that-breaks). It names the concept by the last part of its folder or, where that
+  names another concept or several, by the whole folder, `src/run.EndsOnce`. A claim without a name has
+  no such command: the line says how to name it.
 
 A `run` that should find nothing, `expect 0`, shows what it found in the same way. A `run` that finds
 no instance has no case to show, and one line says so: `nothing satisfies it at its scope`.

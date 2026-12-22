@@ -43,7 +43,7 @@ letters, digits, `.`, `_` and `-`. An id that is already in use is refused.
 ### A claim that breaks
 
 `four-loops question ask <id> --claim run.EndsOnce` asks about [a claim that
-breaks](claims.md#a-claim-that-breaks): the concept, named by its title or its folder in any case, then the
+breaks](claims.md#a-claim-that-breaks): the concept, named [as `accept` names it](acceptance.md#accept), then the
 name of the claim. Standard input may then be empty, for this is what four-loops fills in:
 
 | Key | Is |
@@ -149,4 +149,4 @@ A file that does not read is an error.
 |---|---|
 | 0 | Done; for `answer` at a terminal, whatever the owner types. |
 | 1 | Refused: what is asked is no question, its id is in use, the claim holds or has no verdict, `answer` without a terminal or `--choice`, an answer of the owner that an agent would replace, an answered question withdrawn without a terminal, a file that does not read or that changed meanwhile. |
-| 2 | The project has no question, no concept or no claim of that name, the id or the choice does not read, or there is no project. |
+| 2 | The project has no question, no concept or no claim of that name, or several concepts of it, the id or the choice does not read, or there is no project. |

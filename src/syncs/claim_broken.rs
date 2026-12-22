@@ -4,6 +4,7 @@
 use super::check::Level;
 use super::command_line::Stop;
 use super::project::{Found, Project};
+use super::terminal;
 use crate::acceptance;
 use crate::claim::{self, Outcome, Verdict};
 use crate::question::{Ending, Known, Question};
@@ -27,7 +28,14 @@ pub fn told(project: &Project, found: &Found, item: &claim::Item, verdict: &Verd
     }
     let next = match verdict.subject.split_once('$') {
         Some((command, _)) => format!("name it, as `{command} <name> {{ ... }}`, to put it to the owner as a question"),
-        None => format!("four-loops question ask <id> --claim {}.{}", item.name, verdict.subject),
+        None => {
+            // The last part of a folder may name another concept, or several.
+            let own = |concept: &Found| concept.concept.folder == found.concept.folder;
+            let named = if project.concept(&item.name).is_ok_and(own) { &item.name } else { &found.concept.folder };
+            let claim = format!("{named}.{}", verdict.subject);
+            let plain = claim.chars().all(|c| c.is_ascii_alphanumeric() || "/._-".contains(c));
+            format!("four-loops question ask <id> --claim {}", if plain { claim } else { terminal::quoted(&claim) })
+        }
     };
     let shown = case(verdict).unwrap_or_else(|| vec![verdict.detail.clone()]);
     (Level::Error, [vec![breaks(verdict)], shown, vec![next]].concat().join("\n  "))

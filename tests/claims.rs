@@ -545,6 +545,43 @@ fn the_command_that_asks_works_as_it_is_printed() {
     assert!(project.read(".four-loops/questions/kept.toml").contains("about = \"Photo album\""));
 }
 
+/// Two folders of one last part, and a title that is the last part of another folder: the command that the check
+/// prints names the concept whose claim breaks, and no name chooses one of two in silence.
+#[test]
+fn a_claim_is_asked_of_the_concept_that_it_breaks_in() {
+    common::alloy();
+    let project = Project::new();
+    project.configure("");
+    let [holds, breaks] =
+        ["one sig A {}", "sig A {}"].map(|sig| format!("{sig}\nassert Kept {{ some A }}\ncheck Kept\n"));
+    let concepts = [
+        ("a/run", "Alpha", &holds),
+        ("b/run", "Beta", &breaks),
+        ("c", "Walk", &holds),
+        ("d/walk", "Delta", &breaks),
+        ("e/my shelf", "Epsilon", &breaks),
+    ];
+    for (folder, title, claims) in concepts {
+        project.concept(folder, &common::entry(title), Some(claims));
+    }
+    let told = told(&project, 1);
+    let commands = told.iter().filter_map(|line| line.trim_start().strip_prefix("four-loops question ask <id> "));
+    let commands: Vec<&str> = commands.collect();
+    assert_eq!(commands, ["--claim src/b/run.Kept", "--claim src/d/walk.Kept", "--claim 'my shelf.Kept'"]);
+    for (command, title) in commands.iter().zip(["Beta", "Delta", "Epsilon"]) {
+        let run = project.shell(&format!("four-loops question ask of-{title} {command} < /dev/null"));
+        assert_eq!(run.code(), 0, "{}", run.stderr());
+        let question = project.read(&format!(".four-loops/questions/of-{title}.toml"));
+        assert!(question.contains(&format!("about = \"{title}\"")), "{question}");
+    }
+    let refused = project.run(&["question", "ask", "why", "--claim", "run.Kept"], "");
+    assert_eq!(refused.code(), 2, "{}", refused.stdout());
+    assert!(refused.stderr().contains("src/a/run, src/b/run"), "{}", refused.stderr());
+    let refused = project.at_terminal(&["decline", "run"], "", &[]);
+    assert_eq!(refused.code(), 2, "{}", refused.stdout());
+    assert!(refused.stdout().contains("src/a/run, src/b/run"), "{}", refused.stdout());
+}
+
 /// The case told as a story, with endings of its own, takes the place of what four-loops knows.
 #[test]
 fn the_story_of_the_asker_takes_the_place_of_the_counterexample() {
