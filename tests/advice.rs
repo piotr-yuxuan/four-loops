@@ -138,6 +138,16 @@ fn an_edit_that_the_tool_refuses_is_silent() {
     assert_eq!(told(&project, "Edit", SESSION, each), Some(example()));
 }
 
+/// Nobody can tell which names an edit adds to a file that cannot be read.
+#[test]
+fn a_file_that_cannot_be_read_is_silent() {
+    use std::os::unix::fs::PermissionsExt;
+    let project = project();
+    let file = project.root().join(SESSION);
+    std::fs::set_permissions(file, std::fs::Permissions::from_mode(0o000)).unwrap();
+    assert_eq!(told(&project, "Write", SESSION, json!({ "content": PYTHON })), None);
+}
+
 #[test]
 fn what_is_no_source_of_the_project_is_silent() {
     let project = project();
