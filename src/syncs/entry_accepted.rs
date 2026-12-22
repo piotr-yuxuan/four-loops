@@ -243,21 +243,24 @@ fn text(found: &Found) -> String {
         let changes = |(file, text): (&String, &String)| {
             let before = item.files.get(file).map(String::as_str).unwrap_or_default();
             let of_entry = file == concept::FILE;
-            let mut changes = acceptance::changes(before, text, if of_entry { entry } else { claims });
+            let changes = acceptance::changes(before, text, if of_entry { entry } else { claims });
             let divides = if of_entry { concept::divides } else { claim::divides };
-            let changed = |line: &str| line.strip_prefix("- ").or(line.strip_prefix("+ ")).is_some_and(divides);
+            let changed = |line: &String| line.strip_prefix("- ").or(line.strip_prefix("+ ")).is_some_and(divides);
+            let mut shown: String = changes.iter().map(|line| terminal::escaped(line) + "\n").collect();
             if changes.is_empty() {
-                changes = "(no line changes)".into();
-            } else if !before.is_empty() && changes.lines().any(changed) {
-                changes.push_str(&format!("\nThese lines may change what others belong to. The whole text:\n\n{text}"));
+                shown = "(no line changes)".into();
+            } else if !before.is_empty() && changes.iter().any(changed) {
+                shown.push_str(&format!("\nThese lines may change what others belong to. The whole text:\n\n{text}"));
             }
-            (file.clone(), changes)
+            (file.clone(), shown)
         };
         item.proposal.iter().map(changes).collect()
     } else {
         item.as_proposed().into_iter().collect()
     };
-    texts.into_iter().map(|(file, text)| format!("\n---- {file}\n{}\n", text.trim_end_matches('\n'))).collect()
+    // Each line and each text is escaped before an end of line follows it, which would hide a carriage return.
+    let shown = |text: &str| terminal::escaped(text).trim_end_matches('\n').to_owned();
+    texts.into_iter().map(|(file, text)| format!("\n---- {file}\n{}\n", shown(&text))).collect()
 }
 
 /// Whether the claims of a concept hold, as they would be accepted, with what the check finds of them. Claims that

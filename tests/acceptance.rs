@@ -424,6 +424,46 @@ fn a_character_that_shows_nothing_is_shown_escaped() {
     assert!(screen.contains(shown), "{screen}");
 }
 
+/// A line ends at `\n` alone: whatever else a carriage return stands before, the owner sees it in its line.
+#[test]
+fn a_carriage_return_alone_is_shown_in_a_changed_line() {
+    let project = Project::new();
+    project.configure("");
+    let using = |bullet: &str| format!("{}\n## Words to use\n\n- shelf\n{bullet}", entry("Shelf"));
+    project.concept("shelf", &using("- board\n"), None);
+    accept(&project, &[], "yes");
+    let unended = "   (the text ends here, without an end of line)";
+    let bullets = [
+        ("- board\r## Words to avoid\r- plank\n", r"- board\u{d}## Words to avoid\u{d}- plank", ""),
+        ("- board\r\r\n", r"- board\u{d}", ""),
+        ("- board\r", r"- board\u{d}", unended),
+    ];
+    for (bullet, shown, end) in bullets {
+        project.write(PROPOSAL, &using(bullet));
+        let screen = accept(&project, &[], "").stdout();
+        let lines = format!("\n---- CONCEPT.md\n  ## Words to use\n- - board\n+ {shown}{end}\n\n");
+        assert!(screen.contains(&lines), "{bullet:?}\n{screen}");
+    }
+    std::fs::remove_file(project.root().join(RECORD)).unwrap();
+    for (bullet, shown, _) in bullets {
+        project.write(PROPOSAL, &using(bullet));
+        let screen = accept(&project, &[], "").stdout();
+        assert!(screen.contains(&format!("{}\n\n", using(shown))), "the whole text, {bullet:?}\n{screen}");
+    }
+}
+
+#[test]
+fn windows_line_endings_change_nothing() {
+    let project = accepted();
+    let windows = |text: &str| text.replace('\n', "\r\n");
+    project.write(ENTRY, &windows(&entry("Shelf")));
+    assert_eq!(awaiting(&project), Vec::<String>::new());
+    project.write(ENTRY, &entry("Shelf"));
+    project.write(PROPOSAL, &windows(&entry("Shelf")));
+    let screen = accept(&project, &[], "").stdout();
+    assert!(screen.contains("\n---- CONCEPT.md\n(no line changes)\n\n"), "{screen}");
+}
+
 /// A title is an agent's to write, and could draw another line over the one that holds it.
 #[test]
 fn a_title_reaches_no_terminal_unescaped() {

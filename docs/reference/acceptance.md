@@ -100,6 +100,10 @@ the tab; those that show nothing, which Unicode lists as `Default_Ignorable_Code
 the soft hyphen, the variation selectors and the tags; the marks of direction, U+202A to U+202E and U+2066 to
 U+2069; the separators U+2028 and U+2029; the marks of annotations, U+FFF9 to U+FFFB.
 
+A line that is shown is a line of the text, which ends at `\n` alone. A carriage return right before it is
+Windows' and changes nothing: a proposal that differs only by these shows `(no line changes)`. Anywhere else it
+stays inside its line, as `\u{d}`.
+
 A concept is not put to the owner, and the reason is printed, when its entry does not read, when Alloy
 [refuses its claims](claims.md#how-a-finding-is-written), such as those that do not parse, or when a
 proposal gives it the name of another concept, or of one that is gone until the owner ends its
