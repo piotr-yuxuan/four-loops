@@ -725,6 +725,24 @@ fn accept_mends_a_record_in_a_merge_under_way() {
     }
 }
 
+/// A rebase that stops between two commits makes none itself, and refuses to go on over what was added.
+#[test]
+fn accept_says_who_commits_where_git_has_no_commit_to_make() {
+    let project = project();
+    project.commit("Leave the rest as it is");
+    let stopped = project.shell("GIT_SEQUENCE_EDITOR='sed -i 1ibreak' git rebase -q -i HEAD~1");
+    assert_eq!(stopped.code(), 0, "{}", stopped.stderr());
+    let screen = accept(&project, &[], "yes").lines(0);
+    let said = "Where git has none to make, as in a rebase stopped at `break`, you commit it yourself.";
+    assert!(screen.iter().any(|line| line == said), "{screen:#?}");
+    let line = screen.last().unwrap();
+    let run =
+        project.shell(&format!("{line} && git commit -q --no-gpg-sign -m 'Accept Shelf' && git rebase --continue"));
+    assert_eq!(run.code(), 0, "{line}\n{}", run.stderr());
+    assert_eq!(project.git(&["log", "-1", "--format=%s", "--", RECORD]).trim_end(), "Accept Shelf");
+    assert_eq!((awaiting(&project), changes(&project).as_str()), (vec![], ""));
+}
+
 #[test]
 fn two_branches_that_accept_different_concepts_merge() {
     let project = project();

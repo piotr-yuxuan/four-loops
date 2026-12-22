@@ -395,7 +395,7 @@ impl Changed {
         if ["MERGE_HEAD", "CHERRY_PICK_HEAD"].iter().any(head) || ["rebase-merge", "rebase-apply"].iter().any(folder) {
             println!(
                 "\nA merge, a rebase or a pick is under way. This line adds it there, and the commit that ends it \
-                 keeps it:\n"
+                 keeps it.\nWhere git has none to make, as in a rebase stopped at `break`, you commit it yourself.\n"
             );
             terminal::show(&format!("{command} add --{written}{removed}\n"));
             return;
