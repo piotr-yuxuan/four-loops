@@ -85,11 +85,12 @@ bodies of heredocs are left out. A command is refused when it writes one of the 
 | any, with `>`, `>>`, <code>>&#124;</code>, `&>`, `&>>` or `>&` | what the redirection writes |
 | `tee`, `rm`, `mv`, `touch`, `truncate` | an argument |
 | `cp`, `install`, `ln` | the last argument that is no option |
+| `mv`, `cp`, `install`, `ln`, with `-t` or `--target-directory` | an argument, by its last part alone |
 | `sed` and `perl`, with `-i` or `--in-place` | an argument |
 | `git checkout`, `git restore`, `git mv`, `git rm` | an argument, or the folder that `-C` or `--work-tree` names; but for `git restore --staged` without `--worktree`, which leaves the file as it is |
 
 A word that is a whole path, from `/`, is one of the owner's files as [an edited file is](#what-an-editing-tool-is-refused),
-by its place in its own project. Any other names a file from a folder that the hook does not know, as in `cd src/run && echo x >
+by its place in its own project, unless it holds one of `*` `?` `[` `{` `$`, which the shell replaces. Any other names a file from a folder that the hook does not know, as in `cd src/run && echo x >
 CONCEPT.md`. So its place does not count: it is one of the owner's files when its last part is
 `CONCEPT.md` or `CONCEPT.als`, or when one of its parts is `.four-loops`.
 

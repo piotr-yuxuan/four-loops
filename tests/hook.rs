@@ -180,6 +180,10 @@ fn a_shell_command_that_writes_an_entry_is_refused() {
             "install -m 644 draft.md src/run/CONCEPT.md",
             "ln -s ../draft.md src/run/CONCEPT.md",
             "cp draft.md src/run/CONCEPT.md 2>/dev/null",
+            "mv -t src/run /tmp/draft/CONCEPT.md",
+            "cp -t src/run /tmp/draft/CONCEPT.md",
+            "cp -vt src/run /tmp/draft/CONCEPT.md /tmp/draft/mod.rs",
+            "cp --target-directory=src/run /tmp/draft/CONCEPT.md",
             "mv src/run/CONCEPT.md src/run/OLD.md",
             // sed and perl in place.
             "perl -pi -e 's/a/b/' src/run/CONCEPT.md",
@@ -201,6 +205,7 @@ fn a_shell_command_that_writes_an_entry_is_refused() {
             "git rm src/run/CONCEPT.als",
             "git restore --staged --worktree src/run/CONCEPT.md",
             "git restore --staged -W src/run/CONCEPT.md",
+            "git restore --staged -qW src/run/CONCEPT.md",
             // Every simple command of a line.
             "cargo test && rm src/run/CONCEPT.md",
             "cargo test || rm src/run/CONCEPT.md",
@@ -251,6 +256,10 @@ fn a_whole_path_counts_by_its_place() {
     let owners = ["src/run/CONCEPT.md", "src/../src/new/CONCEPT.als", ".four-loops", ".four-loops/accepted/run.toml"];
     for file in owners {
         refuses_writing(&project, &[&format!("rm -f '{root}/{file}'"), &format!("cd / && echo x > '{root}/{file}'")]);
+    }
+    // But for a path that the shell completes, whose place is not known.
+    for path in ["*/run/CONCEPT.md", "src/{run,new}/CONCEPT.md", "src/$concept/CONCEPT.md"] {
+        refuses_writing(&project, &[&format!("rm {root}/{path}")]);
     }
     let elsewhere = tempfile::tempdir().unwrap();
     let elsewhere = elsewhere.path().display();

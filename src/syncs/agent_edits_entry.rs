@@ -72,14 +72,15 @@ pub fn proposed(proposal: &Path, before: &str, proposed: Event) {
 }
 
 /// The answer to a shell's command line run in this folder. A word that is no whole path counts by its name alone,
-/// since a command may have changed the folder.
+/// since a command may have changed the folder; so does one of which the shell replaces a part.
 pub fn runs(line: &str, folder: &Path) -> Answer {
     if let Err(answer) = guarded(folder) {
         return answer;
     }
     let owners = |word: &str| {
+        let whole = !word.contains(['*', '?', '[', '{', '$']);
         let word = Path::new(word);
-        if word.is_absolute() {
+        if whole && word.is_absolute() {
             return matches!(edits(&path::normalize(word)), Answer::Refused(_));
         }
         kept(word) || word.file_name().is_some_and(|name| owned(&name.to_string_lossy()))

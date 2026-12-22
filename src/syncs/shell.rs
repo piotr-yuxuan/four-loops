@@ -183,7 +183,14 @@ impl Simple {
                 })
         };
         let any = |words: &[&str]| words.iter().any(|word| kept(word));
+        let short = |word: &str, option: char| {
+            word.strip_prefix('-').is_some_and(|flags| !flags.starts_with('-') && flags.contains(option))
+        };
+        // Into the folder that an option names, each file goes by its name, wherever it was.
+        let into_folder = || arguments.iter().any(|word| short(word, 't') || word.starts_with("--target"));
+        let any_name = || arguments.iter().any(|word| kept(word.rsplit('/').next().unwrap_or(word)));
         let writes = match name {
+            "mv" | "cp" | "install" | "ln" if into_folder() && any_name() => true,
             "tee" | "rm" | "mv" | "touch" | "truncate" => any(&arguments),
             // Into the destination, the last operand.
             "cp" | "install" | "ln" => {
@@ -197,9 +204,10 @@ impl Simple {
                 let apart =
                     options.windows(2).filter(|pair| matches!(pair[0], "-C" | "--work-tree")).map(|pair| pair[1]);
                 let mut folders = apart.chain(options.iter().filter_map(|option| option.strip_prefix("--work-tree=")));
-                let given = |options: &[&str]| arguments[at..].iter().any(|argument| options.contains(argument));
                 // Taken off the index alone, a file stays as it is.
-                let index = arguments[at] == "restore" && given(&["--staged"]) && !given(&["--worktree", "-W"]);
+                let index = arguments[at] == "restore"
+                    && arguments.contains(&"--staged")
+                    && !arguments[at..].iter().any(|word| *word == "--worktree" || short(word, 'W'));
                 matches!(arguments[at], "checkout" | "restore" | "mv" | "rm")
                     && !index
                     && (any(&arguments[at + 1..]) || folders.any(&kept))
