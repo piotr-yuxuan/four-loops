@@ -5,6 +5,9 @@ then that of the next, with a commit after each and a program that works all alo
 entries first: run `four-loops init rust` or `four-loops init python` at the project's root, which leaves your code as
 it is, [find the project's concepts](find-a-projects-concepts.md), and accept them.
 
+If your project keeps its ideas in one folder, its use cases in another and its files or its database in a third, begin with
+[In a project cut into layers](in-a-project-cut-into-layers.md), which says where the concepts' folders go there.
+
 The example is a small crate in Rust, `photos`, with three flat files. Two concepts were found in it:
 *Importing* brings in the pictures of a folder, and *Run* carries out a piece of work and says how it
 ended. The folders hold their entries, and the code still lies beside them:

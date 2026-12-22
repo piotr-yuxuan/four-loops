@@ -127,7 +127,7 @@ Then, each when there is something to say:
   `members` or its `exclude` cover it: cargo builds no crate below a workspace that knows nothing of it. `init` changes no
   file outside its folder;
 - in a project that has code, the first time, the folders that `init` chose, since the project's own rules may ask for others,
-  such as a layer of their own for its ideas:
+  as [a project cut into layers](../how-to/in-a-project-cut-into-layers.md) does:
 
   ```text
   Concepts are to live in `src/photos/`, reactions between them in `src/photos/syncs/`, shared names in `src/photos/shared/`, as `four-loops.toml` and the page in `AGENTS.md` now say. Where your project has rules of its own on where code goes, set the three paths by them, then run `four-loops init python` again.

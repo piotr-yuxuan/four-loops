@@ -35,6 +35,9 @@ For a project in Rust, it is `four-loops init rust`. Among [what it gives](../re
 say where the concepts are to live, and the two skills of this sitting: `concept-design`, which leads it, and
 `cold-reader`, which reads its outcome. Add them to git with the line that `init` prints, then commit.
 
+In a project that has code, `init` also says which folders it chose for the concepts. If your project has rules of its own on
+where code goes, settle that first: [In a project cut into layers](in-a-project-cut-into-layers.md) shows how.
+
 ## Start the sitting
 
 Start Claude Code at the project's root and type `/concept-design`. The agent first looks whether the

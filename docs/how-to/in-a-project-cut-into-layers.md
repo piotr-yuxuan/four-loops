@@ -1,0 +1,195 @@
+# In a project cut into layers
+
+Your project has rules of its own on where code goes: one folder for its ideas, one for its use cases, one for what
+touches the disk, and a test that refuses a module anywhere else. four-loops gives each concept one folder. This guide
+makes the two agree. Your layers stay, and you decide how far to go beyond that.
+
+The example is `photos`, a program in Python that fills albums with pictures:
+
+```text
+src/photos/__init__.py
+src/photos/domain/album.py
+src/photos/domain/picture.py
+src/photos/use_cases/fill_album.py
+src/photos/infrastructure/disk.py
+tests/test_layers.py
+```
+
+`domain/` imports nothing of the program but itself. `use_cases/` imports the other two. The project's `AGENTS.md` says
+so, and its test holds every module to a layer:
+
+```python
+LAYERS = {"domain", "use_cases", "infrastructure"}
+
+
+class Layers(unittest.TestCase):
+    def test_every_module_lies_in_a_layer(self):
+        package = Path("src/photos")
+        found = {file.relative_to(package).parts[0] for file in package.rglob("*.py")}
+        self.assertEqual(found - LAYERS, {"__init__.py"})
+```
+
+## See where the two disagree
+
+`four-loops init` cannot read such rules. It takes the package for the folder of the concepts, and says so:
+
+```console
+$ four-loops init python
+...
+Concepts are to live in `src/photos/`, reactions between them in `src/photos/syncs/`, shared names in `src/photos/shared/`, as `four-loops.toml` and the page in `AGENTS.md` now say. Where your project has rules of its own on where code goes, set the three paths by them, then run `four-loops init python` again.
+...
+```
+
+An agent that obeyed the page would put the code of *Picture* into `src/photos/picture/`, and your own test would refuse
+it. So settle this before you look for concepts.
+
+## Give each path a layer
+
+Open `four-loops.toml`, and set its three paths to folders that your rules allow:
+
+| Path | Set it to | Because |
+|---|---|---|
+| `concepts` | the layer of the domain | that is where your ideas already are |
+| `syncs` | the layer of the use cases | a use case is what ties two ideas together, and it alone may import them both |
+| `shared` | the domain's folder of plain values, if it has one | a name or a path, without meaning of its own, may be used by every concept |
+
+`photos` has no folder of plain values yet. It names one inside the domain, which need not exist until something goes
+there:
+
+```toml
+concepts = "src/photos/domain"
+syncs = "src/photos/use_cases"
+shared = "src/photos/domain/shared"
+```
+
+Then run `init` again. It writes the page anew, and tells Claude Code to keep agents from writing the entries there:
+
+```console
+$ four-loops init python
+...
+completed: .claude/settings.json
+...
+completed: AGENTS.md
+...
+$ four-loops check
+claims: none
+walls: 3 files and 3 imports read, 2 files in no concept's folder
+passed
+```
+
+If some entries are there already, move their folders too, `git mv src/photos/picture src/photos/domain/picture`, then
+run `four-loops page`.
+
+## Make the page and your own rules say one thing
+
+`AGENTS.md` now holds two texts on where code goes: your rules, and the page between its two markers. Read them one after the
+other, as an agent does. The page says:
+
+```text
+- No concept's folder imports another's. A reaction between concepts lives in `src/photos/use_cases/`; a name, a path or
+  another value without meaning lives in `src/photos/domain/shared/`.
+```
+
+It never speaks of `infrastructure/`, nor of what a layer may import. Your rules do, and stay in force. Change nothing
+between the markers, since the next `four-loops page` would write it again. Add to your own text what ties the two:
+
+```markdown
+Every module lies in a layer of `src/photos/`: `domain/`, `use_cases/` or `infrastructure/`.
+`domain/` imports nothing of the other two. Within it, each concept has its folder, as the page below says.
+```
+
+Then look at the tools that hold your rules. One that lists the modules of the domain as `domain/*.py` has to look into its
+folders too, `domain/**/*.py`, and one that names a module after its file has to take `domain/picture/__init__.py` for the
+module `picture`. The test above needs no change.
+
+## Move the code, one concept at a time
+
+[Find the concepts](find-a-projects-concepts.md) and accept them. *Album* and *Picture* then have their entries in
+`src/photos/domain/album/` and `src/photos/domain/picture/`, each beside its code:
+
+```console
+$ four-loops check
+note: wall: src/photos/domain/album.py: the code of album is not in its folder yet: 1 of its imports will cross a wall once it is src/photos/domain/album/__init__.py
+note: wall: src/photos/domain/picture.py: the code of picture is not in its folder yet: 0 of its imports will cross a wall once it is src/photos/domain/picture/__init__.py
+...
+passed
+```
+
+Move the one with no import to mend:
+
+```console
+$ git mv src/photos/domain/picture.py src/photos/domain/picture/__init__.py
+$ four-loops page
+written: .four-loops/walls/import-linter.ini
+```
+
+It is still `photos.domain.picture` for whoever imports it, so no import changes, and your test of the layers passes. Only the
+domain's part of *Picture* has moved. Reading a picture from the disk stays in `infrastructure/`.
+
+*Album* comes next, and it has one import to mend:
+
+```console
+$ git mv src/photos/domain/album.py src/photos/domain/album/__init__.py
+$ four-loops check
+error: wall: src/photos/domain/album/__init__.py:1: `photos.domain.picture.Picture` crosses the wall between album and picture. ...
+...
+```
+
+Your layers had nothing against it, since both files are in the domain. The wall is finer: it asks whether an album has to
+know what a picture is. This one only asks whether it holds the picture already, so it can hold any item, and the import goes:
+
+```python
+class Album[Item]:
+    def __init__(self):
+        self.items: list[Item] = []
+
+    def add(self, item: Item):
+        if item not in self.items:
+            self.items.append(item)
+```
+
+The use case, which knows both, puts pictures into it as before. [Mend an import that crosses a
+wall](mend-an-import-that-crosses-a-wall.md) has the other cases. [Bring existing code under its
+concepts](bring-existing-code-under-its-concepts.md) tells how to go on from there, and when to stop.
+
+## Know what the walls see
+
+With these paths, the walls hold inside the domain, and between the domain and the use cases:
+
+| An import | The walls | Your own rules |
+|---|---|---|
+| from a concept to another | refuse it | may allow it: both are in the domain |
+| from a concept to a use case | refuse it | refuse it too |
+| from a concept to `infrastructure/` | say nothing: that folder is no concept's | refuse it |
+| from a use case to anything | allow it | decide |
+| from `infrastructure/` to anything | do not read it: the folder is under none of the three paths | decide |
+
+So keep your own check of the layers beside `four-loops check`: neither does the work of the other.
+
+The count of the check, `3 files and 3 imports read`, leaves `infrastructure/` out for the same reason, and [the
+hook](../reference/hook.md) says nothing of a name that an agent adds there. `four-loops ask` does read it:
+
+```console
+$ four-loops ask picture
+*Picture* (src/photos/domain/picture/) owns *Picture*: know a picture again, whatever its file is called
+names that hold it:
+src/photos/domain/picture/__init__.py:1: picture (file, in Picture)
+src/photos/domain/picture/__init__.py:5: Picture (class, in Picture)
+src/photos/infrastructure/disk.py:6: read_picture (function)
+```
+
+## Decide whether to go further
+
+You can stop here for good. What each idea means has one place, and what each idea does to the disk is still in another.
+
+To go further is to give each concept one folder across the layers: `src/photos/picture/` would hold what a picture is and
+how it is read from the disk. Whoever changes an idea then finds all of it together, and the walls see all of it. It
+costs more than this guide does:
+
+- every import of what moves changes, in the code and in the tests;
+- the rules on layers, and what holds the project to them, have to be written again for the inside of each folder;
+- a file that serves several concepts, such as one that opens the database, has to be split or to find a place outside.
+
+It also undoes a decision that somebody took for a reason. No agent should take that on by itself, nor because the page
+seems to ask for it: it is for the owner of the project to decide. If you are in doubt, stay with the layers. The entries, their
+claims and the questions serve you as well either way.
