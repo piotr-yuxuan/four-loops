@@ -4,7 +4,9 @@
 
 mod alloy;
 mod checks;
+mod counterexample;
 mod description;
+mod sentence;
 mod settings;
 
 use std::fs;
@@ -14,6 +16,7 @@ use crate::shared::file::put;
 pub use alloy::Failure;
 use alloy::{Runner, Setup};
 pub use checks::{Kind, Outcome, Report, Verdict};
+pub use counterexample::{Atom, Counterexample, Variable};
 pub use settings::Settings;
 
 /// The name of the file of a concept's claims, in its folder.
@@ -21,7 +24,13 @@ pub const FILE: &str = "CONCEPT.als";
 
 /// The code of the checks and of what they read of a file of claims, whose digests key the cache:
 /// a change to any runs Alloy again.
-const CODE: [&str; 3] = [include_str!("checks.rs"), include_str!("description.rs"), include_str!("mod.rs")];
+const CODE: [&str; 5] = [
+    include_str!("checks.rs"),
+    include_str!("counterexample.rs"),
+    include_str!("description.rs"),
+    include_str!("mod.rs"),
+    include_str!("sentence.rs"),
+];
 
 /// The claims of one item.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -75,7 +84,8 @@ impl Checker {
         let report = runner.load("main", &file).and_then(|described| {
             let description =
                 serde_json::from_value(described).map_err(|error| format!("the runner's description: {error}"))?;
-            let context = checks::Context { setup, root: &file, scratch: &folder, description: &description };
+            let context =
+                checks::Context { setup, root: &file, text: &item.text, scratch: &folder, description: &description };
             checks::Checks::new(&mut runner, context).run()
         });
         // Alloy may refuse a text and go on; any other failure ends the JVM.
@@ -132,6 +142,72 @@ mod tests {
         assert_eq!([Kind::Consistent, Kind::NotVacuous, Kind::Independent, Kind::Asserted].map(runs), [1, 1, 28, 10]);
         assert_eq!(report.pairs, 8);
         assert!((1..8).contains(&runs(Kind::Distinct)), "{:?}", report.runs);
+    }
+
+    /// The claims that `docs/reference/claims.md` gives as its example, some text of theirs replaced.
+    fn example(from: &str, to: &str) -> String {
+        let page = include_str!("../../docs/reference/claims.md");
+        let (_, claims) = page.split_once("```alloy\n").unwrap();
+        let (claims, _) = claims.split_once("```").unwrap();
+        assert!(claims.contains(from), "the example holds {from:?}");
+        claims.replacen(from, to, 1)
+    }
+
+    #[test]
+    fn each_claim_has_its_sentence_and_its_line() {
+        let text = example("", "");
+        let report = report(&text, &Settings::default());
+        assert_eq!(failed(&report), vec![]);
+        let line = |start: &str| 1 + text.lines().position(|line| line.starts_with(start)).unwrap();
+        let claims = report.verdicts.iter().filter(|verdict| verdict.kind == Kind::Asserted);
+        let claims: Vec<_> = claims.map(|v| (v.subject.as_str(), v.line, v.sentence.as_deref())).collect();
+        let story =
+            "After a piece of work is started as a run, and the run ends, whoever asks later is told how it ended";
+        let expected = [
+            ("EndsOnce", Some(line("assert EndsOnce")), Some("A run ends once.")),
+            ("Story", Some(line("run Story")), Some(story)),
+        ];
+        assert_eq!(claims, expected);
+    }
+
+    /// The solver chooses the atoms, so that the test follows the names that it gave.
+    #[test]
+    fn a_broken_claim_shows_its_case_by_name() {
+        for (from, to) in [("", ""), ("check EndsOnce", "Again: check EndsOnce")] {
+            let text = example(" and no pre.outcome[r]", "").replacen(from, to, 1);
+            let report = report(&text, &Settings::default());
+            let broken: Vec<&Verdict> = report.verdicts.iter().filter(|v| v.outcome == Outcome::Failed).collect();
+            let [broken] = broken.as_slice() else { panic!("one claim breaks: {report:#?}") };
+            let case = broken.counterexample.as_ref().expect("a claim that breaks has a case");
+            let [pre, post, run] = case.variables.as_slice() else { panic!("three variables: {case:#?}") };
+            assert_eq!([&pre.name, &post.name, &run.name], ["pre", "post", "r"]);
+            let [pre, post, run] = [pre, post, run].map(|variable| variable.value.join(" "));
+            let lines = case.lines();
+            assert_eq!(lines[0], format!("pre = {pre}, post = {post}, r = {run}"));
+            let ending = |moment: &str| {
+                let line = lines.iter().find(|line| line.starts_with(&format!("{moment}: started "))).unwrap();
+                let (_, outcome) = line.split_once("; outcome ").unwrap();
+                let of_run = |tuple: &str| tuple.strip_prefix(&format!("{run} -> ")).map(str::to_owned);
+                outcome.split(", ").find_map(of_run).unwrap()
+            };
+            let endings = [ending(&pre), ending(&post)];
+            assert_ne!(endings[0], endings[1], "the run ends twice: {lines:#?}");
+            for ending in endings {
+                assert!(["Done$0", "Failed$0", "Interrupted$0"].contains(&ending.as_str()), "{ending}");
+            }
+        }
+    }
+
+    /// A block without a name shows its own variables, and not those of the predicates that it calls.
+    #[test]
+    fn a_block_without_a_name_shows_its_variables() {
+        let text = example(
+            "check EndsOnce for 4",
+            "check EndsOnce for 4\ncheck { all pre, post: State | not step[pre, post] } for 3",
+        );
+        let report = report(&text, &Settings::default());
+        let case = report.verdicts.iter().find_map(|verdict| verdict.counterexample.as_ref()).unwrap();
+        assert_eq!(case.variables.iter().map(|variable| variable.name.as_str()).collect::<Vec<_>>(), ["pre", "post"]);
     }
 
     #[test]

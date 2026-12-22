@@ -26,7 +26,9 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::alloy::{Exec, Failure, Formula, Runner, Setup};
+use super::counterexample::Counterexample;
 use super::description::{Description, Paragraph};
+use super::sentence;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -78,14 +80,20 @@ impl Outcome {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Verdict {
     pub kind: Kind,
+    /// The declaration that it is about; for a claim, its command's label, which holds a `$` when the
+    /// file gives it none.
     pub subject: String,
-    /// The line, from 1, of a predicate, of an assertion that was never asked or of a word of time.
+    /// The line, from 1, of a claim, of a predicate or of a word of time.
     pub line: Option<usize>,
+    /// The sentence that a claim quotes.
+    pub sentence: Option<String>,
     pub outcome: Outcome,
     pub detail: String,
     /// The facts that contradict each other, each with its line; the detail names them once the report
     /// has its path.
     pub conflicts: Vec<(usize, String)>,
+    /// What breaks a claim that finds an instance where it wants none.
+    pub counterexample: Option<Counterexample>,
 }
 
 /// The verdicts of every check, and what they took. It holds no path of the project.
@@ -191,6 +199,8 @@ pub struct Context<'a> {
     pub setup: &'a Setup,
     /// The file that Alloy reads.
     pub root: &'a Path,
+    /// What the file says.
+    pub text: &'a str,
     pub scratch: &'a Path,
     pub description: &'a Description,
 }
@@ -279,9 +289,11 @@ impl<'a> Checks<'a> {
             kind,
             subject: subject.into(),
             line: None,
+            sentence: None,
             outcome,
             detail: detail.into(),
             conflicts: Vec::new(),
+            counterexample: None,
         });
         self.report.verdicts.last_mut().expect("just added")
     }
@@ -643,13 +655,18 @@ impl<'a> Checks<'a> {
             self.verdict(Kind::Asserted, name.clone(), Outcome::Failed, detail).line = Some(assertion.span.line);
         }
         for (index, command) in description.commands.iter().enumerate() {
+            let stated =
+                description.assertions.iter().find(|a| command.check && command.names.as_ref() == Some(&a.name));
+            let line = stated.map_or(command.span.line, |assertion| assertion.span.line);
+            let sentence = sentence::above(self.context.text, line);
             *self.report.runs.entry(Kind::Asserted.word().to_owned()).or_default() += 1;
             let answer = match self.runner.command("main", index) {
                 Ok(answer) => answer,
                 Err(Failure::Deadline) => {
                     self.report.undecided += 1;
                     let detail = self.undecided();
-                    self.verdict(Kind::Asserted, command.label.clone(), Outcome::Undecided, detail);
+                    let verdict = self.verdict(Kind::Asserted, command.label.clone(), Outcome::Undecided, detail);
+                    (verdict.line, verdict.sentence) = (Some(line), sentence);
                     self.restart()?;
                     continue;
                 }
@@ -669,7 +686,10 @@ impl<'a> Checks<'a> {
                 (false, false) if wanted => "no instance exists".to_owned(),
                 (false, false) => format!("an instance exists where `expect 0` says none should: {instance}"),
             };
-            self.verdict(Kind::Asserted, command.label.clone(), Outcome::of(found == wanted), detail);
+            let counterexample = (found && !wanted).then(|| Counterexample::read(&answer["case"], &description.sigs));
+            let counterexample = counterexample.transpose()?;
+            let verdict = self.verdict(Kind::Asserted, command.label.clone(), Outcome::of(found == wanted), detail);
+            (verdict.line, verdict.sentence, verdict.counterexample) = (Some(line), sentence, counterexample);
         }
         Ok(())
     }

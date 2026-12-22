@@ -123,8 +123,12 @@ four-loops.toml      where four-loops finds the concepts of this repository
 src/main.rs          the entry point, which only calls `syncs`
 src/concept/         Concept: the format of an entry, read, with all that is wrong with one
 src/claim/           Claim: all that runs Alloy, an item's claims checked, the report cached
-src/claim/checks.rs  the checks: consistent, not vacuous, distinct, independent, asserted;
+src/claim/checks.rs  the checks: static, consistent, not vacuous, distinct, independent, asserted;
                      instances reused, failures confirmed, deadlines
+src/claim/sentence.rs
+                     the sentence that a claim quotes in the comment above it
+src/claim/counterexample.rs
+                     the case that breaks a claim, and the lines that tell it
 src/claim/alloy.rs   the Java runner: finding Java and the jar, compiling, the protocol
 src/claim/description.rs
                      a file of claims as the runner describes it

@@ -523,8 +523,48 @@ public final class FourLoopsRunner {
         A4Solution solution = solve(module, command, solver, A4Reporter.NOP, false);
         Json json = new Json().put("label", command.label).put("check", command.check).put("expects", command.expects)
                 .put("outcome", solution.satisfiable() ? "sat" : "unsat").put("ms", (System.nanoTime() - start) / 1_000_000);
-        if (solution.satisfiable()) json.put("instance", instance(module, solution));
+        if (solution.satisfiable()) json.put("instance", instance(module, solution)).put("case", found(module, command, solution));
         return json;
+    }
+
+    /**
+     * An instance as data: the variables of the claim, the atoms of each signature, and the tuples of
+     * each field. Alloy names a variable after its command's label, `$EndsOnce_pre`, or bare, `$pre`, for
+     * a block without a name of its own; the variables of the predicates that a claim calls bear theirs.
+     */
+    private static Json found(Module module, Command command, A4Solution solution) throws Err {
+        boolean bare = !(command.nameExpr instanceof ExprVar);
+        List<Func> called = functions(module.world(), module.root());
+        List<Json> variables = new ArrayList<>();
+        for (ExprVar skolem : solution.getAllSkolems()) {
+            String prefix = bare ? "$" : "$" + command.label + "_";
+            if (!skolem.label.startsWith(prefix)) continue;
+            if (bare && called.stream().anyMatch(function -> skolem.label.startsWith("$" + strip(function.label) + "_"))) continue;
+            List<String> value = new ArrayList<>();
+            if (solution.eval(skolem) instanceof A4TupleSet set) for (A4Tuple tuple : set) value.add(String.join(" -> ", tuple(tuple)));
+            variables.add(new Json().put("name", skolem.label.substring(prefix.length())).put("value", value));
+        }
+        Json atoms = new Json();
+        Json facts = new Json();
+        for (Sig sig : module.world().getAllReachableUserDefinedSigs()) {
+            if (!own(sig.pos.filename, module.root())) continue;
+            List<String> members = new ArrayList<>();
+            for (A4Tuple tuple : solution.eval(sig)) members.add(tuple.atom(0));
+            atoms.put(strip(sig.label), members);
+            for (Field field : sig.getFields()) {
+                List<List<String>> tuples = new ArrayList<>();
+                for (A4Tuple tuple : solution.eval(field)) tuples.add(tuple(tuple));
+                facts.put(strip(sig.label) + "." + field.label, tuples);
+            }
+        }
+        return new Json().put("variables", variables).put("atoms", atoms).put("facts", facts);
+    }
+
+    /** The atoms of a tuple, in order. */
+    private static List<String> tuple(A4Tuple tuple) {
+        List<String> atoms = new ArrayList<>();
+        for (int i = 0; i < tuple.arity(); i++) atoms.add(tuple.atom(i));
+        return atoms;
     }
 
     /** A short text of an instance: the atoms of each signature and the tuples of each field. */

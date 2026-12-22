@@ -159,7 +159,7 @@ error: claim: src/run/CONCEPT.als:23: EndsOnce breaks: "A run ends once."
   State$2: started Run$0; outcome Run$0 -> Done$0
   Run$0: work Work$0
   State$0: started nothing; outcome nothing
-  Interrupted$0, Done$0, Failed$0, Work$0
+  Work$0, Done$0, Failed$0, Interrupted$0
   four-loops question ask <id> --claim run.EndsOnce
 ```
 
