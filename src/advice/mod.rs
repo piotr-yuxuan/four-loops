@@ -310,6 +310,15 @@ pub fn answer(items: &[Item], phrase: &str, names: &[Holder]) -> String {
     lines.join("\n")
 }
 
+/// Every name that is given, one line for each: where it stands, what it is, the name, then its item or `-`.
+pub fn list(names: &[Holder]) -> String {
+    let line = |Holder { file, item, name }: &Holder| {
+        let item = item.as_deref().unwrap_or("-");
+        format!("{file}:{} {} {} {item}\n", name.line, name.kind.word(), name.name)
+    };
+    names.iter().map(line).collect()
+}
+
 /// What an agent is asked at the end of its turn, when `standing` remarks still stand: these, each as it was given
 /// and with the command that says why its name stays, and how many more there are.
 pub fn follow_up(standing: usize, asked: &[(String, String)]) -> String {

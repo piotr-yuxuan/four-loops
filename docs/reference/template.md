@@ -25,7 +25,7 @@ Paths are from the project's root. `<concepts>` is the folder of [the settings](
 |---|---|---|
 | `four-loops.toml` | every project | left, and read: what follows uses its `concepts` |
 | `.claude/settings.json` | every project | [completed](#claudesettingsjson) |
-| `.claude/skills/concept-design/`, `.claude/skills/cold-reader/` | every project | each file left |
+| `.claude/skills/concept-design/`, `.claude/skills/cold-reader/`, `.claude/skills/reader-of-meaning/` | every project | each file left |
 | `.claude/agents/cold-reader.md` | every project | left |
 | `AGENTS.md` | every project, with [the page of concepts](page.md); a new one with a few lines above it | completed: the page is written in its place or, where there is none, at the end |
 | `CLAUDE.md` | every project: the line `@AGENTS.md` | completed: that line is added at the end, unless it is there |

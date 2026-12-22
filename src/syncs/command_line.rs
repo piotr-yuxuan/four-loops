@@ -32,8 +32,8 @@ enum Command {
     },
     /// Say what a word means here and which names hold it, before you name something
     Ask {
-        /// A word, or a phrase of several
-        #[arg(required = true, value_name = "WORD")]
+        /// A word, or a phrase of several; without one, every name of the code is listed
+        #[arg(value_name = "WORD")]
         phrase: Vec<String>,
     },
     /// Say why a name stays, on which you were given a remark
