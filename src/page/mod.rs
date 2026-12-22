@@ -11,7 +11,7 @@ pub const HOST: &str = "AGENTS.md";
 /// The file of an item's folder that gives an agent the item's entry when it opens a file there.
 pub const FOLDER_FILE: &str = "CLAUDE.md";
 
-/// How the line of the opening mark begins, whatever follows on it, and the whole line of the closing one.
+/// How the line of the opening marker begins, whatever follows on it, and the whole line of the closing one.
 const OPENS: &str = "<!-- four-loops:page";
 const CLOSES: &str = "<!-- /four-loops:page -->";
 
@@ -91,13 +91,13 @@ pub struct Page {
 /// What of a page, as it is written, differs from what it is to be.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct OutOfStep {
-    /// Anything but the items' lines: the marks, the opening, the order, a line that is no item's.
+    /// Anything but the items' lines: the markers, the opening, the order, a line that is no item's.
     pub opening: bool,
     /// The names of the items whose line differs, is missing or is left over.
     pub names: BTreeSet<String>,
 }
 
-/// A mark of the page that has no other half, or that begins a second page, by its line in the host text.
+/// A marker of the page that has no other half, or that begins a second page, by its line in the host text.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Unpaired {
     pub line: usize,
@@ -107,7 +107,7 @@ impl fmt::Display for Unpaired {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         write!(
             f,
-            "this mark of the page is not one of a single pair: keep one line that begins with `{OPENS}` and, \
+            "this marker of the page is not one of a single pair: keep one line that begins with `{OPENS}` and, \
              below it, one line `{CLOSES}`, or neither"
         )
     }
@@ -145,7 +145,7 @@ impl Page {
     }
 }
 
-/// The page between its marks, without the end of the last line.
+/// The page between its markers, without the end of the last line.
 impl fmt::Display for Page {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         writeln!(f, "{OPENS}: written by `four-loops page` from the CONCEPT.md files; edit those, not this -->")?;
@@ -162,24 +162,24 @@ fn named(line: &str) -> Option<&str> {
     line.strip_prefix("- **")?.split_once("** (`").map(|(name, _)| name)
 }
 
-/// The page that a host text holds, without its marks, as it stands; none where it has no single pair of them.
+/// The page that a host text holds, without its markers, as it stands; none where it has no single pair of them.
 pub fn text(host: &str) -> Option<String> {
     let lines: Vec<&str> = host[place(host).ok()??].lines().collect();
     Some(lines[1..lines.len() - 1].join("\n"))
 }
 
-/// Where the page stands in a host text, from its opening mark to its closing one, if it does.
+/// Where the page stands in a host text, from its opening marker to its closing one, if it does.
 fn place(host: &str) -> Result<Option<Range<usize>>, Unpaired> {
-    let mut marks: Vec<(usize, bool, Range<usize>)> = Vec::new();
+    let mut markers: Vec<(usize, bool, Range<usize>)> = Vec::new();
     let mut start = 0;
     for (index, line) in host.split_inclusive('\n').enumerate() {
         let content = line.trim_end();
         if content.starts_with(OPENS) || content == CLOSES {
-            marks.push((index + 1, content != CLOSES, start..start + content.len()));
+            markers.push((index + 1, content != CLOSES, start..start + content.len()));
         }
         start += line.len();
     }
-    match marks.as_slice() {
+    match markers.as_slice() {
         [] => Ok(None),
         [(_, true, opening), (_, false, closing)] => Ok(Some(opening.start..closing.end)),
         [(line, ..)] | [(line, false, _), ..] | [_, (line, true, _), ..] | [_, _, (line, ..), ..] => {
@@ -369,8 +369,8 @@ mod tests {
             assert_eq!(page.put(&host), Err(Unpaired { line }), "{host}");
             assert_eq!(page.verify(&host), Err(Unpaired { line }), "{host}");
         }
-        for mark in ["`<!-- four-loops:page`", "`<!-- /four-loops:page -->`"] {
-            assert!(Unpaired { line: 1 }.to_string().contains(mark), "{mark}");
+        for marker in ["`<!-- four-loops:page`", "`<!-- /four-loops:page -->`"] {
+            assert!(Unpaired { line: 1 }.to_string().contains(marker), "{marker}");
         }
     }
 

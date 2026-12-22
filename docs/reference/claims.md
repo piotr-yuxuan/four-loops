@@ -4,8 +4,7 @@ A claim states a sentence of an entry in Alloy, so that a solver can try to brea
 a concept are the file `CONCEPT.als` of its folder, beside its [entry](entry.md); a concept may have
 none. [`four-loops check`](commands.md#check) checks them.
 
-These are the claims of the concept *Run*, whose entry is the example of [the entry's
-page](entry.md):
+These are the claims of the concept *Run*, whose entry stands whole in [the entry of a concept](entry.md):
 
 ```alloy
 sig Work {}
@@ -245,11 +244,6 @@ status](commands.md#exit-statuses) is 3 when it finds no error.
   number of relations, are off.
 - The optimised MiniSat of `make natives` preprocesses a problem that a plain search does not decide
   soon. The verdicts are the same, but a counterexample may differ.
-
-## The settings
-
-The table `[claims]` of `four-loops.toml` gives the two scopes, the solver and the deadline of one
-command ([settings](settings.md)).
 
 ## The cache
 

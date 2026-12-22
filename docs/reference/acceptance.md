@@ -150,7 +150,7 @@ Accepted: Run.
 
 This line keeps it in git, without which no other worktree has it:
 
-git -C '/home/me/photos' add -- '.four-loops/accepted/run.toml' 'src/run/CONCEPT.md' && git -C '/home/me/photos' commit -m 'Accept Run' -- '.four-loops/accepted/run.toml' 'src/run/CONCEPT.md' 'src/run/CONCEPT.proposed.md'
+git -C '/home/me/photos' add -- '.four-loops/accepted/run.toml' 'AGENTS.md' 'src/run/CONCEPT.md' && git -C '/home/me/photos' commit -m 'Accept Run' -- '.four-loops/accepted/run.toml' 'AGENTS.md' 'src/run/CONCEPT.md' 'src/run/CONCEPT.proposed.md'
 ```
 
 When nothing awaits the owner here, it says so, and names each other worktree of the repository in which

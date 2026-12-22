@@ -8,25 +8,43 @@ four-loops keeps the words of a project clean while coding agents write its code
 word is stated by the owner in plain language, beside the code that it is for, and the sentences that
 matter most are also stated in Alloy, where a program can try to break them.
 
-four-loops is being rebuilt around eight concepts of its own, and its pages are written again with
-it. Those listed here hold today. The pages of the tool as it was before are kept in
-[the record of version 0.1](research/the-tool-at-0.1/README.md).
-
 The pages are of four kinds, after [Diátaxis](https://diataxis.fr/): to learn by doing, to do one
 thing, to look something up, and to understand why.
+
+If you have never used it, [install it](how-to/install-four-loops.md), then follow one of the two tutorials, the one that is
+closer to your own project. To know first why anybody would want it, read [Concepts
+first](explanation/concepts-first.md).
+
+## Learn by doing
+
+- [A new project in Python](tutorials/a-new-project-in-python.md): from an empty folder to a program whose ideas are
+  written down, and hold.
+- [An existing project in Rust](tutorials/an-existing-project-in-rust.md): a small crate in which one idea has two names,
+  brought under its concepts.
 
 ## Do one thing
 
 - [Install four-loops](how-to/install-four-loops.md)
+- [Find a project's concepts](how-to/find-a-projects-concepts.md): a sitting with an agent, from its first
+  question to your yes; and [add one to a project that has
+  some](how-to/find-a-projects-concepts.md#add-a-concept-to-a-project-that-has-some).
+- [Bring existing code under its concepts, one at a time](how-to/bring-existing-code-under-its-concepts.md)
+- [Mend an import that crosses a wall](how-to/mend-an-import-that-crosses-a-wall.md)
+- [Change what a concept means](how-to/change-what-a-concept-means.md)
+- [Answer a question](how-to/answer-a-question.md)
+- [State a claim](how-to/state-a-claim.md), and see whether it can break.
+- [Run the check in CI and before each commit](how-to/run-the-check-in-ci.md)
 - [Speed up Alloy](how-to/speed-up-alloy.md)
+- [Update what `init` gave a project](how-to/update-what-init-gave.md), after an update of four-loops.
 
 ## Look something up
 
+- [Commands](reference/commands.md): every command, the files that it writes, and the exit statuses.
+- [The words of these pages](reference/words.md): what each means here, and what to say instead of others.
 - [The entry of a concept](reference/entry.md): the format of `CONCEPT.md`, and what is wrong with one.
 - [The claims of a concept](reference/claims.md): `CONCEPT.als`, the checks made on it, and what they say.
 - [Acceptance](reference/acceptance.md): what awaits the owner, how they accept or decline it, and what is recorded.
 - [Questions](reference/questions.md): a decision put to the owner as a case with two endings, and their answer.
-- [Commands](reference/commands.md): what each prints, and its exit statuses.
 - [The template](reference/template.md): what `four-loops init` gives a project, and what it does to a file that is there.
 - [The page of concepts](reference/page.md): what every agent is given before it writes, and from what.
 - [The walls between concepts](reference/walls.md): what may import what, and what a crossing says.
@@ -36,6 +54,14 @@ thing, to look something up, and to understand why.
 
 ## Understand why
 
+- [Concepts first](explanation/concepts-first.md): what goes wrong when agents write the code and nobody
+  has said what its ideas are.
+- [How the parts work together](explanation/how-the-parts-work-together.md): the eight concepts of
+  four-loops, followed through one edit of the code and one change of meaning.
+- [Why only you accept a meaning](explanation/why-only-you-accept.md): what is lost otherwise, why
+  waiting is not failing, and what stops an agent.
+- [What a claim is worth](explanation/what-a-claim-is-worth.md): what Alloy is asked, what its answers
+  mean, and what it cannot see.
 - [Running Alloy fast](explanation/running-alloy-fast.md): where the time went, and what was done.
 
 ## Records
