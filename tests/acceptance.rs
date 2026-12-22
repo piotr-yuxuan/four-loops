@@ -233,6 +233,34 @@ fn accept_refuses_a_proposal_that_does_not_read() {
     assert!(!run.stdout().contains("\n> "), "the owner is asked nothing: {}", run.stdout());
 }
 
+/// Broken text is no claim that the solver breaks: it would take the place of claims that read.
+#[test]
+fn accept_refuses_claims_that_do_not_read() {
+    common::alloy();
+    let project = project();
+    project.write("src/shelf/CONCEPT.als", "sig Shelf {}\n");
+    accept(&project, &[], "yes");
+    project.write("src/shelf/CONCEPT.proposed.als", "sig Shelf {\n");
+    let before = changes(&project);
+    let run = project.at_terminal(&["accept"], "", &["yes"]);
+    assert_eq!((run.code(), changes(&project)), (1, before), "{}", run.stdout());
+    assert!(run.stdout().contains("error: claim: src/shelf/CONCEPT.proposed.als:"), "{}", run.stdout());
+    assert!(!run.stdout().contains("\n> "), "the owner is asked nothing: {}", run.stdout());
+    assert_eq!(project.at_terminal(&["decline", "shelf"], "", &[]).code(), 0);
+    assert!(!exists(&project, "src/shelf/CONCEPT.proposed.als"));
+}
+
+/// Where no Alloy can be asked, nobody knows whether they read, and the owner still has the last word.
+#[test]
+fn claims_that_nobody_can_check_do_not_prevent_accepting() {
+    let mut project = project();
+    project.without_alloy = true;
+    project.write("src/shelf/CONCEPT.als", "sig Shelf {}\n");
+    let run = accept(&project, &[], "yes");
+    assert!(run.stdout().contains("Nobody knows whether its claims hold"), "{}", run.stdout());
+    assert!(project.read(RECORD).contains("CONCEPT.als"));
+}
+
 #[test]
 fn decline_removes_a_proposal_at_a_terminal() {
     let project = accepted();

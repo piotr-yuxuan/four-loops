@@ -195,7 +195,7 @@ impl<'p> Matter<'p> {
         };
         acceptable(project, found)?;
         let (standing, item) = (found.standing(), &found.item);
-        let mut shown = claims(project, found);
+        let mut shown = claims(project, found)?;
         shown.push_str(&match &standing {
             Standing::Accepted => "It stands as you last accepted it.\n".into(),
             Standing::Never => "You have not accepted it yet.\n".into(),
@@ -235,20 +235,21 @@ fn text(found: &Found) -> String {
     texts.into_iter().map(|(file, text)| format!("\n---- {file}\n{}\n", text.trim_end_matches('\n'))).collect()
 }
 
-/// Whether the claims of a concept hold, as they would be accepted, with what the check finds of them.
-fn claims(project: &Project, found: &Found) -> String {
+/// Whether the claims of a concept hold, as they would be accepted, with what the check finds of them. Claims that
+/// do not read are refused, with the reason.
+fn claims(project: &Project, found: &Found) -> Result<String, String> {
     if found.claims.is_none() {
-        return "It has no claims.\n".into();
+        return Ok("It has no claims.\n".into());
     }
     let checked = Checked::of_claims(project, found);
+    let findings: String = checked.findings.iter().map(|finding| format!("{finding}\n")).collect();
     let holds = match checked.status() {
         0 => "Its claims hold",
-        1 if checked.claims == NOT_CHECKED => "Its claims do not read",
+        1 if checked.claims == NOT_CHECKED => return Err(format!("its claims do not read.\n{}", findings.trim_end())),
         3 => "Nobody knows whether its claims hold",
         _ => "Its claims do not all hold",
     };
-    let findings: String = checked.findings.iter().map(|finding| format!("{finding}\n")).collect();
-    format!("{holds}: {}.\n{findings}", checked.claims)
+    Ok(format!("{holds}: {}.\n{findings}", checked.claims))
 }
 
 impl Changed {

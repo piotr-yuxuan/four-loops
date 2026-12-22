@@ -68,7 +68,7 @@ For each, it shows in this order:
 
 1. The concept, its folder and how many there are.
 2. Whether the claims hold, as they would be accepted, with what the check finds of them. Claims
-   that break do not prevent the owner from accepting.
+   that break, or that no Alloy could check, do not prevent the owner from accepting.
 3. Why the concept awaits them.
 4. What they accept. For a proposal over files that stand as they were last accepted, it is the lines that
    change: `-` before a line that goes, `+` before one that comes, each group under the heading of its
@@ -96,7 +96,8 @@ the tab; those that show nothing, which Unicode lists as `Default_Ignorable_Code
 the soft hyphen, the variation selectors and the tags; the marks of direction, U+202A to U+202E and U+2066 to
 U+2069; the separators U+2028 and U+2029; the marks of annotations, U+FFF9 to U+FFFB.
 
-A concept is not put to the owner, and the reason is printed, when its entry does not read or when a
+A concept is not put to the owner, and the reason is printed, when its entry does not read, when Alloy
+[refuses its claims](claims.md#how-a-finding-is-written), such as those that do not parse, or when a
 proposal gives it the name of another concept. Of two proposals of one name, the first that the owner accepts
 takes it, and the other is then refused. `four-loops decline` still removes such a proposal.
 

@@ -13,6 +13,8 @@ use std::sync::OnceLock;
 /// A scratch project: a folder with a git repository, removed when dropped.
 pub struct Project {
     folder: tempfile::TempDir,
+    /// Whether the processes that the tests start there are told of no Alloy.
+    pub without_alloy: bool,
 }
 
 /// The folder in which every test of this run caches the compiled runner and the results.
@@ -24,7 +26,7 @@ fn cache() -> &'static Path {
 impl Project {
     /// An empty project with a git repository and an initial commit.
     pub fn new() -> Project {
-        let project = Project { folder: tempfile::tempdir().expect("a temporary folder") };
+        let project = Project { folder: tempfile::tempdir().expect("a temporary folder"), without_alloy: false };
         std::fs::create_dir_all(project.home()).unwrap();
         project.git(&["init", "-q", "-b", "main"]);
         project.write("README.md", "A project.\n");
@@ -69,6 +71,9 @@ impl Project {
     /// The environment of every process the tests start: a home of the project's own, git
     /// without any configuration file, the test identity, and the shared cache.
     fn isolate<'a>(&self, command: &'a mut Command) -> &'a mut Command {
+        if self.without_alloy {
+            command.env_remove("FOUR_LOOPS_ALLOY_JAR");
+        }
         command
             .current_dir(self.root())
             .env("HOME", self.home())
