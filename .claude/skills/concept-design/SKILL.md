@@ -80,8 +80,9 @@ A question is a case: two to four short sentences about one person and one thing
 told by what one sees or types, and holding nothing on which the endings do not turn; then two endings that differ in
 one thing. No type, no reason, no sign of the ending that you prefer. In a move, the person may be an agent (example.md).
 
-1. **File it**, the recommendation last. `says`, which may be left out, is the sentence that the entry would hold.
-   For a claim that broke, add `--claim run.EndsOnce` and leave out `about` and `from`.
+1. **File it.** `says`, which may be left out, is the sentence that the entry would hold. For a claim that broke, add
+   `--claim run.EndsOnce` and leave out `about` and `from`. Unless `.claude/settings.json` allows this
+   command, the owner may be shown it whole, to approve: then leave out `[recommendation]`, and say yours after they answer.
 
    ```sh
    four-loops question ask run-ends-once <<'EOF'
