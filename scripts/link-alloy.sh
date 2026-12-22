@@ -47,7 +47,7 @@ if natives="$("$root/scripts/build-native-solvers.sh" --where)" && [[ -f $native
 else
   rm -f "$data/natives"
   echo "the optimised solvers are not built, so Alloy runs with the jar's own, several times" \
-    "slower: on Linux, make natives builds them, then make install links them"
+    "slower on large claims: on Linux, make natives builds them, then make install links them"
 fi
 echo "linked: $data"
 

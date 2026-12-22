@@ -43,7 +43,7 @@
                 else
                   unset FOUR_LOOPS_ALLOY_NATIVE
                   echo "four-loops: Alloy's optimised solvers are not built for these sources;" \
-                    "make natives builds them, several times faster; then enter the shell again." >&2
+                    "make natives builds them, several times faster on large claims; then enter the shell again." >&2
                 fi
               fi
               ;;

@@ -53,8 +53,9 @@ checked without a development shell: claims: 14 of 14 checks passed in 427 ms, m
 ```
 
 `make natives` may be left out. It builds optimised solvers for Alloy, on Linux, in several minutes,
-once for each machine; with them, a check of a few claims is several times faster ([speed up
-Alloy](speed-up-alloy.md)).
+once for each machine. With them, a check of small claims, such as those of the example, takes [some tenths of a second
+less](../explanation/alloy-measurements.md#small-claims-22-december-2026), and one of large claims is several times
+faster ([speed up Alloy](speed-up-alloy.md)).
 
 `make install` does two things:
 
