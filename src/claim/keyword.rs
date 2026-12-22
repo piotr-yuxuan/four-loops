@@ -8,7 +8,7 @@ pub const KEYWORDS: &str = "
     releases run seq set sig since some steps sum this triggered univ until var";
 
 /// After one of these, a name is declared.
-const DECLARING: [&str; 9] = ["assert", "check", "enum", "fact", "fun", "let", "pred", "run", "sig"];
+const DECLARING: [&str; 10] = ["assert", "check", "enum", "fact", "fun", "let", "module", "pred", "run", "sig"];
 
 /// After one of these, a name or a list of names is declared, which a colon or a comma then follows.
 const QUANTIFYING: [&str; 9] = ["all", "disj", "lone", "no", "one", "private", "some", "sum", "var"];
@@ -76,6 +76,7 @@ mod tests {
             ("fact { all b: B | some b.until }", 26, "until"),
             ("fact { let seq = B | some B }", 16, "seq"),
             ("run steps { some B }", 5, "steps"),
+            ("module run", 8, "run"),
         ] {
             let expected = format!(
                 "CONCEPT.als:2:{column}: `{word}` is a word that Alloy keeps for itself: choose another name. Alloy \
