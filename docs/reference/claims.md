@@ -4,14 +4,42 @@ A claim states a sentence of an entry in Alloy, so that a solver can try to brea
 a concept are the file `CONCEPT.als` of its folder, beside its [entry](entry.md); a concept may have
 none. [`four-loops check`](commands.md#check) checks them.
 
-```alloy
-sig Shelf { holds: set Book }
-sig Book {}
-fact OnePlace { all b: Book | lone holds.b }
+These are the claims of the concept *Run*, whose entry is the example of [the entry's
+page](entry.md):
 
--- "A book stands on one shelf at most."
-assert Placed { all disj s, t: Shelf | no s.holds & t.holds }
-check Placed for 4
+```alloy
+sig Work {}
+abstract sig Outcome {}
+one sig Done, Failed, Interrupted extends Outcome {}
+sig Run { work: one Work }
+
+-- What is known at one moment.
+sig State { started: set Run, outcome: Run -> lone Outcome }
+
+pred start[pre, post: State, r: Run] {
+  r not in pre.started
+  post.started = pre.started + r and post.outcome = pre.outcome
+}
+pred finish[pre, post: State, r: Run, o: Outcome] {
+  r in pre.started and no pre.outcome[r]
+  post.started = pre.started and post.outcome = pre.outcome ++ r -> o
+}
+-- Any action of the concept.
+pred step[pre, post: State] {
+  (some r: Run | start[pre, post, r]) or (some r: Run, o: Outcome | finish[pre, post, r, o])
+}
+
+-- "A run ends once."
+assert EndsOnce {
+  all pre, post: State, r: Run |
+    step[pre, post] and some pre.outcome[r] implies post.outcome[r] = pre.outcome[r]
+}
+check EndsOnce for 4
+
+-- "After a piece of work is started as a run, and the run ends, whoever asks later is told how it ended"
+run Story {
+  some disj a, b, c: State, r: Run | start[a, b, r] and finish[b, c, r, Failed]
+} for 4
 ```
 
 ## The file
@@ -21,7 +49,48 @@ check Placed for 4
   can be opened.
 - Each `run` and each `check` of the file is a claim. A `run` expects an instance, a `check` no
   counterexample; `expect 0` and `expect 1` say otherwise.
+- A claim bears the name of its command: `EndsOnce` for `check EndsOnce`, `Again` for `Again: check
+  EndsOnce`, `Story` for `run Story { ... }`. A command without a name, `check { ... }`, is checked
+  like any other, but nobody can ask about it by name.
+- An assertion that no command checks is an error: it was never asked, and would look like one that
+  held.
 - A concept that is only proposed has its claims in `CONCEPT.proposed.als`.
+
+## The sentence of a claim
+
+A claim quotes the sentence of the entry that it states, in the comment lines right above it: above
+the assertion that a `check` names, else above the command.
+
+- The comment lines are those that begin with `--` or `//` and touch the declaration, with no blank
+  line or other text between. A block comment, `/* ... */`, holds no quotation.
+- The quotation runs from the first double quote of these lines to the last one. The marks of the
+  comment are taken out and the lines joined by a space, so that a long sentence may be broken over
+  several lines. Double quotes inside the sentence belong to it.
+- One claim quotes one sentence.
+
+The sentence must stand in the entry, [by its words](entry.md#the-sentences). When it does not, the
+claims and the entry have drifted apart, which is an error. When only a proposed entry lacks it, it
+is a note: the proposal changes the sentence, and `CONCEPT.proposed.als` is to state the new one. A
+`check` that quotes nothing gets a note.
+
+## Actions, over two moments
+
+Claims are static: they know no time. An action is a predicate over two moments, the state before it
+and the state after it, as `start` and `finish` are above. `pre` and `post` are good names for them,
+since Alloy 6 keeps `before`, `after` and the prime for itself.
+
+- What stays true whatever happens is claimed over any action, `step` above, and not over one.
+- An operational principle is a `run` of a few named moments, `Story` above.
+- A relation changes with `++`, which replaces a value. Under a field that is `lone`, `+` would make a
+  second value impossible instead of wrong, and the claim would hold for nothing.
+- `var`, the prime and the operators of time, `always`, `eventually`, `after`, `before`,
+  `historically`, `once`, `until`, `releases`, `since`, `triggered` and `;`, are errors, each with its
+  line, wherever they stand. Alloy accepts the operators without any `var`, where they do not mean
+  what their author meant. The claims of that file are then not checked.
+
+```console
+error: claim: src/run/CONCEPT.als:14: static: `after`: claims know no time: state an action as a predicate over two moments, `pred act[pre, post: State, ...]`
+```
 
 ## The checks
 
@@ -32,43 +101,83 @@ them.
 |---|---|---|---|
 | consistent | the claims as a whole | an instance satisfies every fact | one; when none fits the scope, one more at `confirm_scope`, which names the facts that conflict when there is no instance there either |
 | not vacuous | each signature that may be empty, each field, each function without parameters | some instance has it non-empty | one for all; one per subject only when that one finds nothing |
+| | each predicate with parameters that no `run` names | some values satisfy it | one per predicate |
 | distinct | each pair of fields, functions without parameters or subset signatures of the same type | some instance gives them different values | none for a pair that an earlier instance told apart; then one per round, until no instance separates any pair that is left |
 | independent | each field, and the extent of each subset signature | it can change while every other stays | one per subject |
 | asserted | each `run` and each `check` of the file | it finds what it expects | one each, at its own scope |
+| | each assertion that no `check` names | never | none |
 
 - The derived checks run at the scope that [the settings](settings.md) give, 3 by default. One that
   fails there is tried again at `confirm_scope`, 5 by default, and fails only if it still does,
   since a small scope may lack the atoms that would let it pass.
 - A **consistency check that fails stops the rest**: with no instance at all, every other verdict
   would be empty.
+- **An action that can never happen** makes every claim about it hold for nothing, which is why a
+  predicate is checked too. One that a `run` names, as `run finish for 6` does, is left to that
+  command and to its scope: a story of six moments does not fit in five. A predicate that a `run`
+  only uses in its block is not named by it. To say on purpose that a predicate can never hold, write
+  `run <name> expect 0`.
+- Alloy cannot search for the values of some predicates that a `check` may use, such as one that
+  quantifies over sets. A note then names the predicate and gives Alloy's reason; every other check
+  goes on, and nothing fails.
 - A pass of *independent* means **not shown derivable**: a subject that a fact fixes only beyond the
   scopes may still pass. A failure means that the other declarations fix the subject: it belongs in
   a function, or needs a fact of its own.
-- Claims that declare `var` get *consistent* and *asserted* only. Keep the claims static, so that
-  every check applies.
 
 ## How a finding is written
 
-A check that fails is an error, and one without a verdict a note. The file above passes; without its
-fact, its claim breaks:
+A check that fails is an error, and one without a verdict a note. After the path come the check, its
+subject and what was found:
 
 ```console
-error: claim: src/shelf/CONCEPT.als: asserted: Placed: a counterexample exists: Shelf={Shelf$0, Shelf$1} ...
+error: claim: src/run/CONCEPT.als:9: not vacuous: start: nothing satisfies it up to scope 5, so that every claim about it holds for nothing; where that is meant, `run start expect 0` says so
 ```
 
-After the path come the check, its subject and what was found. Claims that Alloy refuses, because
-they do not parse or because a command asks for what Alloy cannot run, are one error, which holds
-the line and the column that Alloy gives; no check of that file then has a verdict:
+Claims that Alloy refuses, because they do not parse or because a command asks for what Alloy cannot
+run, are one error, which holds the line and the column that Alloy gives; no check of that file then
+has a verdict:
 
 ```console
-error: claim: src/shelf/CONCEPT.als:1:24: The name "Bok" cannot be found.
+error: claim: src/run/CONCEPT.als:4:21: The name "Wrok" cannot be found.
 ```
 
 A command without a verdict reads so:
 
 ```console
-note: claim: src/shelf/CONCEPT.als: asserted: Placed: undecided: a command passed its deadline of 60 s
+note: claim: src/run/CONCEPT.als: asserted: EndsOnce: undecided: a command passed its deadline of 60 s
 ```
+
+## A claim that breaks
+
+A claim that breaks shows its sentence and the case that breaks it. Without `and no pre.outcome[r]`
+in `finish`, a run may end twice:
+
+```console
+error: claim: src/run/CONCEPT.als:23: EndsOnce breaks: "A run ends once."
+  pre = State$1, post = State$2, r = Run$0
+  State$1: started Run$0; outcome Run$0 -> Failed$0
+  State$2: started Run$0; outcome Run$0 -> Done$0
+  Run$0: work Work$0
+  State$0: started nothing; outcome nothing
+  Interrupted$0, Done$0, Failed$0, Work$0
+  four-loops question ask <id> --claim run.EndsOnce
+```
+
+- The first line names the assertion, or the `run`, by its line.
+- Then come the variables of the claim, with their values. An assertion that begins with `some` has
+  none to show, and then this line is left out. Several values, or none, stand in braces:
+  `{Run$0, Run$1}`.
+- Then comes a line for each atom that a variable names, in that order: its subset signatures, `in
+  Lent`, then each of its fields, with `nothing` for an empty one. The atoms that no variable names
+  follow in the same way, and at last, on one line, those that have neither field nor subset.
+- The last line is the command that puts the case to the owner as a question.
+
+A `run` that should find nothing, `expect 0`, shows what it found in the same way. A `run` that finds
+no instance has no case to show.
+
+A claim that breaks is an error until a question about it is asked. While that question is open the
+check says that it awaits the owner, and does not fail for it. Once it is answered or withdrawn, a
+claim that still breaks is an error again.
 
 ## No verdict
 
@@ -77,25 +186,31 @@ status](commands.md#exit-statuses) is 3 when it finds no error.
 
 - A command passed its deadline, `timeout` in [the settings](settings.md). The other commands still
   run; after the fourth that passes it, four-loops gives up on the file, and says so in place of its
-  verdicts.
+  verdicts. The other concepts are checked all the same.
 - There is no Alloy to ask: no jar, no Java, or a folder of solvers that is none
   ([environment](environment.md)).
 
 ## The solver
 
-- Alloy runs in one JVM for each file that must be checked. The line `claims:` of the check names
-  the solver that ran, and whether its native library was optimised ([speed up
+- Alloy runs in one JVM for all the files that must be checked, one after another; only a command
+  past its deadline, or a full memory, makes four-loops start it again. The line `claims:` of the
+  check names the solver that ran, and whether its native library was optimised ([speed up
   Alloy](../how-to/speed-up-alloy.md)). When the solver of the settings does not load, SAT4J,
   slower, runs in its place, and a note says so.
 - Pardinus's symbolic bounds, which Alloy 6.2 adds to every field and which make it quadratic in the
-  number of relations, are off. Partial-instance inference is off for claims that declare `var`.
+  number of relations, are off.
 - The optimised MiniSat of `make natives` preprocesses a problem that a plain search does not decide
   soon. The verdicts are the same, but a counterexample may differ.
+
+## The settings
+
+The table `[claims]` of `four-loops.toml` gives the two scopes, the solver and the deadline of one
+command ([settings](settings.md)).
 
 ## The cache
 
 The verdicts on a file are kept in [the user's cache](environment.md), under a digest of all that
-decides them: the text of the claims and their path from the project's root, the settings, the code
-of the checks, the jar and the solvers. A check in which nothing of this changed starts no JVM, in
-any worktree or clone. `four-loops check --fresh` asks Alloy again. The verdicts on a file of which
-a command passed its deadline are never kept.
+decides them: the text of the claims, the settings, the code of the checks, the jar and the solvers.
+They hold lines and no path, so that the same text has the same verdicts wherever it lies. A check in
+which nothing of this changed starts no JVM, in any worktree or clone. `four-loops check --fresh` asks
+Alloy again. The verdicts on a file of which a command passed its deadline are never kept.
