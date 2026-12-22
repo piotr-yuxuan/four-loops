@@ -130,12 +130,15 @@ pub fn verify_page(project: &Project) -> Result<Vec<OutOfStep>, String> {
     Ok(files)
 }
 
-/// The walls of the concepts that have a `CONCEPT.md`, and each source of the project, its path from the root and
-/// its text.
-pub fn sources(project: &Project) -> Result<(wall::Walls, Vec<(PathBuf, String)>), String> {
+/// The walls of the concepts that have a `CONCEPT.md`, and each file of the project to be read, by its path from the
+/// root, with its text.
+pub fn sources(
+    project: &Project,
+    reads: impl Fn(&Path) -> bool,
+) -> Result<(wall::Walls, Vec<(PathBuf, String)>), String> {
     let (walls, files) = walls(project)?;
     let mut sources = Vec::new();
-    for file in files.into_iter().filter(|file| project.settings.reads(file)) {
+    for file in files.into_iter().filter(|file| reads(file)) {
         // Python takes other encodings than UTF-8, whose imports and names read all the same.
         let content =
             std::fs::read(project.root.join(&file)).map_err(|error| format!("{}: {error}", file.display()))?;
@@ -147,7 +150,7 @@ pub fn sources(project: &Project) -> Result<(wall::Walls, Vec<(PathBuf, String)>
 /// Reads the imports of the project's sources, and compares the walls' configuration with the folders of the
 /// settings.
 pub fn verify_walls(project: &Project) -> Result<(wall::Verified, Vec<OutOfStep>), String> {
-    let (walls, sources) = sources(project)?;
+    let (walls, sources) = sources(project, |file| project.settings.reads(file))?;
     let verified = walls.verify(sources.iter().map(|(file, text)| (file.as_path(), text.as_str())));
     let awaits = |folder: &PathBuf| {
         let mut concepts = project.concepts.iter();

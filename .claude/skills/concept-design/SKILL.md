@@ -13,7 +13,7 @@ it stores. Its entry, `CONCEPT.md`, says so in plain words; its claims, `CONCEPT
 
 Throughout the sitting:
 
-- **Write proposals and nothing else**, but for the index of step 2 and the page of step 3: `CONCEPT.proposed.md`, the whole text, and
+- **Write proposals and nothing else**, but for the index and the three paths of step 2 and the page of step 3: `CONCEPT.proposed.md`, the whole text, and
   `CONCEPT.proposed.als`, in the concept's folder, which you create. Never a `CONCEPT.md` or a `CONCEPT.als`, nor a
   file of `.four-loops/`; never run `four-loops accept` or `four-loops decline`. A proposal of yours that is dropped,
   delete. Work where the project's instructions let you write.
@@ -35,6 +35,7 @@ new project came with; `CONCEPTS.md`, `docs/concepts.md`, a kernel or a glossary
   - Put what a thing is on the line of its word, under *Words to use*.
   - Where the project never says what the concept is for, the purpose is your own sentence: tell the owner so.
   - Leave lists of types or functions, and scenarios, where they are: an entry has no place for them.
+  - Where you shorten a definition, or leave a sentence of it out, note that sentence for your last message.
 - **It does not**: read no further and show no name of yours. Ask, then wait:
 
   > Before I look any further: which five to ten words name what this project does for somebody? One line for
@@ -53,6 +54,17 @@ new project came with; `CONCEPTS.md`, `docs/concepts.md`, a kernel or a glossary
 
 Note, each with its place: what a person can do with the program, from beginning to end; words with two meanings;
 ideas with two names (two types with the same fields, one made from the other); decisions made twice, or at odds.
+
+**Read where the project's own rules say that code goes, before you write any proposal**: `AGENTS.md`, the rules of its
+linter, a test of its layers. Where they give the domain a layer, and no entry is there yet, set the three paths of
+`four-loops.toml` by them, then run `four-loops init <rust or python>` again:
+
+- `concepts`: the layer of the domain;
+- `syncs`: the layer of the use cases;
+- `shared`: the domain's folder of plain values, or one to come inside the domain.
+
+Where the rules leave a choice, ask the owner; with nobody there, take what breaks no rule, and say so. Move no layer, and give
+no concept one folder across them: that is the owner's to decide.
 
 ## 3. Propose a small kernel
 
@@ -128,8 +140,9 @@ understand" is never a yes: record nothing, `four-loops question withdraw` it, a
 When no case left is worth their time, file the others for another sitting. Once `four-loops check` prints no error,
 have the skill `cold-reader` read each entry that is new or changed; put or file what it asks, and check again. Then
 tell the owner, in a page at most: the table as it stands, with its synchronizations; what each answer changed; your
-own sentences, which they were not asked about; each line of `AGENTS.md` that still leads to the old page; what is
-still open. Then what only they can do, at a terminal:
+own sentences, which they were not asked about; for each entry carried over from an old page, the sentences that you
+shortened or left out; the words that you did not list as ones to avoid, since the project also uses them rightly; each line of
+`AGENTS.md` that still leads to the old page; what is still open. Then what only they can do, at a terminal:
 
 - answer the open questions before they read the commit that holds them: each question's file shows in clear which
   ending you recommend;

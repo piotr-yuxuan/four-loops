@@ -32,6 +32,8 @@ pub struct Item {
     pub avoided: Vec<(String, Option<String>, Option<String>)>,
     /// What else tells the item from another: its state and its actions.
     pub text: String,
+    /// The file, from the project's root, whose text waits for the owner, where the item is only proposed.
+    pub proposed: Option<String>,
 }
 
 /// The file in which names are added, and the folders that no item has.
@@ -92,6 +94,17 @@ pub struct Holder {
     pub name: Name,
 }
 
+impl Item {
+    /// A line that says this of the item, marked where the item is not the owner's word yet.
+    fn line(&self, said: &str) -> String {
+        let line = format!("*{}* ({}/){said}", self.name, self.folder);
+        match &self.proposed {
+            None => line,
+            Some(file) => format!("only proposed: {line}; its text waits for the owner in {file}"),
+        }
+    }
+}
+
 impl Meaning<'_> {
     /// What the item does with the word, up to the meaning: `avoids *result* and says *outcome*:`, where
     /// `and` joins its two halves.
@@ -133,7 +146,7 @@ impl Meaning<'_> {
 
 impl fmt::Display for Meaning<'_> {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        write!(f, "*{}* ({}/) {} {}", self.item.name, self.item.folder, self.verb(", says"), self.meaning)
+        f.write_str(&self.item.line(&format!(" {} {}", self.verb(", says"), self.meaning)))
     }
 }
 
@@ -262,7 +275,7 @@ fn near<'a>(items: &'a [Item], given: &[String], least: usize) -> Vec<&'a Item> 
 
 /// The line of an item that is near.
 fn near_line(item: &Item) -> String {
-    format!("*{}* ({}/): {}", item.name, item.folder, sentence::first(&item.purpose))
+    item.line(&format!(": {}", sentence::first(&item.purpose)))
 }
 
 /// What a word or a phrase means here: one meaning for each item that has a word in it.

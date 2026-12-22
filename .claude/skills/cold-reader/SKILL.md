@@ -41,3 +41,10 @@ it was meant to say.
 6. **Tell the owner**, for each entry, in a few lines: what both readers took it to be for, and the sentences
    that you changed, before and after. Within concept-design, say nothing yet: these sentences join your own in
    its last message. An entry whose meaning you changed is read again, once, by two new readers.
+
+## Where no agent can be started
+
+You may be an agent that cannot start others. Do not play the readers yourself: you know what the entry was meant to
+say. Give the message of step 3, whole, to whoever started you, or to the owner for two fresh sessions, and go on from step 4
+with both answers. With nobody there to do it, change no sentence. Tell the owner, for each entry, that no stranger has read it,
+and give the two cases without the answers that you noted: a later session begins at step 3 with them.
