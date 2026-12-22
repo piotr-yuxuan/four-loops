@@ -52,9 +52,10 @@ pub fn claude() -> Result<(), String> {
         }
         ("PostToolUse", "AskUserQuestion") => {
             // Such a call holds one question: its one reply is the answer, under whatever text an app files it.
-            let replies = input["tool_response"]["answers"].as_object().into_iter().flatten();
-            let reply = replies.filter_map(|(_, reply)| reply.as_str()).next().unwrap_or_default();
-            question_answered::replied(&folder, |dialog| shows(asked, dialog), reply, known("session_id"))
+            let replies = input["tool_response"]["answers"].as_object().filter(|replies| replies.len() == 1);
+            let reply = replies.and_then(|replies| replies.values().next()?.as_str()).unwrap_or_default();
+            let shown = |dialog: &Dialog| asked[1].is_null() && read(&asked[0]) == read(&question(dialog));
+            question_answered::replied(&folder, shown, reply, known("session_id"))
         }
         // Once such a call is made the agent has given its answer, and nothing that holds its end changes it.
         ("PreToolUse", "StructuredOutput" | "SubagentHandback") => ends(Answer::Refused),
@@ -71,14 +72,9 @@ pub fn claude() -> Result<(), String> {
             "hookEventName": event,
             "additionalContext": format!("four-loops: {text}"),
         } }),
-        Answer::Put(Dialog { text, options }) => {
-            let option = |(title, text): &(String, String)| json!({ "label": title, "description": text });
-            let options: Vec<Value> = options.iter().map(option).collect();
-            let question = json!({ "question": text, "header": "Question", "options": options, "multiSelect": false });
-            json!({ "hookSpecificOutput": {
-                "hookEventName": event, "permissionDecision": "ask", "updatedInput": { "questions": [question] },
-            } })
-        }
+        Answer::Put(dialog) => json!({ "hookSpecificOutput": {
+            "hookEventName": event, "permissionDecision": "ask", "updatedInput": { "questions": [question(&dialog)] },
+        } }),
         Answer::Kept(owner, agent) => json!({
             "systemMessage": format!("four-loops: {owner}"),
             "hookSpecificOutput": { "hookEventName": event, "additionalContext": format!("four-loops: {agent}") },
@@ -89,13 +85,21 @@ pub fn claude() -> Result<(), String> {
     Ok(())
 }
 
-/// Whether the questions of a call of `AskUserQuestion` are this dialog alone. Its words count, and not what an app
-/// made of the spaces between them or of the other keys.
-fn shows(questions: &Value, dialog: &Dialog) -> bool {
+/// A dialog as a question of `AskUserQuestion`.
+fn question(dialog: &Dialog) -> Value {
+    let option = |(title, text): &(String, String)| json!({ "label": title, "description": text });
+    let options: Vec<Value> = dialog.options.iter().map(option).collect();
+    json!({ "question": dialog.text, "header": "Question", "options": options, "multiSelect": false })
+}
+
+/// All that a person sees of a question of `AskUserQuestion`, by its words: an app may change the spaces between them, or
+/// add a key of its own.
+fn read(question: &Value) -> (bool, Vec<String>) {
     let words = |text: &Value| on_one_line(text.as_str().unwrap_or_default());
-    let option = |option: &Value| (words(&option["label"]), words(&option["description"]));
-    let options = questions[0]["options"].as_array().into_iter().flatten().map(option);
-    questions[1].is_null()
-        && words(&questions[0]["question"]) == on_one_line(&dialog.text)
-        && options.eq(dialog.options.iter().cloned())
+    let options = question["options"].as_array().into_iter().flatten();
+    let options = options.flat_map(|option| ["label", "description", "preview"].map(|key| words(&option[key])));
+    (
+        question["multiSelect"] == true,
+        [&question["question"], &question["header"]].map(words).into_iter().chain(options).collect(),
+    )
 }

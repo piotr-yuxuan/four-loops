@@ -207,12 +207,42 @@ fn an_answer_is_known_by_its_words_whatever_an_app_made_of_the_call() {
     let text = shown["question"].as_str().unwrap().split_whitespace().collect::<Vec<_>>().join(" ");
     shown["question"] = json!(text);
     shown["kind"] = json!("choice");
-    shown.as_object_mut().unwrap().remove("header");
     shown["options"][2].as_object_mut().unwrap().remove("description");
     let mut event = reply(&project, &shown, None);
     event["tool_response"]["answers"] = json!({ "Where is the book": " Bob finds a second copy. " });
     notice(project.hook(&event));
     assert_eq!(choice(&project), Some(("2".into(), None)));
+}
+
+/// A dialog in the words of a question may be an agent's own, with a sign of what it would choose.
+#[test]
+fn a_dialog_that_shows_anything_else_keeps_nothing() {
+    let project = project();
+    let (file, shown) = (project.read(FILE), put(&project, ID));
+    let picked = "Bob does not find it.";
+    let changes: [fn(&mut Value); 8] = [
+        |event| event["questions"][0]["options"][1]["preview"] = json!("The better one."),
+        |event| event["questions"][0]["header"] = json!("Take the first"),
+        |event| event["questions"][0]["multiSelect"] = json!(true),
+        |event| event["questions"][0]["options"][2]["label"] = json!("Bob finds three."),
+        |event| {
+            event["questions"][0]["options"]
+                .as_array_mut()
+                .unwrap()
+                .push(json!({ "label": "Ask Ann", "description": "" }))
+        },
+        |event| drop(event["questions"][0]["options"].as_array_mut().unwrap().pop()),
+        |event| event["questions"].as_array_mut().unwrap().push(written("Which color?")),
+        |event| event["answers"]["Another text"] = json!("Bob finds a second copy."),
+    ];
+    for (at, change) in changes.into_iter().enumerate() {
+        let mut event = reply(&project, &shown, Some(picked));
+        change(&mut event["tool_input"]);
+        event["tool_response"] = event["tool_input"].clone();
+        assert_eq!(project.hook(&event), None, "change {at}");
+        assert_eq!(project.read(FILE), file, "change {at}");
+    }
+    notice(project.hook(&reply(&project, &shown, Some(picked))));
 }
 
 #[test]
