@@ -61,8 +61,8 @@ command that mends it. It accepts nothing: `accept` shows the whole text again a
 ## accept
 
 `four-loops accept [<concept>]`, for the owner, at a terminal. It goes through all that awaits them,
-one concept after another, or through one concept, named by its title or by its folder, in any
-case: `Run`, `run`, `src/run`.
+one concept after another, those that are gone first, or through one concept, named by its title or by its
+folder, in any case: `Run`, `run`, `src/run`.
 
 For each, it shows in this order:
 
@@ -101,8 +101,9 @@ U+2069; the separators U+2028 and U+2029; the marks of annotations, U+FFF9 to U+
 
 A concept is not put to the owner, and the reason is printed, when its entry does not read, when Alloy
 [refuses its claims](claims.md#how-a-finding-is-written), such as those that do not parse, or when a
-proposal gives it the name of another concept. Of two proposals of one name, the first that the owner accepts
-takes it, and the other is then refused. `four-loops decline` still removes such a proposal.
+proposal gives it the name of another concept, or of one that is gone until the owner ends its
+acceptance. Of two proposals of one name, the first that the owner accepts takes it, and the other is
+then refused. `four-loops decline` still removes such a proposal.
 
 When the entry that is accepted holds the sentence that the owner chose in [an answer](questions.md), that
 answer is marked as followed.

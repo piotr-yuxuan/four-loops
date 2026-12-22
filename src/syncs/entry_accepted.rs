@@ -98,10 +98,11 @@ fn attended(project: &Project) -> Result<(), Stop> {
     terminal::attended(&format!("only the owner accepts or declines, at a terminal: ask them to run `{command}`"))
 }
 
-/// All that awaits the owner: the concepts, then those that are gone.
+/// All that awaits the owner: the concepts that are gone, whose names are free once the owner ends their
+/// acceptance, then the others.
 fn waiting(project: &Project) -> Vec<Matter<'_>> {
     let concepts = project.concepts.iter().filter(|found| found.awaits()).map(Matter::Concept);
-    concepts.chain(project.gone.iter().map(Matter::Gone)).collect()
+    project.gone.iter().map(Matter::Gone).chain(concepts).collect()
 }
 
 /// The concept of this name or of this folder, in any case.
@@ -118,12 +119,18 @@ fn matter<'p>(project: &'p Project, named: &str) -> Result<Matter<'p>, Stop> {
 }
 
 /// Refuses, with the reason, a concept that cannot be put to the owner: its entry has problems, or it would take
-/// the name of another.
+/// the name of another, or of one that is gone and whose acceptance the owner did not end.
 fn acceptable(project: &Project, found: &Found) -> Result<(), String> {
     let Ok(entry) = &found.concept.entry else {
         return Err(format!("it does not read.\n{}", found.problems().join("\n")));
     };
     let key = acceptance::key(&entry.name);
+    if project.gone.iter().any(|gone| gone.file == acceptance::path(&key)) {
+        return Err(format!(
+            "{} is the name of a concept that is gone. End its acceptance first: `four-loops accept {key}`.",
+            entry.name
+        ));
+    }
     let others = project.concepts.iter().filter(|other| other.concept.folder != found.concept.folder);
     let mut bearers = others.filter(|other| acceptance::key(&other.item.name) == key);
     bearers.next().map_or(Ok(()), |other| {

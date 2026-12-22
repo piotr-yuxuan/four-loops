@@ -189,6 +189,25 @@ fn a_proposal_that_takes_the_name_of_another_concept_is_refused() {
     assert!(run.stdout().contains("src/shelf/"), "{}", run.stdout());
 }
 
+/// The record of a concept that is gone is the owner's to end: no proposal takes it from under them.
+#[test]
+fn a_proposal_takes_the_name_of_a_gone_concept_once_the_owner_ended_it() {
+    let project = accepted();
+    project.concept("loan", &entry("Loan"), None);
+    accept(&project, &["loan"], "yes");
+    std::fs::remove_file(project.root().join("src/loan/CONCEPT.md")).unwrap();
+    project.write(PROPOSAL, &entry("Loan"));
+    let before = changes(&project);
+    let refused = project.at_terminal(&["accept", "shelf"], "", &["yes"]);
+    assert_eq!((refused.code(), changes(&project)), (1, before), "{}", refused.stdout());
+    assert!(refused.stdout().contains("`four-loops accept loan`"), "{}", refused.stdout());
+    let run = project.at_terminal(&["accept"], "", &["yes", "yes"]);
+    assert_eq!(run.code(), 0, "{}", run.stdout());
+    assert!(run.stdout().contains("Ended: the acceptance of Loan."), "{}", run.stdout());
+    assert!(run.stdout().contains("Accepted: Loan."), "{}", run.stdout());
+    assert_eq!(project.run(&["check"], "").lines(0), ["claims: none", "passed"]);
+}
+
 /// The first of two proposals of one name takes it, and the second is then refused, in the same round.
 #[test]
 fn two_proposals_of_one_name_lose_no_acceptance() {
@@ -423,7 +442,8 @@ fn a_title_reaches_no_terminal_unescaped() {
         assert!(screen.contains(shown) && !screen.contains('\u{1b}'), "{screen:?}");
     }
     project.write(ENTRY, &entry(title));
-    let changed = project.at_terminal(&["accept"], &format!("echo 'And more.' >> {ENTRY}"), &["yes"]).stdout();
+    let changed = project.at_terminal(&["accept", "src/shelf"], &format!("echo 'And more.' >> {ENTRY}"), &["yes"]);
+    let changed = changed.stdout();
     assert!(changed.contains("changed while you read") && !changed.contains('\u{1b}'), "{changed:?}");
 }
 
