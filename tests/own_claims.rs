@@ -14,7 +14,7 @@ use common::Project;
 /// claim that then breaks.
 type Fault = (&'static str, &'static str, &'static str, &'static str, &'static [&'static str]);
 
-const FAULTS: [Fault; 45] = [
+const FAULTS: [Fault; 49] = [
     // Anybody accepts.
     (
         "acceptance",
@@ -127,8 +127,16 @@ const FAULTS: [Fault; 45] = [
     ("question", "not_yet", "post.seen = pre.seen", "post.seen = pre.seen + q", &["ShownOnlyAfter", "Story"]),
     // Not yet puts the question away.
     ("question", "not_yet", "post.asked = pre.asked", "post.asked = pre.asked - q", &["ItWaitsForThem", "Story"]),
-    // A question withdrawn takes its answer along.
-    ("question", "withdraw", "pre.answers", "pre.answers - q -> Answer", &["ShownOnlyAfter", "AnswerIsKept"]),
+    // Anybody withdraws a question that the owner answered, and the answer goes with it.
+    ("question", "withdraw", "q in pre.answers.Answer implies who = Owner", "", &["AnswerIsKept", "WithdrawnByWhom"]),
+    // Only the owner withdraws, whether they answered or not.
+    ("question", "withdraw", "q in pre.answers.Answer implies who = Owner", "who = Owner", &["WithdrawnByWhom"]),
+    // The recommendation of a question that is gone counts as seen, without an answer.
+    ("question", "withdraw", "pre.seen - q", "pre.seen", &["ShownOnlyAfter"]),
+    // Whoever withdraws one question takes the others along.
+    ("question", "withdraw", "pre.asked - q", "none", &["ItWaitsForThem", "WithdrawnByWhom"]),
+    // One more question puts away those that are answered.
+    ("question", "ask", "pre.asked + q", "pre.asked - pre.answers.Answer + q", &["WithdrawnByWhom"]),
     // A folder that is declared is no concept's.
     ("wall", "declare", "pre.concepts + f", "pre.concepts", &["Story"]),
     // A concept may import another.

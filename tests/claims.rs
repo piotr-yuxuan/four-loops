@@ -558,19 +558,56 @@ fn a_broken_claim_is_told_with_its_case_and_the_command_that_asks_it() {
 
 #[test]
 fn what_has_no_case_or_no_name_is_told_so() {
-    let nothing = "run Kept { some none } for 3\n";
-    assert_eq!(
-        told(&project(&format!("sig A {{}}\n{nothing}"), ""), 1),
-        [
-            "error: claim: src/shelf/CONCEPT.als:2: Kept breaks",
-            "  nothing satisfies it at its scope",
-            "  four-loops question ask <id> --claim shelf.Kept"
-        ]
-    );
+    for (written, scope) in [
+        ("", "for 3"),
+        ("for 2", "for 2"),
+        ("for 2 but exactly 1 A", "for 2 but exactly 1 A"),
+        ("for 1 A expect 1", "for 1 A"),
+    ] {
+        assert_eq!(
+            told(&project(&format!("sig A {{}}\nrun Kept {{ some none }} {written}\n"), ""), 1),
+            [
+                "error: claim: src/shelf/CONCEPT.als:2: Kept breaks".to_owned(),
+                format!("  nothing satisfies it at its scope, `{scope}`"),
+                "  raise the scope, to at least one atom for each moment that it names, or mend the action that forbids \
+                 one of its steps"
+                    .into(),
+                "  to ask the owner instead, write the case and its two endings in case.toml: four-loops question ask \
+                 <id> --claim shelf.Kept < case.toml"
+                    .into(),
+            ]
+        );
+    }
     let unnamed = told(&project("sig A {}\ncheck { some A }\n", ""), 1);
     assert!(unnamed.contains(&"error: claim: src/shelf/CONCEPT.als:2: a `check` without a name breaks".to_owned()));
     let last = "  name it, as `check <name> { ... }`, to put it to the owner as a question";
     assert_eq!(unnamed.last().unwrap(), last);
+}
+
+/// The story of the reference, at a scope that is too small for its three moments: the case that the solver could
+/// not give is the asker's to tell, in the file that the printed command names.
+#[test]
+fn a_story_that_nothing_satisfies_is_asked_with_the_case_of_its_asker() {
+    let project = run_with("} for 4", "} for 2");
+    let lines = told(&project, 1);
+    let page = include_str!("../docs/reference/claims.md");
+    assert!(page.contains(&format!("```console\n{}\n```", lines.join("\n"))), "the page shows {lines:#?}");
+    let (_, command) = lines.last().unwrap().split_once("in case.toml: ").unwrap();
+    let command = command.replace("<id>", "story");
+    let case = "case = \"A run fails at noon, and Ann asks at one.\"\n";
+    let endings =
+        "[[ending]]\nhappens = \"She is told that it failed.\"\n[[ending]]\nhappens = \"She is told nothing.\"\n";
+    project.write("case.toml", case);
+    let refused = project.shell(&command);
+    assert_eq!(refused.code(), 1, "{}", refused.stdout());
+    assert!(refused.stderr().contains("two endings"), "{}", refused.stderr());
+    project.write("case.toml", &format!("{case}{endings}"));
+    project.shell(&command).lines(0);
+    let question: toml::Table = project.read(".four-loops/questions/story.toml").parse().unwrap();
+    assert_eq!(question["from"].as_str(), Some("claim Story"));
+    assert_eq!(question["case"].as_str(), Some("A run fails at noon, and Ann asks at one."));
+    assert_eq!(question["ending"][1]["happens"].as_str(), Some("She is told nothing."));
+    assert!(told(&project, 0)[0].starts_with("awaiting the owner: claim: "), "asked");
 }
 
 #[test]
@@ -615,6 +652,43 @@ fn the_command_that_asks_works_as_it_is_printed() {
     assert!(project.read(".four-loops/questions/kept.toml").contains("about = \"Photo album\""));
 }
 
+/// Two folders of one last part, and a title that is the last part of another folder: the command that the check
+/// prints names the concept whose claim breaks, and no name chooses one of two in silence.
+#[test]
+fn a_claim_is_asked_of_the_concept_that_it_breaks_in() {
+    common::alloy();
+    let project = Project::new();
+    project.configure("");
+    let [holds, breaks] =
+        ["one sig A {}", "sig A {}"].map(|sig| format!("{sig}\nassert Kept {{ some A }}\ncheck Kept\n"));
+    let concepts = [
+        ("a/run", "Alpha", &holds),
+        ("b/run", "Beta", &breaks),
+        ("c", "Walk", &holds),
+        ("d/walk", "Delta", &breaks),
+        ("e/my shelf", "Epsilon", &breaks),
+    ];
+    for (folder, title, claims) in concepts {
+        project.concept(folder, &common::entry(title), Some(claims));
+    }
+    let told = told(&project, 1);
+    let commands = told.iter().filter_map(|line| line.trim_start().strip_prefix("four-loops question ask <id> "));
+    let commands: Vec<&str> = commands.collect();
+    assert_eq!(commands, ["--claim src/b/run.Kept", "--claim src/d/walk.Kept", "--claim 'my shelf.Kept'"]);
+    for (command, title) in commands.iter().zip(["Beta", "Delta", "Epsilon"]) {
+        let run = project.shell(&format!("four-loops question ask of-{title} {command} < /dev/null"));
+        assert_eq!(run.code(), 0, "{}", run.stderr());
+        let question = project.read(&format!(".four-loops/questions/of-{title}.toml"));
+        assert!(question.contains(&format!("about = \"{title}\"")), "{question}");
+    }
+    let refused = project.run(&["question", "ask", "why", "--claim", "run.Kept"], "");
+    assert_eq!(refused.code(), 2, "{}", refused.stdout());
+    assert!(refused.stderr().contains("src/a/run, src/b/run"), "{}", refused.stderr());
+    let refused = project.at_terminal(&["decline", "run"], "", &[]);
+    assert_eq!(refused.code(), 2, "{}", refused.stdout());
+    assert!(refused.stdout().contains("src/a/run, src/b/run"), "{}", refused.stdout());
+}
+
 /// The case told as a story, with endings of its own, takes the place of what four-loops knows.
 #[test]
 fn the_story_of_the_asker_takes_the_place_of_the_counterexample() {
@@ -639,6 +713,23 @@ fn a_claim_that_does_not_break_is_not_asked() {
         assert_eq!(ask(claim).code(), status, "{claim}: {}", ask(claim).stderr());
     }
     assert!(!project.root().join(".four-loops/questions").exists());
+}
+
+/// Each file stops the check before its claims, whose names say nothing yet: the refusal gives the reason.
+#[test]
+fn a_claim_that_was_not_tried_is_refused_with_the_reason() {
+    let broken = "assert Kept { some A }\ncheck Kept\n";
+    for (claims, reason) in [
+        ("sig A {}\nfact { after some A }\n", "static: `after`: claims know no time"),
+        ("sig A {}\nfact { some A }\nfact { no A }\n", "consistent: the claims: no instance satisfies every fact"),
+        ("sig A {}\n// a note\rfact { no A }\n", "src/shelf/CONCEPT.als:2:10: a carriage return alone"),
+    ] {
+        let project = project(&format!("{claims}{broken}"), "");
+        let ask = project.run(&["question", "ask", "why", "--claim", "shelf.Kept"], "");
+        assert_eq!(ask.code(), 1, "{claims:?}: {}", ask.stderr());
+        assert!(ask.stderr().contains(reason), "{claims:?}: {}", ask.stderr());
+        assert!(!project.root().join(".four-loops/questions").exists(), "{claims:?}");
+    }
 }
 
 /// While its question is open, a claim that breaks awaits the owner, who is asked once.

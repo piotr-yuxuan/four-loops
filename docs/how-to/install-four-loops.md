@@ -94,15 +94,29 @@ $ four-loops --version
 four-loops 0.2.0
 ```
 
-Then follow a tutorial, whose checks run Alloy: [a new project in Python](../tutorials/a-new-project-in-python.md) or [an
-existing project in Rust](../tutorials/an-existing-project-in-rust.md). If a check says `undecided`, because the jar or
-a JDK is missing, run `make install` again or, without Nix, set the variable that it names where you run the check.
+Then give it a project, as below: a new one comes with an example concept, whose claims the first `four-loops check`
+runs. If a check says `undecided`, because the jar or a JDK is missing, run `make install` again or, without Nix, set the
+variable that it names where you run the check.
 
-## Next
+## Next, give it a project
 
-In your own project, run `four-loops init rust` or `four-loops init python`: it gives [all that four-loops
-needs](../reference/template.md) there, [the hook](../reference/hook.md) of Claude Code included, and replaces nothing. Then
-[find the project's concepts](find-a-projects-concepts.md).
+To learn it on an example first, follow a tutorial: [a new project in
+Python](../tutorials/a-new-project-in-python.md) or [an existing project in
+Rust](../tutorials/an-existing-project-in-rust.md).
+
+For a project of your own, go to the folder that is, or will be, its root, and name its language, `rust` or `python`:
+
+```console
+$ cd ~/photos
+$ four-loops init rust
+```
+
+The project may be new or have years of code: `init` replaces no file. It says what became of each one, then what is
+left for you to do. [The template](../reference/template.md) lists the files, among them the settings that install
+[the hook](../reference/hook.md) in Claude Code, by which only you change the meaning of a concept.
+
+Then start Claude Code in that folder and ask for the skill `concept-design`, which leads you to [the project's own
+concepts](find-a-projects-concepts.md).
 
 After each update of your clone, run `make install` again, then [update what `init` gave](update-what-init-gave.md) each
 project.
