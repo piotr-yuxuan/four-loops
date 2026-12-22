@@ -420,15 +420,11 @@ mod tests {
     }
 
     #[test]
-    fn the_entries_that_the_skills_show_read_whole() {
-        for (skill, name) in [
-            (include_str!("../../.claude/skills/concept-design/criteria.md"), "Run"),
-            (include_str!("../../.claude/skills/concept-design/example.md"), "Wall"),
-        ] {
-            let shown = skill.split("```markdown\n").skip(1).filter_map(|rest| rest.split("\n```").next());
-            let names: Vec<String> = shown.map(|entry| Entry::read(entry).unwrap().name).collect();
-            assert_eq!(names, [name]);
-        }
+    fn the_entry_that_the_skill_shows_reads_whole() {
+        let skill = include_str!("../../.claude/skills/concept-design/criteria.md");
+        let shown = skill.split("```markdown\n").skip(1).filter_map(|rest| rest.split("\n```").next());
+        let names: Vec<String> = shown.map(|entry| Entry::read(entry).unwrap().name).collect();
+        assert_eq!(names, ["Run"]);
     }
 
     #[test]

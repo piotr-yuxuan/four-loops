@@ -27,7 +27,7 @@ Paths are from the project's root. `<concepts>` is the folder of [the settings](
 | `.claude/settings.json` | every project | [completed](#claudesettingsjson) |
 | `.claude/skills/concept-design/`, `.claude/skills/cold-reader/`, `.claude/skills/reader-of-meaning/` | every project | each file left |
 | `.claude/agents/cold-reader.md` | every project | left |
-| `AGENTS.md` | every project, with [the page of concepts](page.md); a new one with a few lines above it | completed: the page is written in its place or, where there is none, at the end |
+| `AGENTS.md` | every project, with [the page of concepts](page.md); a new one with a few lines above it | completed: the page is written in its place or, where there is none, at the end; in a new project, the lines that call *Run* an example and name `make check` come before it |
 | `CLAUDE.md` | every project: the line `@AGENTS.md` | completed: that line is added at the end, unless it is there |
 | `<concepts>/<concept>/CLAUDE.md`, `.four-loops/walls/` | as [`four-loops page`](commands.md#page) writes them | as `four-loops page` does |
 | `docs/index.md`, and an `index.md` in `docs/tutorials/`, `docs/how-to/`, `docs/reference/` and `docs/explanation/` | a project without a folder `docs/` | the whole folder is left |
@@ -109,7 +109,8 @@ installed. Where it is not, such as in CI, it says so and passes.
 
 ## What it prints
 
-One line for each file, sorted by path:
+One line for each file, sorted by path. It begins with `removed:` for a configuration of the walls that would hold no
+rule any more, as that of [`four-loops page`](commands.md#page) does:
 
 ```text
 created: four-loops.toml
@@ -120,10 +121,10 @@ left as it is: .claude/skills/cold-reader/SKILL.md
 Then, each when there is something to say:
 
 - the files that git ignores, each with the rule that does it: no worktree or clone will have them;
-- the line that keeps in git what was created or completed: `git add -A` where nothing else in the repository waits to be
-  added and git ignores none of these files, else a `git add` that names each of them but the ignored ones; it begins
-  with `git init &&` where there is no repository;
-- in a project that has code, or whose `Makefile` was left as it is, the line to add to the project's own check:
+- the line that keeps in git each file of this list that git does not hold as it is, one that an earlier `init` made
+  included: `git add -A` where nothing else in the repository waits to be added and git ignores none of these files, else
+  a `git add` that names each of them but the ignored ones; it begins with `git init &&` where there is no repository;
+- the first time, in a project that has code, or whose `Makefile` was left as it is, the line to add to the project's own check:
 
   ```bash
   if command -v four-loops >/dev/null; then four-loops check; else echo "four-loops is not installed: entries and walls not checked"; fi
@@ -141,7 +142,7 @@ Then, each when there is something to say:
 
 - in its place, the three paths to set in `four-loops.toml`, when it cannot be told which folder holds the code, for a folder such as
   this project may have: `src/photos` or, where nothing is in `src/`, `crates/photos/src` in Rust and `photos` in Python;
-- the next step, the skill `concept-design`;
+- the first time, the next step, the skill `concept-design`;
 - in a folder that is not the root of its git repository, where to start: `Claude Code reads .claude/settings.json only
   in a session that starts in <folder>`. In another session [nothing is refused](hook.md#beside-the-deny-rules).
 
@@ -153,6 +154,9 @@ Then, each when there is something to say:
   that is a link is left as it is, and named when it lacks something. Two cases need nothing: a `CLAUDE.md` that leads to
   `AGENTS.md`, and an `AGENTS.md` that leads to another file of the project, in which the page is written;
 - a `.claude/settings.json` that is no JSON, or whose lists are none, is left as it is;
+- a new project is given whole or not at all. When a file that a new project alone is given cannot be created, such as
+  `tests/run.rs` where a file is named `tests`, `init` removes each file that it has just created and completes none: with
+  half of them there, the next run would take the project for one that has code;
 - the page is not written while an entry does not read, while its markers are no pair, or where `concepts` names no folder.
 
 Where `four-loops.toml` exists and does not read, `init` writes nothing, and [exits 2](commands.md#exit-statuses).

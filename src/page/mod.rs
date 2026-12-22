@@ -195,7 +195,7 @@ fn place(host: &str) -> Result<Option<Range<usize>>, Unpaired> {
 }
 
 /// A text with more lines at its end, after a blank one.
-fn added(text: &str, lines: &str) -> String {
+pub fn added(text: &str, lines: &str) -> String {
     let gap = match text {
         "" => "",
         _ if text.ends_with("\n\n") => "",

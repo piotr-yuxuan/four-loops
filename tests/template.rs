@@ -337,12 +337,73 @@ fn settings_that_are_completed_keep_every_line_in_its_order() {
 fn a_second_init_changes_nothing() {
     for (project, language) in [(with_code(), "python"), (Project::new(), "rust"), (Project::new(), "python")] {
         project.ok(&["init", language]);
+        project.commit("Take four-loops up");
         let before = files(&project);
         let stdout = project.ok(&["init", language]);
         assert_eq!(files(&project), before);
         assert!(!stdout.contains("created: ") && !stdout.contains("completed: "), "{stdout}");
-        assert!(!stdout.contains("git add"), "{stdout}");
+        for once in ["git add", "own check", "Next, "] {
+            assert!(!stdout.contains(once), "{once}: {stdout}");
+        }
     }
+}
+
+/// `init` leaves a skill that is there: the guide on updating has each removed, so that each gets its new text.
+#[test]
+fn the_guide_on_updating_removes_every_skill() {
+    let guide = include_str!("../docs/how-to/update-what-init-gave.md");
+    let remove = guide.lines().find(|line| line.starts_with("$ rm -r ")).expect("the guide removes the skills");
+    let mut removed: Vec<&str> = remove.split_whitespace().skip(3).collect();
+    let beginning = |file: &&str| file.starts_with(".claude/skills/") || file.starts_with(".claude/agents/");
+    let folder = |file: &'static str| {
+        let (skill, _) = file.rsplit_once('/').unwrap();
+        if skill == ".claude/agents" { file } else { skill }
+    };
+    let mut given: Vec<&str> = COMMON.into_iter().filter(beginning).map(folder).collect();
+    given.dedup();
+    removed.sort_unstable();
+    assert_eq!(removed, given);
+}
+
+/// The first run may itself ask for the second, before anything is committed.
+#[test]
+fn the_line_for_git_of_a_second_init_keeps_what_the_first_one_made() {
+    for (file, whole) in [("README.md", true), ("notes.txt", false)] {
+        let project = Project::new();
+        project.write("src/photos/__init__.py", "");
+        project.commit("Some code");
+        project.ok(&["init", "python"]);
+        project.write(file, "A project.\n");
+        let settings = project.read("four-loops.toml").replace("src/photos/syncs", "src/photos/use_cases");
+        project.write("four-loops.toml", &settings);
+        let stdout = project.ok(&["init", "python"]);
+        assert_eq!(told(&stdout, "completed"), ["AGENTS.md"]);
+        let line = stdout.lines().find(|line| line.starts_with("git add ")).expect("a line for git");
+        assert_eq!(line == "git add -A", whole, "{line}");
+        project.shell(line).lines(0);
+        let kept = project.git(&["ls-files"]);
+        for given in COMMON {
+            assert!(kept.lines().any(|file| file == given), "{given}: {line}");
+        }
+        assert!(!kept.contains("notes.txt"), "{line}");
+    }
+}
+
+/// Such as when the three paths are set anew, to a folder that has no concept yet.
+#[test]
+fn a_second_init_leaves_nothing_out_of_step_with_the_entries() {
+    let project = Project::new();
+    project.ok(&["init", "rust"]);
+    project.commit("Take four-loops up");
+    let settings = project.read("four-loops.toml").replace("\"src", "\"lib");
+    project.write("four-loops.toml", &settings);
+    project.write("lib/README.md", "The concepts to come.\n");
+    let stdout = project.ok(&["init", "rust"]);
+    let walls = ".four-loops/walls/ast-grep.yml";
+    assert_eq!(told(&stdout, "removed"), [walls]);
+    assert_eq!(project.run(&["check"], "").code(), 0);
+    project.shell(stdout.lines().find(|line| line.starts_with("git add ")).expect("a line for git")).lines(0);
+    assert!(!project.git(&["ls-files"]).contains(walls));
 }
 
 /// `docs/reference/template.md`, *What it prints*, whose paragraph is held word for word.
@@ -559,6 +620,34 @@ fn lacks(project: &Project, file: &str, reason: &str) {
     assert!(told(&run.stdout(), "created").contains(&"four-loops.toml"), "the rest is done: {}", run.stdout());
 }
 
+/// Else the second run, which the first one asks for, would find sources, and give no more what is missing.
+#[test]
+fn a_new_project_is_given_whole_or_not_at_all() {
+    for (language, blocked) in [("python", "tests/test_run.py"), ("rust", "tests/run.rs")] {
+        let project = Project::new();
+        project.write("tests", "Notes on the tests.\n");
+        project.write("CLAUDE.md", "Speak French.\n");
+        let before = files(&project);
+        let run = project.run(&["init", language], "");
+        assert_eq!((run.code(), run.stdout()), (1, String::new()));
+        let error = run.stderr();
+        assert!(error.starts_with(&format!("error: {blocked} is not created: ")), "{error}");
+        let end = format!(
+            "\nNothing is given, and each file that was created is removed. Mend this, then run `four-loops init \
+             {language}` again.\n"
+        );
+        assert!(error.ends_with(&end), "{error}");
+        assert_eq!(files(&project), before);
+
+        std::fs::remove_file(project.root().join("tests")).unwrap();
+        let stdout = project.ok(&["init", language]);
+        let created = told(&stdout, "created");
+        for file in [blocked, "Makefile", "docs/index.md", "four-loops.toml"] {
+            assert!(created.contains(&file), "{file}: {stdout}");
+        }
+    }
+}
+
 #[test]
 fn settings_that_do_not_parse_and_links_are_left_as_they_are() {
     for (settings, reason) in [("// Ours\n{}\n", "line 1"), ("{ \"hooks\": [] }\n", "`hooks` is no object")] {
@@ -573,8 +662,11 @@ fn settings_that_do_not_parse_and_links_are_left_as_they_are() {
         ("AGENTS.md", "../elsewhere.md", "AGENTS.md"),
         (SETTINGS, "../elsewhere/mine.json", SETTINGS),
         (".claude", "elsewhere", SETTINGS),
+        ("src/run/CLAUDE.md", "../../elsewhere/mine.md", "src/run/CLAUDE.md"),
     ] {
         let project = Project::new();
+        project.write("src/lib.rs", "pub mod run;\n");
+        project.concept("run", &common::entry("Run"), None);
         project.write("elsewhere/mine.md", "Mine.\n");
         project.write("elsewhere/mine.json", "{}\n");
         std::fs::create_dir_all(project.root().join(link).parent().unwrap()).unwrap();
@@ -590,6 +682,23 @@ fn settings_that_do_not_parse_and_links_are_left_as_they_are() {
     }
 }
 
+/// Else the page would show every agent the example as one of the project's own ideas.
+#[test]
+fn instructions_that_were_there_say_that_run_is_an_example() {
+    let project = Project::new();
+    project.write("AGENTS.md", "# Photos\n\nSpeak French.\n");
+    let stdout = project.ok(&["init", "python"]);
+    assert_eq!(told(&stdout, "completed"), ["AGENTS.md"]);
+    let text = project.read("AGENTS.md");
+    assert!(text.starts_with("# Photos\n\nSpeak French.\n\n- The concept *Run* is an example"), "{text}");
+    let (lines, page) = text.split_once("\n\n<!-- four-loops:page").expect("the page, after a blank line");
+    assert!(lines.contains("run `make check`") && page.contains("- **Run** (`src/"), "{text}");
+    let given = Project::new();
+    given.ok(&["init", "python"]);
+    let end = lines.split_once("- The concept").unwrap().1;
+    assert!(given.read("AGENTS.md").contains(end), "the same lines as where there was nothing: {end}");
+}
+
 /// Between `CLAUDE.md` and `AGENTS.md`, a link says already what the import would.
 #[test]
 fn a_link_between_the_two_instructions_needs_nothing() {
@@ -600,7 +709,7 @@ fn a_link_between_the_two_instructions_needs_nothing() {
         project.ok(&["init", "rust"]);
         assert_eq!(std::fs::read_link(project.root().join(link)).unwrap(), Path::new(to));
         let text = project.read(to);
-        assert!(text.starts_with("# Photos\n\n<!-- four-loops:page"), "{text}");
+        assert!(text.starts_with("# Photos\n\n- The concept *Run* is an example"), "{text}");
         assert!(text.ends_with("<!-- /four-loops:page -->\n"), "no import of itself: {text}");
     }
 }

@@ -1,6 +1,6 @@
 # Environment
 
-four-loops reads these variables. `nix develop` in this repository sets the first three,
+four-loops reads these variables. `nix develop` in this repository sets the first two,
 and `FOUR_LOOPS_ALLOY_NATIVE` once `make natives` has built the solvers for its sources. Outside it,
 none is needed where `make install` has linked [Alloy beside the binary](#where-alloy-is-looked-for).
 

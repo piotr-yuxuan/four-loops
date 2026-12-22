@@ -1,14 +1,14 @@
 //! What the integration tests share: a scratch project in a git repository of its own, with
 //! a home of its own, and the binary run there. Nothing reads or writes the user's git
 //! configuration or home: git runs with no system or global configuration, under the
-//! identity `tests@example.invalid`, and the compiled runner is cached in one folder per run
-//! of the tests, so that it is compiled once.
+//! identity `tests@example.invalid`, and the compiled runner is cached in one folder that the
+//! projects of a moment share, so that it is not compiled for each.
 
 #![allow(dead_code)]
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
-use std::sync::OnceLock;
+use std::sync::{Arc, Mutex, Weak};
 
 /// A scratch project: a folder with a git repository, removed when dropped.
 pub struct Project {
@@ -17,19 +17,26 @@ pub struct Project {
     pub without_alloy: bool,
     /// The folder of the project in which the processes start, from its root: empty for the root itself.
     pub within: PathBuf,
+    cache: Arc<tempfile::TempDir>,
 }
 
-/// The folder in which every test of this run caches the compiled runner and the results.
-fn cache() -> &'static Path {
-    static CACHE: OnceLock<tempfile::TempDir> = OnceLock::new();
-    CACHE.get_or_init(|| tempfile::tempdir().expect("a temporary folder")).path()
+/// The folder in which the projects that are there at once cache the compiled runner and the results. The last one to
+/// go removes it: Rust drops nothing that a static holds, and each run of the tests would leave its folder behind.
+fn cache() -> Arc<tempfile::TempDir> {
+    static CACHE: Mutex<Weak<tempfile::TempDir>> = Mutex::new(Weak::new());
+    let mut shared = CACHE.lock().unwrap();
+    shared.upgrade().unwrap_or_else(|| {
+        let cache = Arc::new(tempfile::tempdir().expect("a temporary folder"));
+        *shared = Arc::downgrade(&cache);
+        cache
+    })
 }
 
 impl Project {
     /// An empty project with a git repository and an initial commit.
     pub fn new() -> Project {
         let folder = tempfile::tempdir().expect("a temporary folder");
-        let project = Project { folder, without_alloy: false, within: PathBuf::new() };
+        let project = Project { folder, without_alloy: false, within: PathBuf::new(), cache: cache() };
         std::fs::create_dir_all(project.home()).unwrap();
         project.git(&["init", "-q", "-b", "main"]);
         project.write("README.md", "A project.\n");
@@ -91,7 +98,7 @@ impl Project {
             .env("GIT_AUTHOR_EMAIL", "tests@example.invalid")
             .env("GIT_COMMITTER_NAME", "Tests")
             .env("GIT_COMMITTER_EMAIL", "tests@example.invalid")
-            .env("FOUR_LOOPS_CACHE", cache())
+            .env("FOUR_LOOPS_CACHE", self.cache.path())
             .env_remove("CLAUDE_CODE_SESSION_ID")
     }
 
