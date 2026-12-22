@@ -157,7 +157,8 @@ awaiting the owner: acceptance: Album has a proposal: src/photos/album/CONCEPT.p
 passed; 1 awaits the owner: `cd '/home/me/photos' && four-loops accept`
 ```
 
-After your yes, the page in `AGENTS.md` has a line for *Album*, and the agent may begin on its code.
+After your yes, the line of *Album* on the page in `AGENTS.md`, which gave its name alone, says what it is for, and the
+agent may begin on its code.
 
 You may also write the entry yourself, as [a new project in
 Python](../tutorials/a-new-project-in-python.md#write-an-idea-of-your-own) does: a `CONCEPT.md` in a new folder, then
