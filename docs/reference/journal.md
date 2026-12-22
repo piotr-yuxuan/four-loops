@@ -68,7 +68,7 @@ The first word of `what` is the part of the tool by which the journal counts.
 | `entry proposed` | An agent writes, with an editing tool, [a proposal](acceptance.md) that is not there yet; `file` is the proposal. One written by a shell command is not recorded. |
 | `entry accepted` | The owner accepted the text of a concept; `said` is their words. |
 | `entry declined` | The owner declined it; `said` is their words. |
-| `wall crossed` | An import crosses [a wall](walls.md) that it did not cross before; `name` is what is imported. |
+| `wall crossed` | An import crosses [a wall](walls.md) that it did not cross before; `name` is what is imported, and `concept` the one whose folder holds the file or, for a file of the shared folder, the one imported. |
 | `wall mended` | A crossing is gone. |
 | `mark` | The owner marked an event; `said` is their words. |
 

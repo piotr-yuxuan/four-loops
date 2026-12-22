@@ -60,6 +60,9 @@ pub struct Crossing {
     pub line: usize,
     /// What is imported, as the message shows it.
     pub path: String,
+    /// The folder of the concept that holds the file or, for a file of the shared folder, to which the import leads;
+    /// none where that is no concept's either.
+    pub concept: Option<PathBuf>,
     said: String,
 }
 
@@ -145,8 +148,12 @@ impl Walls {
                 let to = self.target(import, false);
                 if !may_import(&from, &to) {
                     let said = format!("`{}` {}", import.path, self.advice(&from, &to));
-                    let path = import.path.clone();
-                    verified.crossings.push(Crossing { file: slashed(file), line: import.line, path, said });
+                    let concept = match (&from, &to) {
+                        (Place::Concept(folder), _) | (_, Place::Concept(folder)) => Some(folder.clone()),
+                        _ => None,
+                    };
+                    let (file, line, path) = (slashed(file), import.line, import.path.clone());
+                    verified.crossings.push(Crossing { file, line, path, concept, said });
                 }
             }
             if let Some(folder) = self.beside(file) {

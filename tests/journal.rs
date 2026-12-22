@@ -82,8 +82,10 @@ fn each_act_run_through_the_binary_leaves_its_line() {
     let case = checked.iter().skip_while(|line| !line.contains("OneShelf breaks")).skip(1);
     let case: Vec<&str> = case.map_while(|line| line.strip_prefix("  ")).collect();
     let case = case.split_last().unwrap().1.join("\n");
-    let import =
-        |what: &str| json!({ "what": what, "file": "src/shelf/mod.rs", "line": 1, "name": "crate::run::Outcome" });
+    let import = |what: &str| {
+        let name = "crate::run::Outcome";
+        json!({ "what": what, "file": "src/shelf/mod.rs", "line": 1, "name": name, "concept": "Shelf" })
+    };
     expected.push(json!({ "what": "claim broken", "name": "OneShelf", "concept": "Shelf", "said": case }));
     expected.push(import("wall crossed"));
 
@@ -182,6 +184,27 @@ fn a_second_check_of_the_same_claim_adds_no_line() {
     check();
     check();
     assert_eq!(whats(&project), [&mended[..], &["claim broken"]].concat());
+}
+
+/// The shared folder is no concept's: what its code imports says whose wall it crosses, where that is a concept's.
+#[test]
+fn a_crossing_tells_the_concept_whose_wall_it_crosses() {
+    let project = project();
+    project.write("src/main.rs", "mod run;\nmod shared;\nmod shelf;\nmod syncs;\n");
+    project.write("src/syncs/mod.rs", "pub struct Night;\n");
+    project.write("src/shared/mod.rs", &format!("{CROSSING}use crate::syncs::Night;\n"));
+    project.write("src/shelf/mod.rs", CROSSING);
+    project.run(&["check"], "").lines(1);
+    let crossed = |event: &Value| (event["file"].clone(), event["name"].clone(), event["concept"].clone());
+    let of = |file: &str, name: &str, concept: Value| (json!(file), json!(name), concept);
+    let mut found: Vec<_> = project.journal().iter().map(crossed).collect();
+    found.sort_by_key(|event| format!("{event:?}"));
+    let expected = [
+        of("src/shared/mod.rs", "crate::run::Outcome", json!("Run")),
+        of("src/shared/mod.rs", "crate::syncs::Night", json!(null)),
+        of("src/shelf/mod.rs", "crate::run::Outcome", json!("Shelf")),
+    ];
+    assert_eq!(found, expected);
 }
 
 /// The worktrees share the journal, and an import may cross in one of them and not in another.

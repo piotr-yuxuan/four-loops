@@ -3,6 +3,7 @@
 
 use std::collections::BTreeMap;
 use std::fmt;
+use std::path::Path;
 
 use super::claim_broken;
 use super::entry_revised::{self, OutOfStep};
@@ -184,7 +185,9 @@ impl Checked {
         for crossing in &verified.crossings {
             self.found(Level::Error, "wall", crossing.to_string());
             let (file, line, name) = (Some(crossing.file.clone()), Some(crossing.line), Some(crossing.path.clone()));
-            let crossed = Event { file, line, name, ..recorded::event(What::WallCrossed) };
+            let of = |found: &&Found| crossing.concept.as_deref() == Some(Path::new(&found.concept.folder));
+            let concept = project.concepts.iter().find(of).map(|found| found.item.name.clone());
+            let crossed = Event { file, line, name, concept, ..recorded::event(What::WallCrossed) };
             self.crossings.get_or_insert_default().push(crossed);
         }
         self.crossings.get_or_insert_default();

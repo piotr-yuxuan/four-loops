@@ -54,8 +54,8 @@ pub fn changes(root: &Path, checked: &Checked) {
     }
     if checked.crossings.is_some() {
         for (subject, crossed) in before.iter().filter(|(_, event)| event.what == What::WallCrossed) {
-            let Event { file, line, name, .. } = crossed.clone();
-            let mended = || Event { file, line, name, ..event(What::WallMended) };
+            let Event { file, line, name, concept, .. } = crossed.clone();
+            let mended = || Event { file, line, name, concept, ..event(What::WallMended) };
             found.entry(subject.clone()).or_insert_with(mended);
         }
     }
