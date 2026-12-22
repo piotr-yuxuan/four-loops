@@ -190,6 +190,14 @@ mod tests {
         assert_eq!(claims, expected);
     }
 
+    #[test]
+    fn each_check_names_its_own_assertion() {
+        let assertion = |name: &str| format!("-- \"{name} holds.\"\nassert {name} {{ no none }}\ncheck {name}\n");
+        let report = report(&["One", "Two"].map(assertion).concat(), &Settings::default());
+        let claims = report.verdicts.iter().filter_map(|v| Some((v.line?, v.claim.as_ref()?.sentence.as_deref()?)));
+        assert_eq!(claims.collect::<Vec<_>>(), [(2, "One holds."), (5, "Two holds.")]);
+    }
+
     /// The solver chooses the atoms, so that the test follows the names that it gave.
     #[test]
     fn a_broken_claim_shows_its_case_by_name() {

@@ -201,6 +201,12 @@ fn a_story_that_a_run_names_is_left_to_it() {
     assert_eq!(found(&never), Vec::<String>::new(), "a predicate declared on purpose never to hold");
 }
 
+/// It is no action: only a predicate with parameters is searched for values.
+#[test]
+fn a_predicate_without_parameters_is_left_alone() {
+    assert_eq!(found("sig A {}\npred never { some A and no A }\n"), Vec::<String>::new());
+}
+
 #[test]
 fn a_predicate_that_alloy_cannot_run_costs_no_other_verdict() {
     let claims = "sig Item {}\nsig State { held: set Item }\n\
@@ -318,6 +324,17 @@ fn claims_without_an_alloy_to_check_them_are_undecided() {
         let run = project.shell(line);
         assert_eq!(run.code(), 3, "{line}:\n{}\n{}", run.stdout(), run.stderr());
     }
+}
+
+/// `f` and `g` are one relation, which scope 3 cannot refute and which 80 atoms take too long to settle.
+#[test]
+fn a_pair_whose_confirming_run_passes_its_deadline_is_undecided() {
+    let claims = "sig A { r: set A }\nfun f: A -> A { ^r }\nfun g: A -> A { r.*r }\n";
+    let run = project(claims, &format!("{HURRIED}confirm_scope = 80\n")).run(&["check"], "");
+    let output = run.stdout();
+    assert_eq!(run.code(), 3, "{output}");
+    assert!(output.contains("undecided: a command passed its deadline of 1 s"), "{output}");
+    assert!(!output.contains("one idea is declared twice"), "scope 80 was never decided:\n{output}");
 }
 
 #[test]
