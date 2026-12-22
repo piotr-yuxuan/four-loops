@@ -1,5 +1,5 @@
 //! The claims of a concept, `CONCEPT.als`, checked by `four-loops check`: each file plants the
-//! defect that Alloy must find, a contradiction, a vacuous concept, a term defined twice, a
+//! defect that Alloy must find, a contradiction, a vacuous signature, an idea declared twice, a
 //! derivable field beside a free one, a subset signature that a fact fixes, a claim that breaks; a
 //! sound file passes, and a failure that a larger scope refutes is not reported. Expectations come
 //! from the meaning of each file; the form of a finding, the exit statuses and what the cache may
@@ -63,7 +63,7 @@ fn a_contradiction_is_found_and_its_facts_named_by_their_lines() {
 }
 
 #[test]
-fn a_vacuous_concept_is_named() {
+fn a_vacuous_signature_is_named() {
     let found = found("sig A {}\nsig B { f: set A }\nfact { no B }\n");
     assert!(found.iter().any(|line| line.starts_with("not vacuous: B: no instance has it non-empty, up to scope 5")));
     assert!(found.iter().any(|line| line.starts_with("not vacuous: B.f:")), "{found:#?}");
@@ -71,13 +71,13 @@ fn a_vacuous_concept_is_named() {
 }
 
 #[test]
-fn a_concept_that_needs_more_atoms_than_the_scope_is_not_vacuous() {
+fn a_signature_that_needs_more_atoms_than_the_scope_is_not_vacuous() {
     let found = found("sig A {}\nsig B { s: set A }\nfact { all b: B | #b.s = 4 }\n");
     assert!(!found.iter().any(|line| line.contains("not vacuous")), "scope 5 refutes the failure at 3: {found:#?}");
 }
 
 #[test]
-fn a_term_defined_twice_is_found_and_only_it() {
+fn an_idea_declared_twice_is_found_and_only_it() {
     let found = found(
         "sig A { f, g: set A }\n\
          fun reach: A -> A { ^f }\nfun reachAgain: A -> A { f + f.^f }\n",
@@ -85,6 +85,7 @@ fn a_term_defined_twice_is_found_and_only_it() {
     let distinct: Vec<&String> = found.iter().filter(|line| line.starts_with("distinct:")).collect();
     assert_eq!(distinct.len(), 1, "{found:#?}");
     assert!(distinct[0].starts_with("distinct: reach and reachAgain: no instance tells them apart"), "{found:#?}");
+    assert!(distinct[0].ends_with(": one idea is declared twice"), "{found:#?}");
 }
 
 #[test]
@@ -92,14 +93,14 @@ fn a_derivable_field_is_found_beside_a_free_one() {
     let found = found("sig B {}\nsig A { f, g, h: set B }\nfact Same { all a: A | a.g = a.f }\n");
     let derivable: Vec<&String> = found.iter().filter(|line| line.starts_with("independent:")).collect();
     assert_eq!(derivable.len(), 2, "f and g each fix the other: {found:#?}");
-    assert!(derivable.iter().any(|line| line.starts_with("independent: A.f: fixed by the other concepts")));
-    assert!(derivable.iter().any(|line| line.starts_with("independent: A.g: fixed by the other concepts")));
+    assert!(derivable.iter().any(|line| line.starts_with("independent: A.f: fixed by the other declarations")));
+    assert!(derivable.iter().any(|line| line.starts_with("independent: A.g: fixed by the other declarations")));
 }
 
 #[test]
 fn a_subset_signature_that_a_fact_fixes_is_derivable() {
     let found = found("sig C {}\nsig B { r: set C }\nsig A in B {}\nfact Defined { A = r.C }\n");
-    assert!(found.iter().any(|line| line.starts_with("independent: A: fixed by the other concepts")), "{found:#?}");
+    assert!(found.iter().any(|line| line.starts_with("independent: A: fixed by the other declarations")), "{found:#?}");
     assert!(!found.iter().any(|line| line.starts_with("independent: B.r")), "{found:#?}");
 }
 
