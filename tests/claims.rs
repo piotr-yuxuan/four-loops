@@ -201,10 +201,12 @@ fn a_story_that_a_run_names_is_left_to_it() {
     assert_eq!(found(&never), Vec::<String>::new(), "a predicate declared on purpose never to hold");
 }
 
-/// It is no action: only a predicate with parameters is searched for values.
+/// It is no action: only a predicate with parameters is searched for values, or noted when Alloy cannot.
 #[test]
 fn a_predicate_without_parameters_is_left_alone() {
-    assert_eq!(found("sig A {}\npred never { some A and no A }\n"), Vec::<String>::new());
+    let run = project("sig A {}\npred never { some A and no A }\n", "").run(&["check"], "");
+    assert_eq!(run.code(), 0, "{}", run.stdout());
+    assert!(!run.stdout().contains("never:"), "{}", run.stdout());
 }
 
 #[test]
