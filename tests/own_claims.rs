@@ -14,16 +14,22 @@ use common::Project;
 /// claim that then breaks.
 type Fault = (&'static str, &'static str, &'static str, &'static str, &'static [&'static str]);
 
-const FAULTS: [Fault; 43] = [
+const FAULTS: [Fault; 45] = [
     // Anybody accepts.
-    ("acceptance", "accept", "who = Owner", "", &["OnlyTheOwnerAccepts", "AProposalWaits"]),
+    (
+        "acceptance",
+        "accept",
+        "who = Owner",
+        "",
+        &["OnlyTheOwnerAccepts", "AProposalWaits", "EachProposalWaits", "UntilAcceptedOrUndone"],
+    ),
     // What is recorded is what the item said, not the proposal that the owner was shown.
     (
         "acceptance",
         "accept",
         "pre.accepted - i -> Text + i -> shown",
         "pre.accepted - i -> Text + i -> pre.says[i]",
-        &["AnyChangeShows", "AcceptingEndsIt", "TheOwnerDecides"],
+        &["AnyChangeShows", "AcceptingEndsIt", "TheOwnerDecides", "UntilAcceptedOrUndone"],
     ),
     // The owner's yes keeps the item as it is, and the proposal is lost.
     (
@@ -41,8 +47,10 @@ const FAULTS: [Fault; 43] = [
     ("acceptance", "propose", "pre.says", "pre.says ++ i -> t", &["TheOwnerDecides"]),
     // A proposal undoes an edit made in place.
     ("acceptance", "propose", "pre.says", "pre.says ++ i -> pre.accepted[i]", &["TheOwnerDecides"]),
+    // A proposal takes the place of the one that waits, unseen.
+    ("acceptance", "propose", "pre.proposed[i].asks in t.asks", "", &["EachProposalWaits"]),
     // Anybody declines.
-    ("acceptance", "decline", "who = Owner", "", &["AProposalWaits"]),
+    ("acceptance", "decline", "who = Owner", "", &["AProposalWaits", "EachProposalWaits"]),
     // The owner's no is recorded as a yes.
     ("acceptance", "decline", "pre.accepted", "pre.accepted ++ i -> pre.says[i]", &["TheOwnerDecides"]),
     // An item that is gone does not show.
@@ -51,7 +59,7 @@ const FAULTS: [Fault; 43] = [
         "awaiting",
         "s.says[i] != s.accepted[i]",
         "some s.says[i] and s.says[i] != s.accepted[i]",
-        &["AnyChangeShows"],
+        &["AnyChangeShows", "UntilAcceptedOrUndone"],
     ),
     // A proposal shows, and a change in place does not.
     ("acceptance", "awaiting", "s.says[i] != s.accepted[i] or ", "", &["AnyChangeShows", "Story"]),
@@ -74,11 +82,13 @@ const FAULTS: [Fault; 43] = [
     // The counterexample is a world that the item does not allow.
     ("claim", "check_claims", "in i.allows & c.falseIn\n", "in c.falseIn\n", &["CounterexampleIsReal"]),
     // A claim that holds has done its work, and goes.
-    ("claim", "check_claims", "post.stated = pre.stated", "post.stated = pre.stated - post.held", &["HeldIsKept"]),
+    ("claim", "check_claims", "post.stated = pre.stated", "post.stated = pre.stated - post.held", &["ClaimsAreKept"]),
     // A claim holds until somebody tries it.
-    ("claim", "state_claim", "pre.held", "pre.held + c", &["HeldIsKept"]),
+    ("claim", "state_claim", "pre.held", "pre.held + c", &["ClaimsAreKept"]),
+    // A claim that breaks is taken out.
+    ("claim", "check_claims", "post.stated = pre.stated", "post.stated = pre.stated & post.held", &["ClaimsAreKept"]),
     // One more claim takes the place of the others.
-    ("claim", "state_claim", "pre.stated + c", "c", &["HeldIsKept", "Story"]),
+    ("claim", "state_claim", "pre.stated + c", "c", &["ClaimsAreKept", "Story"]),
     // Anybody revises.
     ("concept", "define", "who = Owner", "", &["InTheOwnersWords", "EveryReaderFindsIt"]),
     // An entry stays once it is retired.

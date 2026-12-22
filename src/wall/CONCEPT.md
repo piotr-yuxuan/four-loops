@@ -8,7 +8,7 @@ Give each concept one place in the code, so that an idea is neither scattered no
 
 After code in one concept's folder imports another concept's, verifying names the import and says where
 it belongs: a reaction between concepts in the synchronizations' folder, an identity or a meaning-free
-value in the shared folder.
+value in the shared folder; a value with a meaning stays where it is, and a synchronization hands it over.
 
 ## State
 

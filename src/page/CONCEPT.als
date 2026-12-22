@@ -15,7 +15,7 @@ sig State {
   given: Agent -> Item -> Line
 }
 
--- verify: the items whose line is out of step. It fails when there are some.
+-- verify: the items whose line is out of step.
 fun out_of_step[s: State]: set Item { { i: Item | s.page[i] != s.line[i] } }
 
 -- The line that an item should have changes, or goes with the item.
@@ -37,8 +37,8 @@ pred start[pre, post: State, a: Agent] {
   post.page = pre.page
 }
 
--- "verifying fails when either is out of step"
--- Where it does not fail, an agent that starts is given each item's line as it should be, and no other.
+-- "verifying names what is out of step"
+-- Where it names nothing, an agent that starts is given each item's line as it should be, and no other.
 assert WhatPassesIsInStep {
   all pre, post: State, a: Agent |
     no out_of_step[pre] and start[pre, post, a] implies post.given[a] = pre.line

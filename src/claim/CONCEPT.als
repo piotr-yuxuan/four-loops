@@ -2,13 +2,12 @@
 
 -- One world that the solver can build, up to its scope: a few things, and what is true of them.
 sig World {}
--- What has claims, by the worlds that it allows. What becomes of the verdicts on an item that changes, the entry
--- does not say: here, an item stays as it is.
+-- What has claims, as it stands, by the worlds that it allows: once it changes, it is another item here.
 sig Item { allows: set World }
 -- A sentence of an item, stated: it is false in some worlds.
 sig Claim { of: one Item, falseIn: set World }
 
--- One moment: the claims stated; the solver's last verdict on each, that it holds or the counterexample that
+-- One moment: the claims stated; the solver's verdict on each, that it holds or the counterexample that
 -- breaks it; the items that a derived check found to allow no world at all.
 sig State {
   stated: set Claim,
@@ -65,12 +64,13 @@ assert CounterexampleIsReal {
 }
 check CounterexampleIsReal for 4
 
--- "a claim that holds is kept"
--- What is said to hold does, stays among the claims, and is said to hold still.
-assert HeldIsKept {
-  all pre, post: State | sound[pre] and step[pre, post] implies sound[post] and pre.held in post.held
+-- "a claim is kept, whether it holds or breaks, until its sentence changes"
+-- What is said to hold does, and is said to hold still.
+assert ClaimsAreKept {
+  all pre, post: State |
+    sound[pre] and step[pre, post] implies sound[post] and pre.held in post.held and pre.stated in post.stated
 }
-check HeldIsKept for 4
+check ClaimsAreKept for 4
 
 -- "After the owner states a sentence of an entry as a claim in the concept's `.als`, the solver tries to break it"
 run Story {

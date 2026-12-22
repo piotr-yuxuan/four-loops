@@ -2,8 +2,10 @@
 
 -- What is accepted, known by its identity: in four-loops, an entry with its claims.
 sig Item {}
+-- Something that a text asks of an item, as whoever proposes it means.
+sig Wish {}
 -- What an item can say, word for word: the digest that is kept tells one text from every other.
-sig Text {}
+sig Text { asks: set Wish }
 -- Whoever acts: the owner, or anybody else, such as an agent.
 sig Person {}
 one sig Owner extends Person {}
@@ -24,9 +26,10 @@ pred change[pre, post: State, i: Item] {
   post.accepted = pre.accepted
   post.proposed = pre.proposed
 }
--- propose: anyone's. The item itself says what it said. A proposal that waited already gives way to the new one:
--- the entry says nothing of two for one item.
+-- propose: anyone's. The item itself says what it said. The new text goes on from the proposal that waits, where one
+-- does: it asks all that this one asked.
 pred propose[pre, post: State, i: Item, t: Text] {
+  pre.proposed[i].asks in t.asks
   post.says = pre.says
   post.accepted = pre.accepted
   post.proposed = pre.proposed ++ i -> t
@@ -74,13 +77,30 @@ assert AcceptingEndsIt {
 }
 check AcceptingEndsIt for 4
 
--- "The proposals that wait."
+-- "any change to it shows as awaiting the owner, without failing the build, until they accept it again or it is undone"
+-- Nobody but the owner ends the waiting of a change, unless the item says again what they accepted.
+assert UntilAcceptedOrUndone {
+  all a, b, c, d: State, other: Person - Owner, i: Item |
+    accept[a, b, Owner, i] and change[b, c, i] and i in awaiting[c] and step[c, d, other] and i not in awaiting[d]
+      implies d.says[i] = b.says[i]
+}
+check UntilAcceptedOrUndone for 4
+
+-- "For each item, the proposal that waits, if any"
 -- Once something is proposed for an item, the item awaits the owner, whatever anybody else does.
 assert AProposalWaits {
   all a, b, c: State, who: Person - Owner, i: Item, t: Text |
     propose[a, b, i, t] and step[b, c, who] implies i in awaiting[c]
 }
 check AProposalWaits for 4
+
+-- "For each item, the proposal that waits, if any: whoever proposes next goes on from it."
+-- Two agents propose for one item in one night: the owner finds what each asked.
+assert EachProposalWaits {
+  all pre, post: State, who: Person - Owner, i: Item | step[pre, post, who] and some pre.proposed[i] implies
+    some post.proposed[i] and pre.proposed[i].asks in post.proposed[i].asks
+}
+check EachProposalWaits for 4
 
 -- "an agent may propose a change"
 -- To propose is not to change: the owner's yes makes the item say what was proposed, and their no leaves it as it
