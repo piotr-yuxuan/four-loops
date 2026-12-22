@@ -97,7 +97,8 @@ the soft hyphen, the variation selectors and the tags; the marks of direction, U
 U+2069; the separators U+2028 and U+2029; the marks of annotations, U+FFF9 to U+FFFB.
 
 A concept is not put to the owner, and the reason is printed, when its entry does not read or when a
-proposal gives it the name of another concept. `four-loops decline` still removes such a proposal.
+proposal gives it the name of another concept. Of two proposals of one name, the first that the owner accepts
+takes it, and the other is then refused. `four-loops decline` still removes such a proposal.
 
 When the entry that is accepted holds the sentence that the owner chose in [an answer](questions.md), that
 answer is marked as followed.

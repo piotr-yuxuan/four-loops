@@ -313,6 +313,25 @@ fn an_answer_that_is_followed_is_kept_with_the_acceptance() {
     assert!(project.git(&["show", "--name-only", "--format=", "HEAD"]).contains(FILE));
 }
 
+/// While the owner reads the entry that holds the sentence, they answer at another terminal, or withdraw the question.
+#[test]
+fn an_answer_given_while_the_owner_accepts_is_kept() {
+    let anew = format!("sed -i 's/^choice = \"1\"/choice = \"2\"/; /^relayed/d; s/One/Two, says the owner/' {FILE}");
+    for meanwhile in [anew, format!("rm {FILE}")] {
+        let project = project();
+        relay(&project, "1", "One.");
+        project.write("src/shelf/CONCEPT.proposed.md", &saying(SENTENCE));
+        let run = project.at_terminal(&["accept"], &meanwhile, &["yes"]);
+        assert!(run.code() == 0 && run.stdout().contains("Accepted: Shelf"), "{}", run.stdout());
+        if meanwhile.starts_with("rm") {
+            assert!(!project.root().join(FILE).exists(), "it stays withdrawn");
+        } else {
+            assert_eq!(choice(&project), Some(("2".into(), Some("Two, says the owner.".into()))));
+            assert!(!kept(&project).unwrap().contains_key("followed"));
+        }
+    }
+}
+
 #[test]
 fn a_relayed_answer_that_proposes_nothing_awaits_the_owner() {
     let through = ["awaiting the owner: question: one-shelf was answered through an agent"];

@@ -43,7 +43,8 @@ pub fn left(project: &Project, question: &Question) -> Left {
 
 /// Marks as followed each answer whose sentence stands in the text of a concept that the owner accepted just now,
 /// `found` being that concept as it was shown to them. An answer that an agent relayed is followed only
-/// if they were shown its sentence. Gives the files written, from the root.
+/// if they were shown its sentence. The project is as it stands after they answered, so that no question
+/// answered or withdrawn meanwhile is written over. Gives the files written, from the root.
 pub fn follow(project: &Project, found: &Found) -> Result<Vec<String>, String> {
     let mut written = Vec::new();
     for (id, question) in &project.questions {

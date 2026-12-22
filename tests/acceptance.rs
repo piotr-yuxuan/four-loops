@@ -189,6 +189,39 @@ fn a_proposal_that_takes_the_name_of_another_concept_is_refused() {
     assert!(run.stdout().contains("src/shelf/"), "{}", run.stdout());
 }
 
+/// The first of two proposals of one name takes it, and the second is then refused, in the same round.
+#[test]
+fn two_proposals_of_one_name_lose_no_acceptance() {
+    let project = accepted();
+    project.concept("loan", &entry("Loan"), None);
+    accept(&project, &["loan"], "yes");
+    for folder in ["loan", "shelf"] {
+        project.write(&format!("src/{folder}/CONCEPT.proposed.md"), &entry("Box"));
+    }
+    let run = project.at_terminal(&["accept"], "", &["yes, a loan", "yes"]);
+    assert_eq!(run.code(), 1, "{}", run.stdout());
+    assert!(run.stdout().contains("Box is already the name of the concept in src/loan/"), "{}", run.stdout());
+    assert!(project.read(".four-loops/accepted/box.toml").contains("words = \"a loan\""));
+    assert_eq!((exists(&project, RECORD), exists(&project, PROPOSAL)), (true, true), "Shelf is as it was");
+    assert_eq!(project.read(ENTRY), entry("Shelf"));
+}
+
+/// Shelf takes the name that Loan leaves, in the same round.
+#[test]
+fn a_name_that_a_concept_leaves_is_free_for_the_next() {
+    let project = accepted();
+    project.concept("loan", &entry("Loan"), None);
+    accept(&project, &["loan"], "yes");
+    project.commit("Accept Loan");
+    project.write("src/loan/CONCEPT.proposed.md", &entry("Lending"));
+    project.write(PROPOSAL, &entry("Loan"));
+    let run = project.at_terminal(&["accept"], "", &["yes", "yes"]);
+    assert_eq!(run.code(), 0, "{}", run.stdout());
+    assert_eq!(project.run(&["check"], "").lines(0), ["claims: none", "passed"]);
+    assert_eq!(project.shell(run.stdout().lines().last().unwrap()).code(), 0, "{}", run.stdout());
+    assert_eq!(changes(&project), "");
+}
+
 #[test]
 fn accept_refuses_a_proposal_that_does_not_read() {
     let project = accepted();

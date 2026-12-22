@@ -40,40 +40,41 @@ struct Changed {
 }
 
 /// Goes through all that awaits the owner, or one concept, and takes their word on each. The status is 1
-/// when something could not be put to them, or changed while they read.
+/// when something could not be put to them, or changed while they read. The project is read again for each
+/// concept, which an answer before it may have changed, and once more when the owner answered.
 pub fn accept(project: &Project, named: Option<&str>) -> Result<u8, Stop> {
     attended(project)?;
-    let mut matters = waiting(project);
+    let mut places: Vec<String> = waiting(project).iter().map(|matter| matter.place().to_owned()).collect();
     if let Some(name) = named {
         let place = matter(project, name)?.place();
-        matters.retain(|matter| matter.place() == place);
+        places.retain(|waiting| waiting == place);
     }
-    if matters.is_empty() {
-        println!("Nothing awaits you here.");
-        for line in elsewhere(project) {
-            terminal::show(&format!("{line}\n"));
-        }
+    if places.is_empty() {
+        terminal::show(&format!("Nothing awaits you here.\n{}", elsewhere(project)));
         return Ok(0);
     }
     let (mut changed, mut status) = (Changed::default(), 0);
-    for (number, matter) in (1..).zip(&matters) {
-        terminal::show(&format!("\n{} ({number} of {})\n\n", matter.title(), matters.len()));
-        if let Some(refusal) = refusal(project, *matter) {
-            terminal::show(&refusal);
-            status = 1;
-            continue;
+    for (number, place) in (1..).zip(&places) {
+        let project = Project::read(&project.root)?;
+        let Some(matter) = waiting(&project).into_iter().find(|matter| matter.place() == place) else { continue };
+        terminal::show(&format!("\n{} ({number} of {})\n\n", matter.title(), places.len()));
+        match matter.shown(&project) {
+            Ok(shown) => terminal::show(&format!("{shown}\n{}\n", matter.answers())),
+            Err(refusal) => {
+                terminal::show(&format!("It cannot be accepted: {refusal}\n"));
+                status = 1;
+                continue;
+            }
         }
-        terminal::show(&matter.shown(project));
-        println!("\n{}", matter.answers());
         let Some(line) = terminal::ask()? else { break };
-        let said = Said::read(&line);
-        if said != Said::Nothing && !matter.stands(&Project::read(&project.root)?) {
+        let (said, now) = (Said::read(&line), Project::read(&project.root)?);
+        if said != Said::Nothing && !matter.stands(&now) {
             let name = matter.name();
             terminal::show(&format!("The files of {name} changed while you read: nothing is accepted or declined.\n"));
             status = 1;
             continue;
         }
-        changed.said(project, *matter, said)?;
+        changed.said(&now, matter, said)?;
     }
     changed.kept(&project.root);
     Ok(status)
@@ -115,20 +116,17 @@ fn matter<'p>(project: &'p Project, named: &str) -> Result<Matter<'p>, Stop> {
         .ok_or_else(|| Stop::Unable(format!("no concept of this project is named {named:?}, nor its folder")))
 }
 
-/// Why a concept cannot be put to the owner: its entry has problems, or it would take the name of another.
-fn refusal(project: &Project, matter: Matter) -> Option<String> {
-    let Matter::Concept(found) = matter else { return None };
+/// Refuses, with the reason, a concept that cannot be put to the owner: its entry has problems, or it would take
+/// the name of another.
+fn acceptable(project: &Project, found: &Found) -> Result<(), String> {
     let Ok(entry) = &found.concept.entry else {
-        return Some(format!("It cannot be accepted: it does not read.\n{}\n", found.problems().join("\n")));
+        return Err(format!("it does not read.\n{}", found.problems().join("\n")));
     };
     let key = acceptance::key(&entry.name);
     let others = project.concepts.iter().filter(|other| other.concept.folder != found.concept.folder);
     let mut bearers = others.filter(|other| acceptance::key(&other.item.name) == key);
-    bearers.next().map(|other| {
-        format!(
-            "It cannot be accepted: {} is already the name of the concept in {}/.\n",
-            entry.name, other.concept.folder
-        )
+    bearers.next().map_or(Ok(()), |other| {
+        Err(format!("{} is already the name of the concept in {}/.", entry.name, other.concept.folder))
     })
 }
 
@@ -166,12 +164,13 @@ impl<'p> Matter<'p> {
         }
     }
 
-    /// Whether what was shown to the owner is still what the files hold.
+    /// Whether what was shown to the owner is still what the files hold, and theirs to accept.
     fn stands(&self, now: &Project) -> bool {
         match self {
             Matter::Concept(found) => {
                 let mut concepts = now.concepts.iter().filter(|other| other.concept.folder == found.concept.folder);
-                concepts.any(|other| other.item == found.item && other.accepted == found.accepted)
+                let same = |other: &Found| other.item == found.item && other.accepted == found.accepted;
+                concepts.any(same) && acceptable(now, found).is_ok()
             }
             Matter::Gone(gone) => {
                 now.gone.iter().any(|other| other.file == gone.file && other.accepted == gone.accepted)
@@ -180,19 +179,21 @@ impl<'p> Matter<'p> {
     }
 
     /// What the owner is to judge: whether the claims hold, why the concept awaits them, then its text, or, for a
-    /// proposal over files that stand as they last accepted them, the lines that it changes.
-    fn shown(&self, project: &Project) -> String {
+    /// proposal over files that stand as they last accepted them, the lines that it changes. An error says why
+    /// the concept cannot be put to them.
+    fn shown(&self, project: &Project) -> Result<String, String> {
         let found = match self {
             Matter::Concept(found) => found,
             Matter::Gone(Gone { accepted: Ok(accepted), .. }) => {
-                return format!("You accepted it on {}, and its entry is gone since.\n", accepted.on);
+                return Ok(format!("You accepted it on {}, and its entry is gone since.\n", accepted.on));
             }
             Matter::Gone(Gone { file, .. }) => {
-                return format!(
+                return Ok(format!(
                     "{file} does not read, and no entry bears this name: to end the acceptance removes it.\n"
-                );
+                ));
             }
         };
+        acceptable(project, found)?;
         let (standing, item) = (found.standing(), &found.item);
         let mut shown = claims(project, found);
         shown.push_str(&match &standing {
@@ -211,7 +212,7 @@ impl<'p> Matter<'p> {
             (false, true) => format!("A proposal waits, {proposed}: these are the lines that it changes.\n"),
             (false, false) => format!("A proposal waits, {proposed}: this is the whole text with it.\n"),
         });
-        shown + &text(found)
+        Ok(shown + &text(found))
     }
 }
 
@@ -371,7 +372,7 @@ fn git(folder: &Path, arguments: &[&str]) -> Option<String> {
 
 /// A line for each other worktree of the repository in which something awaits the owner, with the command
 /// that they run there.
-fn elsewhere(project: &Project) -> Vec<String> {
+fn elsewhere(project: &Project) -> String {
     let place = git(&project.root, &["rev-parse", "--show-toplevel", "--show-prefix"]).unwrap_or_default();
     let mut lines = place.lines();
     let (here, prefix) = (lines.next().unwrap_or_default(), lines.next().unwrap_or_default());
@@ -386,7 +387,7 @@ fn elsewhere(project: &Project) -> Vec<String> {
         let other = Project::read(&root).ok()?;
         let names: Vec<&str> = waiting(&other).iter().map(Matter::name).collect();
         let command = terminal::command(&root, "accept");
-        (!names.is_empty()).then(|| format!("In another worktree, {} awaits you: `{command}`", names.join(", ")))
+        (!names.is_empty()).then(|| format!("In another worktree, {} awaits you: `{command}`\n", names.join(", ")))
     });
     waiting.collect()
 }
