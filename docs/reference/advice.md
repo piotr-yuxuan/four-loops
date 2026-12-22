@@ -10,10 +10,15 @@ The examples below are those of a project with the concept *Run*, whose entry is
 ## Which names are read
 
 The names are those at the top level of the project's sources in Rust (`.rs`) and in Python (`.py`): at the
-root of a file or, in Rust, of a module written inside it with its body. As for [the
-walls](walls.md#the-counts), the sources are those that git sees below the folders of the settings,
-`concepts`, `syncs` and `shared`: a script beside them is not read. [The hook](hook.md) alone does not ask git: an edit
-of a file below these folders that git ignores, such as generated code, is told of its names all the same.
+root of a file or, in Rust, of a module written inside it with its body.
+
+Which sources are read depends on who asks:
+
+- [`four-loops ask`](#asking) reads every one that git sees in the project, wherever it lies: a project may keep its
+  concepts in one of its layers and hold names of theirs in the others, or in a script.
+- [The hook](hook.md) speaks of an edit below the folders of the settings, `concepts`, `syncs` and `shared`, which are
+  also those that [the walls](walls.md#the-counts) read. It does not ask git: an edit of a file there that git ignores,
+  such as generated code, is told of its names all the same.
 
 | Language | Types | Others |
 |---|---|---|
@@ -94,6 +99,8 @@ shown.
 for two ideas under one ([look for ideas that drifted](../how-to/look-for-ideas-that-drifted.md)):
 
 ```text
+scripts/nightly.py:1 file nightly -
+scripts/nightly.py:1 function import_all -
 src/importing/session.py:1 file session Importing
 src/importing/session.py:1 function bring Importing
 src/report.py:1 file report -

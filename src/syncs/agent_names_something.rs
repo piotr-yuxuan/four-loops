@@ -20,9 +20,10 @@ use crate::wall::{self, Walls};
 /// code.
 pub fn ask(project: &Project, phrase: &str) -> Result<u8, Stop> {
     let items = items(project);
-    let (walls, sources) = entry_revised::sources(project)?;
+    // In every folder: a project may keep its concepts in one of its layers, and its other names elsewhere.
+    let (walls, sources) = entry_revised::sources(project, |file| Language::of(file).is_some() && !is_test(file))?;
     let mut holders = Vec::new();
-    for (file, text) in sources.iter().filter(|(file, _)| !is_test(file)) {
+    for (file, text) in &sources {
         let item = item(&items, &walls.place(file)).map(|item| item.name.clone());
         let names = Language::of(file).into_iter().flat_map(|language| language.names(text));
         let holder = |name| Holder { file: path::relative(Path::new(""), file), item: item.clone(), name };
