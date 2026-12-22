@@ -1,20 +1,17 @@
-//! The project that a command works on: its settings, `four-loops.toml`, and its concepts, each read
-//! once from its folder.
+//! The project that a command works on: its settings, `four-loops.toml`, and its concepts, each with what
+//! the owner accepted of it, each file read once.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Component, Path, PathBuf};
 
 use serde::Deserialize;
 
+use crate::acceptance::{self, Acceptance, Item, Standing, Texts};
 use crate::shared::{file, path};
 use crate::{claim, concept};
 
 /// The settings' file, which marks the root of a project of four-loops.
 pub const SETTINGS: &str = "four-loops.toml";
-
-/// The entry and the claims that a concept is proposed with, before it has any.
-const PROPOSED_ENTRY: &str = "CONCEPT.proposed.md";
-const PROPOSED_CLAIMS: &str = "CONCEPT.proposed.als";
 
 /// The settings. The folders are paths from the root, with `/`.
 #[derive(Debug, Clone, Deserialize)]
@@ -36,14 +33,91 @@ pub struct Project {
     pub settings: Settings,
     /// Sorted by folder.
     pub concepts: Vec<Found>,
+    /// What the owner accepted and no concept bears the name of any more, sorted by record.
+    pub gone: Vec<Gone>,
 }
 
-/// A concept as its folder gives it: from its entry or, when it has none yet, from the proposal of one.
+/// A concept as its folder gives it.
+///
+/// What is checked is read *as proposed*: from the proposal of a file where one waits, else from the
+/// file. What stands, for the page, the walls and all else that follows the owner's word, is `standing`.
 pub struct Found {
+    /// The folder and the entry, as proposed.
     pub concept: concept::Concept,
     /// The path of the file that gave the entry, from the root.
     pub file: String,
+    /// The claims, as proposed.
     pub claims: Option<claim::Item>,
+    /// The entry in `CONCEPT.md`; none when the concept is only proposed.
+    pub written: Option<Result<concept::Entry, Vec<concept::Problem>>>,
+    /// The texts of the concept's files and those of its proposal. Its name is the title of `CONCEPT.md`, or of
+    /// the proposal where there is no entry; the folder's name serves where that file has no title.
+    pub item: Item,
+    /// The record of the owner's acceptance, or in one line why it does not read.
+    pub accepted: Option<Result<Acceptance, String>>,
+}
+
+/// A record of an acceptance whose concept has no entry and no proposal.
+pub struct Gone {
+    /// The name of the concept, or the record's when it does not read.
+    pub name: String,
+    /// The path of the record, from the root.
+    pub file: String,
+    pub accepted: Result<Acceptance, String>,
+}
+
+impl Found {
+    /// What is wrong with the entry, as proposed, each with its place.
+    pub fn problems(&self) -> Vec<String> {
+        let problems = self.concept.entry.as_ref().err().into_iter().flatten();
+        problems.map(|problem| format!("{}:{}: {}", self.file, problem.line, problem.message)).collect()
+    }
+
+    /// How the concept's files stand against what the owner accepted, whatever proposal waits. A record
+    /// that does not read accepts nothing.
+    pub fn standing(&self) -> Standing {
+        self.item.standing(self.record())
+    }
+
+    /// Whether the owner has something to say of the concept: a proposal, or files that are not as they
+    /// last accepted them.
+    pub fn awaits(&self) -> bool {
+        self.item.awaits(self.record())
+    }
+
+    fn record(&self) -> Option<&Acceptance> {
+        self.accepted.as_ref().and_then(|record| record.as_ref().ok())
+    }
+
+    /// Reads a concept's folder, which holds these files, without the record of its acceptance.
+    fn read(root: &Path, folder: &Path, files: &BTreeSet<PathBuf>) -> Result<Found, String> {
+        let (mut written, mut proposal) = (Texts::new(), Texts::new());
+        // The path of the file that gives each text as proposed.
+        let mut given = BTreeMap::new();
+        for name in [concept::FILE, claim::FILE] {
+            for (named, texts) in [(name.to_owned(), &mut written), (acceptance::proposal_of(name), &mut proposal)] {
+                if let Some(file) = files.get(&folder.join(named)) {
+                    texts.insert(name.to_owned(), file::read(file)?);
+                    given.insert(name, path::relative(root, file));
+                }
+            }
+        }
+        let entry = |texts: &Texts| texts.get(concept::FILE).map(|text| concept::Entry::read(text));
+        let title = |texts: &Texts| texts.get(concept::FILE).map(|text| concept::title(text).map(str::to_owned));
+        let folder = path::relative(root, folder);
+        let name = title(&written).or_else(|| title(&proposal)).flatten();
+        let name = name.unwrap_or_else(|| folder.rsplit('/').next().unwrap_or_default().to_owned());
+        let item = Item { name, files: written, proposal };
+        let mut proposed = item.as_proposed();
+        Ok(Found {
+            concept: concept::Concept { folder, entry: entry(&proposed).expect("the folder holds an entry") },
+            file: given[concept::FILE].clone(),
+            claims: proposed.remove(claim::FILE).map(|text| claim::Item { path: given[claim::FILE].clone(), text }),
+            written: entry(&item.files),
+            item,
+            accepted: None,
+        })
+    }
 }
 
 /// The root of the project that holds a folder: the nearest folder, that one or one above it, that
@@ -84,26 +158,51 @@ impl Project {
             return Err(format!("{SETTINGS}: concepts = {:?} names no folder", settings.concepts));
         }
         let files: BTreeSet<PathBuf> = file::below(&concepts)?.into_iter().collect();
-        let entry = |file: &&PathBuf| file.ends_with(concept::FILE) || file.ends_with(PROPOSED_ENTRY);
+        let proposed = acceptance::proposal_of(concept::FILE);
+        let entry = |file: &&PathBuf| file.ends_with(concept::FILE) || file.ends_with(&proposed);
         let folders: BTreeSet<&Path> = files.iter().filter(entry).filter_map(|file| file.parent()).collect();
-        let found = folders.into_iter().filter(|folder| *folder != concepts).map(|folder| {
-            let written = files.contains(&folder.join(concept::FILE));
-            let (entry, claims) =
-                if written { (concept::FILE, claim::FILE) } else { (PROPOSED_ENTRY, PROPOSED_CLAIMS) };
-            let (entry, claims) = (folder.join(entry), folder.join(claims));
-            let read = |file: &PathBuf| -> Result<claim::Item, String> {
-                Ok(claim::Item { path: path::relative(root, file), text: file::read(file)? })
-            };
-            Ok(Found {
-                concept: concept::Concept {
-                    folder: path::relative(root, folder),
-                    entry: concept::Entry::read(&file::read(&entry)?),
-                },
-                file: path::relative(root, &entry),
-                claims: files.get(&claims).map(read).transpose()?,
-            })
+        let folders = folders.into_iter().filter(|folder| *folder != concepts);
+        let mut concepts =
+            folders.map(|folder| Found::read(root, folder, &files)).collect::<Result<Vec<Found>, String>>()?;
+        let mut records = kept(root, acceptance::FOLDER, Acceptance::read)?;
+        for found in &mut concepts {
+            found.accepted = records.get(&acceptance::key(&found.item.name)).cloned();
+        }
+        records.retain(|key, _| !concepts.iter().any(|found| acceptance::key(&found.item.name) == *key));
+        let gone = records.into_iter().map(|(key, accepted)| Gone {
+            file: acceptance::path(&key),
+            name: accepted.as_ref().map_or(key, |accepted| accepted.name.clone()),
+            accepted,
         });
-        let concepts = found.collect::<Result<Vec<Found>, String>>()?;
-        Ok(Project { root: root.to_owned(), settings, concepts })
+        Ok(Project { root: root.to_owned(), settings, concepts, gone: gone.collect() })
     }
+
+    /// Writes a file whole, its folder made when it is missing. The path is from the root.
+    pub fn write(&self, file: &str, text: &str) -> Result<(), String> {
+        let place = self.root.join(file);
+        let folder = place.parent().expect("a file is in a folder");
+        let written = std::fs::create_dir_all(folder).and_then(|()| file::put(&place, text.as_bytes()));
+        written.map_err(|error| format!("{file}: {error}"))
+    }
+
+    /// Removes a file. The path is from the root.
+    pub fn remove(&self, file: &str) -> Result<(), String> {
+        std::fs::remove_file(self.root.join(file)).map_err(|error| format!("{file}: {error}"))
+    }
+}
+
+/// The files that four-loops keeps in a folder, each read, by its name without `.toml`.
+fn kept<T>(
+    root: &Path,
+    folder: &str,
+    read: fn(&str) -> Result<T, String>,
+) -> Result<BTreeMap<String, Result<T, String>>, String> {
+    let folder = root.join(folder);
+    let files = if folder.is_dir() { file::below(&folder)? } else { Vec::new() };
+    let records = files.iter().filter(|file| file.extension().is_some_and(|extension| extension == "toml"));
+    let named = records.map(|file| {
+        let name = path::relative(&folder, &file.with_extension(""));
+        Ok((name, read(&file::read(file)?)))
+    });
+    named.collect()
 }

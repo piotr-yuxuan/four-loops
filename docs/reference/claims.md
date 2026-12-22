@@ -21,7 +21,7 @@ check Placed for 4
   can be opened.
 - Each `run` and each `check` of the file is a claim. A `run` expects an instance, a `check` no
   counterexample; `expect 0` and `expect 1` say otherwise.
-- A concept that is only proposed has its claims in `CONCEPT.proposed.als`.
+- Where a `CONCEPT.proposed.als` waits for the owner's [acceptance](acceptance.md), its claims are the ones checked.
 
 ## The checks
 

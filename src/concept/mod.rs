@@ -69,6 +69,12 @@ pub struct Problem {
     pub message: String,
 }
 
+/// The title of an entry, whatever else is wrong with it: the concept's name.
+pub fn title(text: &str) -> Option<&str> {
+    let (title, _) = outline(text.trim_start_matches('\u{feff}'));
+    Some(title.heading).filter(|heading| !heading.is_empty())
+}
+
 impl Entry {
     /// Reads an entry, or gives all that is wrong with it, in the order of its lines.
     pub fn read(text: &str) -> Result<Entry, Vec<Problem>> {
@@ -317,6 +323,13 @@ mod tests {
         let [(line, message)] = found.as_slice() else { panic!("one problem: {found:#?}") };
         let place = text.lines().position(|line| line.contains(at)).expect("the place is in the text");
         (*line, message.clone(), place + 1)
+    }
+
+    #[test]
+    fn a_title_is_read_whatever_is_wrong_with_the_rest() {
+        for (text, name) in [("# Run\n\n## Porpoise\n", Some("Run")), ("## Purpose\n# Run\n", None), ("# \n", None)] {
+            assert_eq!(title(text), name, "{text:?}");
+        }
     }
 
     #[test]

@@ -3,6 +3,8 @@
 
 mod check;
 mod command_line;
+mod entry_accepted;
 mod project;
+mod terminal;
 
 pub use command_line::run as main;
