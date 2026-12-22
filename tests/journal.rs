@@ -103,15 +103,12 @@ fn each_act_run_through_the_binary_leaves_its_line() {
     ]);
 
     let (file, proposal) = ("src/shelf/CONCEPT.proposed.md", entry("Shelf").replace("A catalogue", "A list"));
-    for _ in ["written", "written again, which is no event"] {
-        assert_eq!(project.hook(&project.edited("Write", file, &proposal)), None);
-    }
+    assert_eq!(project.hook(&project.edited("Write", file, &proposal)), None, "a proposal is no event");
     owner(&["accept", "shelf"], &["no, it is one"]);
     project.write(file, &proposal);
     owner(&["decline", "shelf"], &[]);
     owner(&["accept", "run"], &["yes, for now"]);
     expected.extend([
-        json!({ "what": "entry proposed", "session": "5f0c", "file": file, "concept": "Shelf" }),
         json!({ "what": "entry declined", "concept": "Shelf", "said": "it is one" }),
         json!({ "what": "entry declined", "concept": "Shelf" }),
         json!({ "what": "entry accepted", "concept": "Run", "said": "for now" }),
@@ -132,19 +129,6 @@ fn listing_every_name_is_not_a_word_asked() {
     assert_eq!(project.whats(), [] as [&str; 0]);
     project.ok(&["ask", "outcome"]);
     assert_eq!(project.whats(), ["word asked"]);
-}
-
-/// A new concept has no entry yet: its proposal gives its title.
-#[test]
-fn a_proposal_of_a_new_concept_is_recorded_by_its_title() {
-    let project = project();
-    project.hook(&project.edited("Write", "src/loan/CONCEPT.proposed.md", &entry("Lending")));
-    project.hook(&project.edited("Write", "src/fine/CONCEPT.proposed.als", BREAKS));
-    project.hook(&project.edited("Write", "docs/loan/CONCEPT.proposed.md", &entry("Lending")));
-    let proposed = |file: &str, concept: &str| json!({ "what": "entry proposed", "session": "5f0c", "file": file, "concept": concept });
-    let expected =
-        [proposed("src/loan/CONCEPT.proposed.md", "Lending"), proposed("src/fine/CONCEPT.proposed.als", "fine")];
-    assert_eq!(lines(&project), expected);
 }
 
 #[test]

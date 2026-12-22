@@ -24,7 +24,6 @@ Each event is one line, a JSON object:
 {"at":"2026-12-22T15:20:00Z","what":"claim broken","root":"/home/me/pictures","name":"EndsOnce","concept":"Run","said":"A run ends at noon, and again at one."}
 {"at":"2026-12-22T15:24:30Z","what":"question asked","root":"/home/me/pictures","name":"run-ends-once","concept":"Run","said":"claim EndsOnce"}
 {"at":"2026-12-23T08:02:19Z","what":"question answered","choice":"1","recommended":true,"claim":"EndsOnce","root":"/home/me/pictures","name":"run-ends-once","concept":"Run","said":"I start things again quickly."}
-{"at":"2026-12-23T08:15:51Z","what":"entry proposed","session":"5f0c","root":"/home/me/pictures","file":"src/run/CONCEPT.proposed.md","concept":"Run"}
 {"at":"2026-12-23T08:31:07Z","what":"entry accepted","root":"/home/me/pictures","concept":"Run"}
 {"at":"2026-12-23T08:31:44Z","what":"claim holds","root":"/home/me/pictures","name":"EndsOnce","concept":"Run"}
 {"at":"2026-12-23T18:00:05Z","what":"mark","event":1,"mark":"wrong","said":"The word is the server's."}
@@ -64,7 +63,6 @@ The first word of `what` is the part of the tool by which the journal counts.
 | `question asked` | [A question](questions.md) is put to the owner, or an answer is taken back by `not yet`; `name` is its id, `concept` its subject, `said` where it came from. |
 | `question answered` | The owner answered; `said` is their words. Another answer to the same question is another line. |
 | `question withdrawn` | The question was removed. |
-| `entry proposed` | An agent writes, with an editing tool, [a proposal](acceptance.md) where there was none; `file` is the proposal. One written by a shell command is not recorded, nor is one that begins as a copy of the entry made in a shell: the editing tool then finds a proposal there. |
 | `entry accepted` | The owner accepted the text of a concept; `said` is their words. |
 | `entry declined` | The owner declined it; `said` is their words. |
 | `wall crossed` | An import crosses [a wall](walls.md) that it did not cross before; `name` is what is imported, and `concept` the one whose folder holds the file or, for a file of the shared folder, the one imported. |
@@ -131,25 +129,24 @@ standard error, for a number that is no event's, outside git, and when the journ
 That need not be a project of four-loops. For the lines above, it prints:
 
 ```text
-since 2026-12-22: 9 events
+since 2026-12-22: 8 events
 remarks: 1 given, 0 mended, 1 kept, 0 unanswered, 0 open; you marked 1: 0 right, 1 wrong
 words: 0 asked
 claims: 1 broken, 1 holding again; since they broke, 1 had the question answered, 1 the entry accepted
 questions: 1 asked, 1 answered, 0 withdrawn, 0 open; 1 of 1 took the recommendation, 0 after seeing it
-entries: 1 proposed, 1 accepted, 0 declined
+entries: 1 accepted, 0 declined
 walls: 0 crossed, 0 mended
 1  2026-12-22T14:03:11Z  remark given  ImportResult (result, Run)  src/importing/session.py  wrong: The word is the server's.
 3  2026-12-22T14:10:02Z  remark kept  ImportResult (result, Run)  src/importing/session.py
 4  2026-12-22T15:20:00Z  claim broken  EndsOnce  -
 5  2026-12-22T15:24:30Z  question asked  run-ends-once  -
 6  2026-12-23T08:02:19Z  question answered  run-ends-once  -
-7  2026-12-23T08:15:51Z  entry proposed  Run  src/run/CONCEPT.proposed.md
-8  2026-12-23T08:31:07Z  entry accepted  Run  -
-9  2026-12-23T08:31:44Z  claim holds  EndsOnce  -
+7  2026-12-23T08:31:07Z  entry accepted  Run  -
+8  2026-12-23T08:31:44Z  claim holds  EndsOnce  -
 ```
 
 - **The first line** gives the day of the first event and the number of events, marks left out. When some lines do not
-  read, it ends with their number: `since 2026-12-22: 9 events; not read: 2 lines`. Without any event it is `no event yet`, and
+  read, it ends with their number: `since 2026-12-22: 8 events; not read: 2 lines`. Without any event it is `no event yet`, and
   nothing follows it but the lines that do not read, as in `no event yet; not read: 2 lines`.
 - **A line for each part**, those that never spoke included. When the owner marked events of that part, the line ends with
   how many of them they marked, and how. An event marked twice counts once.
@@ -165,7 +162,7 @@ walls: 0 crossed, 0 mended
 | `words` | The words asked. |
 | `claims` | How many times a claim broke, and how many times one held again. Then, of those breaks, after how many the question that the claim raised was answered, and after how many an entry of the same concept was accepted. This second half is left out when no claim broke. |
 | `questions` | Each question once, by its id and the last thing that happened to it: *open* when it was asked and nothing more. Then, of the answers to a question that had a recommendation, how many chose it, and how many of these replaced another answer after the owner saw it. This second half is left out when there is no such answer. |
-| `entries` | The proposals written, accepted and declined. |
+| `entries` | The entries accepted, and the proposals declined. |
 | `walls` | The crossings that appeared, and those that went. |
 
 A break of a claim, or a crossing of one import in one file, counts once whatever the number of worktrees where a check

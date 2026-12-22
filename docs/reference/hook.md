@@ -22,8 +22,7 @@ git.
 
 The project is that of the edited file or, for a shell command and a subagent, that of `cwd`, the
 process's own folder when it is absent ([where the project is](settings.md#where-the-project-is)). `PostToolUse` also reads
-`session_id` and `agent_id`, for [the journal](journal.md): it keeps each remark that is told, and each proposal that an
-editing tool wrote where none was.
+`session_id` and `agent_id`, for [the journal](journal.md): it keeps each remark that is told.
 In a folder that is in no project of four-loops, every answer is silence.
 
 ## What an editing tool is refused
