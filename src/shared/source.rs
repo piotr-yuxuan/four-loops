@@ -2,7 +2,7 @@
 //! level, as `docs/reference/advice.md` says which they are.
 
 use std::collections::BTreeSet;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use tree_sitter::{InputEdit, Node, Parser, Point, Tree};
 
@@ -135,16 +135,11 @@ impl Kind {
 }
 
 impl Name {
-    /// The name of a source file: its own without the extension or, for one that stands for its folder,
-    /// the folder's. The root of a crate has none.
+    /// The name of a source file: that of its module. The root of a crate has none.
     pub fn of(file: &Path) -> Option<Name> {
-        let stem = file.file_stem()?.to_str()?;
-        let name = match (Language::of(file)?, stem) {
-            (Language::Rust, "main" | "lib") => return None,
-            (Language::Rust, "mod") | (Language::Python, "__init__") => file.parent()?.file_name()?.to_str()?,
-            _ => stem,
-        };
-        Some(Name { kind: Kind::File, name: name.to_owned(), line: 1, fields: Vec::new() })
+        Language::of(file).filter(|_| !file.ends_with("main.rs") && !file.ends_with("lib.rs"))?;
+        let name = module(file).file_name()?.to_str()?.to_owned();
+        Some(Name { kind: Kind::File, name, line: 1, fields: Vec::new() })
     }
 
     /// The name that a node declares in one of its fields, when that is an identifier.
@@ -172,6 +167,13 @@ impl Name {
         let line = name.start_position().row + 1;
         Some(Name { kind, name: text[name.byte_range()].to_owned(), line, fields })
     }
+}
+
+/// The folder that a source stands for as a module: its own for `mod.rs` and `__init__.py`, else the one of its name
+/// beside it, `src/run` for `src/run.rs`.
+pub fn module(file: &Path) -> PathBuf {
+    let within = file.ends_with("mod.rs") || file.ends_with("__init__.py");
+    if within { file.with_file_name("") } else { file.with_extension("") }
 }
 
 /// Whether a file holds tests alone, by its path from the project's root.
@@ -423,6 +425,7 @@ finally:
             ("src/run/mod.rs", Some("run")),
             ("gallery/run/__init__.py", Some("run")),
             ("gallery/main.py", Some("main")),
+            ("gallery/mod.py", Some("mod")),
             ("src/main.rs", None),
             ("src/lib.rs", None),
             ("mod.rs", None),

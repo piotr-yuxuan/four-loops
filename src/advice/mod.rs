@@ -6,7 +6,7 @@ use std::path::Path;
 
 use crate::shared::name::{holds, same, words};
 use crate::shared::sentence;
-use crate::shared::source::{Kind, Name};
+use crate::shared::source::{Kind, Name, module};
 
 /// The remarks that one edit gets at most, and the new types that are shown their nearest items.
 const REMARKS: usize = 3;
@@ -216,10 +216,7 @@ pub fn remarks(items: &[Item], edited: Edited, added: &[Name]) -> Vec<Remark> {
         Place::Synchronizations | Place::Shared => false,
         Place::Elsewhere => true,
     };
-    // The folder that the file's name stands for, when it stands for one: `src/run/mod.rs`, or `src/run.rs`.
-    let file = Path::new(edited.file);
-    let within = file.file_stem().is_some_and(|stem| stem == "mod" || stem == "__init__");
-    let folder = if within { file.parent().unwrap_or(file).to_owned() } else { file.with_extension("") };
+    let folder = module(Path::new(edited.file));
     let mut declared = items.iter().map(|item| item.folder.as_str()).chain([edited.syncs, edited.shared]);
     let declared = declared.any(|declared| folder == Path::new(declared));
     let mut told: Vec<Vec<String>> = Vec::new();
