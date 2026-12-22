@@ -187,7 +187,7 @@ error: claim: src/run/CONCEPT.als:23: EndsOnce breaks: "A run ends once."
   State$1: started Run$0; outcome Run$0 -> Failed$0
   State$2: started Run$0; outcome Run$0 -> Done$0
   Run$0: work Work$0
-  Work$0, Done$0, Failed$0
+  Work$0, Done$0, Failed$0, Interrupted$0
   four-loops question ask <id> --claim run.EndsOnce
 ```
 
@@ -196,10 +196,12 @@ error: claim: src/run/CONCEPT.als:23: EndsOnce breaks: "A run ends once."
   none to show, and then this line is left out. Several values, or none, stand in braces:
   `{Run$0, Run$1}`.
 - Then comes a line for each atom that a variable names, in that order: its subset signatures, `in
-  Lent`, then each of its fields, with `nothing` for an empty one. The atoms to which these lead, by a field
-  of one shown already, follow in the same way, and at last, on one line, those that have neither field nor subset.
-- The other atoms of the case are left out: no variable names them, and nothing shown leads to them. Where a claim
-  has no variable that names an atom, every atom is shown.
+  Lent`, then each of its fields, with `nothing` for an empty one. The atoms that no variable names
+  follow in the same way, and at last, on one line, those that have neither field nor subset.
+- Some moments are left out. Moments are the atoms of the signature `State`, and Alloy adds more of them than the claim
+  speaks of. Where the variables name one or more, as `pre` and `post` do here, a moment that none of them names is
+  left out, unless a field leads to it. Every other atom is shown, since it may be what breaks the claim: in `all b:
+  Book | lone of.b`, which says that a book is lent once at most, no variable names the two loans of the book.
 - The last line is the command that puts the case to the owner [as a
   question](questions.md#a-claim-that-breaks). It names the concept by the last part of its folder or, where that
   names another concept or several, by the whole folder, `src/run.EndsOnce`. A claim without a name has
