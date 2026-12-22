@@ -42,8 +42,8 @@
                   export FOUR_LOOPS_ALLOY_NATIVE="$folder"
                 else
                   unset FOUR_LOOPS_ALLOY_NATIVE
-                  echo "four-loops: Alloy's optimised solvers are not built for these sources;" \
-                    "make natives builds them, several times faster on large claims; then enter the shell again." >&2
+                  echo "four-loops: Alloy's optimised solver is not built for these sources;" \
+                    "make natives builds it, several times faster on large claims; then enter the shell again." >&2
                 fi
               fi
               ;;

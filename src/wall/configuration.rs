@@ -11,7 +11,7 @@ pub const CONFIGURATION: &str = ".four-loops/walls/import-linter.ini";
 
 impl Walls {
     /// The contracts of import-linter, two for each walled folder that is a package: one forbids the other
-    /// packages, one the package that holds them all. None where nothing is to be forbidden.
+    /// packages, one the package that holds them all. None without a concept, nor where nothing is to be forbidden.
     pub fn configuration(&self) -> Option<String> {
         // The packages among the folders, each with the folder from which its imports are found.
         let folders = self.concepts.iter().chain([&self.syncs, &self.shared]);
@@ -53,7 +53,7 @@ impl Walls {
         let roots: Vec<String> = roots.into_iter().filter(|root| !root.is_empty()).collect();
         let path = if roots.is_empty() { String::new() } else { format!("PYTHONPATH={} ", roots.join(":")) };
         let tops: Vec<String> = tops.into_iter().collect();
-        (!contracts.is_empty()).then(|| {
+        (!self.concepts.is_empty() && !contracts.is_empty()).then(|| {
             format!(
                 "# From the project's root: {path}lint-imports {CONFIGURATION}\n\
                  # Written by `four-loops page`: an edit here is lost.\n\

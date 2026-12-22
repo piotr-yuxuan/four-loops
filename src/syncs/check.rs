@@ -202,8 +202,9 @@ impl Checked {
                 return;
             }
         };
-        if let Some(OutOfStep { file, .. }) = configuration {
+        if configuration.is_some() {
             // Another tool reads it, on a server: this check applies the walls by itself.
+            let file = crate::wall::CONFIGURATION;
             let message = format!("{file} is out of step with the entries: `four-loops page` writes it again");
             self.found(Level::Note, "wall", message);
         }

@@ -8,7 +8,7 @@
 # In four-loops/, in the user's data folder, ${XDG_DATA_HOME:-~/.local/share}, it makes:
 #   alloy    Alloy 6.2, whose jar is alloy/share/alloy/alloy6.jar
 #   jdk      a JDK 21
-#   natives  the optimised solvers of these sources, once `make natives` has built them
+#   natives  the optimised solver of these sources, once `make natives` has built it
 # The first two come from the nixpkgs that flake.nix pins, by links that hold them against Nix's
 # collection of garbage. It ends by checking the claims of a new project, as `four-loops init` gives
 # it, with the installed binary, in an environment that names no Alloy, and fails when that does not pass. Without nix it links nothing,
@@ -46,8 +46,8 @@ if natives="$("$root/scripts/build-native-solvers.sh" --where)" && [[ -f $native
   solvers=" with optimised natives"
 else
   rm -f "$data/natives"
-  echo "the optimised solvers are not built, so Alloy runs with the jar's own, several times" \
-    "slower on large claims: on Linux, make natives builds them, then make install links them"
+  echo "the optimised solver is not built, so Alloy runs with the jar's own, several times" \
+    "slower on large claims: on Linux, make natives builds it, then make install links it"
 fi
 echo "linked: $data"
 

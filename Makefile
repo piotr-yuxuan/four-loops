@@ -35,7 +35,7 @@ measure:
 
 # The binary where the `four-loops` first on PATH stands, which the edit hook runs, taken
 # to be `<root>/bin/four-loops` as cargo installs it; else in cargo's own root.  Then Alloy,
-# a JDK and the optimised solvers, linked in the user's data folder, so that the binary
+# a JDK and the optimised solver, linked in the user's data folder, so that the binary
 # checks claims in any folder of the machine, outside `nix develop`; nix alone links them.
 install:
 	@bin=$$(command -v four-loops); \

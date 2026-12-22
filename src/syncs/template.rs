@@ -9,7 +9,7 @@ use clap::ValueEnum;
 use include_dir::{Dir, File, include_dir};
 
 use super::command_line::Stop;
-use super::entry_revised::{self, OutOfStep};
+use super::entry_revised;
 use super::kept_in_git::git;
 use super::project::{Project, SETTINGS, Settings};
 use super::{claude_settings, terminal};
@@ -249,7 +249,7 @@ impl Given {
 
     /// Writes what is made from the entries, as `four-loops page` does.
     fn page(&mut self) -> Result<(), Stop> {
-        for OutOfStep { file, text, .. } in entry_revised::out_of_step(&Project::read(&self.root)?)? {
+        for (file, text) in entry_revised::out_of_step(&Project::read(&self.root)?)? {
             let there = self.root.join(&file).exists();
             self.write(&file, &text).map_err(|reason| format!("{file} is not written: {reason}"))?;
             if self.files.get(&file) != Some(&Fate::Created) {

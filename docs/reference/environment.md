@@ -1,7 +1,7 @@
 # Environment
 
 four-loops reads these variables. `nix develop` in this repository sets the first two,
-and `FOUR_LOOPS_ALLOY_NATIVE` once `make natives` has built the solvers for its sources. Outside it,
+and `FOUR_LOOPS_ALLOY_NATIVE` once `make natives` has built the solver for its sources. Outside it,
 none is needed where `make install` has linked [Alloy beside the binary](#where-alloy-is-looked-for).
 
 | Variable | Needed by | Meaning |
@@ -26,7 +26,7 @@ link, or one that leads nowhere, `~/.local/share/` is looked in too. So Alloy is
 |---|---|---|
 | the Alloy jar | `FOUR_LOOPS_ALLOY_JAR` | `alloy`, whose `share/alloy/alloy6.jar` is the jar |
 | the JDK | `JAVA_HOME` | `jdk` |
-| the optimised solvers | `FOUR_LOOPS_ALLOY_NATIVE` | `natives`; with neither, the jar's own solvers run, more slowly |
+| the optimised solver | `FOUR_LOOPS_ALLOY_NATIVE` | `natives`; with neither, the jar's own runs, more slowly |
 
 `java` is never taken from the `PATH`: the solvers need a JDK that can load them. A variable that names
 something that is not there is said, and its link is not tried in its place. The verdicts kept in the

@@ -502,11 +502,8 @@ fn import_linter_breaks_the_same_contracts() {
 #[test]
 fn a_configuration_is_written_only_where_it_holds_a_rule() {
     assert_eq!(walls("src", &RUST.map(|other| (other, ""))).configuration(), None);
-    // The shared folder has its walls before there is a concept.
     let none = Walls::declare([], "src/gallery/syncs", "src/gallery/shared", PYTHON.map(PathBuf::from));
-    let text = none.configuration().unwrap();
-    let contracts: Vec<&str> = text.lines().filter(|line| line.starts_with("[importlinter:contract:")).collect();
-    assert_eq!(contracts, ["[importlinter:contract:gallery.shared]", "[importlinter:contract:gallery.shared-root]"]);
+    assert_eq!(none.configuration(), None, "no concept yet");
 }
 
 #[test]

@@ -136,8 +136,8 @@ shared one.
 import-linter, for a project in Python, in `.four-loops/walls/import-linter.ini`. Its first line gives the command, from the
 project's root: `lint-imports .four-loops/walls/import-linter.ini`, after `PYTHONPATH=src` where the packages lie in `src/`.
 
-The file is written when it would hold a contract, that is when the folder of a concept, or the shared one, holds an
-`__init__.py`. Elsewhere nothing is written, and a file that is there stays.
+The file is written once there is a concept, when it would hold a contract, that is when the folder of a concept, or the
+shared one, holds an `__init__.py`. Elsewhere nothing is written, and a file that is there stays.
 
 import-linter sees less than `check`, which is the judge. It does not see a folder without an `__init__.py`, nor an import
 that is found from the project's root alone, `src.photos.run`, and refuses a contract between a concept and one whose folder

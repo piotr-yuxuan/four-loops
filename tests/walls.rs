@@ -205,9 +205,12 @@ fn code_beside_the_folder_of_a_proposed_concept_is_told_once_it_is_accepted() {
     project.write("src/tools/loan/CONCEPT.proposed.md", &entry("Loan"));
     project.write("src/tools/queue/CONCEPT.proposed.md", &entry("Queue"));
     assert_eq!(said(&project, 0).len(), 1, "the counts alone");
-    assert_eq!(project.at_terminal(&["accept"], "", &["yes", "yes"]).code(), 0);
+    let line = project.at_terminal(&["accept"], "", &["yes", "yes"]).lines(0).pop().unwrap();
+    assert!(line.contains(CONTRACTS), "{line}");
+    let said = said(&project, 0);
+    assert_eq!(said.len(), 2, "with the counts, and the configuration in step: {said:#?}");
     assert_eq!(
-        said(&project, 0)[0],
+        said[0],
         "note: wall: src/tools/queue.py: the code of queue is not in its folder yet: 1 of its imports will cross a wall \
          once it is src/tools/queue/__init__.py"
     );
@@ -239,19 +242,16 @@ fn a_configuration_out_of_step_is_a_note_and_fails_nothing() {
     project.ok(&["page"]);
     project.write("src/gallery/late/__init__.py", "");
     assert!(mended().contains("gallery.late"));
-    std::fs::remove_dir_all(project.root().join("src/gallery/late")).unwrap();
-    project.ok(&["page"]);
-    // After the last concept has gone, the shared folder keeps its walls.
+    // Once the last concept has gone, nothing is to be written, whatever is a package, and what is there stays.
     for folder in ["shared", "syncs"] {
         project.write(&format!("src/{folder}/__init__.py"), "");
     }
+    std::fs::remove_dir_all(project.root().join("src/gallery/late")).unwrap();
+    project.ok(&["page"]);
+    let whole = project.read(CONTRACTS);
     std::fs::remove_dir_all(project.root().join("src/gallery")).unwrap();
-    let whole = mended();
-    assert!(whole.contains("[importlinter:contract:shared]") && !whole.contains("gallery"), "{whole}");
-    // Where no folder is a package any more, nothing is to be written, and what is there is left alone.
-    std::fs::remove_file(project.root().join("src/shared/__init__.py")).unwrap();
     assert_eq!(said(&project, 0).len(), 1, "the counts alone");
-    assert_eq!(project.ok(&["page"]), "Everything is in step with the entries: nothing is written.\n");
+    assert_eq!(project.ok(&["page"]), "written: AGENTS.md\n");
     assert_eq!(project.read(CONTRACTS), whole);
 }
 

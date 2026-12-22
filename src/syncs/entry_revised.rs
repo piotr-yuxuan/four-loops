@@ -10,7 +10,7 @@ use crate::acceptance::{self, Standing};
 use crate::shared::{file, path};
 use crate::{concept, page, wall};
 
-/// A file made from the entries that is not what they give.
+/// The page or a folder's file, when it is not what the entries give.
 pub struct OutOfStep {
     /// From the project's root.
     pub file: String,
@@ -26,24 +26,24 @@ pub fn page(project: &Project) -> Result<u8, Stop> {
     if mended.is_empty() {
         terminal::show("Everything is in step with the entries: nothing is written.\n");
     }
-    for OutOfStep { file, .. } in mended {
+    for file in mended {
         terminal::show(&format!("written: {file}\n"));
     }
     Ok(0)
 }
 
 /// Writes each file made from the entries that is not what they give, and gives these files.
-pub fn write(project: &Project) -> Result<Vec<OutOfStep>, Stop> {
+pub fn write(project: &Project) -> Result<Vec<String>, Stop> {
     let files = out_of_step(project)?;
-    for OutOfStep { file, text, .. } in &files {
+    for (file, text) in &files {
         project.write(file, text)?;
     }
-    Ok(files)
+    Ok(files.into_iter().map(|(file, _)| file).collect())
 }
 
-/// All that is to be written again; nothing while an entry does not read, while the page or a folder's file has no
-/// place, or while a link stands on the way to a file.
-pub fn out_of_step(project: &Project) -> Result<Vec<OutOfStep>, Stop> {
+/// All that is to be written again, each file, from the root, with its text; nothing while an entry does not read,
+/// while the page or a folder's file has no place, or while a link stands on the way to a file.
+pub fn out_of_step(project: &Project) -> Result<Vec<(String, String)>, Stop> {
     let unread = |found: &Found| -> String {
         let problems = found.written.iter().filter_map(|entry| entry.as_ref().err()).flatten();
         let file = format!("{}/{}", found.folder, concept::FILE);
@@ -53,12 +53,13 @@ pub fn out_of_step(project: &Project) -> Result<Vec<OutOfStep>, Stop> {
     if !problems.is_empty() {
         return Err(Stop::Refused(format!("nothing is written while an entry does not read:{problems}")));
     }
-    let mut files = pages(project).map_err(|stop| match stop {
+    let pages = pages(project).map_err(|stop| match stop {
         Stop::Refused(reason) => Stop::Refused(format!("nothing is written: {reason}")),
         unable => unable,
     })?;
-    files.extend(configuration(project, &project.walls()?)?);
-    let linked = files.iter().try_for_each(|made| file::unlinked(&project.root, &made.file));
+    let mut files: Vec<(String, String)> = pages.into_iter().map(|made| (made.file, made.text)).collect();
+    files.extend(configuration(project, &project.walls()?)?.map(|text| (wall::CONFIGURATION.into(), text)));
+    let linked = files.iter().try_for_each(|(file, _)| file::unlinked(&project.root, file));
     linked.map_err(|reason| Stop::Refused(format!("nothing is written: {reason}")))?;
     Ok(files)
 }
@@ -104,11 +105,10 @@ pub fn pages(project: &Project) -> Result<Vec<OutOfStep>, Stop> {
     Ok(files)
 }
 
-/// The walls' configuration, when it is not what these walls give.
-pub fn configuration(project: &Project, walls: &wall::Walls) -> Result<Option<OutOfStep>, String> {
+/// The walls' configuration that these walls give, when the file differs from it.
+pub fn configuration(project: &Project, walls: &wall::Walls) -> Result<Option<String>, String> {
     let written = project.text(wall::CONFIGURATION)?.unwrap_or_default().replace("\r\n", "\n");
-    let given = walls.configuration().filter(|given| *given != written);
-    Ok(given.map(|text| OutOfStep { file: wall::CONFIGURATION.into(), text, awaits: false }))
+    Ok(walls.configuration().filter(|given| *given != written))
 }
 
 /// The page that the entries give: a line for each `CONCEPT.md` that reads, then the name of each concept that is

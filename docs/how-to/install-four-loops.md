@@ -52,8 +52,8 @@ linked: /home/me/.local/share/four-loops
 checked without a development shell: claims: 14 of 14 checks passed in 427 ms, minisat with optimised natives, ...
 ```
 
-`make natives` may be left out. It builds optimised solvers for Alloy, on Linux, in about a minute,
-once for each machine. With them, a check of small claims, such as those of the example, takes [some tenths of a second
+`make natives` may be left out. It builds an optimised solver for Alloy, on Linux, in about a minute,
+once for each machine. With it, a check of small claims, such as those of the example, takes [some tenths of a second
 less](../explanation/alloy-measurements.md#small-claims-22-december-2026), and one of large claims is several times
 faster ([speed up Alloy](speed-up-alloy.md)).
 
@@ -61,12 +61,12 @@ faster ([speed up Alloy](speed-up-alloy.md)).
 
 1. It replaces the `four-loops` that is first on your `PATH`, if there is one. Otherwise cargo puts it
    in `~/.cargo/bin`, which must then be on your `PATH`.
-2. It links Alloy, a JDK and the optimised solvers in your data folder, `~/.local/share/four-loops/`,
+2. It links Alloy, a JDK and the optimised solver in your data folder, `~/.local/share/four-loops/`,
    where `four-loops` finds them. The links to Alloy and to the JDK also keep Nix from collecting the two as
    garbage. It then checks the claims of a new project, which `four-loops init` makes in a temporary folder, with
    nothing set in the environment, and fails if that does not pass.
 
-Where the solvers are not built, it says so, and Alloy runs with its own: run `make natives`, then
+Where the solver is not built, it says so, and Alloy runs with its own: run `make natives`, then
 `make install` again.
 
 Without Nix, you need Rust, a C compiler for tree-sitter, and the same `make install`. It then links

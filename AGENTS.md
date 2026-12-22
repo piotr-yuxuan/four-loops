@@ -118,9 +118,9 @@ To judge the tests of a concept:
 
 ## Alloy's speed
 
-- Alloy is fast only with the optimised solvers. `make natives` builds them, once per machine for
-  these sources; `nix develop` exports them, or says that they are missing. Enter the shell again
-  after building them.
+- Alloy is fast only with the optimised solver. `make natives` builds it, once per machine for
+  these sources; `nix develop` exports it, or says that it is missing. Enter the shell again
+  after building it.
 - Measure Alloy only when the line `claims:` of `four-loops check --fresh` reads "with optimised
   natives".
 
@@ -206,6 +206,6 @@ docs/                tutorials, how-to guides, reference, explanation (Diátaxis
                      decisions about the tool; `book/` is the design of the three books
 tests/               integration tests, and as fixtures the claims of a real project and the names that
                      two histories added, each remark on them judged
-scripts/             the build of optimised native solvers, the links to Alloy, a JDK and these
-                     solvers that `make install` makes beside the binary, and what `make measure` runs
+scripts/             the build of the optimised native solver, the links to Alloy, a JDK and this
+                     solver that `make install` makes beside the binary, and what `make measure` runs
 ```
