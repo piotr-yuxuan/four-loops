@@ -116,8 +116,8 @@ check LentOnce for 3 but 5 Loan
 ```
 
 A command is part of the specification, so changing its scope cites a ruling
-([Change the specification](change-the-specification.md)).
+([Change the specification](../research/the-tool-at-0.1/how-to/change-the-specification.md)).
 
-See [checks](../reference/checks.md) for every setting, and
+See [checks](../research/the-tool-at-0.1/reference/checks.md) for every setting, and
 [running Alloy fast](../explanation/running-alloy-fast.md) for why Alloy 6.2 is slow out of the
 box and what four-loops does about it.

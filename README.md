@@ -33,8 +33,8 @@ $ cd ~/my-project && four-loops init --locale en-GB
 ```
 
 Then write each concept in `.concepts/`, its Alloy, `<concept>.als`, beside its entry,
-`<concept>.en-GB.md`; follow [the tutorial](docs/tutorials/getting-started.md),
-and [install the hook](docs/how-to/install-the-hook.md), which gives each session of Claude Code the
+`<concept>.en-GB.md`; follow [the tutorial](docs/research/the-tool-at-0.1/tutorials/getting-started.md),
+and [install the hook](docs/research/the-tool-at-0.1/how-to/install-the-hook.md), which gives each session of Claude Code the
 project's words. It judges the names of Rust code alone, for now. For any other agent, one line in the
 project's `AGENTS.md` does it: "Before you name or change anything, run `four-loops concepts <path>`."
 
@@ -57,8 +57,8 @@ from the optimised solvers, not from switching the bounds off.
 tutorials to learn, how-to guides for a task, reference to look up, explanation to understand.
 `make book` makes a book of them, `docs/_book/index.html`, which opens without a server.
 four-loops keeps its own concepts with itself, in [.concepts/](.concepts/README.md).
-[examples/static-sql-lineage/](examples/static-sql-lineage/README.md) holds the concept store of a
-real Rust project, which the tests check.
+[The record of version 0.1](docs/research/the-tool-at-0.1/README.md) holds the concept store of a real
+Rust project, whose specification the tests check.
 
 ## Building and testing
 

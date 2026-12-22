@@ -41,7 +41,7 @@ lists every variable.
 $ four-loops --version
 ```
 
-Then follow [the tutorial](../tutorials/getting-started.md), whose first checks run Alloy. If a
+Then follow [the tutorial](../research/the-tool-at-0.1/tutorials/getting-started.md), whose first checks run Alloy. If a
 check says that the jar or Java is missing, one of the two variables is not set where you run it.
 
 ## Make it faster, if you like
@@ -52,5 +52,5 @@ several minutes, once for each machine. On a small store it makes a check severa
 
 ## Next
 
-[Adopt four-loops in an existing project](adopt-in-an-existing-project.md), then [install the hook
-in Claude Code](install-the-hook.md). After each update of your clone, run `make install` again.
+[Adopt four-loops in an existing project](../research/the-tool-at-0.1/how-to/adopt-in-an-existing-project.md), then [install the hook
+in Claude Code](../research/the-tool-at-0.1/how-to/install-the-hook.md). After each update of your clone, run `make install` again.

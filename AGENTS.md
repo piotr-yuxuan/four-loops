@@ -110,8 +110,6 @@ src/sweep.rs         the whole tree checked against the vocabulary, and the base
 src/diff.rs          the store's change by meaning between a revision and the work tree
 java/                the runner, one Java file embedded in the binary, and Kodkod's
                      MiniSat prover as upstream fixed it
-examples/            the concept store of static-sql-lineage, in pairs, which tests/demo.rs
-                     checks
 docs/                tutorials, how-to guides, reference, explanation (Diátaxis), and the
                      decisions about the tool; `book/` is the design of the two books
 tests/               integration tests and their fixtures, a store before pairs among them
