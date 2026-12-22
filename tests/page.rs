@@ -13,6 +13,7 @@ const SHELF: &str =
     "- **Shelf** (`src/shelf/`): keep books where a reader finds them. Done only there: deciding where a book stands.";
 const LOAN: &str =
     "- **Loan** (`src/loan/`): keep books where a reader finds them. Done only there: deciding where a book stands.";
+const ABOVE: &str = "\nThe concepts, each with its folder:\n\n";
 
 /// A project whose two concepts, *Shelf* and *Loan*, the owner accepted, all of it committed.
 fn accepted() -> Project {
@@ -69,6 +70,8 @@ fn a_line_edited_by_hand_puts_the_page_out_of_step() {
         (&format!("{SHELF}\n"), ""),
         ("## The words of this project", "## Some words"),
         (SHELF, &format!("{SHELF}\n{SHELF}")),
+        // The sentence that heads the lines, moved below them.
+        (&format!("{ABOVE}{LOAN}\n{SHELF}\n"), &format!("{LOAN}\n{SHELF}\n{ABOVE}")),
     ] {
         edit(&project, HOST, from, to);
         assert_eq!(said(&project, 1), [stale(HOST)], "{to}");

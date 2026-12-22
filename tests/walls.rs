@@ -230,6 +230,18 @@ fn a_configuration_edited_by_hand_is_out_of_step() {
     }
 }
 
+/// A folder's name may hold what the file itself writes between two folders.
+#[test]
+fn a_folder_whose_name_holds_a_comma_is_in_step_once_the_page_is_written() {
+    let files = [("src/lib.rs", ""), ("src/salt, pepper/mod.rs", ""), ("src/importing/mod.rs", "")];
+    let project = project(["salt, pepper", "importing"], &files);
+    assert_eq!(said(&project, 0).len(), 1, "the counts alone");
+    std::fs::remove_file(project.root().join(RULES)).unwrap();
+    assert_eq!(said(&project, 1)[0], stale(RULES));
+    assert_eq!(project.ok(&["page"]), format!("written: {RULES}\n"));
+    assert_eq!(said(&project, 0).len(), 1, "the counts alone");
+}
+
 #[test]
 fn a_configuration_that_lacks_what_awaits_the_owner_does_not_fail() {
     let project = rust("use crate::shared::day;\n");
