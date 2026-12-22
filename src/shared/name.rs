@@ -1,8 +1,9 @@
 //! The words of names, whatever language and case a name is written in.
 
 /// The words of a name, lower case: `RelationName`, `relation_name` and `RELATION_NAME` all give
-/// `relation`, `name`; an acronym is one word (`HTTPServer` gives `http`, `server`); digits are words of
-/// their own (`sql2dbt` gives `sql`, `2`, `dbt`). A phrase, or a whole text, is cut the same way.
+/// `relation`, `name`; an acronym is one word, in the plural too (`HTTPServer` gives `http`, `server`, and
+/// `JobIDs` gives `job`, `ids`); digits are words of their own (`sql2dbt` gives `sql`, `2`, `dbt`). A phrase, or a
+/// whole text, is cut the same way.
 pub fn words(name: &str) -> Vec<String> {
     let mut words = Vec::new();
     for part in name.split(|c: char| !c.is_alphanumeric()).filter(|part| !part.is_empty()) {
@@ -10,9 +11,15 @@ pub fn words(name: &str) -> Vec<String> {
         let mut start = 0;
         for i in 1..chars.len() {
             let (before, here) = (chars[i - 1], chars[i]);
-            let next_is_lower = chars.get(i + 1).is_some_and(|c| c.is_lowercase());
+            // The last capital of a run begins a word, unless what follows it makes the acronym plural.
+            let begins_word =
+                || match chars[i + 1..].iter().take_while(|c| c.is_lowercase()).collect::<String>().as_str() {
+                    "" | "s" => false,
+                    "es" => !matches!(here, 'S' | 'X' | 'Z'),
+                    _ => true,
+                };
             let boundary = (before.is_lowercase() && here.is_uppercase())
-                || (before.is_uppercase() && here.is_uppercase() && next_is_lower)
+                || (before.is_uppercase() && here.is_uppercase() && begins_word())
                 || (before.is_ascii_digit() != here.is_ascii_digit());
             if boundary {
                 words.push(chars[start..i].iter().collect::<String>().to_lowercase());
@@ -48,6 +55,12 @@ mod tests {
             ("IMPORT_RESULT", "import result"),
             ("importResult", "import result"),
             ("HTTPServer", "http server"),
+            ("JobIDs", "job ids"),
+            ("PublicAPIs", "public apis"),
+            ("IDsOf", "ids of"),
+            ("OSes", "oses"),
+            ("ASet", "a set"),
+            ("AYes", "a yes"),
             ("sql2dbt", "sql 2 dbt"),
             ("définition file", "définition file"),
             ("__init__", "init"),
@@ -63,6 +76,8 @@ mod tests {
             ("ImportResult", "result", Some((1, false))),
             ("run_results", "result", Some((1, true))),
             ("Boxes", "box", Some((0, true))),
+            ("JobIDs", "ID", Some((1, true))),
+            ("PublicAPIs", "API", Some((1, true))),
             ("entries_of", "entry", Some((0, true))),
             ("definition_files", "definition file", Some((0, true))),
             ("file_definition", "definition file", None),

@@ -34,7 +34,8 @@ walls](walls.md#the-counts), the sources are those that git sees below the folde
 A name is split into words where its case changes, at its underscores and around its digits:
 `ImportResult`, `import_result` and `IMPORT_RESULT` hold *import* and *result*. A name holds a word when
 that word is one of its own, in the singular or in the plural, whatever the case; it holds a phrase when the words of
-the phrase follow one another in it. So `run_results` holds *result*, and `resulting` does not.
+the phrase follow one another in it. So `run_results` holds *result*, and `resulting` does not. An acronym is one word, in
+the plural too: `JobIDs` holds *ID*.
 
 A concept **avoids** the words that its entry lists under *Words to avoid*. It **owns** its own name and
 the words that its entry lists under *Words to use*.
