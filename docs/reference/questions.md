@@ -148,11 +148,12 @@ to a subagent, nor in a session with nobody to ask, and refuses one whose two en
 | the title of an ending | Keeps that ending as the answer. |
 | `neither`, with words after it or not | Keeps `neither`, with these words. |
 | `Not now`, or no reply | Changes nothing: an answer kept until now stays. Nothing is said. |
-| anything else, `1`, `2` and `not yet` included | Changes nothing. The agent is told so and, if the owner settled the question in their own words, how to record them as [relayed](#answer). |
+| anything else, `1`, `2` and `not yet` included | Changes nothing. The agent is told so: if the owner settled the question in their own words, how to record them as [relayed](#answer), or, if they had answered it themself before, to put it again. |
 
 The answer is kept as at a terminal: it is the owner's own, not a relayed one, so that it confirms or replaces one that an agent
 relayed; the same choice without words keeps the words; and a file that changed meanwhile is not written over. When the
-question of the dialog is no longer, word for word, what the file gives, nothing is kept and nothing is said.
+question of the dialog is no longer, word for word, what the file gives, nothing is kept and nothing is said. The call holds one
+question, so that its one reply is the answer, whatever text Claude Code files it under.
 
 Once an answer is kept, a notice tells the owner which, and only then what was recommended, if anything was:
 

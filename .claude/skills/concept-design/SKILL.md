@@ -128,9 +128,9 @@ one thing. No type, no reason, no sign of the ending that you prefer. In a move,
    `four-loops question show run-ends-once` prints them; leave out what it says above the case, what the entry "would then
    say", and the command at its end. Ask for 1, 2, neither, or "it does not matter yet", and why in a few words; end your turn.
 3. **See that it is kept.** Of an ending picked in the dialog, four-loops says so beside the reply, with the recommendation:
-   record nothing. What they said in their own words, you record: `four-loops question answer run-ends-once --choice 1
-   --words "<their own words>"`, where the choice is `1`, `2`, `neither` or `"not yet"`; it then prints the recommendation.
-   Tell them the recommendation. If it is not what they chose, ask whether they keep their answer, and wait; if they change
+   record nothing. Where nothing is said beside it, nothing was kept: put the question again. What they said in their own
+   words, you record: `four-loops question answer run-ends-once --choice 1 --words "<their own words>"`, where the choice is
+   `1`, `2`, `neither` or `"not yet"`; it then prints the recommendation. Tell them the recommendation. If it is not what they chose, ask whether they keep their answer, and wait; if they change
    it, put the question again.
 4. **Write it down** in the proposals, the entry and its claim together, and run `four-loops check`. Say in a line
    what changed, then put the next case.

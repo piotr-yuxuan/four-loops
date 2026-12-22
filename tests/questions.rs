@@ -199,6 +199,22 @@ fn an_ending_picked_in_a_dialog_is_the_owners_answer() {
     );
 }
 
+/// An app may hand the call back otherwise than it was put, and file the reply under a text of its own.
+#[test]
+fn an_answer_is_known_by_its_words_whatever_an_app_made_of_the_call() {
+    let project = project();
+    let mut shown = put(&project, ID);
+    let text = shown["question"].as_str().unwrap().split_whitespace().collect::<Vec<_>>().join(" ");
+    shown["question"] = json!(text);
+    shown["kind"] = json!("choice");
+    shown.as_object_mut().unwrap().remove("header");
+    shown["options"][2].as_object_mut().unwrap().remove("description");
+    let mut event = reply(&project, &shown, None);
+    event["tool_response"]["answers"] = json!({ "Where is the book": " Bob finds a second copy. " });
+    notice(project.hook(&event));
+    assert_eq!(choice(&project), Some(("2".into(), None)));
+}
+
 #[test]
 fn an_answer_given_in_a_dialog_is_changed_in_another() {
     let project = project();

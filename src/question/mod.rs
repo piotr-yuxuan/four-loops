@@ -259,7 +259,7 @@ impl Said {
     /// Reads what the owner replied in a dialog: the title of an option, or `neither` with their words. No reply is
     /// `Not now`. They saw no `1` and no `2`, which are no answer there.
     pub fn picked(dialog: &Dialog, reply: &str) -> Said {
-        match (dialog.options.iter().position(|(title, _)| title == reply), Said::read(reply)) {
+        match (dialog.options.iter().position(|(title, _)| *title == on_one_line(reply)), Said::read(reply)) {
             (Some(0), _) => Said::NotYet,
             (Some(1), _) => Said::Chosen(Choice::First, None),
             (Some(_), _) => Said::Chosen(Choice::Second, None),

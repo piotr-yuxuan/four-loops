@@ -67,7 +67,8 @@ If neither ending is right, use the row where you type:
 
 - `neither`, followed by what should happen: `neither, show the next picture of the album`. It is kept with your words.
 - Anything else, such as a question, or `the first, she took it out`. This is how you add words to an ending. The dialog keeps none
-  of it: Claude reads it and, if it settles the question, records it for you, as [in conversation](#answer-in-conversation).
+  of it: Claude reads it and, if it settles the question, records it for you, as [in conversation](#answer-in-conversation). Where
+  you had answered before, it opens the dialog again instead, for you to pick.
 
 When the case does not matter today, pick `Not now`. The question stays open, and blocks nothing. When you close the dialog, Claude stops
 there. When you do not understand the case, say so: Claude asks again with a smaller one.

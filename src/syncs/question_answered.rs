@@ -202,7 +202,8 @@ pub fn replied(folder: &Path, shown: impl Fn(&Dialog) -> bool, reply: &str, sess
             let record = format!("question answer {id} --choice <1, 2 or neither> --words '<their words>'");
             return ToAgent::Told(format!(
                 "nothing is kept of {id}: this reply picks no ending. If the owner settled it in their own words, record \
-                 these as they are, with `{}`, where 1 and 2 are the endings in their order, without `Not now`",
+                 these as they are, with `{}`, where 1 and 2 are the endings in their order, without `Not now`. If they \
+                 had answered it themself before, put it to them again instead, to pick an ending",
                 terminal::command(&project.root, &record)
             ));
         }
