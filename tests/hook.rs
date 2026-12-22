@@ -227,6 +227,16 @@ fn a_shell_command_that_writes_an_entry_is_refused() {
             "(rm src/run/CONCEPT.md)",
             "if true; then rm src/run/CONCEPT.md; fi",
             "LANG=C /usr/bin/rm src/run/CONCEPT.md",
+            // A word that touches a redirection is still an argument, and one that holds a `#` no comment.
+            "rm src/run/CONCEPT.md>notes.txt",
+            "rm draft#1.md src/run/CONCEPT.md",
+            // A backslash keeps the next character as it is, and joins a line to the next.
+            "rm src/run/CONCEPT\\.md",
+            "rm \\\n src/run/CONCEPT.md",
+            // It escapes a quote between double quotes alone.
+            "rm \"a \\\"draft\\\".md\" src/run/CONCEPT.md && ls",
+            "rm \"draft\\\\\" src/run/CONCEPT.md && ls",
+            "rm 'draft\\' src/run/CONCEPT.md && ls",
             // A heredoc's body ends at its delimiter, and a shift is no heredoc.
             "cat > notes.txt <<'EOF'\nsome notes\nEOF\nrm src/run/CONCEPT.md\n",
             "echo $((1<<2))\nrm src/run/CONCEPT.md\n",
@@ -244,6 +254,8 @@ fn a_shell_command_that_writes_an_entry_is_refused() {
             "git -c core.hooksPath=/x/.four-loops/hooks checkout main",
             "cat > src/run/CONCEPT.proposed.md <<'EOF'\nrm src/run/CONCEPT.md\necho x > src/run/CONCEPT.md\nEOF\n",
             "cat > notes.txt <<-EOF\n\trm src/run/CONCEPT.md\n\tEOF\n",
+            // No variable has such a name: this runs a command called `a-b=1`.
+            "a-b=1 rm src/run/CONCEPT.md",
         ],
     );
 }
@@ -293,6 +305,7 @@ fn reading_an_entry_is_silent() {
             "git add .four-loops src/run/CONCEPT.md && git diff --cached -- .four-loops",
             "echo \"rm src/run/CONCEPT.md\"",
             "echo done # > src/run/CONCEPT.md",
+            "echo done # and not echo x > src/run/CONCEPT.md",
         ],
     );
 }

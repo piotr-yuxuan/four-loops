@@ -391,6 +391,18 @@ fn a_project_without_src_is_told_what_to_set() {
 }
 
 #[test]
+fn a_rust_project_new_or_with_src_has_no_folder_to_set() {
+    for sources in [&[][..], &["Cargo.toml", "src/lib.rs"]] {
+        let project = Project::new();
+        for source in sources {
+            project.write(source, "");
+        }
+        let stdout = project.ok(&["init", "rust"]);
+        assert!(!stdout.contains("`concepts = "), "{sources:?}: {stdout}");
+    }
+}
+
+#[test]
 fn a_makefile_that_was_there_is_to_be_given_the_line_of_the_check() {
     let project = Project::new();
     project.write("Makefile", "check:\n\ttrue\n");
