@@ -77,8 +77,13 @@ A bullet begins with `- ` or `* ` at the start of its line, and goes on over the
 follow it. Emphasis and code marks in it are dropped. A bullet has no bullet of its own.
 
 Each bullet gives one word or one phrase, up to its first colon: letters, digits and spaces, and inside a word a hyphen, an
-apostrophe, a dot or an underscore. It may stand between double quotation marks. Two words are two bullets: `- result, status: say
-outcome` is refused, since no name would ever be found to hold *result, status*.
+apostrophe, a dot or an underscore. It may stand between double quotation marks. Any other sign is refused, since
+no name would ever be found to hold it, and the finding names the first one. A word such as *I/O* is written as a name
+would write it, `- io`; two words, such as *result, status*, are two bullets:
+
+```console
+error: entry: src/run/CONCEPT.md:29: "result, status" holds "," where no name can: write it as a name would, or give each word its own bullet, with what to say of it after a colon
+```
 
 A **word to use** has one of these forms:
 
@@ -117,7 +122,7 @@ once, each with its line:
 | A required section is missing | the title's |
 | A line holds the name of a section, and is no heading | that line's |
 | A line of a section of words is in no bullet, or begins a bullet inside another | that line's |
-| A bullet does not read: no word, more than a word or a phrase, or nothing after the colon or the comma | the bullet's |
+| A bullet does not read: no word, a sign that no name holds, or nothing after the colon or the comma | the bullet's |
 
 ```console
 $ four-loops check

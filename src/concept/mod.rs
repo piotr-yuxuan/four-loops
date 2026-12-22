@@ -298,12 +298,15 @@ fn worded(bullet: &str) -> Result<(&str, Option<&str>), String> {
     let held = |(at, c): (usize, &char)| {
         c.is_alphanumeric() || *c == ' ' || (['-', '\'', '’', '.', '_'].contains(c) && inside(at))
     };
-    if !characters.iter().enumerate().all(held) {
-        return Err(format!(
-            "\"{word}\" is more than a word or a phrase: give each word its own bullet, and what to say of it after a colon"
-        ));
+    match characters.iter().enumerate().find(|&sign| !held(sign)) {
+        None => Ok((word, said)),
+        // Quoted as Rust does, a sign that nobody sees shows its code.
+        Some((_, sign)) => Err(format!(
+            "\"{word}\" holds {:?} where no name can: write it as a name would, or give each word its own bullet, with \
+             what to say of it after a colon",
+            sign.to_string()
+        )),
     }
-    Ok((word, said))
 }
 
 /// A word to avoid, from the text of its bullet.
@@ -497,13 +500,16 @@ mod tests {
             ("result", "in no bullet"),
             ("* result: say outcome\nor ending", "in no bullet"),
             ("- ending: say outcome\n  - result: say outcome", "in no bullet"),
-            ("- result, status: say outcome", "more than a word or a phrase"),
-            ("- result / status: say outcome", "more than a word or a phrase"),
-            ("- result (say outcome)", "more than a word or a phrase"),
-            ("- result -> outcome", "more than a word or a phrase"),
-            ("- result - say outcome", "more than a word or a phrase"),
-            ("- re\u{200b}sult: say outcome", "more than a word or a phrase"),
-            ("- ...: say outcome", "more than a word or a phrase"),
+            ("- result, status: say outcome", "holds \",\" where"),
+            ("- result / status: say outcome", "holds \"/\" where"),
+            ("- I/O: say outcome", "holds \"/\" where"),
+            ("- result (say outcome)", "holds \"(\" where"),
+            ("- result -> outcome", "holds \"-\" where"),
+            ("- result - say outcome", "holds \"-\" where"),
+            ("- result -status: say outcome", "holds \"-\" where"),
+            ("- result- status: say outcome", "holds \"-\" where"),
+            ("- re\u{200b}sult: say outcome", "holds \"\\u{200b}\" where"),
+            ("- ...: say outcome", "holds \".\" where"),
         ] {
             let (line, message, place) = problem("- result: say outcome", bullet, "- job: say run");
             assert!(line == place - 1 && message.contains(said), "{bullet}: {line}: {message}");
