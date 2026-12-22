@@ -4,7 +4,8 @@
 all that four-loops needs. The project may be new or have years of code.
 
 `init` replaces nothing. It creates a file that is missing, completes four files that it knows how to complete, and
-leaves every other file as it is. It can be run again: a second time, it changes nothing.
+leaves every other file as it is. It can be run again: a second time, it changes nothing, and
+after an update of four-loops it gives what is missing ([update a project](../how-to/update-what-init-gave.md)).
 
 ## A new project, or one that has code
 
@@ -80,7 +81,7 @@ code. The claims pass, and the owner has not accepted it, so that the first `fou
 ```console
 $ four-loops check
 awaiting the owner: acceptance: Run was never accepted
-claims: 10 of 10 checks passed in 272 ms, minisat with optimised natives, Alloy 6.2.0, ran
+claims: 14 of 14 checks passed in 209 ms, minisat with optimised natives, Alloy 6.2.0.202501090817, ran
 walls: 4 files and 0 imports read, 1 file in no concept's folder
 passed; 1 awaits the owner: `cd '/home/me/photos' && four-loops accept`
 ```
@@ -122,6 +123,6 @@ Then, each when there is something to say:
   that is a link is left as it is, and named when it lacks something. Two cases need nothing: a `CLAUDE.md` that leads to
   `AGENTS.md`, and an `AGENTS.md` that leads to another file of the project, in which the page is written;
 - a `.claude/settings.json` that is no JSON, or whose lists are none, is left as it is;
-- the page is not written while an entry does not read, while its marks are no pair, or where `concepts` names no folder.
+- the page is not written while an entry does not read, while its markers are no pair, or where `concepts` names no folder.
 
 Where `four-loops.toml` exists and does not read, `init` writes nothing, and [exits 2](commands.md#exit-statuses).
