@@ -62,7 +62,8 @@ answer for; a small program may have one or two. A thing that serves no purpose 
 does. Put them in one table: concept, purpose, folder, what of today's code it gathers, by name and file. The folder is
 `<concepts>/<name>/`, with the `concepts` of `four-loops.toml`. Keep the owner's words where they serve. Write the
 proposals, then run `four-loops page`: whoever starts a session before the owner accepts finds their names there.
-Run it again when a proposal comes, goes or changes its name. The walls hold between proposed concepts too: the check
+Run it again when a proposal comes, goes or changes its name. Whoever commits the page commits the proposals that it
+names with it, or the check fails in every other clone. The walls hold between proposed concepts too: the check
 notes each import from one to another that the owner's yes would turn into an error, and what to do with it.
 
 ## 4. Check it against the criteria

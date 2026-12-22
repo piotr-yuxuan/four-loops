@@ -73,7 +73,9 @@ waits:
 - **Queue** (`src/queue/`): only proposed. Its text waits for the owner in `CONCEPT.proposed.md`.
 ```
 
-It says nothing of what the text says, which is not the owner's yet. A proposal that changes an entry changes nothing on
+It says nothing of what the text says, which is not the owner's yet. The line stands only as long as the proposal
+does: commit the page together with the proposals that it names, and run `four-loops page` after deleting one. In a clone
+that has the page without the proposal, `check` gives an error. A proposal that changes an entry changes nothing on
 the page before it is accepted.
 
 ## The file of a folder
