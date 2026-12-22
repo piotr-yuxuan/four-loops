@@ -27,6 +27,8 @@ in the owner's words what it means: read it before you write there.
 - Use each word for what it means here, in names, comments and conversation. For a word to avoid, say what
   stands beside it.
 - Before you add a type or a function, look for the concept that already holds the idea, and extend it.
+- Before you name a new type or function, run `four-loops ask <word>`: it says what the word means here and
+  which names hold it.
 - What is done in one concept is done there and nowhere else.
 - No concept's folder imports another's. A reaction between concepts lives in `src/syncs/`; a name, a path or
   another value without meaning lives in `src/shared/`.
@@ -178,6 +180,8 @@ src/syncs/           the synchronizations, one file per reaction: `check.rs`, al
                      follows from an acceptance; `claim_broken.rs`, what the check says of a claim that
                      breaks, and the question that it raises; `question_answered.rs`, `question`;
                      `agent_edits_entry.rs`, the edits and the commands that an agent is refused;
+                     `agent_names_something.rs`, `ask`, and what an agent is told of the names that an
+                     edit adds;
                      `subagent_starts.rs`, the page given to a subagent; `template.rs`, `init`, what a
                      project is given; `claude_settings.rs`, what Claude Code's settings of a
                      project lack; `hook.rs`, Claude Code's protocol alone; `shell.rs`, the
