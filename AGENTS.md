@@ -67,8 +67,8 @@ Every change follows the skill `workflow:plans`: load it before the first edit. 
   commit.
 - A decision about the tool whose reasons will be asked for again is a page of `docs/decisions/`, in
   MADR's short form.
-- The hook of `.claude/settings.json` runs the `four-loops` on `PATH`. If it blocks every edit, put the
-  kept copy of version 0.1.0 back: `cp ~/.local/bin/four-loops-0.1.0 ~/.local/bin/four-loops`.
+- The hook of `.claude/settings.json` runs the `four-loops` on `PATH`, which `make install` puts there from
+  this tree. After a merge that changes the hook, or what `check` says, install it again.
 
 Write en-US in code, comments and entries. clippy's `cognitive_complexity` at 10 stands for the
 owner's McCabe limit of 10; a flat dispatch of the command line's verbs is the one exception.
@@ -133,17 +133,18 @@ Their claims, `CONCEPT.als` beside the entry, are checked with them. `tests/own_
 at a time in the actions of these claims, and names every claim that then breaks. Give a claim that you add
 its fault there: one that no fault breaks says nothing.
 
-`.concepts/` is the old store of the same concepts, as the code was before it was organised by concept.
-Leave it alone until it is retired: the hook of the installed `four-loops` guards it and speaks of it, and
-nothing in the tree reads it, so that its advice on homes says nothing of the code below. Never run
-`four-loops decision accept` or `four-loops open` in the owner's place: give them the command.
+An entry and its claims are the owner's, here as in any project of four-loops: the hook refuses an agent's edit of
+them, in every worktree. Write the whole new text to `CONCEPT.proposed.md` or
+`CONCEPT.proposed.als` beside the file, say in the plan what it changes and why, and commit it: `check` then
+reads the claims as proposed, and says that the proposal awaits the owner. Never run `four-loops accept`,
+`decline`, or `question answer` without `--choice`, in their place: give them the command. When a proposal changes
+a text that `tests/own_claims.rs` plants a fault in, make the test hold with the text as it is and as proposed.
 
 ## Layout
 
 ```
 four-loops.toml      where four-loops finds the concepts of this repository
 .four-loops/walls/   the walls between the concepts for ast-grep, written by `four-loops page`
-.concepts/           the old store, which waits to be retired
 src/main.rs          the entry point, which only calls `syncs`
 src/concept/         Concept: the format of an entry, read, with all that is wrong with one
 src/claim/           Claim: all that runs Alloy, an item's claims checked, the report cached

@@ -40,10 +40,12 @@ Any other key is refused, `asked` and `answer` included: these are four-loops' t
 The **id** is a few words that whoever asks chooses, such as `run-ends-once`: a letter or a digit of ASCII, then
 letters, digits, `.`, `_` and `-`. An id that is already in use is refused.
 
+The command prints where the question is kept, and the whole command by which the owner answers it.
+
 ### A claim that breaks
 
 `four-loops question ask <id> --claim run.EndsOnce` asks about [a claim that
-breaks](claims.md#a-claim-that-breaks): the concept, named by its title or its folder in any case, then the
+breaks](claims.md#a-claim-that-breaks): the concept, named [as `accept` names it](acceptance.md#accept), then the
 name of the claim. Standard input may then be empty, for this is what four-loops fills in:
 
 | Key | Is |
@@ -55,9 +57,12 @@ name of the claim. Standard input may then be empty, for this is what four-loops
 
 What the input gives of `case` and of the two endings stands in the place of these: a case told as a story is
 easier to judge than atoms. `about` and `from` are refused there. A `run` that breaks because it finds nothing
-has no counterexample, so that the input must tell the case.
+has no counterexample, and the two endings above say nothing of it, so that the input must give the case and both
+endings.
 
-A claim that holds, or that nobody could check, is not asked.
+A claim that holds, or that nobody could check, is not asked. No claim is checked in a file that holds [a word of
+time](claims.md#actions-over-two-moments) or [a carriage return alone](claims.md#the-file), nor in one whose facts
+contradict each other: the refusal then says which of these it is.
 
 ## The file
 
@@ -149,4 +154,4 @@ A file that does not read is an error.
 |---|---|
 | 0 | Done; for `answer` at a terminal, whatever the owner types. |
 | 1 | Refused: what is asked is no question, its id is in use, the claim holds or has no verdict, `answer` without a terminal or `--choice`, an answer of the owner that an agent would replace, an answered question withdrawn without a terminal, a file that does not read or that changed meanwhile. |
-| 2 | The project has no question, no concept or no claim of that name, the id or the choice does not read, or there is no project. |
+| 2 | The project has no question, no concept or no claim of that name, or several concepts of it, the id or the choice does not read, or there is no project. |

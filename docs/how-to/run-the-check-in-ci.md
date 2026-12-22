@@ -19,7 +19,8 @@ owner sleeps.
 
 ## Add it to the project's own check
 
-Where the project has one command that checks everything, add four-loops to it. With `make`:
+`four-loops init` gives a new project a `Makefile` that does this already. In a project that has code, it prints the line
+to add. Where the project has one command that checks everything, add that line to it. With `make`:
 
 ```make
 check:
@@ -30,7 +31,7 @@ On your machine, `make check` now ends with the verdict on the concepts:
 
 ```console
 $ make check
-claims: 8 of 8 checks passed in ...
+claims: 11 of 11 checks passed in ...
 walls: 6 files and 4 imports read, 1 file in no concept's folder
 passed
 ```
@@ -70,7 +71,7 @@ $ ast-grep scan --rule .four-loops/walls/ast-grep.yml
 It prints nothing when no import crosses. When one does, it shows the line and exits with status 1:
 
 ```console
-error[wall-src-importing]: This crosses the wall of importing. A reaction between concepts belongs in src/syncs/; a name or a value without meaning, in src/shared/. Do not copy the type.
+error[wall-src-importing]: This crosses the wall of importing. A reaction between concepts belongs in src/syncs/; a name or a value without meaning, in src/shared/. A value with a meaning stays where it is, and a synchronization hands it over. Do not copy the type.
   ┌─ src/importing/mod.rs:5:27
   │
 5 │ use crate::run::{Outcome, Run};
@@ -106,7 +107,7 @@ you have. An import that crosses a wall no longer gets into a commit:
 
 ```console
 $ git commit -am "Bring Run to Importing"
-error: wall: src/importing/mod.rs:5: `crate::run::Run` crosses the wall between importing and run. If this is a reaction of one to the other, it belongs in src/syncs/; if it is a name or a value without meaning, in src/shared/. Do not copy the type.
+error: wall: src/importing/mod.rs:5: `crate::run::Run` crosses the wall between importing and run. If this is a reaction of one to the other, it belongs in src/syncs/; if it is a name or a value without meaning, in src/shared/. A value with a meaning stays where it is, and a synchronization hands it over. Do not copy the type.
 ...
 failed: 1 error
 ```

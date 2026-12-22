@@ -25,7 +25,9 @@ pred ask[pre, post: State, q: Question] {
   post.answers = pre.answers
   post.seen = pre.seen
 }
--- answer: the owner's, who then sees the recommendation, and may answer again.
+-- answer: the owner's, who then sees the recommendation, and may answer again. An agent may record what they said in
+-- conversation: that is the owner's answer here, since who types it is left out. Nothing here would notice an agent that
+-- records what the owner never said.
 pred answer[pre, post: State, who: Person, q: Question, a: Answer] {
   who = Owner and q in pre.asked
   post.asked = pre.asked
@@ -39,18 +41,20 @@ pred not_yet[pre, post: State, who: Person, q: Question] {
   post.answers = pre.answers
   post.seen = pre.seen
 }
--- withdraw: the question goes. Its answer, when it has one, stays: the entry says nothing else of it.
-pred withdraw[pre, post: State, q: Question] {
+-- withdraw: anyone's, until it is answered; then the owner's alone. The question goes with all that was kept of it, its
+-- answer too, as the program does: the entry does not say what becomes of the answer.
+pred withdraw[pre, post: State, who: Person, q: Question] {
+  q in pre.answers.Answer implies who = Owner
   post.asked = pre.asked - q
-  post.answers = pre.answers
-  post.seen = pre.seen
+  post.answers = pre.answers - q -> Answer
+  post.seen = pre.seen - q
 }
 -- Any action, by whoever acts.
 pred step[pre, post: State, who: Person] {
   (some q: Question | ask[pre, post, q]) or
   (some q: Question, a: Answer | answer[pre, post, who, q, a]) or
   (some q: Question | not_yet[pre, post, who, q]) or
-  (some q: Question | withdraw[pre, post, q])
+  (some q: Question | withdraw[pre, post, who, q])
 }
 
 -- "the recommendation shown only after"
@@ -73,13 +77,23 @@ check AnswerIsKept for 4
 assert ItWaitsForThem {
   all pre, post: State, q: waiting[pre] {
     not_yet[pre, post, Owner, q] implies q in waiting[post]
-    withdraw[pre, post, q] implies q not in waiting[post]
-    all other: Question - q |
-      (ask[pre, post, other] or withdraw[pre, post, other] or some a: Answer | answer[pre, post, Owner, other, a])
+    all who: Person | withdraw[pre, post, who, q] implies q not in waiting[post]
+    all other: Question - q, who: Person |
+      (ask[pre, post, other] or withdraw[pre, post, who, other] or some a: Answer | answer[pre, post, Owner, other, a])
         implies q in waiting[post]
   }
 }
 check ItWaitsForThem for 4
+
+-- "withdraw: anyone's, until it is answered; then the owner's alone"
+-- Nobody else makes an answered question go, by whatever action; one that waits goes for anybody as for the owner.
+assert WithdrawnByWhom {
+  all pre, post: State, other: Person - Owner, q: pre.asked {
+    q in pre.answers.Answer and step[pre, post, other] implies q in post.asked
+    q in waiting[pre] and withdraw[pre, post, Owner, q] implies withdraw[pre, post, other, q]
+  }
+}
+check WithdrawnByWhom for 4
 
 -- "a question is asked as one small case with two endings, "neither" and "not yet" allowed, the recommendation
 -- shown only after; the owner answers, and the answer is kept"

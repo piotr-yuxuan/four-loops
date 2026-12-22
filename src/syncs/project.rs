@@ -204,15 +204,26 @@ impl Project {
         Ok(Project { root: root.to_owned(), settings, concepts, gone: gone.collect(), questions })
     }
 
-    /// The concept of this name or of this folder, in any case; the last part of the folder's path will do.
+    /// The concept in this folder, else the one of this name, else the one in a folder whose path ends with this
+    /// part, in any case. A name that several concepts bear in the same way chooses none of them.
     pub fn concept(&self, named: &str) -> Result<&Found, Stop> {
         let folder = path::relative(Path::new(""), &path::normalize(Path::new(named))).to_lowercase();
         let key = acceptance::key(named);
-        let called =
-            |found: &&Found| acceptance::key(&found.item.name) == key || found.concept.folder.to_lowercase() == folder;
-        let last = |found: &&Found| found.concept.folder.to_lowercase().rsplit('/').next() == Some(&folder);
-        let found = self.concepts.iter().find(called).or_else(|| self.concepts.iter().find(last));
-        found.ok_or_else(|| Stop::Unable(format!("no concept of this project is named {named:?}, nor its folder")))
+        let ways: [&dyn Fn(&Found) -> bool; 3] = [
+            &|found| found.concept.folder.to_lowercase() == folder,
+            &|found| acceptance::key(&found.item.name) == key,
+            &|found| found.concept.folder.to_lowercase().rsplit('/').next() == Some(&folder),
+        ];
+        let found = ways.map(|way| self.concepts.iter().filter(|found| way(found)).collect::<Vec<_>>());
+        match found.into_iter().find(|found| !found.is_empty()).as_deref() {
+            None => Err(Stop::Unable(format!("no concept of this project is named {named:?}, nor its folder"))),
+            Some([found]) => Ok(found),
+            Some(several) => {
+                let folders: Vec<&str> = several.iter().map(|found| found.concept.folder.as_str()).collect();
+                let folders = folders.join(", ");
+                Err(Stop::Unable(format!("{named:?} names several concepts: write the folder of one: {folders}")))
+            }
+        }
     }
 
     /// The text of a file, none when it does not exist. The path is from the root.

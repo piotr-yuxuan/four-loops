@@ -31,6 +31,34 @@ const MANIFESTS: [&str; 3] = ["Cargo.toml", "pyproject.toml", "setup.py"];
 const CHECK: &str = "if command -v four-loops >/dev/null; then four-loops check; else echo \"four-loops is not \
                      installed: entries and walls not checked\"; fi";
 
+/// The names that no crate can bear, in lower case: the keywords of Rust 2024, those that it reserves, and the
+/// crates that come with the compiler.
+const RUST_KEEPS: &str = "
+    abstract as async await become box break const continue crate do dyn else enum extern false final fn for gen if
+    impl in let loop macro match mod move mut override priv pub ref return self static struct super trait true try
+    type typeof unsafe unsized use virtual where while yield
+    alloc core proc_macro std test";
+
+/// The names that no package can bear, in lower case: the keywords of Python and the modules of its library, as
+/// `sys.stdlib_module_names` of Python 3.14 gives them. A package of such a name takes the module's place.
+const PYTHON_KEEPS: &str = "
+    and as assert async await break class continue def del elif else except finally for from global if import in is
+    lambda nonlocal not or pass raise return try while with yield
+    abc annotationlib antigravity argparse array ast asyncio atexit base64 bdb binascii bisect builtins bz2
+    calendar cmath cmd code codecs codeop collections colorsys compileall compression concurrent configparser
+    contextlib contextvars copy copyreg csv ctypes curses dataclasses datetime dbm decimal difflib dis doctest email
+    encodings ensurepip enum errno faulthandler fcntl filecmp fileinput fnmatch fractions ftplib functools gc
+    genericpath getopt getpass gettext glob graphlib grp gzip hashlib heapq hmac html http idlelib imaplib importlib
+    inspect io ipaddress itertools json keyword linecache locale logging lzma mailbox marshal math mimetypes mmap
+    modulefinder msvcrt multiprocessing netrc nt ntpath nturl2path numbers opcode operator optparse os pathlib pdb
+    pickle pickletools pkgutil platform plistlib poplib posix posixpath pprint profile pstats pty pwd py_compile
+    pyclbr pydoc pydoc_data pyexpat queue quopri random re readline reprlib resource rlcompleter runpy sched secrets
+    select selectors shelve shlex shutil signal site smtplib socket socketserver sqlite3 sre_compile sre_constants
+    sre_parse ssl stat statistics string stringprep struct subprocess symtable sys sysconfig syslog tabnanny tarfile
+    tempfile termios textwrap this threading time timeit tkinter token tokenize tomllib trace traceback tracemalloc
+    tty turtle turtledemo types typing unicodedata unittest urllib uuid venv warnings wave weakref webbrowser winreg
+    winsound wsgiref xml xmlrpc zipapp zipfile zipimport zlib zoneinfo";
+
 /// What became of a file.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Fate {
@@ -72,14 +100,15 @@ pub fn init(language: Language) -> Result<u8, Stop> {
     };
     let new = !taken_up && !files.iter().any(is_code);
     let name = root.file_name().unwrap_or_default().to_string_lossy().into_owned();
-    let package = named(&name, "_");
+    let package = named(language, &name, "_");
     let settled =
-        if taken_up { Some(Settings::read(&root)?.concepts) } else { concepts(language, new, &package, &files) };
+        if taken_up { Ok(Settings::read(&root)?.concepts) } else { concepts(language, new, &package, &files) };
     let concepts = settled.as_deref().unwrap_or("src");
     let within = if concepts.is_empty() { String::new() } else { format!("{concepts}/") };
     let fill = |text: &str| {
         let text = text.replace("{{concepts}}/", &within).replace("{{concepts}}", concepts);
-        text.replace("{{name}}", &named(&name, "-")).replace("{{package}}", &package).replace("{{check}}", CHECK)
+        let text = text.replace("{{name}}", &named(language, &name, "-"));
+        text.replace("{{package}}", &package).replace("{{check}}", CHECK)
     };
     let verb = language.to_possible_value().expect("each language is a value of the command line");
     let verb = verb.get_name();
@@ -87,33 +116,41 @@ pub fn init(language: Language) -> Result<u8, Stop> {
     let parts: &[&str] = if new { &["common", "new", verb] } else { &["common"] };
     given.template(parts, fill);
     given.instructions();
-    given.say(verb, new, settled.is_none())
+    given.say(verb, new, settled.err())
 }
 
-/// The folder of the concepts of a project that four-loops does not know yet; none where it cannot be told which
-/// folder holds the code: in Rust, `src/`; in Python, the one package there.
-fn concepts(language: Language, new: bool, package: &str, files: &[String]) -> Option<String> {
+/// The folder of the concepts of a project that four-loops does not know yet: in Rust, `src/`; in Python, the one
+/// package there. Or, where it cannot be told which folder holds the code, one such as it may be.
+fn concepts(language: Language, new: bool, package: &str, files: &[String]) -> Result<String, &'static str> {
+    let src = files.iter().any(|file| file.starts_with("src/"));
     if language == Language::Rust {
-        return (new || files.iter().any(|file| file.starts_with("src/"))).then(|| "src".into());
+        return if new || src { Ok("src".into()) } else { Err("crates/photos/src") };
     }
     if new {
-        return Some(format!("src/{package}"));
+        return Ok(format!("src/{package}"));
     }
     let packages = files.iter().filter_map(|file| file.strip_prefix("src/")?.strip_suffix("/__init__.py"));
     let packages: Vec<&str> = packages.filter(|package| !package.contains('/')).collect();
-    let [package] = packages[..] else { return None };
-    Some(format!("src/{package}"))
+    let [package] = packages[..] else { return Err(if src { "src/photos" } else { "photos" }) };
+    Ok(format!("src/{package}"))
 }
 
 /// A name that cargo and Python take, made of a folder's: its ASCII letters and digits in lower case, with this
-/// between them where it holds anything else.
-fn named(folder: &str, between: &str) -> String {
+/// between them where it holds anything else, and `project` before what is no name or is the language's own.
+fn named(language: Language, folder: &str, between: &str) -> String {
     let folder = folder.to_lowercase();
     let words: Vec<&str> = folder.split(|c: char| !c.is_ascii_alphanumeric()).filter(|word| !word.is_empty()).collect();
     let name = words.join(between);
+    let kept = match language {
+        Language::Rust => RUST_KEEPS,
+        Language::Python => PYTHON_KEEPS,
+    };
+    // As the code would name it, whatever stands between the words.
+    let code = words.join("_");
+    let kept = kept.split_whitespace().any(|kept| kept == code);
     match name.chars().next() {
         None => "project".into(),
-        Some(first) if first.is_ascii_digit() => format!("project{between}{name}"),
+        Some(first) if kept || first.is_ascii_digit() => format!("project{between}{name}"),
         Some(_) => name,
     }
 }
@@ -249,19 +286,35 @@ impl Given {
         said
     }
 
-    /// Says what became of each file, and what is left to do: status 1 when that is to mend a problem.
-    fn say(self, verb: &str, new: bool, unsettled: bool) -> Result<u8, Stop> {
+    /// Says what became of each file, and what is left to do: status 1 when that is to mend a problem. Where the
+    /// folder of the code is not settled, it says how to set one such as this.
+    fn say(self, verb: &str, new: bool, unsettled: Option<&str>) -> Result<u8, Stop> {
         let mut said: String = self.files.iter().map(|(file, fate)| format!("{fate}: {file}\n")).collect();
         let repository = self.root.ancestors().find(|folder| folder.join(".git").exists());
         said += &self.for_git(repository);
-        if !new {
+        if !new || self.files.get("Makefile") == Some(&Fate::Left) {
             said += &format!("\nAdd this line to the project's own check, if it is not there yet:\n\n{CHECK}\n");
         }
-        if unsettled {
+        // Cargo looks for a workspace in every folder above a crate, past the root of a git repository.
+        let is_workspace = |folder: &&Path| {
+            let manifest = file::read(&folder.join("Cargo.toml")).unwrap_or_default();
+            toml::from_str::<toml::Table>(&manifest).is_ok_and(|manifest| manifest.contains_key("workspace"))
+        };
+        if self.files.get("Cargo.toml") == Some(&Fate::Created)
+            && let Some(workspace) = self.root.ancestors().skip(1).find(is_workspace)
+        {
+            said += &format!(
+                "\nCargo builds nothing here until the workspace of {} takes this folder in: add `\"{}\"` to its \
+                 `members`, unless its `members` or its `exclude` cover it already.\n",
+                workspace.join("Cargo.toml").display(),
+                path::relative(workspace, &self.root)
+            );
+        }
+        if let Some(such) = unsettled {
             said += &format!(
                 "\n{SETTINGS} says `concepts = \"src\"`, since it cannot be told which folder holds the code. If it is \
-                 another, such as src/photos, set the three paths there, `concepts = \"src/photos\"`, `syncs = \
-                 \"src/photos/syncs\"` and `shared = \"src/photos/shared\"`, then run `four-loops init {verb}` again.\n"
+                 another, such as {such}, set the three paths there, `concepts = \"{such}\"`, `syncs = \
+                 \"{such}/syncs\"` and `shared = \"{such}/shared\"`, then run `four-loops init {verb}` again.\n"
             );
         }
         said += "\nNext, start Claude Code here and ask for the skill concept-design: it leads you to the project's own \
@@ -293,7 +346,31 @@ mod tests {
             ("(Été) -- photos_", "t-photos", "t_photos"),
             ("照片", "project", "project"),
         ] {
-            assert_eq!((named(folder, "-"), named(folder, "_")), (name.into(), package.into()), "{folder}");
+            for language in [Language::Rust, Language::Python] {
+                let given = (named(language, folder, "-"), named(language, folder, "_"));
+                assert_eq!(given, (name.into(), package.into()), "{folder}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_name_that_the_language_keeps_is_that_of_no_project() {
+        let (rust, python) = (Language::Rust, Language::Python);
+        for (language, folder, name, package) in [
+            (rust, "test", "project-test", "project_test"),
+            (rust, "Core", "project-core", "project_core"),
+            (rust, "fn", "project-fn", "project_fn"),
+            (rust, "proc macro", "project-proc-macro", "project_proc_macro"),
+            (python, "async", "project-async", "project_async"),
+            (python, "calendar", "project-calendar", "project_calendar"),
+            (python, "py-compile", "project-py-compile", "project_py_compile"),
+            // Each language keeps its own names alone, and only whole.
+            (rust, "calendar", "calendar", "calendar"),
+            (python, "core", "core", "core"),
+            (rust, "test photos", "test-photos", "test_photos"),
+        ] {
+            let given = (named(language, folder, "-"), named(language, folder, "_"));
+            assert_eq!(given, (name.into(), package.into()), "{folder}");
         }
     }
 }

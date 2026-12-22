@@ -58,6 +58,8 @@ check ItBelongsThere for 5
 
 -- "so that an idea is neither scattered nor copied unseen"
 -- Where each file lies in one of the folders of State: of code that lies in no such folder, the entry says nothing.
+-- This claims less than the sentence: no chain of imports leads round a wall. An idea copied by hand from one folder
+-- to another imports nothing, so that neither this claim nor verifying sees it.
 assert NoWayRound {
   all s: State, a: File, b: a.^(s.imports) |
     no named[s] and s.lies[File] in s.concepts + Syncs + Shared and s.lies[a] in s.concepts

@@ -2,7 +2,8 @@
 
 Your project had code before it had concepts. This guide moves the code of one concept into its folder,
 then that of the next, with a commit after each and a program that works all along. You need the
-entries first: [find a project's concepts](find-a-projects-concepts.md), and accept them.
+entries first: run `four-loops init rust` or `four-loops init python` at the project's root, which leaves your code as
+it is, [find the project's concepts](find-a-projects-concepts.md), and accept them.
 
 The example is a small crate in Rust, `photos`, with three flat files. Two concepts were found in it:
 *Importing* brings in the pictures of a folder, and *Run* carries out a piece of work and says how it
@@ -75,7 +76,7 @@ $ git mv src/importing.rs src/importing/mod.rs
 $ four-loops page
 written: .four-loops/walls/ast-grep.yml
 $ four-loops check
-error: wall: src/importing/mod.rs:5: `crate::run::Outcome` crosses the wall between importing and run. If this is a reaction of one to the other, it belongs in src/syncs/; if it is a name or a value without meaning, in src/shared/. Do not copy the type.
+error: wall: src/importing/mod.rs:5: `crate::run::Outcome` crosses the wall between importing and run. If this is a reaction of one to the other, it belongs in src/syncs/; if it is a name or a value without meaning, in src/shared/. A value with a meaning stays where it is, and a synchronization hands it over. Do not copy the type.
 error: wall: src/importing/mod.rs:5: `crate::run::Run` crosses the wall between importing and run. ...
 ...
 failed: 2 errors
