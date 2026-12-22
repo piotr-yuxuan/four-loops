@@ -1,6 +1,6 @@
 //! The case that breaks a claim: data as the runner gives it, then the lines that a person reads.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -65,8 +65,9 @@ impl Counterexample {
         Ok(Counterexample { variables: case.variables, atoms })
     }
 
-    /// The case as `docs/reference/claims.md` writes it, without its indentation: the variables; the
-    /// atoms that they name, then the others, one line each; the atoms of which there is nothing to tell.
+    /// The case as `docs/reference/claims.md` writes it, without its indentation: the variables; the atoms
+    /// that they name, then those to which these lead by their fields, one line each; the atoms of which there
+    /// is nothing to tell. Where the variables name none, every atom is told.
     pub fn lines(&self) -> Vec<String> {
         let values = self.variables.iter().map(|variable| match variable.value.as_slice() {
             [one] => format!("{} = {one}", variable.name),
@@ -78,6 +79,15 @@ impl Counterexample {
         let place = |atom: &&Atom| named.iter().position(|name| *name == atom.name).unwrap_or(named.len());
         let mut atoms: Vec<&Atom> = self.atoms.iter().collect();
         atoms.sort_by_key(place);
+        let mut reached: BTreeSet<&str> = named.iter().copied().collect();
+        let mut waiting = named.clone();
+        while let Some(name) = waiting.pop() {
+            // A number is no atom of the case.
+            let fields = self.atoms.iter().filter(|atom| atom.name == name).flat_map(|atom| &atom.fields);
+            let led = fields.flat_map(|(_, tuples)| tuples).flat_map(|tuple| tuple.split(" -> "));
+            waiting.extend(led.filter(|name| reached.insert(name)));
+        }
+        atoms.retain(|atom| named.is_empty() || reached.contains(atom.name.as_str()));
         let (told, bare): (Vec<&Atom>, Vec<&Atom>) =
             atoms.into_iter().partition(|atom| !(atom.within.is_empty() && atom.fields.is_empty()));
         let bare = bare.iter().map(|atom| atom.name.as_str()).collect::<Vec<_>>().join(", ");
@@ -155,6 +165,42 @@ mod tests {
         let (question, told) = told.split_last().unwrap();
         assert!(question.starts_with("four-loops question ask"), "the last line is no part of the case");
         assert_eq!(Counterexample::read(&case, &sigs).unwrap().lines(), told);
+    }
+
+    /// The case met on 22 December 2026: two moments that no story could hold filled half of the case.
+    #[test]
+    fn a_case_leaves_out_what_the_claim_does_not_touch() {
+        let sigs = [
+            sig("Work", false, &[]),
+            sig("Run", false, &["work", "after"]),
+            sig("Idle", true, &[]),
+            sig("State", false, &["started"]),
+        ];
+        let case = json!({
+            "variables": [{"name": "s", "value": ["State$2"]}],
+            "atoms": {
+                "Work": ["Work$0", "Work$1"], "Run": ["Run$0", "Run$1", "Run$2"], "Idle": ["Run$2"],
+                "State": ["State$0", "State$1", "State$2"],
+            },
+            "facts": {
+                "State.started": [["State$0", "Run$2"], ["State$1", "Run$0"], ["State$2", "Run$0"], ["State$2", "7"]],
+                "Run.work": [["Run$0", "Work$0"], ["Run$1", "Work$0"], ["Run$2", "Work$1"]],
+                // From one to the other and back.
+                "Run.after": [["Run$0", "Run$1"], ["Run$1", "Run$0"], ["Run$2", "Run$0"]],
+            },
+        });
+        let mut case = Counterexample::read(&case, &sigs).unwrap();
+        let told = [
+            "s = State$2",
+            "State$2: started Run$0, 7",
+            "Run$0: work Work$0; after Run$1",
+            "Run$1: work Work$0; after Run$0",
+            "Work$0",
+        ];
+        assert_eq!(case.lines(), told);
+        // Without a variable that names an atom, nothing says what it is about.
+        case.variables[0].value.clear();
+        assert_eq!(case.lines().len(), 8, "{:#?}", case.lines());
     }
 
     #[test]
