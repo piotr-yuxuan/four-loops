@@ -6,6 +6,7 @@ use std::fmt;
 use std::path::Path;
 
 use super::claim_broken;
+use super::command_line::Stop;
 use super::entry_revised::{self, OutOfStep};
 use super::project::{Found, Project};
 use super::question_answered::{self, Left};
@@ -161,9 +162,9 @@ impl Checked {
 
     /// The page and the folders' files that are not what the entries give.
     fn page(&mut self, project: &Project) {
-        match entry_revised::verify_page(project) {
+        match entry_revised::pages(project) {
             Ok(files) => self.out_of_step("page", files),
-            Err(reason) => self.found(Level::Error, "page", reason),
+            Err(Stop::Refused(reason) | Stop::Unable(reason)) => self.found(Level::Error, "page", reason),
         }
     }
 
@@ -194,7 +195,7 @@ impl Checked {
     }
 
     fn out_of_step(&mut self, area: &'static str, files: Vec<OutOfStep>) {
-        for OutOfStep { file, awaits } in files {
+        for OutOfStep { file, awaits, .. } in files {
             let (level, by) = if awaits {
                 (
                     Level::Awaiting,

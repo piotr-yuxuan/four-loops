@@ -7,7 +7,6 @@ use super::command_line::Stop;
 use super::project::{Found, Project};
 use super::terminal;
 use crate::acceptance::{self, Standing};
-use crate::shared::digest::digest;
 use crate::shared::{file, path};
 use crate::{concept, page, wall};
 
@@ -15,57 +14,36 @@ use crate::{concept, page, wall};
 pub struct OutOfStep {
     /// From the project's root.
     pub file: String,
+    /// What they give; none where that is nothing any more.
+    pub text: Option<String>,
     /// Whether it is so by entries alone that await the owner.
     pub awaits: bool,
-}
-
-/// The files made from the entries that changed, from the root.
-#[derive(Default)]
-pub struct Mended {
-    pub written: Vec<String>,
-    /// Those for which the entries give nothing any more.
-    pub removed: Vec<String>,
 }
 
 /// Writes again what is made from the entries, and says which files changed.
 pub fn page(project: &Project) -> Result<u8, Stop> {
     let mended = write(project)?;
-    if mended.written.is_empty() && mended.removed.is_empty() {
+    if mended.is_empty() {
         terminal::show("Everything is in step with the entries: nothing is written.\n");
     }
-    for file in mended.written {
-        terminal::show(&format!("written: {file}\n"));
-    }
-    for file in mended.removed {
-        terminal::show(&format!("removed: {file}\n"));
+    for OutOfStep { file, text, .. } in mended {
+        terminal::show(&format!("{}: {file}\n", if text.is_some() { "written" } else { "removed" }));
     }
     Ok(0)
 }
 
 /// Writes each file made from the entries that is not what they give, removes what they give no more, and gives
 /// these files.
-pub fn write(project: &Project) -> Result<Mended, Stop> {
-    let Given { differing, removed } = given(project)?;
-    for (file, text) in &differing {
-        project.write(file, text)?;
+pub fn write(project: &Project) -> Result<Vec<OutOfStep>, Stop> {
+    let files = out_of_step(project)?;
+    for OutOfStep { file, text, .. } in &files {
+        text.as_ref().map_or_else(|| project.remove(file), |text| project.write(file, text))?;
     }
-    for file in &removed {
-        project.remove(file)?;
-    }
-    Ok(Mended { written: differing.into_iter().map(|(file, _)| file).collect(), removed })
+    Ok(files)
 }
 
-/// What the entries ask of the files made from them, from the root.
-pub struct Given {
-    /// Each file that is not what they give, with the text that they give.
-    pub differing: Vec<(String, String)>,
-    /// Those for which they give nothing any more.
-    pub removed: Vec<String>,
-}
-
-/// What the entries ask of the files made from them; nothing while an entry does not read, or while the markers of the
-/// page are no pair.
-pub fn given(project: &Project) -> Result<Given, Stop> {
+/// All that is to be written again; nothing while an entry does not read, or while the page has no place.
+pub fn out_of_step(project: &Project) -> Result<Vec<OutOfStep>, Stop> {
     let unread = |found: &Found| -> String {
         let problems = found.written.iter().filter_map(|entry| entry.as_ref().err()).flatten();
         let file = format!("{}/{}", found.folder, concept::FILE);
@@ -75,39 +53,21 @@ pub fn given(project: &Project) -> Result<Given, Stop> {
     if !problems.is_empty() {
         return Err(Stop::Refused(format!("nothing is written while an entry does not read:{problems}")));
     }
-    let host = host(project).map_err(|reason| Stop::Refused(format!("nothing is written: {reason}")))?;
-    let text = project.text(&host)?.unwrap_or_default();
-    let put = words(project).put(&text);
-    let put = put.map_err(|marker| Stop::Refused(format!("nothing is written: {host}:{}: {marker}", marker.line)))?;
-    let mut files = vec![(host, put)];
-    for (_, file) in folder_files(project) {
-        let text = page::folder_file(concept::FILE, &project.text(&file)?.unwrap_or_default());
-        files.push((file, text));
-    }
-    let (walls, _) = walls(project)?;
-    let mut given = Given { differing: Vec::new(), removed: Vec::new() };
-    for tool in wall::Tool::ALL {
-        let file = tool.file().to_owned();
-        match walls.configuration(tool) {
-            Some(text) => files.push((file, text)),
-            None if walls.out_of_step(tool, project.text(&file)?.as_deref()).is_some() => given.removed.push(file),
-            None => {}
-        }
-    }
-    for (file, text) in files {
-        if !holds(project, &file, &text)? {
-            given.differing.push((file, text));
-        }
-    }
-    Ok(given)
+    let mut files = pages(project).map_err(|stop| match stop {
+        Stop::Refused(reason) => Stop::Refused(format!("nothing is written: {reason}")),
+        unable => unable,
+    })?;
+    files.extend(configurations(project, &walls(project)?.0)?);
+    Ok(files)
 }
 
-/// Compares the page and the folders' files with the entries, but the line of an entry that does not read; or says
-/// why the page cannot be compared.
-pub fn verify_page(project: &Project) -> Result<Vec<OutOfStep>, String> {
-    let host = host(project)?;
-    let text = project.text(&host)?.unwrap_or_default();
-    let differs = words(project).verify(&text).map_err(|marker| format!("{host}:{}: {marker}", marker.line))?;
+/// The page and the folders' files that are not what the entries give, but for the line of an entry that does not read;
+/// or why the page has no place.
+pub fn pages(project: &Project) -> Result<Vec<OutOfStep>, Stop> {
+    let host = host(project).map_err(Stop::Refused)?;
+    let (written, page) = (project.text(&host)?.unwrap_or_default(), words(project));
+    let unpaired = |marker: page::Unpaired| Stop::Refused(format!("{host}:{}: {marker}", marker.line));
+    let differs = page.verify(&written).map_err(unpaired)?;
     let named = |name: &str| {
         let key = acceptance::key(name);
         project.concepts.iter().filter(move |found| acceptance::key(&found.name) == key)
@@ -120,13 +80,33 @@ pub fn verify_page(project: &Project) -> Result<Vec<OutOfStep>, String> {
     };
     let mut files = Vec::new();
     if differs.opening || !names.is_empty() {
-        files.push(OutOfStep { file: host, awaits: !differs.opening && names.iter().all(awaits) });
+        let text = Some(page.put(&written).map_err(unpaired)?);
+        let awaits = !differs.opening && names.iter().all(awaits);
+        files.push(OutOfStep { file: host, text, awaits });
     }
     for (found, file) in folder_files(project) {
         let written = project.text(&file)?.unwrap_or_default();
-        if page::folder_file(concept::FILE, &written) != written {
-            files.push(OutOfStep { file, awaits: revised(found) });
+        let text = page::folder_file(concept::FILE, &written);
+        if text != written {
+            files.push(OutOfStep { file, text: Some(text), awaits: revised(found) });
         }
+    }
+    Ok(files)
+}
+
+/// The walls' configurations that are not what these walls give.
+fn configurations(project: &Project, walls: &wall::Walls) -> Result<Vec<OutOfStep>, String> {
+    let awaits = |folder: &PathBuf| {
+        let mut concepts = project.concepts.iter();
+        let found = concepts.find(|found| Path::new(&found.folder) == folder);
+        // The record of a concept that is gone does not say in which folder it was.
+        found.map_or(!project.gone.is_empty(), revised)
+    };
+    let mut files = Vec::new();
+    for tool in wall::Tool::ALL {
+        let Some(differs) = walls.out_of_step(tool, project.text(tool.file())?.as_deref()) else { continue };
+        let awaits = matches!(differs, wall::OutOfStep::Folders(folders) if folders.iter().all(awaits));
+        files.push(OutOfStep { file: tool.file().to_owned(), text: walls.configuration(tool), awaits });
     }
     Ok(files)
 }
@@ -153,18 +133,7 @@ pub fn sources(
 pub fn verify_walls(project: &Project) -> Result<(wall::Verified, Vec<OutOfStep>), String> {
     let (walls, sources) = sources(project, |file| project.settings.reads(file))?;
     let verified = walls.verify(sources.iter().map(|(file, text)| (file.as_path(), text.as_str())));
-    let awaits = |folder: &PathBuf| {
-        let mut concepts = project.concepts.iter();
-        let found = concepts.find(|found| Path::new(&found.folder) == folder);
-        // The record of a concept that is gone does not say in which folder it was.
-        found.map_or(!project.gone.is_empty(), revised)
-    };
-    let mut differing = Vec::new();
-    for tool in wall::Tool::ALL {
-        let Some(differs) = walls.out_of_step(tool, project.text(tool.file())?.as_deref()) else { continue };
-        let awaits = matches!(differs, wall::OutOfStep::Folders(folders) if folders.iter().all(awaits));
-        differing.push(OutOfStep { file: tool.file().to_owned(), awaits });
-    }
+    let differing = configurations(project, &walls)?;
     Ok((verified, differing))
 }
 
@@ -214,11 +183,6 @@ fn walls(project: &Project) -> Result<(wall::Walls, Vec<PathBuf>), String> {
     let concepts = folder_files(project).map(|(found, _)| PathBuf::from(&found.folder));
     let walls = wall::Walls::declare(concepts, &project.settings.syncs, &project.settings.shared, files.clone());
     Ok((walls.proposing(proposed(project).map(|found| PathBuf::from(&found.folder))), files))
-}
-
-/// Whether a file of the project holds this text, whatever ends its lines.
-fn holds(project: &Project, file: &str, text: &str) -> Result<bool, String> {
-    Ok(project.text(file)?.is_some_and(|written| digest(written.as_bytes()) == digest(text.as_bytes())))
 }
 
 /// Whether the entry of a concept, whatever is proposed, is not as the owner last accepted it.

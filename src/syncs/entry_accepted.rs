@@ -7,8 +7,9 @@ use std::path::Path;
 
 use super::check::{Checked, NOT_CHECKED};
 use super::command_line::Stop;
+use super::entry_revised::{self, OutOfStep};
 use super::project::{Found, Gone, Project, git};
-use super::{entry_revised, question_answered, recorded, terminal};
+use super::{question_answered, recorded, terminal};
 use crate::acceptance::{self, Said, Standing};
 use crate::journal::{Event, What};
 use crate::shared::day::today;
@@ -20,13 +21,13 @@ use crate::{claim, concept};
 /// proposed is declined, with the project read again.
 /// It gives the files that it changed, which the line for git then keeps too. An acceptance stands even where
 /// nothing can be written, such as while another entry does not read.
-pub fn after(project: &Project) -> Result<entry_revised::Mended, String> {
+pub fn after(project: &Project) -> Result<Vec<OutOfStep>, String> {
     match entry_revised::write(project) {
         Ok(mended) => Ok(mended),
         Err(Stop::Unable(reason)) => Err(reason),
         Err(Stop::Refused(reason)) => {
             terminal::show(&format!("The page and the walls stay as they were, {reason}\n"));
-            Ok(entry_revised::Mended::default())
+            Ok(Vec::new())
         }
     }
 }
@@ -372,9 +373,9 @@ impl Changed {
 
     /// Runs `after` on the project as the owner's word leaves it.
     fn followed(&mut self, project: &Project) -> Result<(), String> {
-        let mended = after(&Project::read(&project.root)?)?;
-        self.written.extend(mended.written);
-        self.removed.extend(mended.removed);
+        for OutOfStep { file, text, .. } in after(&Project::read(&project.root)?)? {
+            if text.is_some() { &mut self.written } else { &mut self.removed }.insert(file);
+        }
         Ok(())
     }
 

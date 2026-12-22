@@ -9,8 +9,9 @@ use clap::ValueEnum;
 use include_dir::{Dir, File, include_dir};
 
 use super::command_line::Stop;
+use super::entry_revised::{self, OutOfStep};
 use super::project::{Project, SETTINGS, Settings, git};
-use super::{claude_settings, entry_revised, terminal};
+use super::{claude_settings, terminal};
 use crate::page;
 use crate::shared::source::Language;
 use crate::shared::{file, path};
@@ -225,7 +226,8 @@ impl Given {
 
     /// Writes what is made from the entries, as `four-loops page` does.
     fn page(&mut self) -> Result<(), Stop> {
-        for (file, text) in entry_revised::given(&Project::read(&self.root)?)?.differing {
+        for OutOfStep { file, text, .. } in entry_revised::out_of_step(&Project::read(&self.root)?)? {
+            let Some(text) = text else { continue };
             let there = self.root.join(&file).exists();
             self.write(&file, &text).map_err(|reason| format!("{file} is not written: {reason}"))?;
             if self.files.get(&file) != Some(&Fate::Created) {
