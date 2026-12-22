@@ -100,35 +100,30 @@ impl Checked {
 
     /// Each check of the claims that failed or has no verdict, and the line that counts them.
     fn claims(&mut self, project: &Project, fresh: bool) {
-        let items: Vec<&claim::Item> = project.concepts.iter().filter_map(|found| found.claims.as_ref()).collect();
+        let items: Vec<claim::Item> = project.concepts.iter().filter_map(|found| found.claims.clone()).collect();
         if items.is_empty() {
             self.claims = "none".into();
             return;
         }
-        let setup = match claim::Setup::from_environment(&project.settings.claims) {
-            Ok(setup) => setup,
-            Err(reason) => {
-                self.found(Level::Note, "claim", format!("undecided: {reason}"));
-                self.undecided = items.len();
-                self.claims = "not checked".into();
-                return;
-            }
-        };
         let (mut passed, mut checks, mut milliseconds, mut solver, mut ran) = (0, 0, 0, None, false);
-        for item in items {
-            match claim::check(&setup, item, fresh) {
-                Ok((report, cached)) => {
+        for (item, report) in items.iter().zip(claim::check(&items, &project.settings.claims, fresh)) {
+            match report {
+                Ok(report) => {
                     passed += self.verdicts(&item.path, &report);
                     checks += report.verdicts.len();
                     milliseconds += report.milliseconds;
                     solver = Some(report.solver);
-                    ran |= !cached;
+                    ran |= !report.cached;
                 }
                 Err(Failure::Refused(reason)) => {
                     // Alloy says where, but for what lies in no place of the text.
                     let placed = reason.starts_with(&item.path);
                     let message = if placed { reason } else { format!("{}: {reason}", item.path) };
                     self.found(Level::Error, "claim", message);
+                }
+                Err(Failure::Missing(reason)) => {
+                    self.undecided += 1;
+                    self.found(Level::Note, "claim", format!("undecided: {reason}"));
                 }
                 Err(failure) => {
                     self.undecided += 1;

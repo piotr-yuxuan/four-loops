@@ -18,6 +18,7 @@
 //! kind of check is a method of [`Checks`], run in that order by [`Checks::run`].
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::fmt::Write;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
@@ -75,11 +76,17 @@ pub struct Verdict {
     pub subject: String,
     pub outcome: Outcome,
     pub detail: String,
+    /// The facts that contradict each other, each with its line; the detail names them once the report
+    /// has its path.
+    pub conflicts: Vec<(usize, String)>,
 }
 
-/// The verdicts of every check, and what they took.
+/// The verdicts of every check, and what they took. It holds no path of the project.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Report {
+    /// Whether it was kept from an earlier check, so that Alloy was not asked.
+    #[serde(skip)]
+    pub cached: bool,
     pub verdicts: Vec<Verdict>,
     /// Runs of the solver, by kind of check.
     pub runs: BTreeMap<String, u32>,
@@ -100,6 +107,18 @@ pub struct Report {
     /// Why the solver asked for did not run, when it did not.
     pub warning: Option<String>,
     pub milliseconds: u128,
+}
+
+impl Report {
+    /// The same report for the claims of this path, which the facts in conflict are named by.
+    pub fn at(mut self, path: &str) -> Report {
+        for verdict in self.verdicts.iter_mut().filter(|verdict| !verdict.conflicts.is_empty()) {
+            let facts: Vec<String> =
+                verdict.conflicts.iter().map(|(line, text)| format!("{path}:{line} {text}")).collect();
+            write!(verdict.detail, "; these conflict: {}", facts.join("; ")).expect("a string takes any text");
+        }
+        self
+    }
 }
 
 /// A candidate of the distinctness checks: a field, as `(Sig <: field)`, a parameterless
@@ -165,8 +184,6 @@ pub struct Context<'a> {
     pub setup: &'a Setup,
     /// The file that Alloy reads.
     pub root: &'a Path,
-    /// The path that people know the claims by, which messages name.
-    pub path: &'a str,
     pub scratch: &'a Path,
     pub description: &'a Description,
 }
@@ -174,7 +191,7 @@ pub struct Context<'a> {
 /// A run of the checks: the runner with the claims loaded as `main`, and what the
 /// checks have learnt so far.
 pub struct Checks<'a> {
-    runner: Runner,
+    runner: &'a mut Runner,
     context: Context<'a>,
     probes: Vec<Probe>,
     /// The pairs of candidates that no instance has told apart yet.
@@ -197,7 +214,7 @@ struct Ask<'s> {
 }
 
 impl<'a> Checks<'a> {
-    pub fn new(runner: Runner, context: Context<'a>) -> Checks<'a> {
+    pub fn new(runner: &'a mut Runner, context: Context<'a>) -> Checks<'a> {
         let probes = probes(context.description);
         let pairs = pairs(&probes);
         let ready = &runner.ready;
@@ -240,8 +257,22 @@ impl<'a> Checks<'a> {
         self.runner.probes("main", &named, self.context.scratch)
     }
 
-    fn verdict(&mut self, kind: Kind, subject: impl Into<String>, outcome: Outcome, detail: impl Into<String>) {
-        self.report.verdicts.push(Verdict { kind, subject: subject.into(), outcome, detail: detail.into() });
+    /// Adds a verdict, and gives it to whoever knows more of it.
+    fn verdict(
+        &mut self,
+        kind: Kind,
+        subject: impl Into<String>,
+        outcome: Outcome,
+        detail: impl Into<String>,
+    ) -> &mut Verdict {
+        self.report.verdicts.push(Verdict {
+            kind,
+            subject: subject.into(),
+            outcome,
+            detail: detail.into(),
+            conflicts: Vec::new(),
+        });
+        self.report.verdicts.last_mut().expect("just added")
     }
 
     /// Counts a command's time, and keeps the five slowest.
@@ -296,7 +327,7 @@ impl<'a> Checks<'a> {
             let reason = "more than three commands passed their deadline: raise `timeout` or lower `scope`";
             return Err(Failure::Stopped(reason.into()));
         }
-        self.runner = Runner::start(self.context.setup)?;
+        *self.runner = Runner::start(self.context.setup)?;
         self.runner.load("main", self.context.root)?;
         self.load_probes()?;
         if self.variant {
@@ -381,20 +412,13 @@ impl<'a> Checks<'a> {
             return Ok(false);
         };
         let scope = self.reached();
-        let detail = match answer.get("core").and_then(Value::as_array) {
-            Some(core) if !found && !core.is_empty() => {
-                let parts: Vec<String> = core
-                    .iter()
-                    .map(|part| {
-                        format!("{}:{} {}", self.context.path, part["line"], part["text"].as_str().unwrap_or(""))
-                    })
-                    .collect();
-                format!("no instance satisfies every fact up to scope {scope}; these conflict: {}", parts.join("; "))
-            }
-            _ if !found => format!("no instance satisfies every fact up to scope {scope}"),
-            _ => String::new(),
-        };
-        self.verdict(Kind::Consistent, "the claims", Outcome::of(found), detail);
+        let detail =
+            if found { String::new() } else { format!("no instance satisfies every fact up to scope {scope}") };
+        let core = answer["core"].as_array().into_iter().flatten().filter_map(|part| {
+            let line = usize::try_from(part["line"].as_u64()?).ok()?;
+            Some((line, part["text"].as_str().unwrap_or_default().to_owned()))
+        });
+        self.verdict(Kind::Consistent, "the claims", Outcome::of(found), detail).conflicts = core.collect();
         Ok(found)
     }
 

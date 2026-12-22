@@ -1,8 +1,8 @@
 //! The Java runner that drives Alloy 6.2, behind a narrow contract.
 //!
 //! The runner is one Java file embedded in this binary. On first use it is compiled with the
-//! JDK's `javac` against the Alloy jar into the cache, then run as one child process for the
-//! whole of a check, so that the JVM starts once. A request is one line of tab-separated
+//! JDK's `javac` against the Alloy jar into the cache, then run as one child process for every
+//! item of a check, so that the JVM starts once. A request is one line of tab-separated
 //! words: `load`, `variant`, `probes`, `exec`, `command`, `quit`. Each answer is JSON
 //! objects, one per line, closed by `{"done":true}`; an object with `error` is a refusal,
 //! such as claims that do not parse, with its position. Standard output carries
@@ -151,14 +151,16 @@ pub enum Failure {
     Refused(String),
     /// A command passed its deadline, after which the runner is gone.
     Deadline,
-    /// Java or Alloy is missing, or stopped: nothing is decided.
+    /// Java did not start, or stopped: nothing is decided.
     Stopped(String),
+    /// The environment gives no Alloy to ask, whatever the item.
+    Missing(String),
 }
 
 impl std::fmt::Display for Failure {
     fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
         match self {
-            Failure::Refused(reason) | Failure::Stopped(reason) => f.write_str(reason),
+            Failure::Refused(reason) | Failure::Stopped(reason) | Failure::Missing(reason) => f.write_str(reason),
             Failure::Deadline => f.write_str("a command passed its deadline"),
         }
     }
@@ -290,7 +292,8 @@ impl Runner {
         }
     }
 
-    /// Parses a module from its root file, under a name for later requests, and describes it.
+    /// Parses a module from its root file, under a name for later requests, and describes it. The
+    /// runner forgets every other module, so that it holds one item at a time.
     pub fn load(&mut self, module: &str, root: &Path) -> Result<Value, Failure> {
         let root = root.to_string_lossy();
         single(self.request(&["load", module, &root])?)

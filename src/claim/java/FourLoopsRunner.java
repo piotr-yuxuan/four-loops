@@ -50,7 +50,7 @@ import java.util.TreeMap;
  * words separated by tabs; each answer is JSON objects, one per line, then {"done":true}.
  *
  * <pre>
- * load     NAME ROOT              parse a file of claims, describe it
+ * load     NAME ROOT              parse a file of claims, describe it, forget every other
  * variant  NAME FROM              the module FROM with every field variable, described
  * probes   NAME FILE              expressions to evaluate in every instance found, NAME TAB EXPR
  * exec     NAME LABEL run|check SCOPE STEPS FACTS-ALWAYS CORE EXPRESSION
@@ -142,7 +142,10 @@ public final class FourLoopsRunner {
 
     private void handle(String[] words) throws Exception {
         switch (words[0]) {
-            case "load" -> OUT.println(load(words[1], words[2], new LinkedHashMap<>()));
+            case "load" -> {
+                modules.clear();
+                OUT.println(load(words[1], words[2], new LinkedHashMap<>()));
+            }
             case "variant" -> OUT.println(variant(words[1], words[2]));
             case "probes" -> OUT.println(probes(words[1], words[2]));
             case "exec" -> OUT.println(exec(words));

@@ -92,7 +92,8 @@ impl Project {
                 if written { (concept::FILE, claim::FILE) } else { (PROPOSED_ENTRY, PROPOSED_CLAIMS) };
             let (entry, claims) = (folder.join(entry), folder.join(claims));
             let read = |file: &PathBuf| -> Result<claim::Item, String> {
-                Ok(claim::Item { path: path::relative(root, file), text: file::read(file)? })
+                let name = folder.file_name().unwrap_or_default().to_string_lossy().into_owned();
+                Ok(claim::Item { name, path: path::relative(root, file), text: file::read(file)? })
             };
             Ok(Found {
                 concept: concept::Concept {

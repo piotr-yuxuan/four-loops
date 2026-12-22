@@ -7,7 +7,7 @@
 
 mod common;
 
-use common::{Project, Run};
+use common::{CountedJava, Project, Run};
 
 /// The settings of a deadline of one second, the scopes given.
 const HURRIED: &str = "\n[claims]\nscope = 3\ntimeout = 1\n";
@@ -239,4 +239,56 @@ fn claims_open_no_file_of_the_project() {
     let run = project.run(&["check"], "");
     assert_eq!(run.code(), 1, "{}", run.stdout());
     assert!(run.stdout().starts_with("error: claim: src/shelf/CONCEPT.als"), "{}", run.stdout());
+}
+
+#[test]
+fn several_concepts_start_one_jvm() {
+    let project = project("sig Shelf {}\n", "");
+    for name in ["Reader", "Loan"] {
+        project.concept(&name.to_lowercase(), &common::entry(name), Some(&format!("sig {name} {{}}\n")));
+    }
+    let java = CountedJava::new();
+    let run = java.check(&project);
+    assert_eq!((run.code(), java.starts()), (0, 1), "{}\n{}", run.stdout(), run.stderr());
+}
+
+#[test]
+fn an_unchanged_project_starts_none() {
+    let project = project("sig Shelf {}\n", "");
+    let java = CountedJava::new();
+    java.check(&project);
+    let again = java.check(&project);
+    assert_eq!((again.code(), java.starts()), (0, 1), "{}\n{}", again.stdout(), again.stderr());
+    assert!(summary(&again).ends_with(", cached"), "{}", again.stdout());
+}
+
+/// The concepts are checked in the order of their folders: the first ends its JVM by four commands past
+/// their deadline, the second does not parse, and the third is as it would be alone.
+#[test]
+fn claims_that_stop_the_solver_cost_no_other_concept_its_verdicts() {
+    let heavy = "{ some a: A | a not in a.^r and #A = 40 and all b: A | some b.r } for 80 but 7 int\n";
+    let project = project("sig Shelf { holds: set Book }\nsig Book {}\nfact { no Shelf }\n", HURRIED);
+    let stories: String = ["One", "Two", "Three", "Four"].map(|name| format!("run {name} {heavy}")).concat();
+    project.concept("a", &common::entry("A"), Some(&format!("sig A {{ r: set A }}\n{stories}")));
+    project.concept("b", &common::entry("B"), Some("sig B { f: one Nope }\n"));
+    let run = project.run(&["check"], "");
+    let output = run.stdout();
+    assert!(output.contains("note: claim: src/a/CONCEPT.als: undecided: "), "{output}");
+    assert!(output.contains("error: claim: src/b/CONCEPT.als:1:"), "{output}");
+    assert!(findings(&run).iter().any(|line| line.starts_with("not vacuous: Shelf: ")), "{output}");
+}
+
+/// The verdicts are kept by the text, not by its place.
+#[test]
+fn the_same_claims_in_two_folders_are_reported_each_under_its_own_path() {
+    let claims = "sig A {}\nfact Some { some A }\nfact None { no A }\n";
+    let project = project(claims, "");
+    project.concept("rack", &common::entry("Rack"), Some(claims));
+    let output = project.run(&["check"], "").stdout();
+    for path in ["src/rack/CONCEPT.als", "src/shelf/CONCEPT.als"] {
+        let of_path = |line: &&str| line.starts_with(&format!("error: claim: {path}: consistent: "));
+        let line = output.lines().find(of_path).unwrap_or_else(|| panic!("{path}:\n{output}"));
+        assert!(line.contains(&format!("{path}:2 some A")), "{line}");
+        assert_eq!(line.matches("src/").count(), 3, "no other path: {line}");
+    }
 }
