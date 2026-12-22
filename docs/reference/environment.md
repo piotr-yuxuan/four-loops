@@ -34,8 +34,9 @@ cache are those of the jar and the solvers that the links lead to, so that a new
 with the verdicts of another Alloy.
 
 Without an Alloy to ask, a concept's claims have no verdict, and `check` says `undecided`
-([exit statuses](commands.md#exit-statuses)); a `FOUR_LOOPS_ALLOY_NATIVE` that names no folder counts as that. The reason names
-the variable, and each folder that was looked in:
+([exit statuses](commands.md#exit-statuses)); a `FOUR_LOOPS_ALLOY_NATIVE` that names no folder counts as that, and so does a
+jar that is not Alloy 6.2's. The reason is said once, whatever the number of concepts. It names the jar, or the variable
+and each folder that was looked in:
 
 ```text
 FOUR_LOOPS_ALLOY_JAR does not name the Alloy 6.2 jar, and `make install` of four-loops has linked none in /home/me/photos/.data/four-loops or in /home/me/.local/share/four-loops

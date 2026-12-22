@@ -136,7 +136,14 @@ impl Setup {
             })?;
         if !output.status.success() {
             let message = String::from_utf8_lossy(&output.stderr);
-            return Err(format!("{} could not compile the runner: {}", self.javac.display(), message.trim()));
+            // Its place is left out, whose folder is another each time: the reason is the same for every item.
+            let error = message.lines().find_map(|line| line.split_once("error: "));
+            let first = error.map_or(message.trim(), |(_, error)| error);
+            return Err(format!(
+                "{} cannot compile the runner against {}, which is to be the jar of Alloy 6.2: {first}",
+                self.javac.display(),
+                self.jar.display()
+            ));
         }
         match std::fs::rename(building.keep(), &classes) {
             Ok(()) => Ok(classes),
@@ -223,7 +230,7 @@ pub struct Exec<'a> {
 impl Runner {
     /// Compiles the runner if its class is not cached, and starts it.
     pub fn start(setup: &Setup) -> Result<Runner, Failure> {
-        let classes = setup.classes()?;
+        let classes = setup.classes().map_err(Failure::Missing)?;
         let scratch =
             tempfile::Builder::new().prefix("runner-").tempdir_in(&setup.cache).map_err(|error| error.to_string())?;
         let separator = if cfg!(windows) { ";" } else { ":" };

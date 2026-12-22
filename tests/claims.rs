@@ -360,6 +360,21 @@ fn claims_without_an_alloy_to_check_them_are_undecided() {
     }
 }
 
+/// `docs/reference/environment.md`: a jar of something else is said once, in a line, whatever the number of concepts.
+#[test]
+fn a_jar_that_is_not_alloy_is_said_once() {
+    let project = project("sig A {}\n", "");
+    project.concept("rack", &common::entry("Rack"), Some("sig A {}\n"));
+    let run = project.shell(
+        "\"$JAVA_HOME/bin/jar\" cf other.jar README.md && FOUR_LOOPS_ALLOY_JAR=\"$PWD/other.jar\" four-loops check",
+    );
+    assert_eq!(run.code(), 3, "{}", run.stdout());
+    let of_claims = run.stdout().lines().filter(|line| line.contains("claim: ")).map(str::to_owned).collect::<Vec<_>>();
+    let [said] = of_claims.as_slice() else { panic!("one line: {}", run.stdout()) };
+    assert!(said.starts_with("note: claim: undecided: ") && said.contains("other.jar"), "{said}");
+    assert!(run.stdout().lines().count() < 10, "javac's output is not quoted whole: {}", run.stdout());
+}
+
 /// `f` and `g` are one relation, which scope 3 cannot refute and which 80 atoms take too long to settle.
 #[test]
 fn a_pair_whose_confirming_run_passes_its_deadline_is_undecided() {
