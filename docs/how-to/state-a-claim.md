@@ -125,8 +125,9 @@ because = "Somebody who takes a picture out of an album expects not to see it th
 EOF
 ```
 
-The owner sees the recommendation only after they have answered. While the question is open, the claim
-waits with it, and no longer fails the check:
+The owner is shown the recommendation only after they have answered, though the question's file, in
+`.four-loops/questions/`, holds it in clear. While the question is open, the claim waits with it, and no longer fails
+the check:
 
 ```console
 $ four-loops check

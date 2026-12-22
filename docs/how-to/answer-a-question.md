@@ -45,6 +45,8 @@ Answer `1`, `2` or `neither`, with words after it if you like, or `not yet`. Any
 >
 ```
 
+Do so before you read the commit that holds the question: its file shows in clear which ending the agent prefers.
+
 Judge the story first, and the sentences after. What would you want to see on the screen, if you were
 Ada? The sentence under each ending is what the entry of *Album* would say from then on.
 

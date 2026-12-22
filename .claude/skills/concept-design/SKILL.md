@@ -126,6 +126,8 @@ have the skill `cold-reader` read each entry that is new or changed; put or file
 tell the owner, in a page at most: the table as it stands, with its synchronizations; what each answer changed; your
 own sentences, which they were not asked about; what is still open. Then what only they can do, at a terminal:
 
+- answer the open questions before they read the commit that holds them: each question's file shows in clear which
+  ending you recommend;
 - remove an accepted entry that is to go;
 - answer again, with `four-loops question answer <id>` in the project's folder, each question that the check says was
   answered through an agent: `accept` does not confirm it;

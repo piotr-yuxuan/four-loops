@@ -33,7 +33,7 @@ because = "Whoever read 'interrupted' at half past twelve may already have start
 | `from` | required | where the question came from |
 | `case` | required | the case, told by what one sees or types |
 | `[[ending]]` | two of them | `happens`, what then happens; and `says`, the sentence that the entry would hold, which may be left out |
-| `[recommendation]` | may be left out | `ending`, 1 or 2, and `because`; nobody sees it before the answer |
+| `[recommendation]` | may be left out | `ending`, 1 or 2, and `because`; no command shows it before the answer, but it lies in clear in [the file](#the-file) |
 
 Any other key is refused, `asked` and `answer` included: these are four-loops' to write.
 
@@ -85,6 +85,9 @@ followed = 2026-12-24
 | `words` | the owner's own words, when they gave some |
 | `relayed` | `true` when an agent recorded what the owner said in conversation, else absent |
 | `followed` | the day since which nothing more is to follow from the answer ([below](#what-follows-from-an-answer)) |
+
+The recommendation lies there in clear from the start, so that the diff of a commit that holds the file shows it. The
+owner answers the open questions before they read such a commit.
 
 ## show
 
