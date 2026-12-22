@@ -24,7 +24,7 @@ use std::fmt::Write;
 use serde::{Deserialize, Serialize};
 
 use super::alloy::{Answer, Failure, Formula, Runner, Setup};
-use super::counterexample::Counterexample;
+use super::counterexample;
 use super::description::{Assertion, Description, Warning};
 use super::sentence;
 
@@ -99,8 +99,8 @@ pub struct Claim {
     pub check: bool,
     /// The sentence that it quotes.
     pub sentence: Option<String>,
-    /// What breaks it, when it finds an instance where it wants none.
-    pub counterexample: Option<Counterexample>,
+    /// The lines of the case that breaks it, when it finds an instance where it wants none.
+    pub counterexample: Option<Vec<String>>,
 }
 
 /// The verdicts of every check, and what they took. It holds no path of the project.
@@ -530,8 +530,7 @@ impl<'a> Checks<'a> {
             let scope = &command.scope;
             let (detail, counterexample) = match (answer.found, wanted, command.check) {
                 (true, false, _) => {
-                    let case = answer.case.map(|case| Counterexample::read(&case, &description.sigs)).transpose()?;
-                    (String::new(), case)
+                    (String::new(), answer.case.map(|case| counterexample::lines(&case, &description.sigs)))
                 }
                 (false, true, false) => (format!("nothing satisfies it at its scope, `{scope}`"), None),
                 (false, true, true) => {

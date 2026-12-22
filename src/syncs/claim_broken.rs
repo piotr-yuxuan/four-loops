@@ -132,5 +132,5 @@ fn breaks(verdict: &Verdict) -> String {
 
 /// The lines of the case that breaks a claim; none for one that breaks because it finds nothing.
 fn case(verdict: &Verdict) -> Option<Vec<String>> {
-    verdict.claim.as_ref()?.counterexample.as_ref().map(claim::Counterexample::lines)
+    verdict.claim.as_ref()?.counterexample.clone()
 }

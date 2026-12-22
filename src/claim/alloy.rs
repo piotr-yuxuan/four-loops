@@ -17,6 +17,7 @@ use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 
+use super::counterexample::Case;
 use super::description::Description;
 use super::settings::Settings;
 use crate::shared::digest::digest;
@@ -225,7 +226,7 @@ pub struct Answer {
     #[serde(default)]
     pub probes: Vec<String>,
     /// The instance itself, for a command of the claims.
-    pub case: Option<Value>,
+    pub case: Option<Case>,
 }
 
 impl Runner {

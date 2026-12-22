@@ -17,7 +17,6 @@ use crate::shared::file::put;
 pub use alloy::Failure;
 use alloy::{Runner, Setup};
 pub use checks::{Claim, Kind, Outcome, Report, Verdict};
-pub use counterexample::Counterexample;
 pub use description::Warning;
 pub use settings::Settings;
 
@@ -254,19 +253,16 @@ mod tests {
             let broken: Vec<&Verdict> = report.verdicts.iter().filter(|v| v.outcome == Outcome::Failed).collect();
             let [broken] = broken.as_slice() else { panic!("one claim breaks: {report:#?}") };
             let claim = broken.claim.as_ref().expect("a command of the file");
-            let case = claim.counterexample.as_ref().expect("a claim that breaks has a case");
-            let [pre, post, run] = case.variables.as_slice() else { panic!("three variables: {case:#?}") };
-            assert_eq!([&pre.name, &post.name, &run.name], ["pre", "post", "r"]);
-            let [pre, post, run] = [pre, post, run].map(|variable| variable.value.join(" "));
-            let lines = case.lines();
-            assert_eq!(lines[0], format!("pre = {pre}, post = {post}, r = {run}"));
+            let lines = claim.counterexample.as_ref().expect("a claim that breaks has a case");
+            let values: Vec<_> = lines[0].split(", ").map(|value| value.split_once(" = ").unwrap()).collect();
+            let [("pre", pre), ("post", post), ("r", run)] = values[..] else { panic!("three variables: {lines:#?}") };
             let ending = |moment: &str| {
                 let line = lines.iter().find(|line| line.starts_with(&format!("{moment}: started "))).unwrap();
                 let (_, outcome) = line.split_once("; outcome ").unwrap();
                 let of_run = |tuple: &str| tuple.strip_prefix(&format!("{run} -> ")).map(str::to_owned);
                 outcome.split(", ").find_map(of_run).unwrap()
             };
-            let endings = [ending(&pre), ending(&post)];
+            let endings = [ending(pre), ending(post)];
             assert_ne!(endings[0], endings[1], "the run ends twice: {lines:#?}");
             for ending in endings {
                 assert!(["Done$0", "Failed$0", "Interrupted$0"].contains(&ending.as_str()), "{ending}");
@@ -283,7 +279,8 @@ mod tests {
         );
         let report = report(&text, &Settings::default());
         let case = report.verdicts.iter().find_map(|verdict| verdict.claim.as_ref()?.counterexample.as_ref()).unwrap();
-        assert_eq!(case.variables.iter().map(|variable| variable.name.as_str()).collect::<Vec<_>>(), ["pre", "post"]);
+        let names = case[0].split(", ").map(|value| value.split_once(" = ").unwrap().0);
+        assert_eq!(names.collect::<Vec<_>>(), ["pre", "post"]);
     }
 
     /// `f` and `g` are one, and so are the two functions; nothing else is.
