@@ -7,39 +7,34 @@ pub const FILE: &str = "CONCEPT.md";
 /// The sections of an entry, and whether each may be left out.
 const SECTIONS: [(&str, bool); 9] = [
     (PURPOSE, false),
-    (OPERATIONAL_PRINCIPLE, false),
+    ("Operational principle", false),
     (STATE, false),
     (ACTIONS, false),
     (WORDS_TO_USE, true),
     (WORDS_TO_AVOID, true),
-    (NOT, false),
+    ("What it is not", false),
     (DONE_HERE, false),
-    (GENERIC_OVER, true),
+    ("Generic over", true),
 ];
 const PURPOSE: &str = "Purpose";
-const OPERATIONAL_PRINCIPLE: &str = "Operational principle";
 const STATE: &str = "State";
 const ACTIONS: &str = "Actions";
 const WORDS_TO_USE: &str = "Words to use";
 const WORDS_TO_AVOID: &str = "Words to avoid";
-const NOT: &str = "What it is not";
 const DONE_HERE: &str = "Done here and nowhere else";
-const GENERIC_OVER: &str = "Generic over";
 
-/// What an entry says. Each section keeps its Markdown, without the blank lines around it.
+/// What an entry says, as far as something here asks for it: the text holds the rest. Each section keeps its
+/// Markdown, without the blank lines around it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Entry {
     /// The title, which is the concept's name.
     pub name: String,
     pub purpose: String,
-    pub operational_principle: String,
     pub state: String,
     pub actions: String,
     pub words: Vec<Word>,
     pub avoided: Vec<Avoided>,
-    pub not: String,
     pub done_here: String,
-    pub generic_over: Option<String>,
     /// The words of the whole text, in which a sentence is looked for.
     text: String,
 }
@@ -106,19 +101,15 @@ impl Entry {
             problems.sort_by_key(|problem| problem.line);
             return Err(problems);
         }
-        let body = |heading: &str| section(heading).map(Section::text);
-        let required = |heading: &str| body(heading).unwrap_or_default();
+        let required = |heading: &str| section(heading).map(Section::text).unwrap_or_default();
         Ok(Entry {
             name: title.heading.to_owned(),
             purpose: required(PURPOSE),
-            operational_principle: required(OPERATIONAL_PRINCIPLE),
             state: required(STATE),
             actions: required(ACTIONS),
             words,
             avoided,
-            not: required(NOT),
             done_here: required(DONE_HERE),
-            generic_over: body(GENERIC_OVER),
             text: plain(text),
         })
     }
@@ -404,10 +395,8 @@ mod tests {
         for (section, says) in [
             (&entry.name, "Run"),
             (&entry.purpose, "Carry out a piece of work"),
-            (&entry.operational_principle, "After a piece of work is started as a run"),
             (&entry.state, "- For each run: its work"),
             (&entry.actions, "- start (work): a new run of this work begins.\n- finish (run, outcome)"),
-            (&entry.not, "A schedule of the work to come"),
             (&entry.done_here, "Deciding how a piece of work ended."),
         ] {
             assert!(section.starts_with(says), "{section}");
@@ -416,7 +405,6 @@ mod tests {
         let note = Some("once the run has ended");
         let words = [("result", "outcome", None), ("job", "run", None), ("status", "outcome", note)];
         assert_eq!(entry.avoided, words.map(|(word, instead, note)| avoided(word, Some(instead), note)));
-        assert_eq!(entry.generic_over, None);
     }
 
     #[test]
@@ -432,10 +420,7 @@ mod tests {
         let text = "# Shelf\n## Done here and nowhere else\nd\n## What it is not\nn\n## Actions\na\n## State\ns\n\
                     ## Generic over\ng\n## Operational principle\no\n## Purpose\np\n";
         let entry = Entry::read(text).unwrap();
-        assert_eq!(
-            (entry.purpose.as_str(), entry.done_here.as_str(), entry.generic_over.as_deref()),
-            ("p", "d", Some("g"))
-        );
+        assert_eq!((entry.purpose.as_str(), entry.done_here.as_str()), ("p", "d"));
         assert_eq!((entry.words, entry.avoided), (vec![], vec![]));
     }
 
