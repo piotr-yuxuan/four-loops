@@ -54,6 +54,11 @@ impl Item {
     }
 }
 
+/// Whether a line of a file of claims heads those below it: the last one that is not indented does.
+pub fn heads(line: &str) -> bool {
+    line.starts_with(|c: char| !c.is_whitespace())
+}
+
 /// Whether a line of a file of claims may decide to what the lines below it belong: it holds a brace, which opens or
 /// closes a claim, or a mark that opens or closes a comment.
 pub fn divides(line: &str) -> bool {

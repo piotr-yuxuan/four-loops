@@ -75,6 +75,11 @@ pub fn title(text: &str) -> Option<&str> {
     Some(title.heading).filter(|heading| !heading.is_empty())
 }
 
+/// Whether a line of an entry is a heading, of whatever level.
+pub fn heads(line: &str) -> bool {
+    heading(line).is_some()
+}
+
 /// Whether a line of an entry decides to what the lines below it belong: the heading of a section, or a mark
 /// that opens or closes a fenced block.
 pub fn divides(line: &str) -> bool {

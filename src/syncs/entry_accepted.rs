@@ -102,10 +102,7 @@ pub fn accept(project: &Project, named: Option<&str>) -> Result<u8, Stop> {
 pub fn decline(project: &Project, named: &str) -> Result<u8, Stop> {
     attended(project)?;
     let mut changed = Changed::default();
-    match matter(project, named)? {
-        Matter::Concept(found) => changed.declined(project, found, None)?,
-        Matter::Gone(_) => terminal::show("There is no proposal to decline: it still awaits you.\n"),
-    }
+    changed.said(project, matter(project, named)?, Said::No(None))?;
     changed.kept(&project.root);
     Ok(0)
 }
@@ -245,13 +242,11 @@ impl<'p> Matter<'p> {
 /// such as a heading: the whole text then follows the lines.
 fn text(found: &Found) -> String {
     let item = &found.item;
-    let entry = |line: &str| line.starts_with('#');
-    let claims = |line: &str| line.starts_with(|c: char| !c.is_whitespace());
     let texts: Vec<(String, String)> = if found.standing() == Standing::Accepted {
         let changes = |(file, text): (&String, &String)| {
             let before = item.files.get(file).map(String::as_str).unwrap_or_default();
             let of_entry = file == concept::FILE;
-            let changes = acceptance::changes(before, text, if of_entry { entry } else { claims });
+            let changes = acceptance::changes(before, text, if of_entry { concept::heads } else { claim::heads });
             let divides = if of_entry { concept::divides } else { claim::divides };
             let changed = |line: &String| line.strip_prefix("- ").or(line.strip_prefix("+ ")).is_some_and(divides);
             let mut shown: String = changes.iter().map(|line| terminal::escaped(line) + "\n").collect();
