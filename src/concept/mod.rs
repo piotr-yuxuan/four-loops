@@ -1,0 +1,465 @@
+//! Concepts: what each idea of a project is for, in the owner's words. The format of an entry, as
+//! `docs/reference/entry.md` gives it, is read here and nowhere else.
+
+/// The name of an entry's file, in the folder of its concept.
+pub const FILE: &str = "CONCEPT.md";
+
+/// The sections of an entry, and whether each may be left out.
+const SECTIONS: [(&str, bool); 9] = [
+    (PURPOSE, false),
+    (OPERATIONAL_PRINCIPLE, false),
+    (STATE, false),
+    (ACTIONS, false),
+    (WORDS_TO_USE, true),
+    (WORDS_TO_AVOID, true),
+    (NOT, false),
+    (DONE_HERE, false),
+    (GENERIC_OVER, true),
+];
+const PURPOSE: &str = "Purpose";
+const OPERATIONAL_PRINCIPLE: &str = "Operational principle";
+const STATE: &str = "State";
+const ACTIONS: &str = "Actions";
+const WORDS_TO_USE: &str = "Words to use";
+const WORDS_TO_AVOID: &str = "Words to avoid";
+const NOT: &str = "What it is not";
+const DONE_HERE: &str = "Done here and nowhere else";
+const GENERIC_OVER: &str = "Generic over";
+
+/// A concept of a project: its folder, and its entry or all that is wrong with it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Concept {
+    /// The path from the project's root, with `/`.
+    pub folder: String,
+    pub entry: Result<Entry, Vec<Problem>>,
+}
+
+/// What an entry says. Each section keeps its Markdown, without the blank lines around it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Entry {
+    /// The title, which is the concept's name.
+    pub name: String,
+    pub purpose: String,
+    pub operational_principle: String,
+    pub state: String,
+    pub actions: String,
+    pub words: Vec<String>,
+    pub avoided: Vec<Avoided>,
+    pub not: String,
+    pub done_here: String,
+    pub generic_over: Option<String>,
+    /// The words of the whole text, in which a sentence is looked for.
+    text: String,
+}
+
+/// A word or a phrase to avoid.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Avoided {
+    pub word: String,
+    /// What to say instead, when something replaces it.
+    pub instead: Option<String>,
+    /// A note on the replacement or, when nothing replaces the word, why it is avoided.
+    pub note: Option<String>,
+}
+
+/// What is wrong with an entry, and at which line, from 1.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Problem {
+    pub line: usize,
+    pub message: String,
+}
+
+impl Entry {
+    /// Reads an entry, or gives all that is wrong with it, in the order of its lines.
+    pub fn read(text: &str) -> Result<Entry, Vec<Problem>> {
+        let text = text.trim_start_matches('\u{feff}');
+        let (title, sections) = outline(text);
+        let mut problems = misplaced(&title, &sections);
+        let section = |heading: &str| sections.iter().find(|section| section.is(heading));
+        let words = bullets(section(WORDS_TO_USE), &mut problems, |bullet| {
+            if bullet.contains(':') {
+                return Err(format!("\"{bullet}\" is more than a word to use, which stands alone in its bullet"));
+            }
+            Ok(bullet.to_owned())
+        });
+        let avoided = bullets(section(WORDS_TO_AVOID), &mut problems, avoided);
+        if !problems.is_empty() {
+            problems.sort_by_key(|problem| problem.line);
+            return Err(problems);
+        }
+        let body = |heading: &str| section(heading).map(Section::text);
+        let required = |heading: &str| body(heading).unwrap_or_default();
+        Ok(Entry {
+            name: title.heading.to_owned(),
+            purpose: required(PURPOSE),
+            operational_principle: required(OPERATIONAL_PRINCIPLE),
+            state: required(STATE),
+            actions: required(ACTIONS),
+            words,
+            avoided,
+            not: required(NOT),
+            done_here: required(DONE_HERE),
+            generic_over: body(GENERIC_OVER),
+            text: plain(text),
+        })
+    }
+
+    /// Whether a sentence stands in the entry: its words, whole and one after the other, line
+    /// breaks, emphasis and code marks aside.
+    pub fn holds(&self, sentence: &str) -> bool {
+        let sentence = plain(sentence);
+        let whole = |at: usize| {
+            let before = self.text[..at].chars().next_back();
+            let after = self.text[at + sentence.len()..].chars().next();
+            ![before, after].into_iter().flatten().any(char::is_alphanumeric)
+        };
+        !sentence.is_empty() && self.text.match_indices(&sentence).any(|(at, _)| whole(at))
+    }
+}
+
+/// A heading and the lines below it, up to the next heading.
+struct Section<'t> {
+    /// The number of `#`; 0 for what stands before every heading.
+    level: usize,
+    heading: &'t str,
+    line: usize,
+    body: Vec<(usize, &'t str)>,
+}
+
+impl Section<'_> {
+    fn is(&self, heading: &str) -> bool {
+        self.level == 2 && self.heading == heading
+    }
+
+    fn text(&self) -> String {
+        let lines: Vec<&str> = self.body.iter().map(|(_, line)| *line).collect();
+        lines.join("\n").trim().to_owned()
+    }
+}
+
+/// Cuts a text at its headings, but those in fenced blocks: its title, with what stands before the
+/// first section, then its sections. The title of a text without one is of level 0.
+fn outline(text: &str) -> (Section<'_>, Vec<Section<'_>>) {
+    let mut title = Section { level: 0, heading: "", line: 1, body: Vec::new() };
+    let mut sections: Vec<Section> = Vec::new();
+    let mut fence: Option<&str> = None;
+    for (line, content) in text.lines().enumerate().map(|(index, content)| (index + 1, content)) {
+        let marks = fence_marks(content);
+        match (fence, marks) {
+            (None, Some(_)) => fence = marks,
+            (Some(open), Some(close)) if close.starts_with(open) && content.trim() == close => fence = None,
+            (None, None) => {
+                if let Some((level, heading)) = heading(content) {
+                    if level == 1 && title.level == 0 && sections.is_empty() {
+                        title = Section { level, heading, line, ..title };
+                    } else {
+                        sections.push(Section { level, heading, line, body: Vec::new() });
+                    }
+                    continue;
+                }
+            }
+            _ => {}
+        }
+        sections.last_mut().unwrap_or(&mut title).body.push((line, content));
+    }
+    (title, sections)
+}
+
+/// The marks that open or close a fenced block, when a line begins with some.
+fn fence_marks(line: &str) -> Option<&str> {
+    let line = line.trim_start();
+    let mark = line.chars().next().filter(|mark| ['`', '~'].contains(mark))?;
+    let marks = &line[..line.len() - line.trim_start_matches(mark).len()];
+    // A span of code between three marks on one line opens nothing.
+    (marks.len() >= 3 && !(mark == '`' && line[marks.len()..].contains(mark))).then_some(marks)
+}
+
+/// The level and the text of a heading. A line that is indented by four spaces is none.
+fn heading(line: &str) -> Option<(usize, &str)> {
+    let marks = line.trim_start_matches(' ');
+    let text = marks.trim_start_matches('#');
+    let level = marks.len() - text.len();
+    let heads = line.len() - marks.len() < 4
+        && (1..=6).contains(&level)
+        && (text.trim().is_empty() || text.starts_with([' ', '\t']));
+    heads.then_some((level, text.trim()))
+}
+
+/// What is wrong with the title and the headings: unknown, doubled, empty or missing.
+fn misplaced(title: &Section, sections: &[Section]) -> Vec<Problem> {
+    let mut problems = Vec::new();
+    let mut found = |line: usize, message: String| problems.push(Problem { line, message });
+    if title.heading.is_empty() {
+        found(title.line, "no title: the first line is `# ` and the concept's name".into());
+    }
+    if let Some((line, _)) = title.body.iter().find(|(_, content)| !content.trim().is_empty()) {
+        found(*line, "text before the first section: move it into the section that it belongs to".into());
+    }
+    for (index, section) in sections.iter().enumerate() {
+        let heading = section.heading;
+        if !SECTIONS.iter().any(|(known, _)| section.is(known)) {
+            let known = SECTIONS.map(|(known, _)| known).join(", ");
+            let marks = "#".repeat(section.level);
+            found(
+                section.line,
+                format!("no section of an entry is headed `{marks} {heading}`: after `## `, one of {known}"),
+            );
+        } else if let Some(first) = sections[..index].iter().find(|earlier| earlier.is(heading)) {
+            found(section.line, format!("a second section \"{heading}\": the first is at line {}", first.line));
+        } else if section.text().is_empty() {
+            found(section.line, format!("nothing under \"{heading}\""));
+        }
+    }
+    for (heading, _) in SECTIONS.iter().filter(|(_, optional)| !optional) {
+        if !sections.iter().any(|section| section.is(heading)) {
+            found(title.line, format!("no section \"{heading}\""));
+        }
+    }
+    problems
+}
+
+/// Reads each bullet of a section of words, marks and layout aside, and adds a problem for each that
+/// does not read and for each line that is in none.
+fn bullets<T>(
+    section: Option<&Section>,
+    problems: &mut Vec<Problem>,
+    read: impl Fn(&str) -> Result<T, String>,
+) -> Vec<T> {
+    let mut bullets: Vec<(usize, String)> = Vec::new();
+    let lines = section.map(|section| section.body.as_slice()).unwrap_or_default();
+    for &(line, content) in lines.iter().filter(|(_, content)| !content.trim().is_empty()) {
+        let begun = content.strip_prefix(['-', '*']).filter(|rest| rest.is_empty() || rest.starts_with([' ', '\t']));
+        match (begun, bullets.last_mut()) {
+            (Some(rest), _) => bullets.push((line, rest.to_owned())),
+            (None, Some((_, bullet))) if content.starts_with([' ', '\t']) => bullet.push_str(content),
+            _ => problems.push(Problem { line, message: "in no bullet: each word has its own, `- <word>`".into() }),
+        }
+    }
+    let mut read_bullets = Vec::new();
+    for (line, bullet) in bullets {
+        let bullet = plain(&bullet);
+        let word = if bullet.is_empty() { Err("a bullet without a word".into()) } else { read(&bullet) };
+        match word {
+            Ok(word) => read_bullets.push(word),
+            Err(message) => problems.push(Problem { line, message }),
+        }
+    }
+    read_bullets
+}
+
+/// A word to avoid, from the text of its bullet.
+fn avoided(bullet: &str) -> Result<Avoided, String> {
+    let Some((word, said)) = bullet.split_once(':') else {
+        return Ok(Avoided { word: bullet.to_owned(), instead: None, note: None });
+    };
+    let (word, said) = (word.trim().to_owned(), said.trim());
+    if word.is_empty() {
+        return Err(format!("\"{bullet}\" has no word before its colon"));
+    }
+    let (instead, note) = match said.strip_prefix("say").filter(|rest| rest.is_empty() || rest.starts_with(' ')) {
+        Some(rest) => match rest.split_once(',') {
+            Some((instead, note)) => (Some(instead.trim()), Some(note.trim())),
+            None => (Some(rest.trim()), None),
+        },
+        None => (None, Some(said)),
+    };
+    if [instead, note].contains(&Some("")) {
+        return Err(format!(
+            "\"{bullet}\" says nothing after its colon or its comma: write \"{word}: say <replacement>\", \
+             \"{word}: <why>\" or \"{word}\" alone"
+        ));
+    }
+    Ok(Avoided { word, instead: instead.map(str::to_owned), note: note.map(str::to_owned) })
+}
+
+/// The words of a text on one line, without its marks of emphasis and code. An underscore inside a
+/// word belongs to it.
+fn plain(text: &str) -> String {
+    let words = text.split_whitespace().map(|word| {
+        let characters: Vec<char> = word.chars().filter(|c| !['*', '`'].contains(c)).collect();
+        let inside = |at: usize| {
+            let beside = [at.checked_sub(1), Some(at + 1)].map(|beside| beside.and_then(|at| characters.get(at)));
+            beside.into_iter().all(|c| c.is_some_and(|c| c.is_alphanumeric()))
+        };
+        let kept = characters.iter().enumerate().filter(|&(at, c)| *c != '_' || inside(at));
+        kept.map(|(_, c)| *c).collect::<String>()
+    });
+    words.filter(|word| !word.is_empty()).collect::<Vec<_>>().join(" ")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The whole entry that `docs/reference/entry.md` gives as its example.
+    fn example() -> &'static str {
+        let page = include_str!("../../docs/reference/entry.md");
+        let (_, from) = page.split_once("```markdown\n").unwrap();
+        from.split_once("```").unwrap().0
+    }
+
+    fn avoided(word: &str, instead: Option<&str>, note: Option<&str>) -> Avoided {
+        Avoided { word: word.into(), instead: instead.map(Into::into), note: note.map(Into::into) }
+    }
+
+    /// The problems of a text, each as its line and its message.
+    fn problems(text: &str) -> Vec<(usize, String)> {
+        let problems = Entry::read(text).expect_err("the entry has a problem");
+        problems.into_iter().map(|problem| (problem.line, problem.message)).collect()
+    }
+
+    /// The one problem of the example once a text in it is replaced, and the line, from 1, of the
+    /// first place where the changed example holds `at`.
+    fn problem(from: &str, to: &str, at: &str) -> (usize, String, usize) {
+        assert!(example().contains(from), "the example holds {from:?}");
+        let text = example().replacen(from, to, 1);
+        let found = problems(&text);
+        let [(line, message)] = found.as_slice() else { panic!("one problem: {found:#?}") };
+        let place = text.lines().position(|line| line.contains(at)).expect("the place is in the text");
+        (*line, message.clone(), place + 1)
+    }
+
+    #[test]
+    fn the_example_of_the_reference_reads_whole() {
+        let entry = Entry::read(example()).unwrap();
+        for (section, says) in [
+            (&entry.name, "Run"),
+            (&entry.purpose, "Carry out a piece of work"),
+            (&entry.operational_principle, "After a piece of work is started as a run"),
+            (&entry.state, "- For each run: its work"),
+            (&entry.actions, "- start (work): a new run of this work begins.\n- finish (run, outcome)"),
+            (&entry.not, "A schedule of the work to come"),
+            (&entry.done_here, "Deciding how a piece of work ended."),
+        ] {
+            assert!(section.starts_with(says), "{section}");
+        }
+        assert_eq!(entry.words, ["run", "outcome"]);
+        let note = Some("once the run has ended");
+        let words = [("result", "outcome", None), ("job", "run", None), ("status", "outcome", note)];
+        assert_eq!(entry.avoided, words.map(|(word, instead, note)| avoided(word, Some(instead), note)));
+        assert_eq!(entry.generic_over, None);
+    }
+
+    #[test]
+    fn sections_come_in_any_order_and_three_may_be_left_out() {
+        let text = "# Shelf\n## Done here and nowhere else\nd\n## What it is not\nn\n## Actions\na\n## State\ns\n\
+                    ## Generic over\ng\n## Operational principle\no\n## Purpose\np\n";
+        let entry = Entry::read(text).unwrap();
+        assert_eq!(
+            (entry.purpose.as_str(), entry.done_here.as_str(), entry.generic_over.as_deref()),
+            ("p", "d", Some("g"))
+        );
+        assert_eq!((entry.words, entry.avoided), (vec![], vec![]));
+    }
+
+    #[test]
+    fn a_windows_checkout_reads_the_same() {
+        let windows = format!("\u{feff}{}", example().replace('\n', "\r\n"));
+        let entry = Entry::read(&windows).unwrap();
+        assert_eq!(entry.avoided, Entry::read(example()).unwrap().avoided);
+        assert!(entry.holds("A run ends once."));
+    }
+
+    #[test]
+    fn a_word_to_avoid_has_a_replacement_a_reason_or_nothing() {
+        let bullets = "- *job*, `task`: say **run**\n- rule: a claim is to be broken,\n  not obeyed\n* layer\n- saying: sayings are none";
+        let entry = Entry::read(&example().replace("- result: say outcome", bullets)).unwrap();
+        let expected = [
+            avoided("job, task", Some("run"), None),
+            avoided("rule", None, Some("a claim is to be broken, not obeyed")),
+            avoided("layer", None, None),
+            avoided("saying", None, Some("sayings are none")),
+        ];
+        assert_eq!(entry.avoided[..4], expected);
+    }
+
+    #[test]
+    fn each_problem_of_a_heading_is_found_at_its_line() {
+        for (from, to, at, said) in [
+            ("## State", "## Status", "## Status", "`## Status`"),
+            ("## State", "### State", "### State", "`### State`"),
+        ] {
+            let text = example().replacen(from, to, 1);
+            let line = 1 + text.lines().position(|line| line == at).unwrap();
+            let found = problems(&text);
+            assert_eq!(found.len(), 2, "the heading, and the section that is missing: {found:#?}");
+            assert_eq!(found[0], (1, "no section \"State\"".into()));
+            assert!(found[1].0 == line && found[1].1.contains(said), "{found:#?}");
+        }
+        let (line, message, place) = problem("## Words to use", "## State\n\nAgain.\n\n## Words to use", "Again.");
+        assert_eq!((line, message.contains("a second section \"State\"")), (place - 2, true), "{message}");
+        let (line, message, place) = problem("Deciding how a piece of work ended.", "", "## Done here");
+        assert_eq!((line, message.as_str()), (place, "nothing under \"Done here and nowhere else\""));
+        let (line, message, place) = problem("# Run\n", "# Run\n\nA run.\n", "A run.");
+        assert!(line == place && message.starts_with("text before the first section"), "{line}: {message}");
+        for untitled in ["", "#\n"] {
+            let (line, message, _) = problem("# Run\n", untitled, "## Purpose");
+            assert!(line == 1 && message.starts_with("no title"), "{line}: {message}");
+        }
+    }
+
+    #[test]
+    fn each_bullet_that_does_not_read_is_found_at_its_line() {
+        for (bullet, said) in [
+            ("-", "without a word"),
+            ("- : say run", "no word before its colon"),
+            ("- result:", "says nothing"),
+            ("- result: say", "says nothing"),
+            ("- result: say outcome,", "says nothing"),
+            ("result", "in no bullet"),
+            ("* result: say outcome\nor ending", "in no bullet"),
+        ] {
+            let (line, message, place) = problem("- result: say outcome", bullet, "- job: say run");
+            assert!(line == place - 1 && message.contains(said), "{bullet}: {line}: {message}");
+        }
+        let (line, message, place) = problem("- outcome\n", "- outcome: how it ended\n", "- outcome");
+        assert!(line == place && message.contains("stands alone"), "{line}: {message}");
+    }
+
+    #[test]
+    fn a_second_title_is_no_title() {
+        let (line, message, place) = problem("# Run\n", "\n# Run\n# Launch\n", "# Launch");
+        assert!(line == place && message.contains("`# Launch`"), "{line}: {message}");
+        let found = problems(&format!("\n\n{}", example().replacen("## State", "", 1)));
+        assert_eq!(found, [(3, "no section \"State\"".into())], "at the title's line");
+    }
+
+    #[test]
+    fn all_that_is_wrong_is_given_at_once_in_the_order_of_the_lines() {
+        let found = problems("Nothing yet.\n\n## Words to avoid\n\n- job:\n");
+        let lines: Vec<usize> = found.iter().map(|(line, _)| *line).collect();
+        assert_eq!(lines, [1, 1, 1, 1, 1, 1, 1, 1, 5], "no title, a text astray, six sections, a bullet: {found:#?}");
+    }
+
+    #[test]
+    fn a_heading_in_a_fenced_block_is_text() {
+        for block in [
+            "```sh\n## Not a section\n```",
+            "~~~~\n~~~\n## Not a section\n```\n~~~~",
+            "    ## Not a section",
+            "```sh``` is no fence, and\n~~~\n## Not a section\n~~~",
+        ] {
+            let entry = Entry::read(&example().replacen("- For each run", &format!("{block}\n\n- For each run"), 1));
+            assert!(entry.unwrap().state.contains("## Not a section"), "{block}");
+        }
+    }
+
+    #[test]
+    fn a_sentence_stands_by_its_words_whole() {
+        let entry =
+            Entry::read(&example().replace("A run ends once.", "A **run**\nends `once`, _always_, in run_end."))
+                .unwrap();
+        for sentence in [
+            "A run ends once",
+            "*A run* ends\n  once, always",
+            "whoever asks later is told how it ended",
+            "always, in",
+            "run_end",
+        ] {
+            assert!(entry.holds(sentence), "{sentence}");
+        }
+        for sentence in ["", "run ends on", "un ends once", "A run ends twice", "a run ends once", "runend"] {
+            assert!(!entry.holds(sentence), "{sentence}");
+        }
+    }
+}

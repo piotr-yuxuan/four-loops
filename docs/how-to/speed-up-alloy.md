@@ -1,13 +1,13 @@
 # Speed up Alloy
 
-This guide makes an uncached `four-loops check` faster: optimised native solvers first, then
-settings that keep the derived checks small, a longer deadline for heavy assertions, and smaller
-scopes in the specification's own commands. A check of an unchanged store reads the cache and
-needs none of this.
+This guide makes `four-loops check` faster when it asks Alloy: optimised native solvers first, then
+the scopes of the checks that four-loops derives, a longer deadline for heavy claims, and smaller
+scopes in the claims' own commands. A check of claims that have not changed reads the cache and needs
+none of this.
 
-You need a store that `four-loops check` can run, with a JDK 17 or later and the Alloy 6.2 jar
-named by `FOUR_LOOPS_ALLOY_JAR`. Building the solvers needs a clone of four-loops, Linux, nix
-and network access.
+You need a project with [claims](../reference/claims.md) that `four-loops check` can run, with a JDK 17
+or later and the Alloy 6.2 jar named by `FOUR_LOOPS_ALLOY_JAR`. Building the solvers needs a clone of
+four-loops, Linux, nix and network access.
 
 ## Measure where you stand
 
@@ -16,22 +16,22 @@ Run Alloy again, past the cache:
 ```console
 $ four-loops check --fresh
 ...
-alloy: ... checks passed in ... ms, minisat with the jar's natives, ...
+claims: ... checks passed in ... ms, minisat with the jar's natives, ..., ran
 ...
 ```
 
-The line `alloy:` gives the milliseconds that Alloy took and the solver that ran. `sat4j` there
+The line `claims:` gives the milliseconds that Alloy took and the solver that ran. `sat4j` there
 means that the native solver did not load and Alloy fell back to SAT4J, its solver written in
 Java: see the last step of the next section.
 [The measurements](../explanation/alloy-measurements.md#the-example-store-26-november-2026)
-give the times of the example store of static-sql-lineage with each solver.
+give the times of one real project's claims with each solver.
 
 ## Build the optimised native solvers
 
 The jar's MiniSat, Glucose and MiniSat prover are compiled without optimisation, and the jar's
 MiniSat never runs its preprocessing. The build gives you all three optimised, and a MiniSat
 that turns to variable elimination, its preprocessing, on the problems that a plain search does
-not decide quickly, such as the assertions of a temporal specification at a long trace.
+not decide quickly.
 
 1. In a clone of four-loops, build optimised copies:
 
@@ -58,7 +58,7 @@ not decide quickly, such as the assertions of a temporal specification at a long
    $ export FOUR_LOOPS_ALLOY_NATIVE="$(<clone of four-loops>/scripts/build-native-solvers.sh --where)"
    ```
 
-3. Check that they load: run `four-loops check --fresh` again. The line `alloy:` reads `minisat
+3. Check that they load: run `four-loops check --fresh` again. The line `claims:` reads `minisat
    with optimised natives`, not `sat4j` nor `the jar's natives`, and its time drops. The solvers
    link the glibc and `libstdc++` of the nixpkgs that four-loops pins: on another JDK, such as
    Temurin on NixOS, give `LD_LIBRARY_PATH` the folder of that `libstdc++`
@@ -66,58 +66,48 @@ not decide quickly, such as the assertions of a temporal specification at a long
 
 The solvers are part of the cache's key, so the first check after a change of solvers runs Alloy.
 
-## Keep symbolic bounds off
-
-Leave `symbolic_bounds` under `[alloy]` at its default, `false`. Alloy 6.2 adds Pardinus's
-symbolic bounds to every field and signature, which makes it quadratic in the number of
-relations; `true` restores that behaviour, for comparison only. Leave `shortcuts` under `[spec]`
-at `true` too: `false` runs every item alone, with the same verdicts, more slowly.
-
 ## Choose scope and confirm_scope
 
-Both are set in `.concepts/four-loops.toml`:
+Both are in the table `[claims]` of the project's [`four-loops.toml`](../reference/settings.md):
 
 ```toml
-[spec]
+[claims]
 scope = 3
 confirm_scope = 5
 ```
 
 - `scope` is the number of atoms per signature in every derived check, and their main cost. Keep
-  the default, 3, unless a concept needs more atoms to show what it is.
-- `confirm_scope` costs time only when a verdict would fail: an inconsistent, vacuous, identical
-  or derivable verdict at `scope` runs again at `confirm_scope`, and fails only if it still holds
-  there. Lowering it, down to `scope`, saves that time at the risk of a failure that a larger
-  scope would refute.
+  the default, 3, unless a concept's claims need more atoms to show what they say.
+- `confirm_scope` costs time only when a derived check would fail: one that fails at `scope` runs
+  again at `confirm_scope`, and fails only if it still does there. Lowering it, down to `scope`,
+  saves that time at the risk of a failure that a larger scope would refute.
 
-The settings are a file of the store: edit it on an open store, then run
-`four-loops adopt .concepts/four-loops.toml`. A change of settings misses the cache.
+A change of settings misses the cache: the next check runs Alloy.
 
-## Raise the deadline for heavy assertions
+## Raise the deadline for heavy claims
 
 Every command that Alloy runs has `timeout` seconds, 60 by default. Past it the command is
-undecided: `check` exits with status 3 and caches nothing. The specification's own assertions,
-which must exhaust their scope to pass, are the likeliest to run out on a slow or loaded machine,
-such as a shared CI runner:
+undecided: `check` exits with status 3, unless it found an error too, and does not keep the verdicts
+on that file. The claims' own `check` commands, which must exhaust their scope to pass, are the
+likeliest to run out on a slow or loaded machine, such as a shared CI runner:
 
 ```toml
-[alloy]
+[claims]
 timeout = 180
 ```
 
-## Lower a specification's own scopes
+## Lower a claim's own scope
 
-`[spec] scope` does not apply to the specification's own commands: each runs at the scope it
-states, as `check RefusalSpreads for 5` does. Give each command the smallest scope that still
-tests what it states, and a larger one only to the signatures that need it:
+`scope` does not apply to the commands that the claims hold: each runs at the scope it states, as
+`check Placed for 4` does. Give each command the smallest scope that still tests what it states, and
+a larger one only to the signatures that need it:
 
 ```alloy
-check LentOnce for 3 but 5 Loan
+check Placed for 3 but 5 Book
 ```
 
-A command is part of the specification, so changing its scope cites a ruling
-([Change the specification](change-the-specification.md)).
+A smaller scope tries fewer cases, so that a claim kept at 3 says less than one kept at 4.
 
-See [checks](../reference/checks.md) for every setting, and
+See [the claims of a concept](../reference/claims.md) for what each check asks, and
 [running Alloy fast](../explanation/running-alloy-fast.md) for why Alloy 6.2 is slow out of the
 box and what four-loops does about it.

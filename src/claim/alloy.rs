@@ -1,0 +1,368 @@
+//! The Java runner that drives Alloy 6.2, behind a narrow contract.
+//!
+//! The runner is one Java file embedded in this binary. On first use it is compiled with the
+//! JDK's `javac` against the Alloy jar into the cache, then run as one child process for the
+//! whole of a check, so that the JVM starts once. A request is one line of tab-separated
+//! words: `load`, `variant`, `probes`, `exec`, `command`, `quit`. Each answer is JSON
+//! objects, one per line, closed by `{"done":true}`; an object with `error` is a refusal,
+//! such as claims that do not parse, with its position. Standard output carries
+//! the protocol only. A command past its deadline halts the JVM with status 3, which this
+//! side reads as a timeout; the caller may start a new runner. Only this module knows the
+//! protocol.
+
+use std::io::{BufRead, BufReader, Write};
+use std::path::{Path, PathBuf};
+use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
+
+use serde::Deserialize;
+use serde_json::Value;
+
+use super::settings::Settings;
+use crate::shared::digest::digest;
+
+const SOURCE: &str = include_str!("java/FourLoopsRunner.java");
+/// Kodkod's MiniSat prover as upstream fixed it, ahead of the jar's copy, whose cores are empty.
+const PROVER: &str = include_str!("java/MiniSatProver.java");
+/// This module, which phrases every request: a change to it may change the answers as much
+/// as a change to the runner may.
+const PROTOCOL: &str = include_str!("alloy.rs");
+const CLASS: &str = "FourLoopsRunner";
+/// The native solvers that Alloy 6.2 loads from a file named by `alloy.native.lib.<name>`.
+const NATIVES: [&str; 3] = ["minisat", "glucose", "minisatprover"];
+
+/// Where Java and Alloy are, and how the runner solves.
+#[derive(Debug, Clone)]
+pub struct Setup {
+    pub java: PathBuf,
+    pub javac: PathBuf,
+    pub jar: PathBuf,
+    /// The folder of the compiled runner and of the cached reports.
+    pub cache: PathBuf,
+    pub settings: Settings,
+    /// The folder of optimised native solvers, from `FOUR_LOOPS_ALLOY_NATIVE`.
+    pub native: Option<PathBuf>,
+}
+
+impl Setup {
+    /// Java and Alloy as the environment gives them: `FOUR_LOOPS_ALLOY_JAR` names the jar,
+    /// `JAVA_HOME` the JDK, or else `java` and `javac` are found on the `PATH`, and
+    /// `FOUR_LOOPS_ALLOY_NATIVE` an optional folder of optimised native solvers. The cache, which
+    /// every project and worktree shares, is where `FOUR_LOOPS_CACHE` says, or else `four-loops/` in
+    /// the user's own.
+    pub fn from_environment(settings: &Settings) -> Result<Setup, String> {
+        let folder = |name: &str| std::env::var_os(name).map(PathBuf::from).filter(|folder| folder.is_absolute());
+        let caches = || folder("XDG_CACHE_HOME").or_else(|| Some(folder("HOME")?.join(".cache")));
+        let cache = std::env::var_os("FOUR_LOOPS_CACHE").map(PathBuf::from);
+        let cache = cache
+            .or_else(|| Some(caches()?.join("four-loops")))
+            .ok_or("no folder for the cache: FOUR_LOOPS_CACHE names one, or HOME the user's home")?;
+        let jar = std::env::var_os("FOUR_LOOPS_ALLOY_JAR").map(PathBuf::from).ok_or(
+            "FOUR_LOOPS_ALLOY_JAR does not name the Alloy 6.2 jar; `nix develop` sets it, or point it at alloy6.jar",
+        )?;
+        if !jar.is_file() {
+            return Err(format!("FOUR_LOOPS_ALLOY_JAR names {}, which is not a file", jar.display()));
+        }
+        let native = std::env::var_os("FOUR_LOOPS_ALLOY_NATIVE").map(PathBuf::from);
+        if let Some(folder) = native.as_ref().filter(|folder| !folder.is_dir()) {
+            return Err(format!("FOUR_LOOPS_ALLOY_NATIVE names {}, which is not a folder", folder.display()));
+        }
+        let bin = std::env::var_os("JAVA_HOME").map(|home| PathBuf::from(home).join("bin"));
+        let tool = |name: &str| bin.as_ref().map(|bin| bin.join(name)).unwrap_or_else(|| PathBuf::from(name));
+        Ok(Setup { java: tool("java"), javac: tool("javac"), jar, cache, settings: settings.clone(), native })
+    }
+
+    /// A digest of what decides the runner's answers: its source and the requests that this
+    /// module phrases, the jar, the solving settings and the native solvers. A cached result
+    /// holds only under the same one. Files count by path, size and time of change, so that
+    /// a check of unchanged claims stays fast; a jar of the nix store changes its path with
+    /// its content anyway.
+    pub fn fingerprint(&self) -> String {
+        let natives: Vec<String> = self
+            .native
+            .iter()
+            .flat_map(|folder| NATIVES.map(|name| folder.join(format!("lib{name}.so"))))
+            .map(|file| stamp(&file))
+            .collect();
+        let settings =
+            format!("{}\n{}\n{}", self.settings.solver, self.settings.symbolic_bounds, self.settings.timeout);
+        digest(format!("{}\n{PROTOCOL}\n{settings}\n{}", self.compiled(), natives.join(",")).as_bytes())
+    }
+
+    /// A digest of what the compiled runner depends on: its sources and the jar it was
+    /// compiled against.
+    fn compiled(&self) -> String {
+        digest(format!("{SOURCE}{PROVER}\n{}", stamp(&self.jar)).as_bytes())
+    }
+
+    /// Compiles the runner into the cache unless it is there: into a folder of its own, then
+    /// renamed into place, so that two first runs cannot see half a class.
+    fn classes(&self) -> Result<PathBuf, String> {
+        let classes = self.cache.join(format!("runner-{}", &self.compiled()[7..19]));
+        if classes.join(format!("{CLASS}.class")).is_file() {
+            return Ok(classes);
+        }
+        std::fs::create_dir_all(&self.cache).map_err(|error| format!("{}: {error}", self.cache.display()))?;
+        let building = tempfile::tempdir_in(&self.cache).map_err(|error| error.to_string())?;
+        let source = building.path().join(format!("{CLASS}.java"));
+        let prover = building.path().join("MiniSatProver.java");
+        for (file, text) in [(&source, SOURCE), (&prover, PROVER)] {
+            std::fs::write(file, text).map_err(|error| format!("{}: {error}", file.display()))?;
+        }
+        let output = Command::new(&self.javac)
+            .args(["--release", "17", "-nowarn", "-encoding", "UTF-8", "-cp"])
+            .arg(&self.jar)
+            .arg("-d")
+            .arg(building.path())
+            .arg(&source)
+            .arg(&prover)
+            .output()
+            .map_err(|error| {
+                format!("cannot run {}: {error}; four-loops needs a JDK 17 or later", self.javac.display())
+            })?;
+        if !output.status.success() {
+            let message = String::from_utf8_lossy(&output.stderr);
+            return Err(format!("{} could not compile the runner: {}", self.javac.display(), message.trim()));
+        }
+        match std::fs::rename(building.keep(), &classes) {
+            Ok(()) => Ok(classes),
+            Err(_) if classes.join(format!("{CLASS}.class")).is_file() => Ok(classes),
+            Err(error) => Err(format!("{}: {error}", classes.display())),
+        }
+    }
+}
+
+/// What the runner says when it starts.
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct Ready {
+    pub alloy: String,
+    /// The solver that runs: the one asked for, or SAT4J when its native library did not load.
+    pub solver: String,
+    /// The file of each native solver that Alloy will load, or `jar` for the jar's own copy.
+    #[serde(default)]
+    pub natives: serde_json::Map<String, Value>,
+    #[serde(default)]
+    pub warning: Option<String>,
+}
+
+/// Why the runner gave no answer.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Failure {
+    /// Alloy refuses what it is asked, such as claims that do not parse; the reason, with its place.
+    Refused(String),
+    /// A command passed its deadline, after which the runner is gone.
+    Deadline,
+    /// Java or Alloy is missing, or stopped: nothing is decided.
+    Stopped(String),
+}
+
+impl std::fmt::Display for Failure {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        match self {
+            Failure::Refused(reason) | Failure::Stopped(reason) => f.write_str(reason),
+            Failure::Deadline => f.write_str("a command passed its deadline"),
+        }
+    }
+}
+
+impl From<String> for Failure {
+    fn from(reason: String) -> Failure {
+        Failure::Stopped(reason)
+    }
+}
+
+/// The runner as a child process with its temporary folder; dropping it ends both.
+pub struct Runner {
+    child: Child,
+    input: ChildStdin,
+    output: BufReader<ChildStdout>,
+    pub ready: Ready,
+    /// Alloy's home and temporary files, removed with the runner.
+    _scratch: tempfile::TempDir,
+}
+
+/// One command for the runner: an expression to run or check in a loaded module.
+#[derive(Debug, Clone)]
+pub struct Exec<'a> {
+    pub module: &'a str,
+    pub label: &'a str,
+    pub check: bool,
+    pub scope: u32,
+    /// Trace length for a temporal command; 1 for a static one.
+    pub steps: u32,
+    /// Whether every fact must hold in every state, for the two-state independence checks.
+    pub facts_always: bool,
+    /// Whether to ask for the facts that make an unsatisfiable command so.
+    pub core: bool,
+    pub expression: &'a str,
+}
+
+impl Runner {
+    /// Compiles the runner if its class is not cached, and starts it.
+    pub fn start(setup: &Setup) -> Result<Runner, Failure> {
+        let classes = setup.classes()?;
+        let scratch =
+            tempfile::Builder::new().prefix("runner-").tempdir_in(&setup.cache).map_err(|error| error.to_string())?;
+        let separator = if cfg!(windows) { ";" } else { ":" };
+        let mut command = Command::new(&setup.java);
+        command
+            .arg(format!("-Duser.home={}", scratch.path().display()))
+            .arg(format!("-Djava.io.tmpdir={}", scratch.path().display()))
+            .arg("-XX:+UseSerialGC")
+            .arg("-XX:-UsePerfData")
+            // Alloy's translation recurses deeply on large formulas.
+            .arg("-Xss16m")
+            .arg("-Dorg.slf4j.simpleLogger.defaultLogLevel=error")
+            // Probing Plingeling writes a file into the temporary folder, and four-loops never uses it.
+            .arg("-Dalloy.native.exe.plingeling=NO");
+        for name in NATIVES {
+            if let Some(file) =
+                setup.native.as_ref().map(|folder| folder.join(format!("lib{name}.so"))).filter(|f| f.is_file())
+            {
+                command.arg(format!("-Dalloy.native.lib.{name}={}", file.display()));
+            }
+        }
+        command
+            .arg("-cp")
+            .arg(format!("{}{separator}{}", classes.display(), setup.jar.display()))
+            .arg(CLASS)
+            .arg(&setup.settings.solver)
+            .arg(setup.settings.symbolic_bounds.to_string())
+            .arg(setup.settings.timeout.to_string())
+            .arg(scratch.path());
+        let log = std::fs::File::create(scratch.path().join("stderr.log")).map_err(|error| error.to_string())?;
+        let mut child = command
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::from(log))
+            .spawn()
+            .map_err(|error| format!("cannot run {}: {error}", setup.java.display()))?;
+        let input = child.stdin.take().expect("piped");
+        let output = BufReader::new(child.stdout.take().expect("piped"));
+        let mut runner = Runner { child, input, output, ready: Ready::default(), _scratch: scratch };
+        let first =
+            runner.answer()?.into_iter().next().ok_or_else(|| "the runner said nothing when it started".to_owned())?;
+        runner.ready = serde_json::from_value(first).map_err(|error| format!("the runner's greeting: {error}"))?;
+        Ok(runner)
+    }
+
+    /// Sends one request and reads its answer: the JSON objects before `{"done":true}`.
+    fn request(&mut self, words: &[&str]) -> Result<Vec<Value>, Failure> {
+        if words.iter().any(|word| word.contains(['\t', '\n'])) {
+            return Err(Failure::Refused("a request's words hold no tab or newline".into()));
+        }
+        writeln!(self.input, "{}", words.join("\t")).and_then(|()| self.input.flush()).map_err(|_| self.death())?;
+        self.answer()
+    }
+
+    fn answer(&mut self) -> Result<Vec<Value>, Failure> {
+        let mut objects = Vec::new();
+        let mut line = String::new();
+        loop {
+            line.clear();
+            if self.output.read_line(&mut line).map_err(|error| error.to_string())? == 0 {
+                return Err(self.death());
+            }
+            // Native solvers, such as Glucose, write to standard output behind Java's back.
+            if !line.trim_start().starts_with('{') {
+                continue;
+            }
+            let value: Value = serde_json::from_str(line.trim())
+                .map_err(|error| format!("the runner's answer `{}`: {error}", line.trim()))?;
+            if value.get("done").is_some() {
+                return Ok(objects);
+            }
+            objects.push(value);
+        }
+    }
+
+    /// Why the runner stopped answering: a deadline halts it with status 3, a full heap with 4;
+    /// any other end quotes the last lines the JVM wrote on its standard error.
+    fn death(&mut self) -> Failure {
+        match self.child.wait().ok().and_then(|status| status.code()) {
+            Some(3) => Failure::Deadline,
+            Some(4) => Failure::Stopped("the runner ran out of memory".into()),
+            code => {
+                let log = std::fs::read_to_string(self._scratch.path().join("stderr.log")).unwrap_or_default();
+                let lines: Vec<&str> = log.lines().filter(|line| !line.contains(" INFO ")).collect();
+                let tail = lines[lines.len().saturating_sub(5)..].join(" | ");
+                Failure::Stopped(format!("the runner stopped (status {code:?}): {tail}"))
+            }
+        }
+    }
+
+    /// Parses a module from its root file, under a name for later requests, and describes it.
+    pub fn load(&mut self, module: &str, root: &Path) -> Result<Value, Failure> {
+        let root = root.to_string_lossy();
+        single(self.request(&["load", module, &root])?)
+    }
+
+    /// Parses a copy of a loaded module in which every field, and every subset signature, is
+    /// variable, under a new name.
+    pub fn variant(&mut self, module: &str, from: &str) -> Result<Value, Failure> {
+        single(self.request(&["variant", module, from])?)
+    }
+
+    /// Sets the expressions that the runner evaluates in every instance it finds for a
+    /// module, each `(name, expression)`; `scratch` holds the file that carries them.
+    pub fn probes(&mut self, module: &str, probes: &[(String, String)], scratch: &Path) -> Result<(), Failure> {
+        let file = scratch.join(format!("probes-{module}.tsv"));
+        let text: String = probes.iter().map(|(name, expression)| format!("{name}\t{expression}\n")).collect();
+        std::fs::write(&file, text).map_err(|error| format!("{}: {error}", file.display()))?;
+        single(self.request(&["probes", module, &file.to_string_lossy()])?).map(drop)
+    }
+
+    /// Runs or checks one expression; see [`Failure::Deadline`].
+    pub fn exec(&mut self, exec: &Exec) -> Result<Value, Failure> {
+        let flag = |on: bool| if on { "1" } else { "0" };
+        let (scope, steps) = (exec.scope.to_string(), exec.steps.to_string());
+        single(self.request(&[
+            "exec",
+            exec.module,
+            exec.label,
+            if exec.check { "check" } else { "run" },
+            &scope,
+            &steps,
+            flag(exec.facts_always),
+            flag(exec.core),
+            exec.expression,
+        ])?)
+    }
+
+    /// Runs one of the module's own commands, as declared, by its index in the description.
+    pub fn command(&mut self, module: &str, index: usize) -> Result<Value, Failure> {
+        single(self.request(&["command", module, &index.to_string()])?)
+    }
+}
+
+/// A file as a cache key sees it: its path, size and time of last change.
+fn stamp(file: &Path) -> String {
+    let metadata = std::fs::metadata(file).ok();
+    let size = metadata.as_ref().map_or(0, std::fs::Metadata::len);
+    let changed = metadata.and_then(|m| m.modified().ok()).and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok());
+    format!("{}:{size}:{}", file.display(), changed.map_or(0, |d| d.as_nanos()))
+}
+
+/// The one object of an answer, or the error it reports.
+fn single(objects: Vec<Value>) -> Result<Value, Failure> {
+    let object = objects.into_iter().next().ok_or_else(|| "the runner answered nothing".to_owned())?;
+    match object.get("error").and_then(Value::as_str) {
+        Some(error) => Err(Failure::Refused(error.to_owned())),
+        None => Ok(object),
+    }
+}
+
+impl Drop for Runner {
+    fn drop(&mut self) {
+        let _ = writeln!(self.input, "quit");
+        let _ = self.input.flush();
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+        while std::time::Instant::now() < deadline {
+            if let Ok(Some(_)) = self.child.try_wait() {
+                return;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
+}
