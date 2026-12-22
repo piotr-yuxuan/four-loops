@@ -10,10 +10,6 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 use std::sync::OnceLock;
 
-/// The settings of a store whose every rule about names refuses; by default they advise.
-pub const REFUSING: &str =
-    "locale = \"en-GB\"\n\n[rules]\nrefuse = [\"retired\", \"rejected\", \"homeless\", \"defined-twice\"]\n";
-
 /// A scratch project: a folder with a git repository, removed when dropped.
 pub struct Project {
     folder: tempfile::TempDir,
@@ -49,6 +45,21 @@ impl Project {
         let file = self.root().join(path);
         std::fs::create_dir_all(file.parent().unwrap()).unwrap();
         std::fs::write(file, text).unwrap();
+    }
+
+    /// Writes `four-loops.toml`, whose concepts are below `src/`, with more of its text after that,
+    /// such as a table `[claims]`.
+    pub fn configure(&self, more: &str) {
+        let folders = "concepts = \"src\"\nsyncs = \"src/syncs\"\nshared = \"src/shared\"\n";
+        self.write("four-loops.toml", &format!("{folders}{more}"));
+    }
+
+    /// Writes a concept's folder, `src/<folder>/`: its entry and, when it has some, its claims.
+    pub fn concept(&self, folder: &str, entry: &str, claims: Option<&str>) {
+        self.write(&format!("src/{folder}/CONCEPT.md"), entry);
+        if let Some(claims) = claims {
+            self.write(&format!("src/{folder}/CONCEPT.als"), claims);
+        }
     }
 
     pub fn read(&self, path: &str) -> String {
@@ -99,12 +110,12 @@ impl Project {
         Run(child.wait_with_output().unwrap())
     }
 
-    /// Runs `four-loops decision accept` at a terminal of its own, as the owner does, and answers
-    /// with these words on a line: `python3` opens the terminal, and what it shows is the output.
-    pub fn accept(&self, id: &str, words: &str) -> Run {
+    /// Runs four-loops at a terminal of its own, as the owner does, and answers with these words on
+    /// a line: `python3` opens the terminal, and what it shows is the output.
+    pub fn answer(&self, args: &[&str], words: &str) -> Run {
         let mut command = Command::new("python3");
         self.isolate(&mut command).args(["-c", TERMINAL, env!("CARGO_BIN_EXE_four-loops"), words]);
-        Run(command.args(["decision", "accept", id]).output().expect("python3 runs"))
+        Run(command.args(args).output().expect("python3 runs"))
     }
 
     /// Runs a shell command line in the project, `four-loops` on its `PATH`, as a reader of
@@ -123,6 +134,38 @@ impl Project {
         assert_eq!(run.code(), 0, "four-loops {args:?}:\n{}\n{}", run.stdout(), run.stderr());
         run.stdout()
     }
+}
+
+/// A whole entry of a concept of this name, with nothing to say against it.
+pub fn entry(name: &str) -> String {
+    format!(
+        "# {name}
+
+## Purpose
+
+Keep books where a reader finds them.
+
+## Operational principle
+
+After a book is put on a shelf, a reader finds it there.
+
+## State
+
+- For each shelf: its books.
+
+## Actions
+
+- put (book, shelf): the shelf holds the book.
+
+## What it is not
+
+A catalogue.
+
+## Done here and nowhere else
+
+Deciding where a book stands.
+"
+    )
 }
 
 /// Runs a program, `argv[1]`, with the arguments after `argv[2]`, at a terminal where `argv[2]` is
@@ -164,19 +207,6 @@ impl Run {
 
     pub fn stderr(&self) -> String {
         String::from_utf8_lossy(&self.0.stderr).into_owned()
-    }
-}
-
-/// Copies a store, or any folder, its cache left out.
-pub fn copy(from: &Path, to: &Path) {
-    std::fs::create_dir_all(to).unwrap();
-    for item in std::fs::read_dir(from).unwrap() {
-        let path = item.unwrap().path();
-        let name = path.file_name().unwrap();
-        if name == ".cache" {
-            continue;
-        }
-        if path.is_dir() { copy(&path, &to.join(name)) } else { std::fs::copy(&path, to.join(name)).map(drop).unwrap() }
     }
 }
 

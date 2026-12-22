@@ -10,5 +10,5 @@ the head of a file names the page of `docs/` or the design that its expectations
 - `Project` also plays the owner at a terminal, for the commands that only the owner may run.
 - A test that needs Alloy calls `common::alloy()` first, which says what is missing outside
   `nix develop`.
-- `tutorial.rs` runs the tutorial's own text and `demo.rs` checks `examples/static-sql-lineage`: when
-  one fails, find which is wrong, the page or the program, before you change either.
+- When a test that runs a page's own text fails, find which is wrong, the page or the program, before
+  you change either.

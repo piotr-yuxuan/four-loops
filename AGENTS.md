@@ -21,7 +21,8 @@ By concept, not by layer:
 - A value with meaning stays in the concept whose actions produce it. Another concept reaches it
   only through `src/syncs/`.
 
-The tree does not follow this yet: *Its own concepts* and *Layout*, at the end, describe it as it is.
+The folders are filled one plan after another: *Layout*, at the end, gives the tree as it is. A folder
+that holds its entry alone still waits for its code.
 
 ## Before you write
 
@@ -49,14 +50,16 @@ Every change follows the skill `workflow:plans`: load it before the first edit. 
   commit.
 - A decision about the tool whose reasons will be asked for again is a page of `docs/decisions/`, in
   MADR's short form.
-- After a merge that changes the binary, run `make install`: the hook runs the `four-loops` on
-  `PATH`. If the hook blocks every edit, that binary is missing or broken: `make install` mends it.
+- Do not run `make install` until the tree has the command `hook` again, which plan 033 brings. The hook
+  of `.claude/settings.json` runs the `four-loops` on `PATH`; one without that command blocks every
+  edit. Version 0.1.0, already installed, serves this repository meanwhile. If the hook blocks every
+  edit, put the kept copy back: `cp ~/.local/bin/four-loops-0.1.0 ~/.local/bin/four-loops`.
 
 Write en-US in code, comments and entries. clippy's `cognitive_complexity` at 10 stands for the
-owner's McCabe limit of 10; the flat dispatch in `src/main.rs` is the one exception.
+owner's McCabe limit of 10; a flat dispatch of the command line's verbs is the one exception.
 
 Try a command of four-loops in a scratch project under `/var/tmp`, never by `cargo run -- <command>`
-here, which would act on this repository.
+here, which would act on this repository. `check` alone writes nothing: `make concepts` runs it here.
 
 ## Tools, and when to use each
 
@@ -97,64 +100,54 @@ To judge the tests of a concept:
 - Alloy is fast only with the optimised solvers. `make natives` builds them, once per machine for
   these sources; `nix develop` exports them, or says that they are missing. Enter the shell again
   after building them.
-- Measure Alloy only when the line `alloy:` of `four-loops check --fresh` reads "with optimised
-  natives". `make bench` measures against a clone of static-sql-lineage.
+- Measure Alloy only when the line `claims:` of `four-loops check --fresh` reads "with optimised
+  natives".
 - After a change to `scripts/minisat/`, run `make natives`, which checks it before installing it. A
   change of its budget, 16 propagations per literal, which no test checks, comes with new
   measurements in `docs/explanation/alloy-measurements.md`.
 
 ## Its own concepts
 
-The store `.concepts/` still holds four-loops' own concepts, as the code below renders them. `make
-check` checks it with the binary under development.
+four-loops' own concepts are the entries of `src/<concept>/CONCEPT.md`, which `four-loops.toml` names
+and `make check` checks with the binary under development. Only the owner settles a meaning, and only
+the owner accepts an entry.
 
-- Only the owner settles a meaning, opens the store or adds to the baseline. Never run `four-loops
-  decision accept` or `four-loops open` in their place: give them the command.
-- The store stays frozen while plans are built. A plan that changes its format, or what the sweep
-  finds here, migrates it in the same commit and says so in its *Decisions*.
-- Renaming or removing a type that has a home, or a file that a concept claims, fails `make check`:
-  change `code.toml` in the same commit, by `four-loops write .concepts/code.toml < copy`.
-- Build plans that change the store one after the other: `concepts.lock` cannot be merged.
+`.concepts/` is the old store of the same concepts, as the code was before it was organised by concept.
+Leave it alone until it is retired: the hook of the installed `four-loops` guards it and speaks of it, and
+nothing in the tree reads it, so that its advice on homes says nothing of the code below. Never run
+`four-loops decision accept` or `four-loops open` in the owner's place: give them the command.
 
 ## Layout
 
 ```
-.concepts/           four-loops' own concepts: their entries, homes and baseline
-src/lib.rs           the library: the modules below, public, which the command line drives
-src/main.rs          the command line: subcommands, exit statuses, output
-src/store.rs         the concept store: layout, settings, locale, lock, state and its policy;
-                     a project's stores, the root's and the domains', and managed paths
-src/change.rs        the commands that change the store: init, adopt, write, restore,
-                     freeze, open, records, homes
-src/check.rs         the store's check: integrity, records, translations, the cache
-src/records.rs       decision records and difference records
-src/translation.rs   entries, `<concept>.<locale>.md`: front matter, digests, in step
-src/spec.rs          the specification as the runner describes it: declarations, spans,
-                     references, annotations, fragments, coverage, citations
-src/assembly.rs      each store's `.als` files, with the stores above it and its ties,
-                     assembled into one module, and every place that the runner reports
-                     mapped back to the file that was written
-src/migrate.rs       the move of a store from `spec/` and `en/` to pairs, verified
-src/alloy.rs         the Java runner: finding Java and the jar, compiling, the protocol
-src/checks.rs        the Alloy checks: consistent, not vacuous, distinct, independent,
-                     asserted; instances reused, failures confirmed, deadlines
-src/vocabulary.rs    words: splitting names, rejected words, retired names, homes
-src/adapter.rs       the Rust adapter: declarations of a source file, by tree-sitter
-src/rules.rs         the rules that names follow, which the hook and the sweep apply
-src/hook.rs          Claude Code's hook protocol, and its decisions
-src/page.rs          the page of concepts, which `concepts` prints and a session begins with
-src/guidance.rs      what the hook adds of a name: its replacement, its bearers, its twins
-src/wordnet.rs       a wordnet in WN-LMF, which `wordnet` reads for authors; never the hook
-src/sweep.rs         the whole tree checked against the vocabulary, and the baseline
-src/diff.rs          the store's change by meaning between a revision and the work tree
-java/                the runner, one Java file embedded in the binary, and Kodkod's
+four-loops.toml      where four-loops finds the concepts of this repository
+.concepts/           the old store, which waits to be retired
+src/main.rs          the entry point, which only calls `syncs`
+src/concept/         Concept: the format of an entry, read, with all that is wrong with one
+src/claim/           Claim: all that runs Alloy, an item's claims checked, the report cached
+src/claim/checks.rs  the checks: consistent, not vacuous, distinct, independent, asserted;
+                     instances reused, failures confirmed, deadlines
+src/claim/alloy.rs   the Java runner: finding Java and the jar, compiling, the protocol
+src/claim/description.rs
+                     a file of claims as the runner describes it
+src/claim/settings.rs
+                     the table `[claims]` of `four-loops.toml`
+src/claim/java/      the runner, one Java file embedded in the binary, and Kodkod's
                      MiniSat prover as upstream fixed it
-examples/            the concept store of static-sql-lineage, in pairs, which tests/demo.rs
-                     checks
+src/acceptance/      Acceptance, Question, Page, Wall, Advice and Journal: their entries,
+src/question/        without code yet
+src/page/
+src/wall/
+src/advice/
+src/journal/
+src/syncs/           the synchronizations, one file per reaction: `check.rs`, all that is wrong
+                     with a project's concepts; `project.rs`, its settings and its concepts,
+                     read once; `command_line.rs`, the verbs
+src/shared/          values without meaning: digests, paths, files read, found and written
 docs/                tutorials, how-to guides, reference, explanation (Diátaxis), and the
                      decisions about the tool; `book/` is the design of the two books
-tests/               integration tests and their fixtures, a store before pairs among them
-scripts/             the benchmarks and the build of optimised native solvers
+tests/               integration tests, and the claims of a real project as a fixture
+scripts/             the build of optimised native solvers
 scripts/minisat/     the JNI wrapper of MiniSat that the build compiles, which runs
                      variable elimination past a budget, and its check
 ```
