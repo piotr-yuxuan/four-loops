@@ -147,7 +147,6 @@ a text that `tests/own_claims.rs` plants a fault in, make the test hold with the
 
 ```
 four-loops.toml      where four-loops finds the concepts of this repository
-.four-loops/walls/   the walls between the concepts for ast-grep, written by `four-loops page`
 src/main.rs          the entry point, which only calls `syncs`
 src/concept/         Concept: the format of an entry, read, with all that is wrong with one
 src/claim/           Claim: all that runs Alloy, an item's claims checked, the report cached
@@ -172,7 +171,7 @@ src/page/            Page: a line for each item, the page put in `AGENTS.md` or 
 src/wall/            Wall: where a file lies, whether it may import another, the crossings
 src/wall/rust.rs     the imports of a source in Rust; `python.rs`, of one in Python
 src/wall/configuration.rs
-                     the walls written for ast-grep and for import-linter
+                     the walls written for import-linter
 src/advice/          Advice: what an item says of a word, asked or held by a name that an edit adds, the
                      items nearest to a new type, and what is asked of the remarks that still stand
 src/journal/         Journal: an event a line, appended and read, the owner's marks, the remarks that have no

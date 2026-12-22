@@ -29,7 +29,7 @@ Paths are from the project's root. `<concepts>` is the folder of [the settings](
 | `.claude/agents/cold-reader.md` | every project | left |
 | `AGENTS.md` | every project, with [the page of concepts](page.md); a new one with a few lines above it | completed: the page is written in its place or, where there is none, at the end; in a new project, the lines that call *Run* an example and say what to run before each commit come before it |
 | `CLAUDE.md` | every project: the line `@AGENTS.md` | completed: that line is added at the end, unless it is there |
-| `<concepts>/<concept>/CLAUDE.md`, `.four-loops/walls/` | as [`four-loops page`](commands.md#page) writes them | as `four-loops page` does |
+| `<concepts>/<concept>/CLAUDE.md` and, in Python, `.four-loops/walls/` | as [`four-loops page`](commands.md#page) writes them | as `four-loops page` does |
 | `docs/index.md`, and an `index.md` in `docs/tutorials/`, `docs/how-to/`, `docs/reference/` and `docs/explanation/` | a project without a folder `docs/` | the whole folder is left |
 | `<concepts>/run/CONCEPT.md`, `<concepts>/run/CONCEPT.als` | a new project | left |
 | `Makefile`, `.gitignore` | a new project | left |

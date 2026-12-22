@@ -204,15 +204,6 @@ passed
 
 Commit that file with the code.
 
-In Rust the configuration is another file, `.four-loops/walls/ast-grep.yml`. It changes when the code of a concept moves
-into its folder, and not for a new file in `syncs/` or in `shared/`. So after such a mending there may be nothing to
-write, and `four-loops page` says so:
-
-```console
-$ four-loops page
-Everything is in step with the entries: nothing is written.
-```
-
 ## See also
 
 - [The walls between concepts](../reference/walls.md): which imports are read, and which are not.

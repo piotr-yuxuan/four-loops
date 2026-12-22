@@ -31,7 +31,7 @@ Paths are from the project's root. A command that is not here writes nothing in 
 | Command | Writes | Removes |
 |---|---|---|
 | `init` | [the files of the template](template.md#the-files), none in the place of another | |
-| `page` | `AGENTS.md`, the `CLAUDE.md` of each concept's folder, `.four-loops/walls/` | a file of `.four-loops/walls/` that would hold no rule any more |
+| `page` | `AGENTS.md`, the `CLAUDE.md` of each concept's folder, `.four-loops/walls/` | a file of `.four-loops/walls/` that would hold no contract any more |
 | `accept` | `CONCEPT.md` and `CONCEPT.als` from their proposals, `.four-loops/accepted/`, the day on which an answer was followed, and all that `page` writes | the proposals accepted or declined; the record of a concept that is gone, the former one of a concept that a proposal renames, and a copy of a record; what `page` removes |
 | `decline` | for a concept that was only proposed, all that `page` writes | the proposals of the concept |
 | `question ask`, `question answer` | `.four-loops/questions/<id>.toml` | |
@@ -113,7 +113,7 @@ passed; 2 await the owner: `cd '/home/me/library' && four-loops question answer 
 ## page
 
 `four-loops page` writes [the page](page.md), the `CLAUDE.md` of each concept's folder and [the walls'
-configuration](walls.md#the-walls-in-an-editor-and-in-ci), and prints one line for each file that it
+configuration](walls.md#the-walls-on-a-server-without-four-loops), and prints one line for each file that it
 changed:
 
 ```console

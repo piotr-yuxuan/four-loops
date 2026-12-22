@@ -55,11 +55,10 @@ would not keep the line.
 
 ## Check the walls in CI without four-loops
 
-`four-loops page` writes the walls a second time, for a tool that CI can install in seconds. The files
-are in `.four-loops/walls/` and are committed like the rest.
+In Python, `four-loops page` writes the walls a second time, for a tool that CI can install in seconds. The file is in
+`.four-loops/walls/` and is committed like the rest.
 
-In Python the tool is [import-linter](https://import-linter.readthedocs.io), here for packages that lie
-in `src/`:
+The tool is [import-linter](https://import-linter.readthedocs.io), here for packages that lie in `src/`:
 
 ```console
 $ pip install import-linter
@@ -68,24 +67,10 @@ $ PYTHONPATH=src lint-imports .four-loops/walls/import-linter.ini
 Contracts: 8 kept, 0 broken.
 ```
 
-In Rust it is [ast-grep](https://ast-grep.github.io), run from the project's root:
+It sees [a little less](../reference/walls.md#the-walls-on-a-server-without-four-loops) than `four-loops check`, which
+remains the judge on your machine.
 
-```console
-$ ast-grep scan --rule .four-loops/walls/ast-grep.yml
-```
-
-It prints nothing when no import crosses. When one does, it shows the line and exits with status 1:
-
-```console
-error[wall-src-importing]: This crosses the wall of importing. A reaction between concepts belongs in src/syncs/; a name or a value without meaning, in src/shared/. A value with a meaning stays where it is, and a synchronization hands it over. Do not copy the type.
-  ┌─ src/importing/mod.rs:5:27
-  │
-5 │ use crate::run::{Outcome, Run};
-  │     ----------------------^^^-
-```
-
-Both see [a little less](../reference/walls.md#the-walls-in-an-editor-and-in-ci) than `four-loops
-check`, which remains the judge on your machine.
+In Rust there is no such file: to check the walls in CI, install four-loops there.
 
 ## Check before each commit
 

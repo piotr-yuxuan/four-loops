@@ -130,40 +130,23 @@ The files are the sources in Rust and in Python that git sees below the folders 
 that of the files that lie elsewhere: neither in a concept's folder, nor in the synchronizations' or the
 shared one.
 
-## The walls in an editor and in CI
+## The walls on a server without four-loops
 
-`check` applies the walls by itself. For the tools that a project already runs, `four-loops page` also
-writes the same rule in two files, whose first line gives the command:
+`check` applies the walls by itself. For a server that has no four-loops, `four-loops page` also writes them as contracts of
+import-linter, for a project in Python, in `.four-loops/walls/import-linter.ini`. Its first line gives the command, from the
+project's root: `lint-imports .four-loops/walls/import-linter.ini`, after `PYTHONPATH=src` where the packages lie in `src/`.
 
-| File | For | Command, from the project's root |
-|---|---|---|
-| `.four-loops/walls/ast-grep.yml` | Rust | `ast-grep scan --rule .four-loops/walls/ast-grep.yml` |
-| `.four-loops/walls/import-linter.ini` | Python | `lint-imports .four-loops/walls/import-linter.ini`, after `PYTHONPATH=src` where the packages lie in `src/` |
+The file is written when it would hold a contract, that is when the folder of a concept, or the shared one, holds an
+`__init__.py`. One that four-loops wrote and that would hold no contract any more is out of step, and `four-loops page`
+removes it; a file of that name without the head that four-loops writes is left alone.
 
-Each is written when it would hold a rule: for Rust, when the concepts' folders are in a crate; for Python,
-when the folder of a concept, or the shared one, holds an `__init__.py`. One that four-loops wrote and that
-would hold no rule any more is out of step, and `four-loops page` removes it; a file of that name without
-the head that four-loops writes is left alone.
-
-Run ast-grep from the project's root and without an absolute path: from another folder, it finds nothing
-and passes. For an editor, `ruleDirs: [.four-loops/walls]` in the project's `sgconfig.yml` names the same
-file.
-
-Where the tools see less than `check`, `check` is the judge:
-
-- **ast-grep** reads one file at a time. It does not see what the crate's root holds, nor a tree of `use`
-  among the tokens of a macro. It cannot count modules either: by `super`, it takes for a concept a
-  submodule of that name, `super::run::start()`, or another item of that name in a `use`, `use super::run`.
-  It leaves alone a call of the file's own `super::run()`, and what a module written in the file, such as
-  `mod tests`, brings in from that file by one `super` in a `use`.
-- **import-linter** does not see a folder without an `__init__.py`, nor an import that is found from the project's root
-  alone, `src.photos.run`, and refuses a contract between a concept and one whose folder lies in its own.
-
-A concept whose code still lies beside its folder is forbidden to nobody in these files either.
+import-linter sees less than `check`, which is the judge. It does not see a folder without an `__init__.py`, nor an import
+that is found from the project's root alone, `src.photos.run`, and refuses a contract between a concept and one whose folder
+lies in its own. A concept whose code still lies beside its folder is forbidden to nobody there either.
 
 ## Out of step
 
-`four-loops check` compares each file with what `four-loops page` would write. The head of a file names the
+`four-loops check` compares that file with what `four-loops page` would write. Its head names the
 concepts' folders from which it was written, and the file must be exactly what these folders give. When it
 is, and lacks only the folders of concepts that await the owner, or has too many of them, it awaits the owner
 and fails nothing. A folder that holds no entry any more counts as one of these while some concept that the
