@@ -34,6 +34,14 @@ thing, to look something up, and to understand why.
 
 ## Understand why
 
+- [Concepts first](explanation/concepts-first.md): what goes wrong when agents write the code and nobody
+  has said what its ideas are.
+- [How the parts work together](explanation/how-the-parts-work-together.md): the eight concepts of
+  four-loops, followed through one edit of the code and one change of meaning.
+- [Why only you accept a meaning](explanation/why-only-you-accept.md): what is lost otherwise, why
+  waiting is not failing, and what stops an agent.
+- [What a claim is worth](explanation/what-a-claim-is-worth.md): what Alloy is asked, what its answers
+  mean, and what it cannot see.
 - [Running Alloy fast](explanation/running-alloy-fast.md): where the time went, and what was done.
 
 ## Records
