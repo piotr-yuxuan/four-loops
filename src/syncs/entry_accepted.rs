@@ -148,7 +148,8 @@ impl<'p> Matter<'p> {
                 "`yes` accepts it, `no` declines the proposal, each with words after it if you like. Anything else changes nothing."
             }
             Matter::Concept(_) => "`yes` accepts it, with words after it if you like. Anything else changes nothing.",
-            Matter::Gone(_) => "`yes` ends its acceptance. Anything else changes nothing.",
+            Matter::Gone(Gone { accepted: Ok(_), .. }) => "`yes` ends its acceptance. Anything else changes nothing.",
+            Matter::Gone(_) => "`yes` removes this file. Anything else changes nothing.",
         }
     }
 
@@ -177,7 +178,7 @@ impl<'p> Matter<'p> {
             }
             Matter::Gone(Gone { file, accepted: Err(reason), .. }) => {
                 return Ok(format!(
-                    "{file} does not read: {reason}.\nNo entry bears this name: to end the acceptance removes it.\n"
+                    "{file} does not read: {reason}.\nNo concept bears its name, and it accepts nothing.\n"
                 ));
             }
         };
@@ -300,12 +301,18 @@ impl Changed {
         self.followed(project)
     }
 
-    /// Ends the acceptance of a concept whose entry is gone.
+    /// Ends the acceptance of a concept whose entry is gone, or removes a record that does not read, which accepts
+    /// nothing.
     fn ended(&mut self, project: &Project, gone: &Gone) -> Result<(), String> {
         project.remove(&gone.file)?;
         self.removed.insert(gone.file.clone());
-        self.accepted.push(format!("that {} is gone", gone.name));
-        terminal::show(&format!("Ended: the acceptance of {}.\n", gone.name));
+        if gone.accepted.is_ok() {
+            self.accepted.push(format!("that {} is gone", gone.name));
+            terminal::show(&format!("Ended: the acceptance of {}.\n", gone.name));
+        } else {
+            self.unread += 1;
+            terminal::show(&format!("Removed: {}.\n", gone.file));
+        }
         self.followed(project)
     }
 

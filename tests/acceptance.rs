@@ -687,7 +687,8 @@ fn an_accepted_concept_whose_entry_is_gone_awaits_the_owner() {
     let project = accepted();
     std::fs::remove_file(project.root().join(ENTRY)).unwrap();
     assert_eq!(awaiting(&project), [format!("acceptance: Shelf is gone, accepted on {}", today(&project))]);
-    accept(&project, &["shelf"], "yes");
+    let screen = accept(&project, &["shelf"], "yes").stdout();
+    assert!(screen.contains("\nEnded: the acceptance of Shelf.\n"), "{screen}");
     assert!(!exists(&project, RECORD));
     assert_eq!(awaiting(&project), Vec::<String>::new());
 }
@@ -787,8 +788,31 @@ fn a_copy_of_a_record_is_an_error_that_the_owner_removes() {
         assert_eq!(lines[1..], ["claims: none", "failed: 1 error"]);
         let screen = accept(&project, &[copy], "yes").stdout();
         assert!(screen.contains(&format!("{file} does not read: ")), "{screen}");
+        let said = "\nNo concept bears its name, and it accepts nothing.\n\n`yes` removes this file. Anything else \
+                    changes nothing.\n> yes\n";
+        assert!(screen.contains(&format!("{said}Removed: {file}.\n")), "{screen}");
         assert_eq!((changes(&project), project.check(0).pop().unwrap()), (String::new(), "passed".into()));
     }
+}
+
+/// Copies are no concepts, whose number the title of the commit gives.
+#[test]
+fn the_commit_says_of_a_copy_that_a_record_is_removed() {
+    let project = accepted();
+    for copy in ["shelf-1", "shelf-2"] {
+        project.write(&format!(".four-loops/accepted/{copy}.toml"), &project.read(RECORD));
+    }
+    project.write(PROPOSAL, &entry("Shelf").replace("A catalogue.", "A room."));
+    project.commit("Synchronize");
+    let line = project.at_terminal(&["accept"], "", &["yes", "yes", "yes"]).lines(0).pop().unwrap();
+    assert_eq!(project.shell(&line).code(), 0, "{line}");
+    assert_eq!(commit(&project)[..2], ["Accept Shelf", "Remove 2 records that do not read"]);
+    project.write(".four-loops/accepted/shelf-1.toml", &project.read(RECORD));
+    project.commit("Synchronize again");
+    let line = accept(&project, &[], "yes").lines(0).pop().unwrap();
+    assert_eq!(project.shell(&line).code(), 0, "{line}");
+    assert_eq!(commit(&project), ["Remove a record that does not read", ".four-loops/accepted/shelf-1.toml"]);
+    assert_eq!(changes(&project), "");
 }
 
 /// Two branches that accept the same text on two days conflict on the day, and git leaves its marks.

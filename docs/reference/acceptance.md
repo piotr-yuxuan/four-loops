@@ -63,7 +63,8 @@ is an error, and awaits nobody until it is mended.
 
 A record that does not read, such as one that holds the marks of a merge, is an error that names the
 command that mends it. It accepts nothing: `accept` shows the whole text again and writes it anew. Where no
-concept bears the name of the file, as with a copy, that command removes it, once the owner says `yes`.
+concept bears the name of the file, as with a copy, that command removes it, once the owner says `yes`. This ends no
+acceptance, since such a file accepts nothing.
 
 ## accept
 
@@ -86,14 +87,15 @@ For each, it shows in this order:
    come to mean something else when one above it changes. So the whole text of the file follows the lines
    when one of them is the heading of a section or a mark of a fenced block or, in the claims, holds a
    brace or a mark of a comment, `/*` or `*/`. In every other case it is the whole text of each file.
-   For a concept that is gone, it is only that.
+   For a concept that is gone, it is only that. For a [record that does not read](#how-a-concept-stands) and whose name no
+   concept bears, it is the reason, then `No concept bears its name, and it accepts nothing.`
 
 Then it takes one line, whose first word, in any case, decides. A space or one of `,` `.` `:` `;` `!`
 ends that word:
 
 | Line | Does |
 |---|---|
-| `yes`, with words after it or not | Accepts what was shown. Each proposal takes the place of its file, and the digests are recorded with the day and the words. For a concept that is gone, it ends its acceptance. |
+| `yes`, with words after it or not | Accepts what was shown. Each proposal takes the place of its file, and the digests are recorded with the day and the words. For a concept that is gone, it ends its acceptance: `Ended: the acceptance of Run.` For a record that does not read and whose name no concept bears, it removes that file alone: `Removed: .four-loops/accepted/run-1.toml.` |
 | `no`, with a reason or not | Removes the proposal, and prints the reason back; no file of the project keeps it, but [the journal](journal.md) does. Where no proposal waits, it changes no file, and the text still awaits the owner. |
 | anything else, an empty line included | Changes nothing, and goes on to the next concept. `not yet`, `no-one asked` and `yes?` are neither `yes` nor `no`. |
 | the end of the input, Ctrl-D | Changes nothing, and ends the round. |
@@ -129,7 +131,8 @@ the acceptance stands.
 
 It ends with the line that keeps in git what was accepted and what was written with it, whatever is staged. Until that
 is committed, no other worktree has it. For several concepts, the title of the commit counts them and its body names
-them.
+them. A record removed since it did not read is no concept: the commit says `Remove a record that does not read`, in its
+title when that is all, else in its body.
 
 What is written again speaks of every concept of the project, and `check` would fail wherever the page came without the
 entries that it names. So the line then adds the entry and the claims of each other concept that the last commit does

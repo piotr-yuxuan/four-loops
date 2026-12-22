@@ -20,6 +20,8 @@ pub struct Changed {
     /// What the owner accepted and declined, for the message of the commit: names, or `that Run is gone`.
     pub accepted: Vec<String>,
     pub declined: Vec<String>,
+    /// How many records were removed that did not read, and whose name no concept bears.
+    pub unread: usize,
     /// The files that git is to keep and those that are gone, from the root.
     pub written: BTreeSet<String>,
     pub removed: BTreeSet<String>,
@@ -79,14 +81,14 @@ impl Changed {
     }
 
     /// The message of the commit, as the arguments of `git commit`: what the owner did to one concept or, under a
-    /// title that stays short, to several; then the concepts that go with the page.
+    /// title that stays short, to several; then the records removed, and the concepts that go with the page.
     fn message(&self) -> String {
         let acts = [("accept", &self.accepted), ("decline", &self.declined)];
         let acts: Vec<_> = acts.into_iter().filter(|(_, names)| !names.is_empty()).collect();
         let named: Vec<String> = acts.iter().map(|(verb, names)| format!("{verb} {}", names.join(", "))).collect();
         let counted: Vec<String> = acts.iter().map(|(verb, names)| format!("{verb} {}", names.len())).collect();
         let title = match (self.accepted.len() + self.declined.len(), counted.as_slice()) {
-            (1, _) => None,
+            (0 | 1, _) => None,
             (_, [counted]) => Some(format!("{counted} concepts")),
             (total, counted) => Some(format!("{} of {total} concepts", counted.join(" and "))),
         };
@@ -94,9 +96,15 @@ impl Changed {
             text.replace_range(..1, &text[..1].to_uppercase());
             format!(" -m {}", terminal::quoted(&text))
         };
+        let named = (!named.is_empty()).then(|| named.join("; "));
+        let unread = match self.unread {
+            0 => None,
+            1 => Some("remove a record that does not read".to_owned()),
+            several => Some(format!("remove {several} records that do not read")),
+        };
         let others: Vec<&str> = self.named.values().collect::<BTreeSet<_>>().into_iter().map(String::as_str).collect();
         let others = (!others.is_empty()).then(|| format!("add what the page names too: {}", others.join(", ")));
-        title.into_iter().chain([named.join("; ")]).chain(others).map(argument).collect()
+        [title, named, unread, others].into_iter().flatten().map(argument).collect()
     }
 }
 
