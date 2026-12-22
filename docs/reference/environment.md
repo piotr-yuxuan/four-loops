@@ -49,5 +49,5 @@ note says so. Its verdicts are not kept, so that the solver runs as soon as it c
 claims asks Alloy again. `solver = "sat4j"` in [the settings](settings.md) asks for SAT4J itself, whose verdicts are
 kept, and there is no note.
 
-Alloy's home and temporary files go to a folder that each runner creates under the cache and
-removes when it ends.
+Alloy's home and temporary files, and the report of a Java that crashes, go to a folder `runner-...` that each
+check creates under the cache and removes when it ends. A check that is killed leaves it there: it may be deleted.

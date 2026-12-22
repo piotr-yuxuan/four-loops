@@ -13,6 +13,10 @@ use common::{CountedJava, Project, Run};
 /// The settings of a deadline of one second, the scopes given.
 const HURRIED: &str = "\n[claims]\nscope = 3\ntimeout = 1\n";
 
+/// Claims whose command takes many seconds, longer than any deadline here.
+const HEAVY: &str = "sig A { r: set A }\n\
+                     run Heavy { some a: A | a not in a.^r and #A = 40 and all b: A | some b.r } for 80 but 7 int\n";
+
 /// A project with one concept, whose claims are these, and its settings under `[claims]`, if any.
 fn project(claims: &str, settings: &str) -> Project {
     common::alloy();
@@ -251,9 +255,7 @@ fn a_labelled_check_asks_its_assertion() {
 
 #[test]
 fn a_command_past_its_deadline_is_undecided_and_never_cached() {
-    let claims = "sig A { r: set A }\n\
-                  run Heavy { some a: A | a not in a.^r and #A = 40 and all b: A | some b.r } for 80 but 7 int\n";
-    let project = project(claims, HURRIED);
+    let project = project(HEAVY, HURRIED);
     for _ in 0..2 {
         let run = project.run(&["check"], "");
         let output = run.stdout();
@@ -422,15 +424,52 @@ fn a_pair_whose_confirming_run_passes_its_deadline_is_undecided() {
 #[test]
 fn a_java_that_stops_is_quoted() {
     let project = project("sig Shelf {}\n", "");
-    project.write("jdk/bin/java", "#!/bin/sh\necho 'main INFO starting' >&2\necho 'Error: no room' >&2\nexit 1\n");
-    project.write("jdk/bin/javac", "#!/bin/sh\nexec \"$JAVAC\" \"$@\"\n");
-    let run = project
-        .shell("chmod +x jdk/bin/* && JAVAC=\"$JAVA_HOME/bin/javac\" JAVA_HOME=\"$PWD/jdk\" four-loops check --fresh");
+    let java = "echo 'main INFO starting' >&2\necho 'Error: no room' >&2\nexit 1";
+    let run = with_programs(&project, java, "exec \"$JAVAC\" \"$@\"", "four-loops check --fresh");
     assert_eq!(run.code(), 3, "{}", run.stdout());
     let undecided = "note: claim: src/shelf/CONCEPT.als: undecided: ";
     let note = run.stdout().lines().find_map(|line| line.strip_prefix(undecided).map(str::to_owned));
     let note = note.unwrap_or_else(|| panic!("{}", run.stdout()));
     assert!(note.contains("Error: no room") && !note.contains("INFO"), "{note}");
+}
+
+/// Puts these two programs in the project's `jdk/`, in place of Java's own, which `JAVA` and `JAVAC` then name, and runs
+/// this shell line.
+fn with_programs(project: &Project, java: &str, javac: &str, line: &str) -> Run {
+    project.write("jdk/bin/java", &format!("#!/bin/sh\n{java}\n"));
+    project.write("jdk/bin/javac", &format!("#!/bin/sh\n{javac}\n"));
+    project.shell(&format!(
+        "chmod +x jdk/bin/* && export JAVA=\"$JAVA_HOME/bin/java\" JAVAC=\"$JAVA_HOME/bin/javac\" \
+         JAVA_HOME=\"$PWD/jdk\" && {line}"
+    ))
+}
+
+/// `docs/reference/commands.md`: a check writes nothing in the tree, not even when Java crashes. Nor does Alloy unpack
+/// for each start the solvers that four-loops never asks.
+#[test]
+fn a_java_that_crashes_leaves_nothing_behind() {
+    let project = project(HEAVY, "");
+    let java = "for word; do case $word in -Djava.io.tmpdir=*) folder=${word#*=};; esac; done
+                (sleep 2; find \"$folder\" -type f -size +1000k > large; kill -SEGV $$) &
+                exec \"$JAVA\" \"$@\"";
+    let run = with_programs(&project, java, "exec \"$JAVAC\" \"$@\"", "four-loops check --fresh");
+    assert_eq!(run.code(), 3, "{}", run.stdout());
+    assert_eq!(project.read("large"), "", "files of more than a megabyte");
+    assert_eq!(project.shell("ls | grep hs_err").stdout(), "");
+}
+
+/// Each compiles the runner, and is not told until both have: one puts it in place, and the other finds it there.
+#[test]
+fn two_first_checks_at_once_leave_one_runner() {
+    let project = project("sig A {}\n", "");
+    let javac = "\"$JAVAC\" \"$@\" && touch compiled.$$
+                 for turn in $(seq 200); do [ $(ls compiled.* | wc -l) = 2 ] && exit; sleep 0.1; done; exit 1";
+    let line = "export FOUR_LOOPS_CACHE=\"$PWD/cache\"; four-loops check > other & four-loops check && wait $!";
+    let run = with_programs(&project, "exec \"$JAVA\" \"$@\"", javac, line);
+    assert_eq!(run.code(), 0, "{}\n{}", run.stdout(), project.read("other"));
+    let kept = project.shell("ls -A cache").stdout();
+    let kept: Vec<&str> = kept.lines().map(|name| name.split('-').next().unwrap()).collect();
+    assert_eq!(kept, ["report", "runner"]);
 }
 
 /// Runs `check --fresh` with none of the variables that name Alloy, after this shell line.

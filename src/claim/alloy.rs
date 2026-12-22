@@ -145,7 +145,8 @@ impl Setup {
                 self.jar.display()
             ));
         }
-        match std::fs::rename(building.keep(), &classes) {
+        // Another check may have put its own there meanwhile: `building` then removes this one.
+        match std::fs::rename(building.path(), &classes) {
             Ok(()) => Ok(classes),
             Err(_) if classes.join(format!("{CLASS}.class")).is_file() => Ok(classes),
             Err(error) => Err(format!("{}: {error}", classes.display())),
@@ -243,8 +244,10 @@ impl Runner {
             // Alloy's translation recurses deeply on large formulas.
             .arg("-Xss16m")
             .arg("-Dorg.slf4j.simpleLogger.defaultLogLevel=error")
-            // Probing Plingeling writes a file into the temporary folder, and four-loops never uses it.
-            .arg("-Dalloy.native.exe.plingeling=NO");
+            // Probing these two writes files into the temporary folder, 12 MB, and four-loops never uses them.
+            .args(["-Dalloy.native.exe.plingeling=NO", "-Dalloy.native.exe.electrod=NO"])
+            // Java would tell of its own crash in a file of the current folder, which is the project's.
+            .arg(format!("-XX:ErrorFile={}", scratch.path().join("crash.log").display()));
         for name in NATIVES {
             if let Some(file) =
                 setup.native.as_ref().map(|folder| folder.join(format!("lib{name}.so"))).filter(|f| f.is_file())
