@@ -29,10 +29,10 @@ pub fn claude() -> Result<(), String> {
         agent_edits_entry::proposed(&file, before, event_of(What::EntryProposed));
         agent_names_something::edited(&file, before, &event_of(What::RemarkGiven))
     };
-    let ends = |agent: Option<&str>| {
-        let session = known("session_id");
-        let asked = session.and_then(|session| turn_ends::follow_up(&folder, &session, agent));
-        asked.map_or(Answer::Silent, Answer::Held)
+    let ends = |held: fn(String) -> Answer| {
+        let agent = known("agent_id");
+        let asked = known("session_id").and_then(|session| turn_ends::follow_up(&folder, &session, agent.as_deref()));
+        asked.map_or(Answer::Silent, held)
     };
     let event = given("hook_event_name");
     let answer = match (event, given("tool_name")) {
@@ -42,8 +42,9 @@ pub fn claude() -> Result<(), String> {
         ("SubagentStart", _) if ["Explore", "Plan"].contains(&given("agent_type")) => {
             subagent_starts::page(&folder).map_or(Answer::Silent, Answer::Told)
         }
-        ("Stop", _) => ends(None),
-        ("SubagentStop", _) => known("agent_id").map_or(Answer::Silent, |agent| ends(Some(&agent))),
+        ("Stop" | "SubagentStop", _) => ends(Answer::Held),
+        // Once such a call is made the agent has given its answer, and nothing that holds its end changes it.
+        ("PreToolUse", "StructuredOutput" | "SubagentHandback") => ends(Answer::Refused),
         _ => Answer::Silent,
     };
     let output = match answer {

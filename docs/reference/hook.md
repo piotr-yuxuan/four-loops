@@ -13,7 +13,7 @@ git.
 
 | `hook_event_name` | Fields read | Answer |
 |---|---|---|
-| `PreToolUse` | `tool_name`, `tool_input`, `cwd` | a refusal, [of an edit](#what-an-editing-tool-is-refused) or [of a shell command](#what-a-shell-command-is-refused), or silence |
+| `PreToolUse` | `tool_name`, `tool_input`, `cwd` | a refusal, [of an edit](#what-an-editing-tool-is-refused), [of a shell command](#what-a-shell-command-is-refused) or [of the call by which an agent answers](#the-end-of-a-turn), or silence |
 | `PostToolUse` | `tool_name`, `tool_input.file_path`, `tool_response.originalFile`, `cwd` | a context ([below](#what-an-editing-tool-is-told)), or silence |
 | `SubagentStart` | `agent_type`, `cwd` | the page, for `Explore` and `Plan` ([below](#the-page-that-a-subagent-is-given)) |
 | `Stop` | `session_id`, `cwd` | a request, which keeps the agent at work ([below](#the-end-of-a-turn)), or silence |
@@ -111,6 +111,12 @@ When the agent ends its turn (`Stop`), or a subagent its own (`SubagentStop`), e
 still stands is [asked about](advice.md#at-the-end-of-a-turn): mend the name, or say why it stays. Claude Code then lets
 the agent go on with that request. For a subagent it ends with `Then give your whole report again, in the form that you were asked
 for.`, since only its last message reaches whoever started it.
+
+Some agents give their answer by a call, and end with it: `StructuredOutput`, for an agent that is to answer in a form, such as
+one of a workflow with a schema, or a session under `claude -p --json-schema`; and `SubagentHandback`, by which a
+subagent hands in its report in auto mode. Whatever holds such an agent at its end comes too late, since its answer is then
+given. It is therefore asked before that call (`PreToolUse`, with its `session_id` and its `agent_id`): the call is refused with the same request as its reason, and the
+next one goes through.
 
 A remark is asked about once. `stop_hook_active` is not read: it is true when any hook has kept the agent at work, which
 says nothing of this one. The journal says what was asked: when it cannot be written, or when the project has none, the

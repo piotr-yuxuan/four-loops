@@ -174,7 +174,8 @@ gets three remarks at most, those on words to avoid first.
 ### At the end of a turn
 
 A remark stands until the name is mended or the agent says why it stays. When the agent ends its turn with a remark that
-stands, [the hook](hook.md#the-end-of-a-turn) keeps it at work, once for each remark, and asks:
+stands, or is about to give its answer by a call, [the hook](hook.md#the-end-of-a-turn) keeps it at work, once for each
+remark, and asks:
 
 ```text
 1 remark still stands. Rename it, or say why it stays:

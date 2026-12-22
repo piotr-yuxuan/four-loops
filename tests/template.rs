@@ -646,7 +646,9 @@ fn the_settings_ask_the_hook_of_each_tool_that_it_answers() {
     let project = Project::new();
     project.ok(&["init", "rust"]);
     let settings: Value = serde_json::from_str(&project.read(SETTINGS)).unwrap();
-    for (event, tools) in [("PreToolUse", "Edit|Write|Bash"), ("PostToolUse", "Edit|Write")] {
+    for (event, tools) in
+        [("PreToolUse", "Edit|Write|Bash|StructuredOutput|SubagentHandback"), ("PostToolUse", "Edit|Write")]
+    {
         let entry = &settings["hooks"][event][0];
         let found = (&entry["matcher"], &entry["hooks"][0]["command"]);
         assert_eq!(found, (&json!(tools), &json!("four-loops hook claude")), "{event}");

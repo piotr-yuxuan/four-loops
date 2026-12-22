@@ -137,6 +137,30 @@ fn a_subagents_name_is_held_at_its_own_end() {
     assert!(project.journal().iter().all(|line| line["agent"] == "a1"));
 }
 
+/// Claude Code ends such an agent once the call of its report or of its form is made, whatever a hook answers to its end.
+#[test]
+fn an_agent_that_ends_by_a_call_is_asked_before_it_is_made() {
+    for tool in ["StructuredOutput", "SubagentHandback"] {
+        let project = project();
+        let subagent = json!({ "agent_id": "a1", "agent_type": "workflow-subagent" });
+        writes(&project, SESSION, RESULT, &subagent);
+        let mut ends = project.call(tool, json!({ "message": "The import is written." }));
+        assert_eq!(project.hook(&ends), None, "nobody asks the session about it");
+        ends.as_object_mut().unwrap().extend(subagent.as_object().unwrap().clone());
+        let output = project.hook(&ends).unwrap()["hookSpecificOutput"].clone();
+        let again = "Then give your whole report again, in the form that you were asked for.";
+        let reason = format!("four-loops: {}\n{again}", request());
+        let refusal = json!({
+            "hookEventName": "PreToolUse", "permissionDecision": "deny", "permissionDecisionReason": reason,
+        });
+        assert_eq!(output, refusal, "{tool}");
+        // Its second call goes through, and so does its end.
+        assert_eq!(project.hook(&ends), None, "{tool}");
+        assert_eq!(asked(&project, &event(&project, "SubagentStop", subagent)), None, "{tool}");
+        assert_eq!(project.whats(), ["remark given", "remark asked", "remark unanswered"], "{tool}");
+    }
+}
+
 #[test]
 fn another_sessions_remark_is_not_asked_about() {
     let project = project();

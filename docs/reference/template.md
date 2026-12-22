@@ -68,7 +68,7 @@ hide a part of the language from its own code:
 |---|---|
 | `permissions.allow` | the commands that an agent runs without asking and that decide nothing: `four-loops check`, `page`, `ask`, `keep`, and `question ask`, `show` and `answer` |
 | `permissions.deny` | what only the owner does: `Edit(**/<concepts>/**/CONCEPT.md)`, `Edit(**/<concepts>/**/CONCEPT.als)`, `Edit(**/.four-loops/**)`, `Bash(four-loops accept*)`, `Bash(four-loops decline*)`, `Bash(four-loops journal mark*)` |
-| `hooks.PreToolUse` | [the hook](hook.md), `four-loops hook claude`, for `Edit`, `Write` and `Bash` |
+| `hooks.PreToolUse` | [the hook](hook.md), `four-loops hook claude`, for `Edit`, `Write`, `Bash`, `StructuredOutput` and `SubagentHandback` |
 | `hooks.PostToolUse` | the same command, for `Edit` and `Write` |
 | `hooks.SubagentStart` | the same command, for `Explore` and `Plan` |
 | `hooks.Stop`, `hooks.SubagentStop` | the same command, with no matcher |
