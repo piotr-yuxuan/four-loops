@@ -35,6 +35,7 @@ first](explanation/concepts-first.md).
 - [State a claim](how-to/state-a-claim.md), and see whether it can break.
 - [Run the check in CI and before each commit](how-to/run-the-check-in-ci.md)
 - [Speed up Alloy](how-to/speed-up-alloy.md)
+- [Find out whether it helps](how-to/find-out-whether-it-helps.md): read what each part did and what came of it, and mark it.
 - [Update what `init` gave a project](how-to/update-what-init-gave.md), after an update of four-loops.
 
 ## Look something up
