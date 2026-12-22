@@ -56,7 +56,7 @@ It prints, in this order:
 1. One line per finding, `<level>: <area>: <message>`. The level is `error`, which fails the check,
    `awaiting the owner`, or `note`; neither of these fails it. The area is `entry`, `acceptance`, `page`,
    `wall`, `claim` or `question`. A message on a file names it by its path from the project's root, with its line
-   when it has one.
+   when it has one. A character that could hide a text is [shown escaped](acceptance.md#accept).
 2. One line on the claims of all the concepts: how many checks passed, the milliseconds that Alloy
    took for them, the solver, and `ran`, or `cached` when no claim had to be checked again. It reads
    `claims: none` when no concept has claims, and `claims: not checked` when Alloy gave no verdict
@@ -72,8 +72,9 @@ It prints, in this order:
 
 `four-loops page` writes [the page](page.md), the `CLAUDE.md` of each concept's folder and [the walls'
 configuration](walls.md#the-walls-in-an-editor-and-in-ci), and prints one line for each file that it
-changed, `written: AGENTS.md`. A file that is in step is left alone. `four-loops accept` does the same after
-each acceptance.
+changed, `written: AGENTS.md`, or `removed:` for a configuration that would hold no rule any more. A file
+that is in step is left alone. `four-loops accept` does the same after each acceptance.
 
-It writes nothing at all, says why and exits 1 when a `CONCEPT.md` does not read, or when the marks of the
-page are not one pair.
+It writes nothing at all, says why and exits 1 when a `CONCEPT.md` does not read, when the marks of the
+page are not one pair, or when it would replace a `CLAUDE.md` that somebody wrote and [git does not
+hold](page.md#the-file-of-a-folder).

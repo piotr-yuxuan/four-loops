@@ -166,3 +166,36 @@ fn a_configuration_of_a_concept_that_is_gone_awaits_the_owner() {
     let found = said(&project, 0);
     assert!(found[0].starts_with(&format!("awaiting the owner: wall: {RULES} is out of step")), "{found:#?}");
 }
+
+#[test]
+fn a_configuration_that_would_hold_no_rule_is_removed() {
+    let packages = [("src/gallery/run/__init__.py", ""), ("src/gallery/importing/__init__.py", "")];
+    let project = project(["gallery/run", "gallery/importing"], &packages);
+    for (file, _) in packages {
+        std::fs::remove_file(project.root().join(file)).unwrap();
+    }
+    assert_eq!(said(&project, 1)[0], stale(CONTRACTS));
+    assert_eq!(project.ok(&["page"]), format!("removed: {CONTRACTS}\n"));
+    assert!(!project.root().join(CONTRACTS).exists());
+    assert_eq!(said(&project, 0).len(), 1, "the counts alone");
+    project.write(CONTRACTS, "[importlinter]\n");
+    assert_eq!(said(&project, 0).len(), 1, "a file that four-loops did not write");
+    project.ok(&["page"]);
+    assert_eq!(project.read(CONTRACTS), "[importlinter]\n");
+}
+
+/// The last concept is gone: once the owner says so, its walls go too, and the line for git knows it.
+#[test]
+fn accept_removes_a_configuration_that_would_hold_no_rule() {
+    let project = rust("use crate::shared::day;\n");
+    project.commit("Define run and importing");
+    std::fs::remove_dir_all(project.root().join("src/run")).unwrap();
+    std::fs::remove_dir_all(project.root().join("src/importing")).unwrap();
+    let found = said(&project, 0);
+    assert!(found[0].starts_with(&format!("awaiting the owner: wall: {RULES} is out of step")), "{found:#?}");
+    let run = project.at_terminal(&["accept"], "", &["yes", "yes"]);
+    assert_eq!(run.code(), 0, "{}", run.stdout());
+    assert!(!project.root().join(RULES).exists());
+    assert_eq!(project.shell(run.stdout().lines().last().unwrap()).code(), 0, "{}", run.stdout());
+    assert_eq!(project.git(&["ls-files", ".four-loops"]), "");
+}

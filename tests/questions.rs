@@ -115,6 +115,23 @@ fn another_choice_replaces_the_answer_after_the_recommendation() {
 }
 
 #[test]
+fn the_same_choice_after_the_recommendation_keeps_the_words() {
+    let project = project();
+    answer(&project, &["1, I never keep two copies", "1"]);
+    assert_eq!(choice(&project), Some(("1".into(), Some("I never keep two copies".into()))));
+    answer(&project, &["1, I never keep two copies", "1, nor three"]);
+    assert_eq!(choice(&project), Some(("1".into(), Some("nor three".into()))), "new words replace them");
+}
+
+#[test]
+fn a_line_typed_before_the_recommendation_is_shown_replaces_nothing() {
+    let project = project();
+    let screen = answer(&project, &["2, Bob buys his own\n1"]).stdout();
+    assert!(screen.contains(BECAUSE), "{screen}");
+    assert_eq!(choice(&project), Some(("2".into(), Some("Bob buys his own".into()))));
+}
+
+#[test]
 fn not_yet_leaves_the_question_open() {
     let project = project();
     for line in ["not yet", "Not yet, on Monday", "", "3", "I do not understand"] {
@@ -123,6 +140,14 @@ fn not_yet_leaves_the_question_open() {
         assert_eq!(project.git(&["status", "--porcelain"]), "", "{line:?}");
     }
     assert_eq!(said(&project), ["awaiting the owner: question: one-shelf, about Shelf, is open"]);
+}
+
+#[test]
+fn a_question_that_git_ignores_still_awaits_the_owner() {
+    let project = project();
+    project.write(".git/info/exclude", "one-shelf.toml\n");
+    assert_eq!(said(&project), ["awaiting the owner: question: one-shelf, about Shelf, is open"]);
+    assert!(project.ok(&["question", "show"]).contains(ID));
 }
 
 #[test]
@@ -295,6 +320,25 @@ fn an_answer_that_is_followed_is_kept_with_the_acceptance() {
     assert_eq!(project.shell(&line).code(), 0, "{line}");
     assert_eq!(project.git(&["status", "--porcelain", "-uall"]), "");
     assert!(project.git(&["show", "--name-only", "--format=", "HEAD"]).contains(FILE));
+}
+
+/// While the owner reads the entry that holds the sentence, they answer at another terminal, or withdraw the question.
+#[test]
+fn an_answer_given_while_the_owner_accepts_is_kept() {
+    let anew = format!("sed -i 's/^choice = \"1\"/choice = \"2\"/; /^relayed/d; s/One/Two, says the owner/' {FILE}");
+    for meanwhile in [anew, format!("rm {FILE}")] {
+        let project = project();
+        relay(&project, "1", "One.");
+        project.write("src/shelf/CONCEPT.proposed.md", &saying(SENTENCE));
+        let run = project.at_terminal(&["accept"], &meanwhile, &["yes"]);
+        assert!(run.code() == 0 && run.stdout().contains("Accepted: Shelf"), "{}", run.stdout());
+        if meanwhile.starts_with("rm") {
+            assert!(!project.root().join(FILE).exists(), "it stays withdrawn");
+        } else {
+            assert_eq!(choice(&project), Some(("2".into(), Some("Two, says the owner.".into()))));
+            assert!(!kept(&project).unwrap().contains_key("followed"));
+        }
+    }
 }
 
 #[test]

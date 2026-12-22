@@ -29,14 +29,14 @@ proposed has no folder yet, as far as the walls go.
 **The root** is the `lib.rs` or the `main.rs` of a crate, or the `__init__.py` of the topmost package.
 What it holds itself, its own or passed on, is reached by `crate::Outcome` or `from photos import Outcome`.
 The root as a whole counts too, since everything else comes in through it: `use crate::*`,
-`use crate as root`, `import photos`, `from photos import *`.
+`use crate as root`, `extern crate self as root`, `import photos`, `from photos import *`.
 
 Test code counts as any other.
 
 ## What is read
 
 **In Rust**: the paths that begin with `crate`, `self` or `super`, in the trees of `use`, in types and
-expressions, and among the tokens of a macro, `$crate` included.
+expressions, and among the tokens of a macro, `$crate` included; and `extern crate self as <name>`.
 
 - The crate's root is in the nearest folder above the file that holds a `lib.rs` or a `main.rs`. A file with
   none above it is in no crate, and has no import.
@@ -119,7 +119,9 @@ writes the same rule in two files, whose first line gives the command:
 | `.four-loops/walls/import-linter.ini` | Python | `lint-imports .four-loops/walls/import-linter.ini`, after `PYTHONPATH=src` where the packages lie in `src/` |
 
 Each is written when it would hold a rule: for Rust, when the concepts' folders are in a crate; for Python,
-when the folder of a concept, or the shared one, holds an `__init__.py`.
+when the folder of a concept, or the shared one, holds an `__init__.py`. One that four-loops wrote and that
+would hold no rule any more is out of step, and `four-loops page` removes it; a file of that name without
+the head that four-loops writes is left alone.
 
 Run ast-grep from the project's root and without an absolute path: from another folder, it finds nothing
 and passes. For an editor, `ruleDirs: [.four-loops/walls]` in the project's `sgconfig.yml` names the same
@@ -128,8 +130,10 @@ file.
 Where the tools see less than `check`, `check` is the judge:
 
 - **ast-grep** reads one file at a time. It does not see what the crate's root holds, nor a tree of `use`
-  among the tokens of a macro. It cannot count modules either, and takes a submodule named like a concept,
-  reached by `super`, for that concept.
+  among the tokens of a macro. It cannot count modules either: by `super`, it takes for a concept a
+  submodule of that name, `super::run::start()`, or another item of that name in a `use`, `use super::run`.
+  It leaves alone a call of the file's own `super::run()`, and what a module written in the file, such as
+  `mod tests`, brings in from that file by one `super` in a `use`.
 - **import-linter** does not see a folder without an `__init__.py`, and refuses a contract between a
   concept and one whose folder lies in its own.
 

@@ -71,7 +71,8 @@ prints each open question.
 ## answer
 
 `four-loops question answer <id>`, for the owner, at a terminal, shows the case and its endings, and takes one line: the
-choice, then words if they like, such as `1, I start things again quickly.`
+choice, then words if they like, such as `1, I start things again quickly.` What ends the choice is what ends the
+`yes` of [`accept`](acceptance.md#accept): `1?` is no answer.
 
 | Line | Does |
 |---|---|
@@ -79,8 +80,9 @@ choice, then words if they like, such as `1, I start things again quickly.`
 | `not yet` | Leaves the question open, or opens it again. |
 | anything else, an empty line included | Changes nothing. |
 
-After the recommendation it takes a second line. An empty line, the end of the input or a line that is no answer
-keeps the answer; another answer replaces it, its words included; `not yet` opens the question again.
+After the recommendation it takes a second line. An empty line, the end of the input, a line that is no answer or
+the same choice without words keeps the answer and its words; another answer replaces it, its words included;
+`not yet` opens the question again.
 
 The owner may answer again a question that is already answered. That is also how they confirm an answer that an agent
 relayed: `relayed` then goes.
@@ -89,7 +91,8 @@ relayed: `relayed` then goes.
 <choice> --words "<their words>"`, where the choice is `1`, `2`, `neither` or `not yet`. It needs no terminal, prints the
 recommendation then, and marks the answer as relayed. It never replaces an answer given at a terminal.
 
-What is shown at the terminal is escaped as [`accept`](acceptance.md#accept) says.
+What is shown at the terminal is escaped, and what is typed before a prompt thrown away, as
+[`accept`](acceptance.md#accept) says.
 
 ## withdraw
 

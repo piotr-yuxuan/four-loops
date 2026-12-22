@@ -43,7 +43,8 @@ pub fn left(project: &Project, question: &Question) -> Left {
 
 /// Marks as followed each answer whose sentence stands in the text of a concept that the owner accepted just now,
 /// `found` being that concept as it was shown to them. An answer that an agent relayed is followed only
-/// if they were shown its sentence. Gives the files written, from the root.
+/// if they were shown its sentence. The project is as it stands after they answered, so that no question
+/// answered or withdrawn meanwhile is written over. Gives the files written, from the root.
 pub fn follow(project: &Project, found: &Found) -> Result<Vec<String>, String> {
     let mut written = Vec::new();
     for (id, question) in &project.questions {
@@ -142,7 +143,12 @@ pub fn answer(project: &Project, id: &str) -> Result<u8, Stop> {
     if let Some(recommendation) = question.after().filter(|_| kept.answer.is_some()) {
         terminal::show(&format!("\nYour answer is kept. {recommendation}"));
         println!("\nEnter keeps your answer; another one replaces it, and `not yet` opens the question again.");
-        if let Some(again) = typed(question)? {
+        // The same choice without words agrees with the answer kept, words included.
+        let agrees = |again: &Question| match (&again.answer, &kept.answer) {
+            (Some(again), Some(kept)) => again.choice == kept.choice && again.words.is_none(),
+            _ => false,
+        };
+        if let Some(again) = typed(question)?.filter(|again| !agrees(again)) {
             keep(project, id, &kept, &again)?;
             kept = again;
         }

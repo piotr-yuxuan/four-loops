@@ -196,6 +196,17 @@ fn a_folders_file_that_does_not_import_the_entry_is_out_of_step() {
 }
 
 #[test]
+fn accept_keeps_what_somebody_wrote_in_a_folders_file() {
+    let project = accepted();
+    project.concept("late", &entry("Late loan"), None);
+    project.write("src/late/CLAUDE.md", "Mind the late ones.\n");
+    let screen = accept(&project, &["yes"]);
+    assert!(screen.contains("Accepted: Late loan."), "{screen}");
+    assert_eq!(project.read("src/late/CLAUDE.md"), "Mind the late ones.\n\n@CONCEPT.md\n");
+    assert_eq!(said(&project, 0), Vec::<String>::new());
+}
+
+#[test]
 fn a_page_out_of_step_by_what_awaits_the_owner_does_not_fail() {
     let project = accepted();
     let page = project.read(HOST);

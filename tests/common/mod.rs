@@ -13,6 +13,8 @@ use std::sync::OnceLock;
 /// A scratch project: a folder with a git repository, removed when dropped.
 pub struct Project {
     folder: tempfile::TempDir,
+    /// Whether the processes that the tests start there are told of no Alloy.
+    pub without_alloy: bool,
 }
 
 /// The folder in which every test of this run caches the compiled runner and the results.
@@ -24,7 +26,7 @@ fn cache() -> &'static Path {
 impl Project {
     /// An empty project with a git repository and an initial commit.
     pub fn new() -> Project {
-        let project = Project { folder: tempfile::tempdir().expect("a temporary folder") };
+        let project = Project { folder: tempfile::tempdir().expect("a temporary folder"), without_alloy: false };
         std::fs::create_dir_all(project.home()).unwrap();
         project.git(&["init", "-q", "-b", "main"]);
         project.write("README.md", "A project.\n");
@@ -72,6 +74,9 @@ impl Project {
     /// The environment of every process the tests start: a home of the project's own, git
     /// without any configuration file, the test identity, and the shared cache.
     fn isolate<'a>(&self, command: &'a mut Command) -> &'a mut Command {
+        if self.without_alloy {
+            command.env_remove("FOUR_LOOPS_ALLOY_JAR");
+        }
         command
             .current_dir(self.root())
             .env("HOME", self.home())
@@ -117,7 +122,7 @@ impl Project {
     /// Runs four-loops at a terminal of its own, as the owner does: `python3` opens the terminal, and what it
     /// shows is the output. Each new prompt, `> ` at the start of a line, gets the next of these lines, and the
     /// end of the input once none is left, so that no test can wait for ever. `before` is a shell command run in
-    /// the project at the first prompt, before the first line is typed; empty for none.
+    /// the project at each prompt, whose number from 1 is in `$prompt`, before the line is typed; empty for none.
     pub fn at_terminal(&self, arguments: &[&str], before: &str, lines: &[&str]) -> Run {
         let mut command = Command::new("python3");
         self.isolate(&mut command).args(["-c", TERMINAL, env!("CARGO_BIN_EXE_four-loops"), before]);
@@ -184,7 +189,7 @@ Deciding where a book stands.
 }
 
 /// Runs a program at a terminal, and gives what the terminal shows and the program's status. The arguments:
-/// the program, a shell command for its first prompt, the number of lines to type, these lines, then the
+/// the program, a shell command for its prompts, the number of lines to type, these lines, then the
 /// program's arguments. A program that asks for nothing and does not end is killed after two minutes.
 const TERMINAL: &str = r#"
 import os, pty, signal, subprocess, sys
@@ -195,7 +200,7 @@ if child == 0:
     os.execv(program, [program, *arguments])
 signal.signal(signal.SIGALRM, lambda *_: os.kill(child, signal.SIGKILL))
 signal.alarm(120)
-screen = b""
+screen, prompt = b"", 0
 while True:
     try:
         shown = os.read(terminal, 4096)
@@ -205,9 +210,8 @@ while True:
         break
     screen += shown
     if screen.endswith(b"\n> "):
-        if before:
-            subprocess.run(before, shell=True, check=True)
-            before = ""
+        prompt += 1
+        subprocess.run(before, shell=True, check=True, env={**os.environ, "prompt": str(prompt)})
         os.write(terminal, lines.pop(0).encode() + b"\n" if lines else b"\x04")
 sys.stdout.buffer.write(screen.replace(b"\r\n", b"\n"))
 sys.exit(os.waitstatus_to_exitcode(os.waitpid(child, 0)[1]))

@@ -6,7 +6,7 @@ use clap::{Parser, Subcommand, ValueEnum};
 
 use super::check::Checked;
 use super::project::Project;
-use super::{entry_accepted, entry_revised, hook, question_answered, template};
+use super::{entry_accepted, entry_revised, hook, question_answered, template, terminal};
 use crate::shared::source::Language;
 
 #[derive(Parser)]
@@ -106,7 +106,7 @@ pub fn run() -> ExitCode {
         Err(Stop::Refused(reason)) => (1, reason),
         Err(Stop::Unable(reason)) => (2, reason),
     };
-    eprintln!("error: {reason}");
+    eprintln!("error: {}", terminal::escaped(&reason));
     ExitCode::from(status)
 }
 
@@ -116,7 +116,7 @@ fn obey(command: Command) -> Result<u8, Stop> {
         Command::Init { language } => template::init(language),
         Command::Check { fresh } => {
             let checked = Checked::of(&Project::here()?, fresh);
-            print!("{checked}");
+            terminal::show(&checked.to_string());
             Ok(checked.status())
         }
         Command::Page => entry_revised::page(&Project::here()?),

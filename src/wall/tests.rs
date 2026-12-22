@@ -129,9 +129,12 @@ fn a_glob_or_an_alias_of_the_crates_root_crosses() {
         ("use crate as root;\n", "1 crate"),
         ("use super::super::*;\n", "1 super::super::*"),
         ("use crate::{self as root};\n", "1 crate"),
+        ("extern crate self as root;\n", "1 crate"),
+        ("\npub(crate) extern crate self as root;\n", "2 crate"),
     ] {
         assert_eq!(rust(text), [crossing], "{text}");
     }
+    assert_eq!(rust("extern crate serde as root;\n"), [""; 0], "another crate");
 }
 
 #[test]
@@ -398,7 +401,17 @@ fn f() -> &'static str {
     crate::run::finish::<crate::importing::Import>();
     crate::photos::album::open(crate::parsing::run::x);
     assert!(crate::run::done(super::super::photos::album::x, crate::parsing::x, crate::importing::x), "crate::run::x");
+    super::super::run::finish();
+    super::run(super::run::<u8>());
+    assert!(super::run(super::run::<u8>()));
+    assert!(super::super::run::done());
     "crate::run::finish()"
+}
+cfg_if! {
+    if #[cfg(unix)] {
+        use super::super::run;
+        use super::own;
+    }
 }
 macro_rules! m {
     ($x:expr) => {
@@ -410,6 +423,25 @@ macro_rules! m {
 mod tests {
     use super::super::super::run;
     use super::*;
+    use super::{super::super::photos, run as own};
+}
+"#;
+    // What a file calls its own may bear the name of a concept.
+    let own = r#"
+pub fn run() {}
+pub struct Import;
+mod session;
+#[cfg(test)]
+mod tests {
+    use super::run;
+    use super::{Import, run as photos};
+    use super::{super::run, Import as One};
+    use super::super::run as other;
+    #[test]
+    fn it_runs() {
+        super::run();
+        assert_eq!(super::run(), run());
+    }
 }
 "#;
     let album = "use crate::photos::Photo;\nuse crate::photos::album::page;\nuse crate::{photos::{album::x,\n y}, \
@@ -422,6 +454,7 @@ mod tests {
     sources.extend([
         ("src/importing/deep/session.rs", deeper.as_str()),
         ("src/importing/session.rs", importing),
+        ("src/importing/mod.rs", own),
         ("src/photos/album/page.rs", album),
         ("src/photos/shop.rs", shop),
         ("src/shared/path.rs", shared),
@@ -597,6 +630,19 @@ fn a_configuration_is_written_only_where_it_holds_a_rule() {
     assert_eq!(walls("src", &rust).out_of_step(Tool::ImportLinter, Some("left over")), None);
     let none = Walls::declare([], "src/syncs", "src/shared", RUST.map(PathBuf::from));
     assert_eq!(none.configuration(Tool::AstGrep), None, "no concept yet");
+}
+
+#[test]
+fn a_configuration_left_over_is_out_of_step_until_it_is_removed() {
+    let rust: Vec<(&str, &str)> = RUST.iter().map(|other| (*other, "")).collect();
+    let all = walls("src", &rust);
+    let text = all.configuration(Tool::AstGrep).unwrap();
+    let none = Walls { concepts: BTreeSet::new(), ..all.clone() };
+    let gone = OutOfStep::Folders(all.concepts.iter().cloned().collect());
+    assert_eq!(none.out_of_step(Tool::AstGrep, Some(&text)), Some(gone));
+    assert_eq!(none.out_of_step(Tool::AstGrep, Some(&format!("{text}#\r\n"))), Some(OutOfStep::Otherwise));
+    assert_eq!(none.out_of_step(Tool::AstGrep, None), None, "nothing is there");
+    assert_eq!(none.out_of_step(Tool::AstGrep, Some("rule: {}\n")), None, "it is somebody else's");
 }
 
 #[test]

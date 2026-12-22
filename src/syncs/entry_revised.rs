@@ -19,38 +19,61 @@ pub struct OutOfStep {
     pub awaits: bool,
 }
 
+/// The files made from the entries that changed, from the root.
+#[derive(Default)]
+pub struct Mended {
+    pub written: Vec<String>,
+    /// Those for which the entries give nothing any more.
+    pub removed: Vec<String>,
+}
+
 /// Writes again what is made from the entries, and says which files changed.
 pub fn page(project: &Project) -> Result<u8, Stop> {
-    let written = write(project)?;
-    if written.is_empty() {
+    let mended = write(project)?;
+    if mended.written.is_empty() && mended.removed.is_empty() {
         println!("Everything is in step with the entries: nothing is written.");
     }
-    for file in written {
+    for file in mended.written {
         println!("written: {file}");
+    }
+    for file in mended.removed {
+        println!("removed: {file}");
     }
     Ok(0)
 }
 
-/// Writes each file made from the entries that is not what they give, and gives these files, from the root. It
-/// writes none at all while an entry does not read, or while the marks of the page are no pair.
-pub fn write(project: &Project) -> Result<Vec<String>, Stop> {
-    let files = given(project)?;
-    for (file, text) in &files {
+/// Writes each file made from the entries that is not what they give, removes what they give no more, and gives
+/// these files.
+pub fn write(project: &Project) -> Result<Mended, Stop> {
+    let Given { differing, removed } = given(project)?;
+    for (file, text) in &differing {
         project.write(file, text)?;
     }
-    Ok(files.into_iter().map(|(file, _)| file).collect())
+    for file in &removed {
+        project.remove(file)?;
+    }
+    Ok(Mended { written: differing.into_iter().map(|(file, _)| file).collect(), removed })
 }
 
-/// Each file made from the entries that is not what they give, from the root, with the text that they give.
-pub fn given(project: &Project) -> Result<Vec<(String, String)>, Stop> {
-    let mut problems = Vec::new();
-    for found in &project.concepts {
+/// What the entries ask of the files made from them, from the root.
+pub struct Given {
+    /// Each file that is not what they give, with the text that they give.
+    pub differing: Vec<(String, String)>,
+    /// Those for which they give nothing any more.
+    pub removed: Vec<String>,
+}
+
+/// What the entries ask of the files made from them; nothing while an entry does not read, or while the marks of the
+/// page are no pair.
+pub fn given(project: &Project) -> Result<Given, Stop> {
+    let unread = |found: &Found| -> String {
+        let problems = found.written.iter().filter_map(|entry| entry.as_ref().err()).flatten();
         let file = format!("{}/{}", found.concept.folder, concept::FILE);
-        let unread = found.written.iter().filter_map(|entry| entry.as_ref().err()).flatten();
-        problems.extend(unread.map(|problem| format!("\n{file}:{}: {}", problem.line, problem.message)));
-    }
+        problems.map(|problem| format!("\n{file}:{}: {}", problem.line, problem.message)).collect()
+    };
+    let problems: String = project.concepts.iter().map(unread).collect();
     if !problems.is_empty() {
-        return Err(Stop::Refused(format!("nothing is written while an entry does not read:{}", problems.concat())));
+        return Err(Stop::Refused(format!("nothing is written while an entry does not read:{problems}")));
     }
     let host = host(project);
     let text = project.text(&host)?.unwrap_or_default();
@@ -62,15 +85,21 @@ pub fn given(project: &Project) -> Result<Vec<(String, String)>, Stop> {
         files.push((file, text));
     }
     let (walls, _) = walls(project)?;
-    let configured = |tool: wall::Tool| Some((tool.file().to_owned(), walls.configuration(tool)?));
-    files.extend(wall::Tool::ALL.into_iter().filter_map(configured));
-    let mut differing = Vec::new();
-    for (file, text) in files {
-        if !holds(project, &file, &text)? {
-            differing.push((file, text));
+    let mut given = Given { differing: Vec::new(), removed: Vec::new() };
+    for tool in wall::Tool::ALL {
+        let file = tool.file().to_owned();
+        match walls.configuration(tool) {
+            Some(text) => files.push((file, text)),
+            None if walls.out_of_step(tool, project.text(&file)?.as_deref()).is_some() => given.removed.push(file),
+            None => {}
         }
     }
-    Ok(differing)
+    for (file, text) in files {
+        if !holds(project, &file, &text)? {
+            given.differing.push((file, text));
+        }
+    }
+    Ok(given)
 }
 
 /// Compares the page and the folders' files with the entries, but the line of an entry that does not read; or says

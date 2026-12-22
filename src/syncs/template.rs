@@ -9,8 +9,7 @@ use clap::ValueEnum;
 use include_dir::{Dir, File, include_dir};
 
 use super::command_line::Stop;
-use super::entry_accepted::git;
-use super::project::{Project, SETTINGS, Settings};
+use super::project::{Project, SETTINGS, Settings, git};
 use super::{claude_settings, entry_revised, terminal};
 use crate::page;
 use crate::shared::source::Language;
@@ -176,7 +175,7 @@ impl Given {
             self.files.insert(page::HOST.into(), Fate::Left);
             return Err(Stop::Refused(format!("{} is left as it is: it is a link out of the project", page::HOST)));
         }
-        for (file, text) in entry_revised::given(&Project::read(&self.root)?)? {
+        for (file, text) in entry_revised::given(&Project::read(&self.root)?)?.differing {
             let there = self.root.join(&file).exists();
             self.write(&file, &text).map_err(|reason| format!("{file} is not written: {reason}"))?;
             if self.files.get(&file) != Some(&Fate::Created) {
