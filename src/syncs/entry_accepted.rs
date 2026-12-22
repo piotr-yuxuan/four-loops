@@ -11,9 +11,9 @@ use super::command_line::Stop;
 use super::project::{Found, Gone, Project, SETTINGS};
 use super::{question_answered, terminal};
 use crate::acceptance::{self, Said, Standing};
-use crate::concept;
 use crate::shared::day::today;
 use crate::shared::path;
+use crate::{claim, concept};
 
 /// Writes again what is made from the entries that the owner accepted: the page, the folders' files, the walls'
 /// configuration. It is called after each acceptance, one that ends included, with the project read again.
@@ -218,7 +218,8 @@ impl<'p> Matter<'p> {
 }
 
 /// The text that the owner accepts: the lines that a proposal changes over files that stand as they last accepted
-/// them, else each file whole.
+/// them, else each file whole. A line that stays may belong elsewhere once another one goes or comes above it,
+/// such as a heading: the whole text then follows the lines.
 fn text(found: &Found) -> String {
     let item = &found.item;
     let entry = |line: &str| line.starts_with('#');
@@ -226,8 +227,16 @@ fn text(found: &Found) -> String {
     let texts: Vec<(String, String)> = if found.standing() == Standing::Accepted {
         let changes = |(file, text): (&String, &String)| {
             let before = item.files.get(file).map(String::as_str).unwrap_or_default();
-            let changes = acceptance::changes(before, text, if file == concept::FILE { entry } else { claims });
-            (file.clone(), if changes.is_empty() { "(no line changes)".into() } else { changes })
+            let of_entry = file == concept::FILE;
+            let mut changes = acceptance::changes(before, text, if of_entry { entry } else { claims });
+            let divides = if of_entry { concept::divides } else { claim::divides };
+            let changed = |line: &str| line.strip_prefix("- ").or(line.strip_prefix("+ ")).is_some_and(divides);
+            if changes.is_empty() {
+                changes = "(no line changes)".into();
+            } else if !before.is_empty() && changes.lines().any(changed) {
+                changes.push_str(&format!("\nThese lines may change what others belong to. The whole text:\n\n{text}"));
+            }
+            (file.clone(), changes)
         };
         item.proposal.iter().map(changes).collect()
     } else {

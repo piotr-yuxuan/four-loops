@@ -72,8 +72,11 @@ For each, it shows in this order:
 3. Why the concept awaits them.
 4. What they accept. For a proposal over files that stand as they were last accepted, it is the lines that
    change: `-` before a line that goes, `+` before one that comes, each group under the heading of its
-   section or, in the claims, under the last line above it that is not indented. In every other
-   case it is the whole text of each file. For a concept that is gone, it is only that.
+   section or, in the claims, under the last line above it that is not indented. A line that stays may
+   come to mean something else when one above it changes. So the whole text of the file follows the lines
+   when one of them is the heading of a section or a mark of a fenced block or, in the claims, holds a
+   brace or a mark of a comment, `/*` or `*/`. In every other case it is the whole text of each file.
+   For a concept that is gone, it is only that.
 
 Then it takes one line, whose first word, in any case, decides. A space or one of `,` `.` `:` `;` `!`
 ends that word:

@@ -75,6 +75,12 @@ pub fn title(text: &str) -> Option<&str> {
     Some(title.heading).filter(|heading| !heading.is_empty())
 }
 
+/// Whether a line of an entry decides to what the lines below it belong: the heading of a section, or a mark
+/// that opens or closes a fenced block.
+pub fn divides(line: &str) -> bool {
+    heading(line).is_some_and(|(level, _)| level > 1) || fence_marks(line).is_some()
+}
+
 impl Entry {
     /// Reads an entry, or gives all that is wrong with it, in the order of its lines.
     pub fn read(text: &str) -> Result<Entry, Vec<Problem>> {

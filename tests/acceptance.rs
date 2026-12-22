@@ -333,6 +333,46 @@ fn a_proposal_over_an_accepted_entry_shows_the_lines_that_change() {
     assert!(!screen.contains("- rack") && !screen.contains("## Purpose"), "the changed lines alone: {screen}");
 }
 
+/// A line that stays may come to belong elsewhere when a heading moves: the owner is shown it too.
+#[test]
+fn a_heading_that_moves_shows_the_whole_text_after_the_lines() {
+    let bullets = "- burn (book): gone.\n- lend (book): out.\n- sell (book): gone.\n- take (book): back.\n";
+    let avoiding = "\n## Words to avoid\n\n- rack\n";
+    let accepted_text = entry("Shelf").replace("holds the book.\n", &format!("holds the book.\n{bullets}")) + avoiding;
+    let heading = "\n## What it is not\n";
+    let moved = accepted_text.replace(&format!("{bullets}{heading}"), &format!("{heading}{bullets}"));
+    // A fence makes text of the heading that it holds.
+    let fenced = accepted_text.replace(avoiding, &format!("\n```{avoiding}```\n"));
+    for proposed in [moved, fenced] {
+        let project = Project::new();
+        project.configure("");
+        project.concept("shelf", &accepted_text, None);
+        accept(&project, &[], "yes");
+        project.write(PROPOSAL, &proposed);
+        let screen = accept(&project, &[], "").stdout();
+        let (lines, whole) = (screen.find("\n---- CONCEPT.md\n"), screen.find(&proposed));
+        assert!(lines.is_some() && lines < whole, "{screen}");
+    }
+}
+
+/// The marks of a comment switch a claim off, and a brace that moves gives its lines to another claim.
+#[test]
+fn a_mark_of_the_claims_that_moves_shows_the_whole_text_after_the_lines() {
+    let mut project = project();
+    project.without_alloy = true;
+    let claims = "sig Shelf {}\nassert Placed {\n  some Shelf\n}\ncheck Placed for 3\n";
+    project.write("src/shelf/CONCEPT.als", claims);
+    accept(&project, &[], "yes");
+    let off = claims.replace("assert", "/*\nassert").replace("}\ncheck", "}\n*/\ncheck");
+    let emptied = claims.replace("Placed {\n  some Shelf\n}", "Placed {\n}\nfact {\n  some Shelf\n}");
+    for (proposed, whole) in [(off, true), (emptied, true), (claims.replace("for 3", "for 4"), false)] {
+        project.write("src/shelf/CONCEPT.proposed.als", &proposed);
+        let screen = accept(&project, &[], "").stdout();
+        assert_eq!(screen.contains(&proposed), whole, "{screen}");
+        assert!(screen.contains("\n---- CONCEPT.als\n"), "{screen}");
+    }
+}
+
 #[test]
 fn a_proposal_over_an_entry_edited_in_place_shows_the_whole_text() {
     let project = accepted();
