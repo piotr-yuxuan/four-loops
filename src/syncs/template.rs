@@ -257,7 +257,7 @@ impl Given {
     }
 
     /// What there is to know for git, the root of whose repository is this: the files that it ignores, and the
-    /// line that keeps the others.
+    /// line that keeps the others: `git add -A` where that adds nothing else and passes over none.
     fn for_git(&self, repository: Option<&Path>) -> String {
         let files: Vec<&str> = self.files.keys().map(String::as_str).collect();
         let asked = [&["-c", "core.quotePath=false", "check-ignore", "-v", "--"], files.as_slice()].concat();
@@ -277,11 +277,21 @@ impl Given {
         let kept = |(file, fate): &(&String, &Fate)| {
             **fate != Fate::Left && !ignored.iter().any(|(ignored, ..)| ignored == file)
         };
-        let written = self.files.iter().filter(kept).map(|(file, _)| format!(" {}", terminal::quoted(file)));
-        let written: String = written.collect();
+        let written: Vec<&String> = self.files.iter().filter(kept).map(|(file, _)| file).collect();
         if !written.is_empty() {
-            let begin = if repository.is_none() { "git init && " } else { "" };
-            said += &format!("\nThis line keeps in git what is new here:\n\n{begin}git add{written}\n");
+            let (begin, alone) = if repository.is_none() {
+                let is_new = |file: &PathBuf| written.contains(&&path::relative(&self.root, file));
+                ("git init && ", file::below(&self.root).is_ok_and(|there| there.iter().all(is_new)))
+            } else {
+                let others: Vec<String> = written.iter().map(|file| format!(":(exclude,literal){file}")).collect();
+                let others: Vec<&str> = others.iter().map(String::as_str).collect();
+                let asked = [&["status", "--porcelain", "-uall", "--", ":/"], others.as_slice()].concat();
+                let waits = git(&self.root, &asked);
+                ("", waits.is_some_and(|waits| waits.is_empty()))
+            };
+            let listed = || written.iter().map(|file| format!(" {}", terminal::quoted(file))).collect::<String>();
+            let added = if alone && ignored.is_empty() { " -A".into() } else { listed() };
+            said += &format!("\nThis line keeps in git what is new here:\n\n{begin}git add{added}\n");
         }
         said
     }
