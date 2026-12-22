@@ -40,6 +40,8 @@ Any other key is refused, `asked` and `answer` included: these are four-loops' t
 The **id** is a few words that whoever asks chooses, such as `run-ends-once`: a letter or a digit of ASCII, then
 letters, digits, `.`, `_` and `-`. An id that is already in use is refused.
 
+The command prints where the question is kept, and the whole command by which the owner answers it.
+
 ### A claim that breaks
 
 `four-loops question ask <id> --claim run.EndsOnce` asks about [a claim that
