@@ -15,6 +15,8 @@ pub struct Project {
     folder: tempfile::TempDir,
     /// Whether the processes that the tests start there are told of no Alloy.
     pub without_alloy: bool,
+    /// The folder of the project in which the processes start, from its root: empty for the root itself.
+    pub within: PathBuf,
 }
 
 /// The folder in which every test of this run caches the compiled runner and the results.
@@ -26,7 +28,8 @@ fn cache() -> &'static Path {
 impl Project {
     /// An empty project with a git repository and an initial commit.
     pub fn new() -> Project {
-        let project = Project { folder: tempfile::tempdir().expect("a temporary folder"), without_alloy: false };
+        let folder = tempfile::tempdir().expect("a temporary folder");
+        let project = Project { folder, without_alloy: false, within: PathBuf::new() };
         std::fs::create_dir_all(project.home()).unwrap();
         project.git(&["init", "-q", "-b", "main"]);
         project.write("README.md", "A project.\n");
@@ -78,7 +81,7 @@ impl Project {
             command.env_remove("FOUR_LOOPS_ALLOY_JAR");
         }
         command
-            .current_dir(self.root())
+            .current_dir(self.root().join(&self.within))
             .env("HOME", self.home())
             .env("XDG_CONFIG_HOME", self.home().join(".config"))
             .env("XDG_DATA_HOME", self.home().join(".local/share"))
