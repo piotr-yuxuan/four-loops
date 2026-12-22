@@ -102,12 +102,12 @@ one thing. No type, no reason, no sign of the ending that you prefer. In a move,
    EOF
    ```
 
-2. **Put it to them**: write in your message the case and its endings, as `four-loops question show run-ends-once`
-   prints them. Ask for 1, 2, neither, or "it does not matter yet", and why in a few words. One case, no dialog of
-   choices; then end your turn.
-3. **Record it**: `four-loops question answer run-ends-once --choice 1 --words "<their own words>"`, where the
-   choice is `1`, `2`, `neither` or `"not yet"`. After an answer it prints the recommendation: show it in your next
-   message, with the next case if there is one. If it changes their mind, record the new answer in the same way.
+2. **Put it to them**: write in your message the case and its two numbered endings, as `four-loops question show
+   run-ends-once` prints them, but not what it says above the case, nor what each ending "would then hold". Ask for 1,
+   2, neither, or "it does not matter yet", and why in a few words. One case, no dialog of choices; end your turn.
+3. **Record it**: `four-loops question answer run-ends-once --choice 1 --words "<their own words>"`, where the choice
+   is `1`, `2`, `neither` or `"not yet"`. Show them the recommendation that it then prints. If it is not what they
+   chose, ask whether they keep their answer, and wait; if they change it, record the new one in the same way.
 4. **Write it down** in the proposals, the entry and its claim together, and run `four-loops check`. Say in a line
    what changed, then put the next case.
 
