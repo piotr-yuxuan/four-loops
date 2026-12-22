@@ -4,7 +4,6 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Component, Path, PathBuf};
-use std::process::Command;
 
 use serde::Deserialize;
 
@@ -290,12 +289,6 @@ impl Project {
 /// The last part of a folder's path, by which a command may name its concept.
 pub fn last(folder: &str) -> &str {
     folder.rsplit('/').next().unwrap_or_default()
-}
-
-/// What git answers in a folder; none when it fails, as it does outside a repository.
-pub fn git(folder: &Path, arguments: &[&str]) -> Option<String> {
-    let output = Command::new("git").arg("-C").arg(folder).args(arguments).output().ok()?;
-    output.status.success().then(|| String::from_utf8_lossy(&output.stdout).into_owned())
 }
 
 /// The files that four-loops keeps in a folder, each read, by its name without `.toml`. They are read whatever

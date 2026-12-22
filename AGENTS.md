@@ -186,8 +186,10 @@ src/syncs/           the synchronizations, one file per reaction: `check.rs`, al
                      settings, its concepts as proposed and as accepted, and its questions, read
                      once, and its walls and its sources; `entry_revised.rs`, `page`, all that is
                      made from the entries, written or found out of step; `entry_accepted.rs`, `accept` and `decline`, and all that
-                     follows from an acceptance; `claim_broken.rs`, what the check says of a claim that
-                     breaks, and the question that it raises; `question_answered.rs`, `question`;
+                     follows from an acceptance; `kept_in_git.rs`, what git is asked, and the line that
+                     keeps there what the owner accepted; `claim_broken.rs`, what the check says of a
+                     claim that breaks, and the question that it raises; `question_answered.rs`,
+                     `question`;
                      `agent_edits_entry.rs`, the edits and the commands that an agent is refused;
                      `agent_names_something.rs`, `ask`, and what an agent is told of the names that an
                      edit adds;

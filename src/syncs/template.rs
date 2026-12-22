@@ -10,7 +10,8 @@ use include_dir::{Dir, File, include_dir};
 
 use super::command_line::Stop;
 use super::entry_revised::{self, OutOfStep};
-use super::project::{Project, SETTINGS, Settings, git};
+use super::kept_in_git::git;
+use super::project::{Project, SETTINGS, Settings};
 use super::{claude_settings, terminal};
 use crate::page;
 use crate::shared::source::Language;

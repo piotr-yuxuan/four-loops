@@ -1,18 +1,15 @@
 //! The owner accepts an entry and its claims, or declines a proposal, at a terminal: they are shown exactly
 //! what they accept, and what they were shown is what is written.
 
-use std::collections::BTreeSet;
-use std::path::Path;
-
 use super::check::{Checked, NOT_CHECKED};
 use super::command_line::Stop;
 use super::entry_revised::{self, OutOfStep};
-use super::project::{Found, Gone, Project, git};
+use super::kept_in_git::{self, Changed};
+use super::project::{Found, Gone, Project};
 use super::{question_answered, recorded, terminal};
 use crate::acceptance::{self, Said, Standing};
 use crate::journal::{Event, What};
 use crate::shared::day::today;
-use crate::shared::path;
 use crate::{claim, concept};
 
 /// Something of which the owner has a word to say.
@@ -20,17 +17,6 @@ use crate::{claim, concept};
 enum Matter<'p> {
     Concept(&'p Found),
     Gone(&'p Gone),
-}
-
-/// What a command changed, for the line that keeps it in git.
-#[derive(Default)]
-struct Changed {
-    /// What the owner accepted and declined, for the message of the commit: names, or `that Run is gone`.
-    accepted: Vec<String>,
-    declined: Vec<String>,
-    /// The files that git is to keep and those that are gone, from the root.
-    written: BTreeSet<String>,
-    removed: BTreeSet<String>,
 }
 
 /// Goes through all that awaits the owner, or one concept, and takes their word on each. The status is 1
@@ -373,78 +359,12 @@ impl Changed {
         }
         Ok(())
     }
-
-    /// Prints the line that keeps in git what changed, and that alone, whatever else is staged. While a merge or
-    /// a pick is under way, git takes no commit of some files alone, and in a rebase such a commit would take the
-    /// place of the one that is replayed: the line then adds them to it. A removed file that git does not track is
-    /// no path that it knows. Outside git there is no such line.
-    fn kept(mut self, root: &Path) {
-        // A round may write again a file that it removed: one concept took the name that another left.
-        self.removed.retain(|file| !self.written.contains(file));
-        let files = self.written.iter().chain(&self.removed).map(String::as_str);
-        let asked: Vec<&str> = ["--literal-pathspecs", "ls-files", "-z", "--"].into_iter().chain(files).collect();
-        let Some(tracked) = git(root, &asked) else { return };
-        self.removed.retain(|file| tracked.split('\0').any(|tracked| tracked == file));
-        let quoted =
-            |files: &BTreeSet<String>| files.iter().map(|file| format!(" {}", terminal::quoted(file))).collect();
-        let (written, removed): (String, String) = (quoted(&self.written), quoted(&self.removed));
-        if written.is_empty() && removed.is_empty() {
-            return;
-        }
-        let command = format!("git -C {}", terminal::quoted(&root.to_string_lossy()));
-        let head = |head: &&str| git(root, &["rev-parse", "-q", "--verify", head]).is_some();
-        // Git keeps a rebase under way in a folder, of one name or the other, and has neither of these heads then.
-        let folder = |folder: &&str| {
-            let place = git(root, &["rev-parse", "--git-path", folder]);
-            place.is_some_and(|place| root.join(place.trim_end_matches('\n')).is_dir())
-        };
-        if ["MERGE_HEAD", "CHERRY_PICK_HEAD"].iter().any(head) || ["rebase-merge", "rebase-apply"].iter().any(folder) {
-            terminal::show(
-                "\nA merge, a rebase or a pick is under way. This line adds it there, and the commit that ends it \
-                 keeps it.\nWhere git has none to make, as in a rebase stopped at `break`, you commit it yourself.\n\n",
-            );
-            terminal::show(&format!("{command} add --{written}{removed}\n"));
-            return;
-        }
-        let add = if written.is_empty() { String::new() } else { format!("{command} add --{written} && ") };
-        terminal::show("\nThis line keeps it in git, without which no other worktree has it:\n\n");
-        terminal::show(&format!("{add}{command} commit{} --{written}{removed}\n", self.message()));
-    }
-
-    /// The message of the commit, as the arguments of `git commit`: what the owner did to one concept or, under a
-    /// title that stays short, to several.
-    fn message(&self) -> String {
-        let acts = [("accept", &self.accepted), ("decline", &self.declined)];
-        let acts: Vec<_> = acts.into_iter().filter(|(_, names)| !names.is_empty()).collect();
-        let named: Vec<String> = acts.iter().map(|(verb, names)| format!("{verb} {}", names.join(", "))).collect();
-        let counted: Vec<String> = acts.iter().map(|(verb, names)| format!("{verb} {}", names.len())).collect();
-        let title = match (self.accepted.len() + self.declined.len(), counted.as_slice()) {
-            (1, _) => None,
-            (_, [counted]) => Some(format!("{counted} concepts")),
-            (total, counted) => Some(format!("{} of {total} concepts", counted.join(" and "))),
-        };
-        let argument = |mut text: String| {
-            text.replace_range(..1, &text[..1].to_uppercase());
-            format!(" -m {}", terminal::quoted(&text))
-        };
-        title.into_iter().chain([named.join("; ")]).map(argument).collect()
-    }
 }
 
 /// A line for each other worktree of the repository in which something awaits the owner, with the command
 /// that they run there.
 fn elsewhere(project: &Project) -> String {
-    let place = git(&project.root, &["rev-parse", "--show-toplevel", "--show-prefix"]).unwrap_or_default();
-    let mut lines = place.lines();
-    let (here, prefix) = (lines.next().unwrap_or_default(), lines.next().unwrap_or_default());
-    let listed = git(&project.root, &["worktree", "list", "--porcelain", "-z"]).unwrap_or_default();
-    let roots = listed.split("\0\0").filter_map(|worktree| {
-        let mut attributes = worktree.split('\0');
-        let folder = attributes.next()?.strip_prefix("worktree ").filter(|folder| *folder != here)?;
-        let prunable = attributes.any(|attribute| attribute.starts_with("prunable"));
-        (!prunable).then(|| path::normalize(&Path::new(folder).join(prefix)))
-    });
-    let waiting = roots.filter_map(|root| {
+    let waiting = kept_in_git::worktrees(&project.root).into_iter().filter_map(|root| {
         // Neither a bare repository nor a worktree without settings holds a project to read.
         let other = Project::read(&root).ok()?;
         let names: Vec<&str> = waiting(&other).iter().map(Matter::name).collect();
