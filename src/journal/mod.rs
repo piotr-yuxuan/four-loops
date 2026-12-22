@@ -139,8 +139,7 @@ impl Event {
 
     /// Whether two events are about the same remark: a name, the word that it holds and its concept, in a file.
     pub fn about(&self, other: &Event) -> bool {
-        let subject = |event: &Event| [&event.file, &event.name, &event.word, &event.concept].map(Clone::clone);
-        subject(self) == subject(other)
+        [&self.name, &self.file, &self.word, &self.concept] == [&other.name, &other.file, &other.word, &other.concept]
     }
 }
 
