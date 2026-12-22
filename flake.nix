@@ -10,7 +10,7 @@
     let
       # No C compiler wrapper: it splits a project path that holds a space.
       # Linking, and tree-sitter's C sources, use the cc on PATH.
-      shell = pkgs: pkgs.mkShellNoCC {
+      shell = pkgs: more: pkgs.mkShellNoCC {
         packages = [
           pkgs.cargo pkgs.rustc pkgs.clippy pkgs.rustfmt pkgs.git pkgs.gnumake
           # The tests give `four-loops` a terminal with it, as the owner has.
@@ -19,18 +19,10 @@
           pkgs.jdk21_headless
           # To search and rewrite the source by its structure.
           pkgs.ast-grep
-          # To judge the tests (mutants, run by nextest) and to measure time: `make check` uses
-          # none of them.
-          pkgs.cargo-mutants pkgs.cargo-nextest pkgs.hyperfine
-        ] ++ pkgs.lib.optionals pkgs.stdenv.hostPlatform.isLinux [
-          # To measure memory; they work on Linux only.
-          pkgs.heaptrack pkgs.valgrind
-        ];
+        ] ++ more;
         # The jar that four-loops drives, found without any setting.
         FOUR_LOOPS_ALLOY_JAR = "${pkgs.alloy6}/share/alloy/alloy6.jar";
         JAVA_HOME = "${pkgs.jdk21_headless}";
-        # The JNI solvers bundled in the jar, MiniSat and Glucose, link libstdc++.
-        LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath [ pkgs.stdenv.cc.cc.lib ];
         # The optimised native solvers of these sources, in the user's cache, once
         # `make natives` has built them (scripts/build-native-solvers.sh --where). A value
         # outside that cache is the user's and kept; outside four-loops, nothing is said.
@@ -53,6 +45,11 @@
           unset natives root folder
         '';
       };
+      # The everyday shell, with what judges the tests (mutants, run by nextest) and measures time
+      # and memory, apart since `make check` uses none of it and it weighs hundreds of megabytes.
+      measure = pkgs: shell pkgs ([ pkgs.cargo-mutants pkgs.cargo-nextest pkgs.hyperfine ]
+        # These work on Linux only.
+        ++ pkgs.lib.optionals pkgs.stdenv.hostPlatform.isLinux [ pkgs.heaptrack pkgs.valgrind ]);
       # The shell of `make book`, apart from the everyday one, which it would weigh down:
       # Quarto without the R and the Python that it runs in documents, for none here does.
       book = pkgs: pkgs.mkShellNoCC {
@@ -65,7 +62,7 @@
           cp "${pkgs.jetbrains-mono}/share/fonts/truetype/JetBrainsMono[wght].ttf" $out/JetBrainsMono.ttf
         '';
       };
-      shells = pkgs: { default = shell pkgs; book = book pkgs; };
+      shells = pkgs: { default = shell pkgs [ ]; measure = measure pkgs; book = book pkgs; };
     in
     {
       devShells.x86_64-linux = shells nixpkgs.legacyPackages.x86_64-linux;
