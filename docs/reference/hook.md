@@ -119,8 +119,8 @@ silence.
 
 When the agent ends its turn (`Stop`), or a subagent its own (`SubagentStop`), each remark that it was given and that
 still stands is [asked about](advice.md#at-the-end-of-a-turn): mend the name, or say why it stays. Claude Code then lets
-the agent go on with that request. For a subagent it ends with `Then give your whole report again.`, since only
-its last message reaches whoever started it.
+the agent go on with that request. For a subagent it ends with `Then give your whole report again, in the form that you were asked
+for.`, since only its last message reaches whoever started it.
 
 A remark is asked about once. `stop_hook_active` is not read: it is true when any hook has kept the agent at work, which
 says nothing of this one. The journal says what was asked: when it cannot be written, or when the project has none, the

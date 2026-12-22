@@ -59,8 +59,8 @@ pub fn follow_up(folder: &Path, session: &str, agent: Option<&str>) -> Option<St
     };
     let asked: Vec<(String, String)> = asked.map(told).collect();
     (!asked.is_empty()).then(|| {
-        let again = if agent.is_some() { "\nThen give your whole report again." } else { "" };
-        advice::follow_up(standing.len(), &asked) + again
+        let again = "\nThen give your whole report again, in the form that you were asked for.";
+        advice::follow_up(standing.len(), &asked) + agent.map_or("", |_| again)
     })
 }
 

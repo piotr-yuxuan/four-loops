@@ -159,7 +159,7 @@ fn a_subagents_name_is_held_at_its_own_end() {
     let other = event(&project, "SubagentStop", json!({ "agent_id": "a2" }));
     assert_eq!(asked(&project, &other), None);
     let end = event(&project, "SubagentStop", subagent);
-    let expected = format!("{}\nThen give your whole report again.", request());
+    let expected = format!("{}\nThen give your whole report again, in the form that you were asked for.", request());
     assert_eq!(asked(&project, &end), Some(expected));
     assert_eq!(asked(&project, &end), None);
     assert_eq!(whats(&project), ["remark given", "remark asked", "remark unanswered"]);
