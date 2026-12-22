@@ -296,8 +296,6 @@ status](commands.md#exit-statuses) is 3 when it finds no error.
   slower, runs in its place, and a note says so.
 - Pardinus's symbolic bounds, which Alloy 6.2 adds to every field and which make it quadratic in the
   number of relations, are off.
-- The optimised MiniSat of `make natives` preprocesses a problem that a plain search does not decide
-  soon. The verdicts are the same, but a counterexample may differ.
 
 ## The cache
 

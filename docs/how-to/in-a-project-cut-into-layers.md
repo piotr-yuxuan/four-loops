@@ -132,6 +132,8 @@ The relative imports of the file itself, if it has any, each gain a dot: `from .
 
 ```console
 $ git mv src/photos/domain/album.py src/photos/domain/album/__init__.py
+$ four-loops page
+written: .four-loops/walls/import-linter.ini
 $ four-loops check
 error: wall: src/photos/domain/album/__init__.py:1: `photos.domain.picture.Picture` crosses the wall between album and picture. ...
 ...

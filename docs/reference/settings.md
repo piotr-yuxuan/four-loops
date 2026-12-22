@@ -22,7 +22,7 @@ timeout = 60
 | `shared` | required | The folder of names, paths and other values without meaning. It may not exist yet. |
 | `[claims] scope` | `3` | How many atoms each signature has in the checks that four-loops derives. |
 | `[claims] confirm_scope` | `5` | The scope at which a derived check that failed is tried again before it fails. |
-| `[claims] solver` | `"minisat"` | The solver, by Alloy's identifier: `minisat`, `glucose` or `sat4j`. |
+| `[claims] solver` | `"minisat"` | The solver, by Alloy's identifier: `minisat` or `sat4j`. |
 | `[claims] timeout` | `60` | The seconds that one command of Alloy may take. Past them, it has no verdict. |
 
 A key that is not in this table is an error, which names it.

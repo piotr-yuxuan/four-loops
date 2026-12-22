@@ -9,7 +9,7 @@ use std::collections::BTreeSet;
 use std::fmt;
 use std::path::{Path, PathBuf};
 
-pub use configuration::{OutOfStep, Tool};
+pub use configuration::CONFIGURATION;
 
 use crate::shared::path::relative;
 use crate::shared::source::Language;

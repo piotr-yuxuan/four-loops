@@ -222,14 +222,12 @@ You have just decided three things that an agent would otherwise have guessed. T
 one picture. A stray file does not stop an import. And you are told of it.
 
 Now give the new word to the agents. `four-loops page` adds a line for it to `AGENTS.md`, and puts a file
-beside the entry that brings the whole of it to any agent who opens that folder. The third file that it
-writes is for the walls, which you will meet below.
+beside the entry that brings the whole of it to any agent who opens that folder.
 
 ```console
 $ four-loops page
 written: AGENTS.md
 written: src/photos/importing/CLAUDE.md
-written: .four-loops/walls/import-linter.ini
 $ grep "Importing" AGENTS.md
 - **Importing** (`src/photos/importing/`): bring the pictures of a folder into the collection, each of them once. Avoid: scan (say import), library (say collection), skipped (say left out). Done only there: deciding whether a file is a picture, and whether the collection holds it already.
 ```
@@ -304,19 +302,19 @@ It is tidy, and it would work. See what the project says of it:
 
 ```console
 $ four-loops check
-error: wall: .four-loops/walls/import-linter.ini is out of step with the entries: `four-loops page` writes it again
+note: wall: .four-loops/walls/import-linter.ini is out of step with the entries: `four-loops page` writes it again
 error: wall: src/photos/importing/__init__.py:9: `photos.run.Done` crosses the wall between importing and run. If this is a reaction of one to the other, it belongs in src/photos/syncs/; if it is a name or a value without meaning, in src/photos/shared/. A value with a meaning stays where it is, and a synchronization hands it over. Do not copy the type.
 error: wall: src/photos/importing/__init__.py:9: `photos.run.Failed` crosses the wall between importing and run. ...
 error: wall: src/photos/importing/__init__.py:9: `photos.run.Outcome` crosses the wall between importing and run. ...
 claims: 14 of 14 checks passed in ...
 walls: 5 files and 3 imports read, 1 file in no concept's folder
-failed: 4 errors
+failed: 3 errors
 ```
 
-The first error is housekeeping. The folder now holds code, and a file that four-loops writes must take that
-into account. You will let `four-loops page` do it in a moment.
+The first line is housekeeping. The folder now holds code, and a file that four-loops writes for another tool must take
+that into account. It is a note, which fails nothing: you will let `four-loops page` do it in a moment.
 
-The three others are one mistake. Between any two concepts there is a **wall**: the code of one never imports
+The three errors are one mistake. Between any two concepts there is a **wall**: the code of one never imports
 that of the other. With this one line, nobody could read, test or change *Importing* any more without *Run*.
 Look at the last line of the function too. It decides how a piece of work ended, and you accepted that this is
 decided in *Run* and nowhere else.

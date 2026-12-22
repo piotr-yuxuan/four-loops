@@ -51,12 +51,9 @@ change, since `crate::run` still leads there:
 ```console
 $ git mv src/run.rs src/run/mod.rs
 $ cargo build
-$ four-loops page
-written: .four-loops/walls/ast-grep.yml
 ```
 
-`four-loops page` puts the new folder behind its wall in the configuration that other tools read. Now
-check:
+Now check:
 
 ```console
 $ four-loops check
@@ -70,7 +67,7 @@ passed
 your tests, and commit:
 
 ```console
-$ git add -A src .four-loops
+$ git add -A src
 $ git commit -m "Move the code of Run into its folder"
 ```
 
@@ -80,8 +77,6 @@ You may stop here for today, or for a month. *Run* is behind its wall, and the r
 
 ```console
 $ git mv src/importing.rs src/importing/mod.rs
-$ four-loops page
-written: .four-loops/walls/ast-grep.yml
 $ four-loops check
 error: wall: src/importing/mod.rs:5: `crate::run::Outcome` crosses the wall between importing and run. If this is a reaction of one to the other, it belongs in src/syncs/; if it is a name or a value without meaning, in src/shared/. A value with a meaning stays where it is, and a synchronization hands it over. Do not copy the type.
 error: wall: src/importing/mod.rs:5: `crate::run::Run` crosses the wall between importing and run. ...
@@ -128,7 +123,12 @@ The order is the same. `src/photos/run.py` waits beside `src/photos/run/`, and m
 
 ```console
 $ git mv src/photos/run.py src/photos/run/__init__.py
+$ four-loops page
+written: .four-loops/walls/import-linter.ini
 ```
+
+`four-loops page` puts the new folder behind its wall in [the file that a server may
+read](run-the-check-in-ci.md#check-the-walls-in-ci-without-four-loops). Commit it with the move: `git add -A src .four-loops`.
 
 Then add one dot to each relative import of the file, since it now lies one folder deeper: `from .config import LIMIT`
 becomes `from ..config import LIMIT`, and `from . import config` becomes `from .. import config`. An absolute import, such

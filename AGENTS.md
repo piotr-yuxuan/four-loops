@@ -120,14 +120,11 @@ To judge the tests of a concept:
 
 ## Alloy's speed
 
-- Alloy is fast only with the optimised solvers. `make natives` builds them, once per machine for
-  these sources; `nix develop` exports them, or says that they are missing. Enter the shell again
-  after building them.
+- Alloy is fast only with the optimised solver. `make natives` builds it, once per machine for
+  these sources; `nix develop` exports it, or says that it is missing. Enter the shell again
+  after building it.
 - Measure Alloy only when the line `claims:` of `four-loops check --fresh` reads "with optimised
   natives".
-- After a change to `scripts/minisat/`, run `make natives`, which checks it before installing it. A
-  change of its budget, 16 propagations per literal, which no test checks, comes with new
-  measurements in `docs/explanation/alloy-measurements.md`.
 
 ## Its own concepts
 
@@ -150,7 +147,6 @@ a text that `tests/own_claims.rs` plants a fault in, make the test hold with the
 
 ```
 four-loops.toml      where four-loops finds the concepts of this repository
-.four-loops/walls/   the walls between the concepts for ast-grep, written by `four-loops page`
 src/main.rs          the entry point, which only calls `syncs`
 src/concept/         Concept: the format of an entry, read, with all that is wrong with one
 src/claim/           Claim: all that runs Alloy, an item's claims checked, the report cached
@@ -175,7 +171,7 @@ src/page/            Page: a line for each item, the page put in `AGENTS.md` or 
 src/wall/            Wall: where a file lies, whether it may import another, the crossings
 src/wall/rust.rs     the imports of a source in Rust; `python.rs`, of one in Python
 src/wall/configuration.rs
-                     the walls written for ast-grep and for import-linter
+                     the walls written for import-linter
 src/advice/          Advice: what an item says of a word, asked or held by a name that an edit adds, the
                      items nearest to a new type, and what is asked of the remarks that still stand
 src/journal/         Journal: an event a line, appended and read, the owner's marks, the remarks that have no
@@ -214,8 +210,6 @@ tests/               integration tests, and as fixtures the claims of a real pro
                      two histories added, each remark on them judged
 trials/              what agents would have been told over a history, `replay.py`, with the entries and the marked
                      sheets of kb-mcp; and what reached them, `reached.py`
-scripts/             the build of optimised native solvers, the links to Alloy, a JDK and these
-                     solvers that `make install` makes beside the binary, and what `make measure` runs
-scripts/minisat/     the JNI wrapper of MiniSat that the build compiles, which runs
-                     variable elimination past a budget, and its check
+scripts/             the build of the optimised native solver, the links to Alloy, a JDK and this
+                     solver that `make install` makes beside the binary, and what `make measure` runs
 ```

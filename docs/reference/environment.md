@@ -1,7 +1,7 @@
 # Environment
 
 four-loops reads these variables. `nix develop` in this repository sets the first two,
-and `FOUR_LOOPS_ALLOY_NATIVE` once `make natives` has built the solvers for its sources. Outside it,
+and `FOUR_LOOPS_ALLOY_NATIVE` once `make natives` has built the solver for its sources. Outside it,
 none is needed where `make install` has linked [Alloy beside the binary](#where-alloy-is-looked-for).
 
 | Variable | Needed by | Meaning |
@@ -9,7 +9,7 @@ none is needed where `make install` has linked [Alloy beside the binary](#where-
 | `FOUR_LOOPS_ALLOY_JAR` | `check`, `accept` and `question ask --claim`, for a concept that has [claims](claims.md) | The Alloy 6.2 jar, such as `.../share/alloy/alloy6.jar` of nixpkgs' `alloy6`. |
 | `JAVA_HOME` | the same three | A JDK 17 or later: four-loops compiles its runner with its `javac`. |
 | `LD_LIBRARY_PATH` | the native solvers, on some JDKs | Alloy's JNI solvers link `libstdc++`. nixpkgs' JDK 21 finds it by itself; others, such as Temurin on NixOS, need its folder here. |
-| `FOUR_LOOPS_ALLOY_NATIVE` | faster solving | A folder holding `libminisat.so` and `libglucose.so` built with optimisation, as `scripts/build-native-solvers.sh` builds them; its MiniSat also runs variable elimination, MiniSat's preprocessing, on a problem that a plain search does not decide within a budget. Each file that exists replaces the jar's own build, which is compiled without optimisation and never preprocesses. In four-loops' repository, `make natives` builds them into the folder of their sources in the user's cache, `~/.cache/four-loops/natives/<key>`, and `nix develop` sets this variable to it ([speed up Alloy](../how-to/speed-up-alloy.md)). |
+| `FOUR_LOOPS_ALLOY_NATIVE` | faster solving | A folder holding `libminisat.so` built with optimisation, as `scripts/build-native-solvers.sh` builds it. Where it exists, it replaces the jar's own build, which is compiled without optimisation. In four-loops' repository, `make natives` builds it into the folder of its sources in the user's cache, `~/.cache/four-loops/natives/<key>`, and `nix develop` sets this variable to it ([speed up Alloy](../how-to/speed-up-alloy.md)). |
 | `FOUR_LOOPS_CACHE` | the same three | The folder of the compiled runner and of the verdicts on claims, which every project and worktree shares. Without it, `four-loops/` in `XDG_CACHE_HOME`, or else in `~/.cache/`. |
 | `XDG_DATA_HOME` | the same three | The user's data folder, which holds the links below. What it does not hold is looked for in `~/.local/share/`. |
 
@@ -26,7 +26,7 @@ link, or one that leads nowhere, `~/.local/share/` is looked in too. So Alloy is
 |---|---|---|
 | the Alloy jar | `FOUR_LOOPS_ALLOY_JAR` | `alloy`, whose `share/alloy/alloy6.jar` is the jar |
 | the JDK | `JAVA_HOME` | `jdk` |
-| the optimised solvers | `FOUR_LOOPS_ALLOY_NATIVE` | `natives`; with neither, the jar's own solvers run, more slowly |
+| the optimised solver | `FOUR_LOOPS_ALLOY_NATIVE` | `natives`; with neither, the jar's own runs, more slowly |
 
 `java` is never taken from the `PATH`: the solvers need a JDK that can load them. A variable that names
 something that is not there is said, and its link is not tried in its place. The verdicts kept in the

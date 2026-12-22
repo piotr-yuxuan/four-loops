@@ -110,7 +110,6 @@ fn passes_its_own_check(project: &Project, tests: &str) {
 #[test]
 fn a_new_rust_project_builds_passes_and_checks() {
     let more = [
-        ".four-loops/walls/ast-grep.yml",
         ".gitignore",
         "Cargo.toml",
         "Makefile",
@@ -399,12 +398,8 @@ fn a_second_init_leaves_nothing_out_of_step_with_the_entries() {
     let settings = project.read("four-loops.toml").replace("\"src", "\"lib");
     project.write("four-loops.toml", &settings);
     project.write("lib/README.md", "The concepts to come.\n");
-    let stdout = project.ok(&["init", "rust"]);
-    let walls = ".four-loops/walls/ast-grep.yml";
-    assert_eq!(told(&stdout, "removed"), [walls]);
+    project.ok(&["init", "rust"]);
     assert_eq!(project.run(&["check"], "").code(), 0);
-    project.shell(stdout.lines().find(|line| line.starts_with("git add ")).expect("a line for git")).lines(0);
-    assert!(!project.git(&["ls-files"]).contains(walls));
 }
 
 /// `docs/reference/template.md`, *What it prints*, whose paragraph is held word for word.
