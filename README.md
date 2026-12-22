@@ -62,7 +62,7 @@ $ make natives    # optional, on Linux: faster solvers for Alloy
 $ make install
 ```
 
-Then learn it on an example, in about half an hour:
+Then learn it on an example, in less than an hour:
 
 - [A new project in Python](docs/tutorials/a-new-project-in-python.md), from an empty folder;
 - [An existing project in Rust](docs/tutorials/an-existing-project-in-rust.md), in which one idea already has two names.
