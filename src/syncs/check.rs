@@ -119,7 +119,8 @@ impl Checked {
                 self.found(Level::Error, "entry", problem);
             }
             let Ok(entry) = &found.entry else { continue };
-            if let Some(first) = named.insert(acceptance::key(&entry.name), &found.file) {
+            let first = *named.entry(acceptance::key(&entry.name)).or_insert(&found.file);
+            if first != found.file {
                 let message = format!("{}: a second concept named {}: the first is {first}", found.file, entry.name);
                 self.found(Level::Error, "entry", message);
             }
