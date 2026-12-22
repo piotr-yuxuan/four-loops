@@ -12,15 +12,16 @@ if [[ ${1:-} == --quick ]]; then hook=10 cached=5 fresh=2; fi
 load() { cut -d' ' -f1-3 /proc/loadavg; }
 before="$(load)" commit="$(git describe --always --dirty --exclude '*')"
 cargo build --release --locked --quiet
-# hyperfine and heaptrack split a path at its spaces, which this checkout's may hold: the binary goes elsewhere.
-folder="$(mktemp -d -p "${TMPDIR:-/var/tmp}" four-loops-measure.XXXXXX)"
+# hyperfine and heaptrack split a path at its spaces, which this checkout's may hold: the binary goes elsewhere. Not
+# to TMPDIR, which `nix develop` sets below /tmp: that is often memory, faster than a disk and lost at the next start.
+folder="$(mktemp -d -p /var/tmp four-loops-measure.XXXXXX)"
 cp target/release/four-loops "$folder/"
 export FOUR_LOOPS_CACHE="$folder/cache"
 
 git clone -q --shared . "$folder/ours"
 
 # The example of `four-loops init`, forty times under other names, each with ten sources.
-mkdir "$folder/made" && cd "$folder/made"
+git init -q "$folder/made" && cd "$folder/made"
 "$folder/four-loops" init rust >"$folder/init.txt"
 mv src/run "$folder/example"
 for n in {01..40}; do
@@ -49,22 +50,56 @@ measure() {
 }
 
 # call <tool> <its input, in JSON>: the event that Claude Code gives the hook before an agent uses a tool.
-call() { printf '{"hook_event_name": "PreToolUse", "cwd": "%s", "tool_name": "%s", "tool_input": %s}' "$PWD" "$1" "$2"; }
+call() {
+  printf '{"hook_event_name": "PreToolUse", "session_id": "measure", "cwd": "%s", "tool_name": "%s", "tool_input": %s}' \
+    "$PWD" "$1" "$2"
+}
+
+# longer <file> <line>: the input that writes this file again with one more line, an edit that the tool would make.
+longer() {
+  python3 -I -c 'import json, sys; path, line = sys.argv[1:]
+print(json.dumps({"file_path": path, "content": open(path, encoding="utf-8").read() + line + "\n"}))' "$1" "$2"
+}
+
+# fill <journal>: adds 5,000 events of the shape of its first, the remark that an edit was given: 2,500 remarks on other
+# names, each given and then mended.
+fill() {
+  python3 -I -c 'import json, sys
+with open(sys.argv[1], "r+", encoding="utf-8") as journal:
+    first = json.loads(journal.read().split("\n")[1])
+    for name in (f"TicketResult{n}" for n in range(2500)):
+        given = first | {"name": name}
+        mended = {key: value for key, value in given.items() if key != "said"} | {"what": "remark mended"}
+        for event in (given, mended):
+            journal.write("\n" + json.dumps(event, ensure_ascii=False, separators=(",", ":")))' "$1"
+}
 
 for project in ours made; do
   cd "$folder/$project"
   # The budgets are for this repository.
   if [[ $project == ours ]]; then budgets=(10 20 100 50 5000) concept=page; else budgets=(- - - - -) concept=run07; fi
   call Edit "{\"file_path\": \"$PWD/src/$concept/CONCEPT.md\", \"old_string\": \"a\", \"new_string\": \"b\"}" >"$folder/refused.json"
-  call Edit "{\"file_path\": \"$PWD/src/$concept/mod.rs\", \"old_string\": \"a\", \"new_string\": \"b\"}" >"$folder/free.json"
+  call Write "$(longer "$PWD/src/$concept/mod.rs" "// Nothing is named here.")" >"$folder/unnamed.json"
+  # `ticket` is a word to avoid of this repository, and `result` one of the made project.
+  call Write "$(longer "$PWD/src/$concept/mod.rs" "pub struct TicketResult;")" >"$folder/named.json"
   call Bash "{\"command\": \"cargo test --locked 2>&1 | tail -20 && git status --short\"}" >"$folder/shell.json"
   "$folder/four-loops" check >"$folder/$project.check.txt"
   "$folder/four-loops" hook claude <"$folder/refused.json" | grep -q '"deny"'
+  [[ -z $("$folder/four-loops" hook claude <"$folder/unnamed.json") ]]
+  "$folder/four-loops" hook claude <"$folder/named.json" | grep -q '`TicketResult` (src/'
   measure $project "hook, an edit refused" $hook "${budgets[@]:0:2}" "$folder/refused.json" hook claude
-  measure $project "hook, an edit let through" $hook "${budgets[@]:0:2}" "$folder/free.json" hook claude
+  measure $project "hook, an edit that names nothing" $hook "${budgets[@]:0:2}" "$folder/unnamed.json" hook claude
+  measure $project "hook, an edit that adds a name" $hook "${budgets[@]:0:2}" "$folder/named.json" hook claude
   measure $project "hook, a shell command" $hook "${budgets[@]:0:2}" "$folder/shell.json" hook claude
   measure $project "check, every verdict cached" $cached "${budgets[@]:2:2}" /dev/null check
   measure $project "check --fresh" $fresh "${budgets[4]}" - /dev/null check --fresh
+  # The journal only ever grows, and the edits above left a line or three in it.
+  fill "$folder/$project/.git/four-loops/journal.jsonl"
+  "$folder/four-loops" journal >"$folder/$project.journal.txt"
+  grep -qE '^since .*: 500[0-9] events$' "$folder/$project.journal.txt"
+  measure $project "hook, an edit that adds a name, 5,000 events more in the journal" $hook "${budgets[@]:0:2}" \
+    "$folder/named.json" hook claude
+  measure $project "check, every verdict cached, 5,000 events more in the journal" $cached "${budgets[@]:2:2}" /dev/null check
 done
 
 echo "Machine: $(sed -n 's/^model name.*: //p;T;q' /proc/cpuinfo), $(nproc) threads, $(uname -sr)"

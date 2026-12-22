@@ -343,6 +343,7 @@ fn real() {}
         assert_eq!((read[0].line, read[0].fields.join(" ")), (2, "name row_count".into()));
         assert_eq!(read[1].fields, ["Dot", "Box"]);
         assert!(names(Language::Rust, "#![cfg(test)]\nstruct Fixture;\n").is_empty());
+        assert_eq!(names(Language::Rust, "#![allow(dead_code)]\nstruct Kept;\n"), ["struct Kept"]);
         assert_eq!(names(Language::Rust, "struct Before;\nfn broken( { let x = ; }\n")[0], "struct Before");
     }
 
@@ -482,6 +483,24 @@ finally:
             let fresh =
                 fresh.iter().filter(|name| !before.iter().any(|known| known.ends_with(&format!(" {}", name.name))));
             assert_eq!(Language::Rust.added(RUST, &after), fresh.cloned().collect::<Vec<_>>(), "{to}");
+        }
+    }
+
+    #[test]
+    fn an_edit_within_a_character_or_at_the_end_reads_as_a_fresh_parse_does() {
+        for (before, after) in [
+            // In UTF-8, the characters that differ begin with the same byte, then end with the same one.
+            ("struct Caf\u{d7}s;\n", "struct Caf\u{e9}s;\n"),
+            ("struct A;\u{e9}fn f() {}if a:\n", "struct A;\u{a9}fn f() {}if a:\n"),
+            // What is added ends as the text before it does.
+            ("fn f() {}", "fn f() {}enum C { D }"),
+            // The two texts end otherwise.
+            ("*/ fn f() {}#[test]\n struct B;", "\u{d7}*/ fn f() {}#[test]\n struct B;\n"),
+        ] {
+            let held = Language::Rust.names(before);
+            let fresh = Language::Rust.names(after).into_iter();
+            let fresh: Vec<Name> = fresh.filter(|name| !held.iter().any(|held| held.name == name.name)).collect();
+            assert_eq!(Language::Rust.added(before, after), fresh, "{before:?} then {after:?}");
         }
     }
 }
