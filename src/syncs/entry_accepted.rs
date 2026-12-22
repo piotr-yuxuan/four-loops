@@ -8,8 +8,9 @@ use std::path::Path;
 use super::check::{Checked, NOT_CHECKED};
 use super::command_line::Stop;
 use super::project::{Found, Gone, Project, SETTINGS, git};
-use super::{entry_revised, question_answered, terminal};
+use super::{entry_revised, question_answered, recorded, terminal};
 use crate::acceptance::{self, Said, Standing};
+use crate::journal::{Event, What};
 use crate::shared::day::today;
 use crate::shared::path;
 use crate::{claim, concept};
@@ -305,9 +306,12 @@ impl Changed {
             project.write(&within(file), text)?;
         }
         let (record, former) = (acceptance::path(&entry.name), acceptance::path(&found.item.name));
-        project.write(&record, &found.item.accept(&entry.name, today(), words).text())?;
-        // From here on the concept is accepted, and the line for git holds it whatever fails below.
+        project.write(&record, &found.item.accept(&entry.name, today(), words.clone()).text())?;
+        // From here on the concept is accepted, and the line for git holds it whatever fails below, the journal
+        // included.
         self.accepted.push(entry.name.clone());
+        let accepted = recorded::event(What::EntryAccepted);
+        recorded::record(&project.root, Event { concept: Some(entry.name.clone()), said: words, ..accepted }).ok();
         self.written.extend(found.item.as_proposed().keys().map(|file| within(file)));
         self.written.insert(record.clone());
         if let Standing::Changed { files, .. } = found.standing() {
@@ -334,7 +338,7 @@ impl Changed {
     }
 
     /// Declines a proposal, which is removed; where none waits, nothing changes. The reason is printed back, and
-    /// no file keeps it.
+    /// no file of the project keeps it: the journal does.
     fn declined(&mut self, project: &Project, found: &Found, reason: Option<&str>) -> Result<(), String> {
         let name = &found.item.name;
         let still = if found.standing() == Standing::Accepted {
@@ -350,6 +354,9 @@ impl Changed {
         }
         self.remove_proposal(project, found)?;
         self.declined.push(name.clone());
+        let (concept, said) = (Some(name.clone()), reason.map(str::to_owned));
+        // The proposal is gone, whether the journal can say so or not.
+        recorded::record(&project.root, Event { concept, said, ..recorded::event(What::EntryDeclined) }).ok();
         let reason = reason.map(|reason| format!(" Your reason: {reason}")).unwrap_or_default();
         terminal::show(&format!("Declined: the proposal of {name} is removed, and {still}.{reason}\n"));
         Ok(())

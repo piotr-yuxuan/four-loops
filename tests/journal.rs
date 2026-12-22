@@ -1,0 +1,227 @@
+//! What the journal keeps of each act, run through the binary, and what the owner reads and marks there.
+//! Expectations come from `docs/reference/journal.md`; the form of the file and of its counts is held by the unit
+//! tests of `src/journal/`.
+
+mod common;
+
+use common::{Project, entry};
+use serde_json::{Value, json};
+
+/// A concept that avoids a word, and its claim that breaks.
+const RUN: &str = "## Words to use\n\n- outcome\n\n## Words to avoid\n\n- result: say outcome\n\n## What it is not";
+const BREAKS: &str = "sig Shelf {}\nsig Book { on: set Shelf }\nassert OneShelf { all b: Book | lone b.on }\n\
+                      check OneShelf for 2\n";
+const HOLDS: &str = "sig Shelf {}\nsig Book { on: lone Shelf }\nassert OneShelf { all b: Book | lone b.on }\n\
+                     check OneShelf for 2\n";
+const CROSSING: &str = "use crate::run::Outcome;\n";
+
+/// A project in Rust with the concepts *Run* and *Shelf*, whose code crosses no wall.
+fn project() -> Project {
+    let project = Project::new();
+    project.configure("");
+    project.concept("run", &entry("Run").replace("## What it is not", RUN), None);
+    project.concept("shelf", &entry("Shelf"), None);
+    project.write("src/main.rs", "mod run;\nmod shelf;\n");
+    project.write("src/run/mod.rs", "pub struct Outcome;\n");
+    project.write("src/shelf/mod.rs", "");
+    project
+}
+
+/// An agent's call of `Write`, in the session `5f0c`.
+fn writes(project: &Project, file: &str, content: &str) -> Value {
+    json!({
+        "session_id": "5f0c", "cwd": project.root(), "hook_event_name": "PreToolUse", "tool_name": "Write",
+        "tool_input": { "file_path": project.root().join(file), "content": content },
+    })
+}
+
+/// The values of `what`, one for each line.
+fn whats(project: &Project) -> Vec<String> {
+    project.journal().iter().map(|event| event["what"].as_str().unwrap().to_owned()).collect()
+}
+
+/// The lines of the journal without `at` and `root`, once these are held to be a moment and the project's root.
+#[track_caller]
+fn lines(project: &Project) -> Vec<Value> {
+    let mut lines = project.journal();
+    for line in &mut lines {
+        let line = line.as_object_mut().unwrap();
+        let at = line.remove("at").unwrap();
+        assert!(at.as_str().is_some_and(|at| at.len() == 20 && at.ends_with('Z')), "{at}");
+        assert_eq!(line.remove("root"), Some(json!(project.root())));
+    }
+    lines
+}
+
+/// One act after another, each with the lines that it is to leave, none but these.
+#[test]
+fn each_act_run_through_the_binary_leaves_its_line() {
+    common::alloy();
+    let project = project();
+    let owner = |arguments: &[&str], typed: &[&str]| project.at_terminal(arguments, "", typed).lines(0);
+
+    project.write("src/shelf/import.rs", "");
+    let told = project.hook(&writes(&project, "src/shelf/import.rs", "\npub struct ImportResult;\n")).unwrap();
+    let told = told["hookSpecificOutput"]["additionalContext"].as_str().unwrap();
+    let remark = told.strip_prefix("four-loops: ").unwrap().lines().next();
+    project.shell("CLAUDE_CODE_SESSION_ID=5f0c four-loops ask late night").lines(0);
+    let mut expected = vec![
+        json!({
+            "what": "remark given", "session": "5f0c", "file": "src/shelf/import.rs", "line": 2,
+            "name": "ImportResult", "word": "result", "concept": "Run", "said": remark,
+        }),
+        json!({ "what": "word asked", "session": "5f0c", "word": "late night" }),
+    ];
+
+    project.write("src/shelf/CONCEPT.als", BREAKS);
+    project.write("src/shelf/mod.rs", CROSSING);
+    let checked = project.run(&["check"], "").lines(1);
+    // The case follows the claim's line, and the command that asks the owner follows the case.
+    let case = checked.iter().skip_while(|line| !line.contains("OneShelf breaks")).skip(1);
+    let case: Vec<&str> = case.map_while(|line| line.strip_prefix("  ")).collect();
+    let case = case.split_last().unwrap().1.join("\n");
+    let import =
+        |what: &str| json!({ "what": what, "file": "src/shelf/mod.rs", "line": 1, "name": "crate::run::Outcome" });
+    expected.push(json!({ "what": "claim broken", "name": "OneShelf", "concept": "Shelf", "said": case }));
+    expected.push(import("wall crossed"));
+
+    let advised = "[recommendation]\nending = 1\nbecause = \"One is enough.\"\n";
+    project.run(&["question", "ask", "one-shelf", "--claim", "shelf.OneShelf"], advised).lines(0);
+    // An answer, then another once the recommendation is shown; then the question is opened again.
+    owner(&["question", "answer", "one-shelf"], &["2, there are copies", "1"]);
+    owner(&["question", "answer", "one-shelf"], &["not yet"]);
+    project.ok(&["question", "answer", "one-shelf", "--choice", "neither", "--words", "It depends."]);
+    owner(&["question", "withdraw", "one-shelf"], &[]);
+    let question = |what: &str, more: Value| {
+        let mut line = json!({ "what": what, "name": "one-shelf", "concept": "Shelf" });
+        line.as_object_mut().unwrap().extend(more.as_object().unwrap().clone());
+        line
+    };
+    let first = json!({ "choice": "2", "recommended": false, "claim": "OneShelf", "said": "there are copies" });
+    let second = json!({ "choice": "1", "recommended": true, "replaced": true, "claim": "OneShelf" });
+    let relayed = json!({
+        "choice": "neither", "recommended": false, "relayed": true, "claim": "OneShelf", "said": "It depends.",
+    });
+    expected.extend([
+        question("question asked", json!({ "said": "claim OneShelf" })),
+        question("question answered", first),
+        question("question answered", second),
+        question("question asked", json!({ "said": "claim OneShelf" })),
+        question("question answered", relayed),
+        question("question withdrawn", json!({})),
+    ]);
+
+    let (file, proposal) = ("src/shelf/CONCEPT.proposed.md", entry("Shelf").replace("A catalogue", "A list"));
+    for _ in ["written", "written again, which is no event"] {
+        assert_eq!(project.hook(&writes(&project, file, &proposal)), None);
+        project.write(file, &proposal);
+    }
+    owner(&["accept", "shelf"], &["no, it is one"]);
+    project.write(file, &proposal);
+    owner(&["decline", "shelf"], &[]);
+    owner(&["accept", "run"], &["yes, for now"]);
+    expected.extend([
+        json!({ "what": "entry proposed", "session": "5f0c", "file": file, "concept": "Shelf" }),
+        json!({ "what": "entry declined", "concept": "Shelf", "said": "it is one" }),
+        json!({ "what": "entry declined", "concept": "Shelf" }),
+        json!({ "what": "entry accepted", "concept": "Run", "said": "for now" }),
+    ]);
+
+    project.write("src/shelf/CONCEPT.als", HOLDS);
+    project.write("src/shelf/mod.rs", "");
+    project.run(&["check"], "");
+    expected.push(json!({ "what": "claim holds", "name": "OneShelf", "concept": "Shelf" }));
+    expected.push(import("wall mended"));
+    assert_eq!(lines(&project), expected);
+}
+
+/// A new concept has no entry yet: its proposal gives its title.
+#[test]
+fn a_proposal_of_a_new_concept_is_recorded_by_its_title() {
+    let project = project();
+    project.hook(&writes(&project, "src/loan/CONCEPT.proposed.md", &entry("Lending")));
+    project.hook(&writes(&project, "src/fine/CONCEPT.proposed.als", BREAKS));
+    project.hook(&writes(&project, "docs/loan/CONCEPT.proposed.md", &entry("Lending")));
+    let proposed = |file: &str, concept: &str| json!({ "what": "entry proposed", "session": "5f0c", "file": file, "concept": concept });
+    let expected =
+        [proposed("src/loan/CONCEPT.proposed.md", "Lending"), proposed("src/fine/CONCEPT.proposed.als", "fine")];
+    assert_eq!(lines(&project), expected);
+}
+
+#[test]
+fn a_second_check_of_the_same_claim_adds_no_line() {
+    common::alloy();
+    let project = project();
+    let check = || drop(project.run(&["check"], ""));
+    project.concept("shelf", &entry("Shelf"), Some(HOLDS));
+    check();
+    assert_eq!(whats(&project), [] as [&str; 0], "a claim that never broke");
+    project.concept("shelf", &entry("Shelf"), Some(BREAKS));
+    project.write("src/shelf/mod.rs", CROSSING);
+    check();
+    let once = ["claim broken", "wall crossed"];
+    assert_eq!(whats(&project), once);
+    check();
+    assert_eq!(whats(&project), once);
+    // Another line of the same file is no other crossing, and claims that do not read say nothing.
+    project.write("src/shelf/mod.rs", &format!("\n{CROSSING}"));
+    project.concept("shelf", &entry("Shelf"), Some("sig {"));
+    check();
+    assert_eq!(whats(&project), once);
+    project.write("src/shelf/mod.rs", "");
+    project.concept("shelf", &entry("Shelf"), Some(HOLDS));
+    check();
+    check();
+    let mended = [&once[..], &["claim holds", "wall mended"]].concat();
+    assert_eq!(whats(&project), mended);
+    // One command of two that state the claim is enough to break it, whatever their order.
+    let twice = format!("{BREAKS}check OneShelf for 0\n");
+    project.concept("shelf", &entry("Shelf"), Some(&twice));
+    check();
+    check();
+    assert_eq!(whats(&project), [&mended[..], &["claim broken"]].concat());
+}
+
+#[test]
+fn a_worktrees_removal_loses_no_line() {
+    let project = project();
+    project.commit("Write the project");
+    project.git(&["worktree", "add", "-q", ".worktree/loan", "-b", "loan"]);
+    let file = ".worktree/loan/src/shelf/import.rs";
+    assert!(project.hook(&writes(&project, file, "pub struct ImportResult;\n")).is_some());
+    project.git(&["worktree", "remove", ".worktree/loan"]);
+    let journal = project.journal();
+    assert_eq!(whats(&project), ["remark given"]);
+    assert_eq!(journal[0]["root"], json!(project.root().join(".worktree/loan")));
+    assert_eq!(journal[0]["file"], json!("src/shelf/import.rs"));
+}
+
+#[test]
+fn a_journal_that_cannot_be_written_costs_no_edit() {
+    let project = project();
+    let input = writes(&project, "src/shelf/import.rs", "pub struct ImportResult;\n");
+    let told = project.hook(&input);
+    let before = [project.run(&["ask", "result"], "").stdout(), project.run(&["check"], "").stdout()];
+    std::fs::remove_dir_all(project.root().join(".git/four-loops")).unwrap();
+    project.write(".git/four-loops", "a file in the folder's place");
+    assert!(told.is_some());
+    assert_eq!(project.hook(&input), told);
+    for (arguments, before) in [["ask", "result"].as_slice(), &["check"]].into_iter().zip(before) {
+        let run = project.run(arguments, "");
+        assert_eq!((run.code(), run.stdout(), run.stderr()), (0, before, String::new()), "{arguments:?}");
+    }
+    common::ask(&project, "one-shelf");
+    project.ok(&["question", "answer", "one-shelf", "--choice", "1"]);
+    let accepted = project.at_terminal(&["accept", "run"], "", &["yes"]);
+    assert_eq!(accepted.code(), 0, "{}", accepted.stdout());
+}
+
+#[test]
+fn outside_git_nothing_is_recorded() {
+    let project = project();
+    std::fs::remove_dir_all(project.root().join(".git")).unwrap();
+    assert!(project.hook(&writes(&project, "src/shelf/import.rs", "pub struct ImportResult;\n")).is_some());
+    project.ok(&["ask", "result"]);
+    project.ok(&["check"]);
+    assert!(!project.root().join(".git").exists());
+}

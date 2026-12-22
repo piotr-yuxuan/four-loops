@@ -92,6 +92,24 @@ impl Project {
             .env("GIT_COMMITTER_NAME", "Tests")
             .env("GIT_COMMITTER_EMAIL", "tests@example.invalid")
             .env("FOUR_LOOPS_CACHE", cache())
+            .env_remove("CLAUDE_CODE_SESSION_ID")
+    }
+
+    /// The lines of the repository's journal, marks included, each a JSON object; none when nothing was recorded.
+    pub fn journal(&self) -> Vec<serde_json::Value> {
+        let text = std::fs::read_to_string(self.root().join(".git/four-loops/journal.jsonl")).unwrap_or_default();
+        let lines = text.lines().filter(|line| !line.is_empty());
+        lines.map(|line| serde_json::from_str(line).expect("each line is an object")).collect()
+    }
+
+    /// What Claude Code's hook answers to an input; none when it says nothing. It never fails, and says nothing on
+    /// standard error.
+    #[track_caller]
+    pub fn hook(&self, input: &serde_json::Value) -> Option<serde_json::Value> {
+        let run = self.run(&["hook", "claude"], &input.to_string());
+        assert_eq!((run.code(), run.stderr()), (0, String::new()), "{input}");
+        let stdout = run.stdout();
+        (!stdout.is_empty()).then(|| serde_json::from_str(&stdout).expect("one JSON object"))
     }
 
     /// Runs git in the project; panics on failure.

@@ -18,7 +18,7 @@ Outside git there is no journal, and nothing is recorded.
 Each event is one line, a JSON object:
 
 ```json
-{"at":"2026-12-22T14:03:11Z","what":"remark given","session":"5f0c","root":"/home/me/pictures","file":"src/importing/session.py","line":12,"name":"ImportResult","word":"result","concept":"Run","said":"*Run* avoids *result* and says *outcome*: how a run ended."}
+{"at":"2026-12-22T14:03:11Z","what":"remark given","session":"5f0c","root":"/home/me/pictures","file":"src/importing/session.py","line":12,"name":"ImportResult","word":"result","concept":"Run","said":"`ImportResult` (src/importing/session.py): *Run* avoids *result* and says *outcome*: how a run ended (src/run/). Keep the name only if it means something else here."}
 {"at":"2026-12-22T14:09:40Z","what":"remark asked","session":"5f0c","root":"/home/me/pictures","file":"src/importing/session.py","line":12,"name":"ImportResult","word":"result","concept":"Run"}
 {"at":"2026-12-22T14:10:02Z","what":"remark kept","session":"5f0c","root":"/home/me/pictures","file":"src/importing/session.py","line":12,"name":"ImportResult","word":"result","concept":"Run","said":"The server calls it so."}
 {"at":"2026-12-22T15:20:00Z","what":"claim broken","root":"/home/me/pictures","name":"EndsOnce","concept":"Run","said":"A run ends at noon, and again at one."}
@@ -37,7 +37,7 @@ The keys come in this order, and one without a value is left out:
 | `at` | when, in universal time, to the second |
 | `what` | what happened: one of the values [below](#what-is-recorded) |
 | those of one value of `what` alone | they follow it, and are given [below](#the-keys-of-an-answer-and-of-a-mark) |
-| `session` | the session of the coding agent, where one is known |
+| `session` | the session of the coding agent, where one is known: the one that [the hook](hook.md) is told, or for a command that of the variable `CLAUDE_CODE_SESSION_ID`, which Claude Code sets in its shell |
 | `agent` | the subagent, when one did it |
 | `root` | the absolute path of the project, in its worktree |
 | `file` | the file, from `root`, with `/` |
@@ -61,10 +61,10 @@ The first word of `what` is the part of the tool by which the journal counts.
 | `word asked` | Somebody [asked](advice.md#asking) what a word means; `word` is the word or the phrase. |
 | `claim broken` | [A claim](claims.md) breaks that did not break before; `name` is the claim, `said` the counterexample. |
 | `claim holds` | A claim that broke holds again. |
-| `question asked` | [A question](questions.md) is put to the owner; `name` is its id, `concept` its subject, `said` where it came from. |
+| `question asked` | [A question](questions.md) is put to the owner, or an answer is taken back by `not yet`; `name` is its id, `concept` its subject, `said` where it came from. |
 | `question answered` | The owner answered; `said` is their words. Another answer to the same question is another line. |
 | `question withdrawn` | The question was removed. |
-| `entry proposed` | [A proposal](acceptance.md) was written where none waited; `file` is the proposal. |
+| `entry proposed` | An agent writes, with an editing tool, [a proposal](acceptance.md) that is not there yet; `file` is the proposal. One written by a shell command is not recorded. |
 | `entry accepted` | The owner accepted the text of a concept; `said` is their words. |
 | `entry declined` | The owner declined it; `said` is their words. |
 | `wall crossed` | An import crosses [a wall](walls.md) that it did not cross before; `name` is what is imported. |
@@ -74,8 +74,12 @@ The first word of `what` is the part of the tool by which the journal counts.
 `remark mended`, `remark kept` and `remark unanswered` end a remark. Each remark that ends has a line of its own, even when
 one reason ends several.
 
-A claim and a wall are recorded when they change, and not each time that they are checked: a claim that stays broken for
-three days, while the check runs fifty times, is one event.
+`four-loops check` records a claim and an import when they change, and not each time that it runs: a claim that stays
+broken for three days, while the check runs fifty times, is one event. What changed is told from the last line on that claim, or
+on that import in that file, in the same worktree. So a claim that breaks in two worktrees is two events.
+
+Whoever does what is recorded goes on when the journal cannot be written, without a word: the hook, `ask`, `check`,
+`question`, `accept` and `decline`.
 
 ### The keys of an answer and of a mark
 
@@ -83,7 +87,7 @@ three days, while the check runs fifty times, is one event.
 |---|---|---|
 | `question answered` | `choice` | `"1"`, `"2"` or `"neither"` |
 | | `recommended` | whether the choice is the ending that was recommended; left out when nothing was |
-| | `replaced` | `true` when the answer replaced another once the recommendation was shown, else left out |
+| | `replaced` | `true` when the choice replaced another once the recommendation was shown, else left out |
 | | `relayed` | `true` when an agent recorded what the owner said in conversation, else left out |
 | | `claim` | the claim whose break raised the question, where one did |
 | `mark` | `event` | the [number](#the-number-of-an-event) of the event that is marked |

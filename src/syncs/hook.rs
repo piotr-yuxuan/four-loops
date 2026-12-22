@@ -6,7 +6,8 @@ use std::io::Read;
 use serde_json::{Value, json};
 
 use super::agent_edits_entry::{self, Answer};
-use super::{agent_names_something, subagent_starts};
+use super::{agent_names_something, recorded, subagent_starts};
+use crate::journal::{Event, What};
 use crate::shared::path::normalize;
 
 /// Answers one event of Claude Code, or says why its input does not read.
@@ -18,11 +19,18 @@ pub fn claude() -> Result<(), String> {
     let tool = |key: &str| input["tool_input"][key].as_str().unwrap_or_default();
     let here = std::env::current_dir().map_err(|error| format!("the current folder: {error}"))?;
     let folder = here.join(given("cwd"));
+    let known = |key: &str| Some(given(key).to_owned()).filter(|text| !text.is_empty());
+    // An event of the journal, by the session and the subagent that Claude Code names.
+    let event_of = |what| Event { session: known("session_id"), agent: known("agent_id"), ..recorded::event(what) };
     let edits = |file: &str| {
         let file = normalize(&folder.join(file));
         match agent_edits_entry::edits(&file) {
-            Answer::Silent => agent_names_something::edits(&file, given("tool_name"), &input["tool_input"])
-                .map_or(Answer::Silent, Answer::Told),
+            Answer::Silent => {
+                agent_edits_entry::proposes(&file, tool("content"), event_of(What::EntryProposed));
+                let remarks = event_of(What::RemarkGiven);
+                agent_names_something::edits(&file, given("tool_name"), &input["tool_input"], &remarks)
+                    .map_or(Answer::Silent, Answer::Told)
+            }
             answer => answer,
         }
     };

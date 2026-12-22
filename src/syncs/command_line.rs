@@ -6,7 +6,9 @@ use clap::{Parser, Subcommand, ValueEnum};
 
 use super::check::Checked;
 use super::project::Project;
-use super::{agent_names_something, entry_accepted, entry_revised, hook, question_answered, template, terminal};
+use super::{
+    agent_names_something, entry_accepted, entry_revised, hook, question_answered, recorded, template, terminal,
+};
 use crate::shared::source::Language;
 
 #[derive(Parser)]
@@ -124,8 +126,10 @@ fn obey(command: Command) -> Result<u8, Stop> {
     match command {
         Command::Init { language } => template::init(language),
         Command::Check { fresh } => {
-            let checked = Checked::of(&Project::here()?, fresh);
+            let project = Project::here()?;
+            let checked = Checked::of(&project, fresh);
             terminal::show(&checked.to_string());
+            recorded::changes(&project.root, &checked);
             Ok(checked.status())
         }
         Command::Ask { phrase } => agent_names_something::ask(&Project::here()?, &phrase.join(" ")),

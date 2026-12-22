@@ -58,6 +58,8 @@ enum Target {
 pub struct Crossing {
     pub file: String,
     pub line: usize,
+    /// What is imported, as the message shows it.
+    pub path: String,
     said: String,
 }
 
@@ -143,7 +145,8 @@ impl Walls {
                 let to = self.target(import, false);
                 if !may_import(&from, &to) {
                     let said = format!("`{}` {}", import.path, self.advice(&from, &to));
-                    verified.crossings.push(Crossing { file: slashed(file), line: import.line, said });
+                    let path = import.path.clone();
+                    verified.crossings.push(Crossing { file: slashed(file), line: import.line, path, said });
                 }
             }
             if let Some(folder) = self.beside(file) {

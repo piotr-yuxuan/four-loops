@@ -5,8 +5,6 @@
 pub mod day;
 pub mod digest;
 pub mod file;
-// Its callers, the synchronizations that keep the journal, come with the next part.
-#[allow(dead_code)]
 pub mod git;
 pub mod line;
 pub mod name;

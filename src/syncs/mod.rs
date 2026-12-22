@@ -12,6 +12,7 @@ mod entry_revised;
 mod hook;
 mod project;
 mod question_answered;
+mod recorded;
 mod shell;
 mod subagent_starts;
 mod template;

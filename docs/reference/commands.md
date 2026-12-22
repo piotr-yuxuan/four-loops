@@ -55,7 +55,8 @@ An error comes first: with errors and claims without a verdict, the status is 1.
 name, compares each concept with what the owner [accepted](acceptance.md) of it, compares
 [the page](page.md) and the files beside it with the entries, finds the imports that cross
 [a wall](walls.md), checks the [claims](claims.md) of each concept that has some, and looks for the
-[questions](questions.md) of which something is left. It writes nothing in the project. Where a
+[questions](questions.md) of which something is left. It writes nothing in the tree; in git's own folder, [the
+journal](journal.md#what-is-recorded) gets a line for each claim or import that changed since. Where a
 proposal waits, the entry and the claims are read as proposed, and the page and the walls as they
 stand without it.
 

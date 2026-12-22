@@ -4,9 +4,10 @@
 use super::check::Level;
 use super::command_line::Stop;
 use super::project::{Found, Project};
-use super::terminal;
+use super::{recorded, terminal};
 use crate::acceptance;
 use crate::claim::{self, Kind, Outcome, Verdict};
+use crate::journal::{Event, What};
 use crate::question::{Ending, Known, Question};
 
 /// How the counterexample of a claim may end, where its asker says no better.
@@ -85,9 +86,25 @@ pub fn known(project: &Project, named: &str) -> Result<Known, Stop> {
     }
 }
 
-/// Whether a question came from a claim that breaks.
-pub fn raised(question: &Question) -> bool {
-    question.from.starts_with(&from(""))
+/// The claim whose break raised a question, by its name, when one did.
+pub fn raised(question: &Question) -> Option<&str> {
+    question.from.strip_prefix(&from(""))
+}
+
+/// What the journal is to say of a claim, once its verdict is known: that it breaks, with its counterexample, or
+/// that it holds.
+pub fn event(found: &Found, verdict: &Verdict) -> Option<Event> {
+    let (what, said) = match verdict.outcome {
+        _ if verdict.claim.is_none() => return None,
+        Outcome::Passed => (What::ClaimHolds, None),
+        Outcome::Failed => {
+            let case = case(verdict).map(|lines| lines.join("\n"));
+            (What::ClaimBroken, Some(case.unwrap_or_else(|| verdict.detail.clone())))
+        }
+        Outcome::Undecided | Outcome::Unaskable => return None,
+    };
+    let (name, concept) = (Some(name(verdict)), Some(found.item.name.clone()));
+    Some(Event { name, concept, said, ..recorded::event(what) })
 }
 
 /// What a message calls a claim: the name of its command, or that it has none.

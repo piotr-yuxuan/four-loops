@@ -6,7 +6,7 @@ mod acceptance;
 mod advice;
 mod claim;
 mod concept;
-// The synchronizations that keep the journal come with the next part.
+// The verb that shows the journal comes with the next commits.
 #[allow(dead_code)]
 mod journal;
 mod page;

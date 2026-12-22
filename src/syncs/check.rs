@@ -1,5 +1,5 @@
 //! `four-loops check`: all that is wrong with a project's concepts, as `docs/reference/commands.md` says
-//! it. It writes nothing in the project.
+//! it. It writes nothing in the project's tree.
 
 use std::collections::BTreeMap;
 use std::fmt;
@@ -8,9 +8,10 @@ use super::claim_broken;
 use super::entry_revised::{self, OutOfStep};
 use super::project::{Found, Project};
 use super::question_answered::{self, Left};
-use super::terminal;
+use super::{recorded, terminal};
 use crate::acceptance::{self, Standing};
 use crate::claim::{self, Failure};
+use crate::journal::{Event, What};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Level {
@@ -59,6 +60,10 @@ pub struct Checked {
     pub undecided: usize,
     /// The whole command by which the owner answers what awaits them, when something does.
     pub command: Option<String>,
+    /// What the journal is to say of each claim with a verdict, if that is a change.
+    pub claimed: Vec<Event>,
+    /// The same for each import that crosses a wall; none when the imports were not read.
+    pub crossings: Option<Vec<Event>>,
 }
 
 impl Checked {
@@ -178,7 +183,11 @@ impl Checked {
         self.out_of_step("wall", files);
         for crossing in &verified.crossings {
             self.found(Level::Error, "wall", crossing.to_string());
+            let (file, line, name) = (Some(crossing.file.clone()), Some(crossing.line), Some(crossing.path.clone()));
+            let crossed = Event { file, line, name, ..recorded::event(What::WallCrossed) };
+            self.crossings.get_or_insert_default().push(crossed);
         }
+        self.crossings.get_or_insert_default();
         self.walls = verified.to_string();
         for note in verified.notes {
             self.found(Level::Note, "wall", note);
@@ -275,6 +284,7 @@ impl Checked {
             if let Some(claim) = &verdict.claim {
                 self.sentence(found, &format!("{place}: {}", claim_broken::name(verdict)), claim);
             }
+            self.claimed.extend(claim_broken::event(found, verdict));
             let (level, said) = match verdict.outcome {
                 claim::Outcome::Passed => continue,
                 claim::Outcome::Failed if verdict.claim.is_some() => {

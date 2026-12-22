@@ -1,12 +1,13 @@
 //! When an agent edits an entry, its claims or what four-loops keeps, the edit is refused, and the agent
-//! is told how to propose instead: only the owner accepts. `docs/reference/hook.md` says what is refused.
+//! is told how to propose instead: only the owner accepts. The journal keeps each proposal. `docs/reference/hook.md` says what is refused.
 
 use std::path::{Path, PathBuf};
 
 use super::project::{self, Settings};
 use super::shell::Simple;
-use super::terminal;
-use crate::shared::path;
+use super::{recorded, terminal};
+use crate::journal::Event;
+use crate::shared::{file, path};
 use crate::{acceptance, claim, concept};
 
 /// The folder of all that four-loops keeps in a project.
@@ -45,6 +46,28 @@ pub fn edits(file: &Path) -> Answer {
         "only the owner changes {place}. Write its whole new text to {}, then ask the owner to run, at a terminal: {accept}",
         proposal.display()
     ))
+}
+
+/// Records the proposal that an agent is about to write in this file, a path without `.` or `..`, with this text,
+/// if the file is one and is not there yet.
+pub fn proposes(proposal: &Path, text: &str, proposed: Event) {
+    let (folder, name) = (proposal.parent().unwrap_or(proposal), proposal.file_name().unwrap_or_default());
+    let proposes = |owned: &&str| *name == *acceptance::proposal_of(owned);
+    if ![concept::FILE, claim::FILE].iter().any(proposes) || proposal.exists() {
+        return;
+    }
+    let Ok((root, settings)) = guarded(folder) else { return };
+    let place = path::relative(&root, proposal);
+    if !Path::new(&place).starts_with(&settings.concepts) {
+        return;
+    }
+    // The title is that of the entry, else that of its proposal, which may be this very text.
+    let entries = [concept::FILE.to_owned(), acceptance::proposal_of(concept::FILE)];
+    let texts = entries.iter().filter_map(|entry| file::read(&folder.join(entry)).ok()).chain([text.to_owned()]);
+    let title = texts.filter_map(|text| concept::title(&text).map(str::to_owned)).next();
+    let concept = title.unwrap_or_else(|| folder.file_name().unwrap_or_default().to_string_lossy().into_owned());
+    // The proposal is free, whether the journal can keep it or not.
+    recorded::record(&root, Event { file: Some(place), concept: Some(concept), ..proposed }).ok();
 }
 
 /// The answer to a shell's command line run in this folder. A word counts by its name alone, since a
