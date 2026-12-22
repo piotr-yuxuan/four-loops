@@ -35,7 +35,8 @@ because = "Whoever read 'interrupted' at half past twelve may already have start
 | `[[ending]]` | two of them | `happens`, what then happens; and `says`, the sentence that the entry would hold, which may be left out |
 | `[recommendation]` | may be left out | `ending`, 1 or 2, and `because`; no command shows it before the answer, but it lies in clear in [the file](#the-file) |
 
-Any other key is refused, `asked` and `answer` included: these are four-loops' to write.
+Any other key is refused, `asked` and `answer` included: these are four-loops' to write. A text that says nothing is
+refused too: an ending without a sentence has no `says`.
 
 The **id** is a few words that whoever asks chooses, such as `run-ends-once`: a letter or a digit of ASCII, then
 letters, digits, `.`, `_` and `-`. An id that is already in use is refused.
