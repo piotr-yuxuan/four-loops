@@ -9,8 +9,8 @@ use tree_sitter::Node;
 use super::{Import, Target};
 use crate::shared::source::Language;
 
-/// The imports of a file that lead inside the project: an absolute one whose first name is not found where
-/// the file's packages lie is another library's.
+/// The imports of a file that lead inside the project: an absolute one whose first name is found neither where
+/// the file's packages lie nor at the project's root is another library's.
 pub fn imports(sources: &BTreeSet<PathBuf>, file: &Path, text: &str) -> Vec<Import> {
     let mut reader = Reader { sources, root: root(sources, file), file, text, imports: Vec::new() };
     reader.read(Language::Python.tree(text).root_node());
@@ -76,14 +76,16 @@ impl Reader<'_> {
     fn import(&mut self, item: Node, module: &str, name: &str) {
         let absolute = module.trim_start_matches('.');
         let dots = module.len() - absolute.len();
-        let mut folder = self.root.clone();
+        // What `import` names, or `from`, is a module, seen by git or not; the last name of `from ... import` may be none.
+        let (modules, last) = if module.is_empty() { (name, "") } else { (absolute, name) };
+        let first = modules.split('.').next().unwrap_or_default().trim();
+        let below_root = self.source(&self.root.join(first)).is_some();
+        let mut folder = if below_root { self.root.clone() } else { PathBuf::new() };
         let mut found = None;
         if dots > 0 {
             folder = self.file.ancestors().nth(dots).unwrap_or(Path::new("")).to_owned();
             found = Some(self.source(&folder).unwrap_or(folder.clone()));
         }
-        // What `import` names, or `from`, is a module, seen by git or not; the last name of `from ... import` may be none.
-        let (modules, last) = if module.is_empty() { (name, "") } else { (absolute, name) };
         for name in modules.split('.').map(str::trim).filter(|name| !name.is_empty()) {
             folder.push(name);
             found = self.source(&folder).or(found.map(|_| folder.clone()));

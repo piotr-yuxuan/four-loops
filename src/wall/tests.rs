@@ -244,6 +244,19 @@ fn packages_are_found_where_no_src_holds_them() {
     assert_eq!(found, ["1 gallery.run.Outcome"], "without any __init__.py, from the project's root");
 }
 
+/// As in a program that is run by `python -m src.main`.
+#[test]
+fn an_import_from_the_projects_root_is_found() {
+    let text = "from src.gallery.run import Outcome\nimport src.gallery.run.session\nfrom src.gallery import Outcome\n\
+                from src.gallery.parsing import parse\nfrom source.run import x\n";
+    let expected = ["1 src.gallery.run.Outcome", "2 src.gallery.run.session", "3 src.gallery.Outcome"];
+    assert_eq!(python(text), expected);
+    // The nearest `src/` comes first.
+    let others = ["src/gallery/run/__init__.py", "gallery/run.py"];
+    let found = crossings("src/gallery", &others, "src/gallery/importing/a.py", "from gallery.run import Outcome\n");
+    assert_eq!(found, ["1 gallery.run.Outcome"]);
+}
+
 #[test]
 fn words_in_the_text_of_python_import_nothing() {
     let text = "\"\"\"\nfrom gallery.run import Outcome\n\"\"\"\n# import gallery.run\nx = 'import gallery.run'\n";
