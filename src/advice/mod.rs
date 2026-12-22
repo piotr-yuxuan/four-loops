@@ -1,11 +1,10 @@
 //! Advice: what a word means here, told to an agent when it asks and when it names something. It speaks as
 //! `docs/reference/advice.md` says, of items that have words and a folder, and it refuses nothing.
 
-use std::collections::BTreeSet;
 use std::fmt;
 use std::path::Path;
 
-use crate::shared::name::{position, words};
+use crate::shared::name::{position, same, words};
 use crate::shared::sentence;
 use crate::shared::source::{Kind, Name};
 
@@ -49,6 +48,7 @@ pub enum Place<'a> {
     /// In the folder of the item of this name, or beside it.
     Item(&'a str),
     Synchronizations,
+    Shared,
     Elsewhere,
 }
 
@@ -97,7 +97,7 @@ impl Meaning<'_> {
         let word = self.word;
         match self.avoided {
             None => format!("owns *{word}*:"),
-            Some((None, None)) => format!("avoids *{word}*:"),
+            Some((None, None)) => format!("avoids *{word}*; *{}*:", self.item.name),
             Some((None, Some(note))) => format!("avoids *{word}*: {note}; *{}*:", self.item.name),
             Some((Some(instead), None)) => format!("avoids *{word}*{and} *{instead}*:"),
             Some((Some(instead), Some(note))) => format!("avoids *{word}*{and} *{instead}*, {note}:"),
@@ -138,8 +138,12 @@ impl fmt::Display for Meaning<'_> {
 impl fmt::Display for Remark {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         let Remark { name, file, item, word, avoided, said } = self;
-        let speaks = if *avoided { format!("*{item}*") } else { format!("*{word}* is a word of *{item}*:") };
-        write!(f, "`{name}` ({file}): {speaks} {said}")
+        let speaks = match avoided {
+            true => format!(": *{item}*"),
+            false if same(&words(word), &words(item)) => format!(" holds the name of the concept *{item}*:"),
+            false => format!(": *{word}* is a word of *{item}*:"),
+        };
+        write!(f, "`{name}` ({file}){speaks} {said}")
     }
 }
 
@@ -165,32 +169,36 @@ impl Advice {
     }
 }
 
-/// Advises on the names that an edit adds, the file's own included when the file is new.
+/// Advises on the names that an edit adds, the file's own included when the file is new. A purpose that one line
+/// quotes is not quoted again by those that follow.
 pub fn advise(items: &[Item], edited: Edited, added: &[Name]) -> Advice {
+    let mut advice = Advice { remarks: remarks(items, edited, added), nearest: Vec::new() };
     let types = added.iter().map(|name| (name, nearest(items, edited.place, name)));
-    let shown = types.filter(|(_, nearest)| !nearest.is_empty()).take(REMARKS).map(|(name, nearest)| {
-        let nearest: Vec<String> = nearest.into_iter().map(near_line).collect();
-        format!(
+    for (name, nearest) in types.filter(|(_, nearest)| !nearest.is_empty()).take(REMARKS) {
+        let told = advice.to_string();
+        let line = |item: &Item| match told.contains(&sentence::first(&item.purpose)) {
+            true => format!("*{}* ({}/)", item.name, item.folder),
+            false => near_line(item),
+        };
+        let nearest: Vec<String> = nearest.into_iter().map(line).collect();
+        advice.nearest.push(format!(
             "`{}` is a new type; the concepts nearest to it: {}. Say in your answer, in one line, whether it is one \
              of them, a kind of one, a part of one, or none.",
             name.name,
             nearest.join("; ")
-        )
-    });
-    Advice { nearest: shown.collect(), remarks: remarks(items, edited, added) }
+        ));
+    }
+    advice
 }
 
 /// The remarks on the names that an edit adds, those on words to avoid first: one for each item whose word a
-/// name holds, unless it stands where the item's own words belong or is a word to avoid that some item uses
-/// itself, since the project then has another sense for it. A function gets none: read in two real
+/// name holds, unless it stands where the item's own words belong. A function gets none: read in two real
 /// histories, no remark on a function's name was right.
 pub fn remarks(items: &[Item], edited: Edited, added: &[Name]) -> Vec<Remark> {
-    let uses = |item: &Item, word: &str| position(&words(&format!("{} {}", item.purpose, item.text)), &words(word));
-    let avoids = |word: &str| items.iter().all(|item| uses(item, word).is_none());
     let speaks = |meaning: &Meaning| match edited.place {
         _ if meaning.avoided.is_some() => true,
         Place::Item(item) => item != meaning.item.name,
-        Place::Synchronizations => false,
+        Place::Synchronizations | Place::Shared => false,
         Place::Elsewhere => true,
     };
     // The folder that the file's name stands for, when it stands for one: `src/run/mod.rs`, or `src/run.rs`.
@@ -199,13 +207,14 @@ pub fn remarks(items: &[Item], edited: Edited, added: &[Name]) -> Vec<Remark> {
     let folder = if within { file.parent().unwrap_or(file).to_owned() } else { file.with_extension("") };
     let mut declared = items.iter().map(|item| item.folder.as_str()).chain([edited.syncs, edited.shared]);
     let declared = declared.any(|declared| folder == Path::new(declared));
-    let mut told = BTreeSet::new();
+    let mut told: Vec<Vec<String>> = Vec::new();
     let mut remarks = Vec::new();
     for name in added.iter().filter(|name| name.kind != Kind::Function) {
         let phrase = words(&name.name);
-        if !(declared && name.kind == Kind::File) && told.insert(phrase.clone()) {
-            let meanings = items.iter().filter_map(|item| meant(item, &phrase, avoids)).filter(speaks);
+        if !(declared && name.kind == Kind::File) && !told.iter().any(|earlier| same(earlier, &phrase)) {
+            let meanings = items.iter().filter_map(|item| meant(item, &phrase)).filter(speaks);
             remarks.extend(meanings.map(|meaning| meaning.remark(name, edited)));
+            told.push(phrase);
         }
     }
     remarks.sort_by_key(|remark| !remark.avoided);
@@ -235,11 +244,7 @@ fn near<'a>(items: &'a [Item], given: &[String], least: usize) -> Vec<&'a Item> 
         texts.flat_map(|text| words(text)).collect()
     };
     let held: Vec<(&Item, Vec<String>)> = items.iter().map(|item| (item, holds(item))).collect();
-    // One word in either number.
-    let same = |one: &String, other: &String| {
-        let (one, other) = (std::slice::from_ref(one), std::slice::from_ref(other));
-        position(one, other).or_else(|| position(other, one)).is_some()
-    };
+    let same = |one: &String, other: &String| same(std::slice::from_ref(one), std::slice::from_ref(other));
     let mut shared = vec![0; items.len()];
     for (at, word) in given.iter().enumerate() {
         let holders: Vec<usize> =
@@ -261,18 +266,17 @@ fn near_line(item: &Item) -> String {
 /// What a word or a phrase means here: one meaning for each item that has a word in it.
 pub fn asked<'a>(items: &'a [Item], phrase: &str) -> Vec<Meaning<'a>> {
     let phrase = words(phrase);
-    items.iter().filter_map(|item| meant(item, &phrase, |_| true)).collect()
+    items.iter().filter_map(|item| meant(item, &phrase)).collect()
 }
 
-/// What an item says of the first of its words that a phrase holds: one to avoid, of those that count, before
-/// one of its own.
-fn meant<'a>(item: &'a Item, phrase: &[String], counts: impl Fn(&str) -> bool) -> Option<Meaning<'a>> {
+/// What an item says of the first of its words that a phrase holds: one to avoid before one of its own.
+fn meant<'a>(item: &'a Item, phrase: &[String]) -> Option<Meaning<'a>> {
     let held = |word: &str| position(phrase, &words(word)).is_some();
     let own = |word: &str| {
         let bullet = item.words.iter().find(|(own, _)| position(&words(word), &words(own)).is_some());
         bullet.and_then(|(_, meaning)| meaning.clone()).unwrap_or_else(|| sentence::first(&item.purpose))
     };
-    if let Some((word, instead, note)) = item.avoided.iter().find(|(word, ..)| held(word) && counts(word)) {
+    if let Some((word, instead, note)) = item.avoided.iter().find(|(word, ..)| held(word)) {
         let meaning = own(instead.as_deref().unwrap_or(&item.name));
         return Some(Meaning { item, word, avoided: Some((instead.as_deref(), note.as_deref())), meaning });
     }

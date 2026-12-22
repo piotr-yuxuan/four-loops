@@ -82,10 +82,11 @@ fn a_name_with_a_word_to_avoid_is_told_its_meaning() {
             "*Claim* avoids *rule*: a claim is to be broken, not obeyed; *Claim*: find where a definition is at \
                       odds with itself (src/claim/).",
         ),
-        ("Layer", "*Wall* avoids *layer*: give each concept one place (src/wall/)."),
+        ("Layer", "*Wall* avoids *layer*; *Wall*: give each concept one place (src/wall/)."),
     ] {
-        // Wherever the file lies, the item's own folder and the synchronizations included.
-        for place in [Place::Elsewhere, Place::Item("Run"), Place::Item("Claim"), Place::Synchronizations] {
+        // Wherever the file lies, the item's own folder included.
+        let folders = [Place::Item("Run"), Place::Item("Claim"), Place::Synchronizations, Place::Shared];
+        for place in folders.into_iter().chain([Place::Elsewhere]) {
             let given = told("src/a.rs", place, &format!("struct {name};\n"));
             let whole = format!("`{name}` (src/a.rs): {remark} Keep the name only if it means something else here.");
             assert_eq!(given[0], whole, "{place:?}");
@@ -103,7 +104,11 @@ fn a_word_owned_elsewhere_is_told_outside_its_folder() {
         assert!(on_the_page(&given[0].replace(file, "src/importing/session.py")), "{given:?}");
     }
     let given = told("src/main.rs", Place::Elsewhere, "mod walls {}\n");
-    assert!(given[0].starts_with("`walls` (src/main.rs): *Wall* is a word of *Wall*: give"), "{given:?}");
+    let own = "`walls` (src/main.rs) holds the name of the concept *Wall*: give each concept one place (src/wall/). If";
+    assert!(given[0].starts_with(own), "{given:?}");
+    // Its name may be among its words to use, in whatever case.
+    let given = told("src/main.rs", Place::Elsewhere, "struct Runs;\n");
+    assert!(given[0].starts_with("`Runs` (src/main.rs) holds the name of the concept *Run*: carry"), "{given:?}");
 }
 
 #[test]
@@ -152,6 +157,11 @@ fn an_owned_word_in_a_synchronization_is_silent() {
 }
 
 #[test]
+fn an_owned_word_among_the_shared_values_is_silent() {
+    assert!(told("src/shared/ids.rs", Place::Shared, "struct RunId;\n").is_empty());
+}
+
+#[test]
 fn the_module_of_a_concepts_folder_is_silent() {
     // *Claim* avoids the word, and the folder of a concept is named so all the same.
     let mut items = items();
@@ -167,10 +177,10 @@ fn the_module_of_a_concepts_folder_is_silent() {
         let below = remarks(&items, edited("src/run/photo.rs", Place::Item("Run")), &[name]);
         assert_eq!(below.len(), 1, "a file that only shares the name");
     }
-    // Nor is the folder of the shared values told that a concept owns its name.
-    items[3].words = words_of(&["shared"]);
+    // Nor is the folder of the shared values told that a concept avoids its name.
+    items[3].avoided.push(("shared".into(), None, None));
     let name = Name::of(Path::new("src/shared/mod.rs")).unwrap();
-    assert!(remarks(&items, edited("src/shared/mod.rs", Place::Elsewhere), &[name]).is_empty());
+    assert!(remarks(&items, edited("src/shared/mod.rs", Place::Shared), &[name]).is_empty());
 }
 
 #[test]
@@ -187,20 +197,12 @@ fn a_word_that_no_entry_knows_is_silent() {
 }
 
 #[test]
-fn a_word_to_avoid_that_an_entry_uses_itself_is_silent() {
+fn a_word_to_avoid_that_an_entry_uses_itself_is_told() {
     let mut items = items();
-    let added = Language::Rust.names("struct Layer;\n");
-    let said = |items: &[Item]| remarks(items, edited("src/a.rs", Place::Elsewhere), &added).len();
-    assert_eq!(said(&items), 1);
     items[1].text.push_str("\n- The layers of each picture.");
-    assert_eq!(said(&items), 0);
-    items[1].text = String::new();
     items[1].purpose = "Bring each layer in.".into();
-    assert_eq!(said(&items), 0);
-    // The other words of the same name are told all the same.
-    items[3].avoided.push(("tier".into(), None, None));
-    let both = Language::Rust.names("struct LayerTier;\n");
-    assert_eq!(remarks(&items, edited("src/a.rs", Place::Elsewhere), &both)[0].word, "tier");
+    let given = remarks(&items, edited("src/a.rs", Place::Elsewhere), &Language::Rust.names("struct Layer;\n"));
+    assert_eq!(given.iter().map(|remark| remark.word.as_str()).collect::<Vec<_>>(), ["layer"]);
 }
 
 #[test]
@@ -244,6 +246,14 @@ fn names_of_the_same_words_are_told_once() {
     added.insert(0, Name::of(Path::new("src/layer.rs")).unwrap());
     let given = remarks(&items(), edited("src/layer.rs", Place::Elsewhere), &added);
     assert_eq!(given.iter().map(|remark| remark.name.as_str()).collect::<Vec<_>>(), ["layer"]);
+    // A module in the plural that holds its type in the singular, or the other way round.
+    for (module, name) in [("layers", "Layer"), ("layer", "Layers"), ("run_statuses", "RunStatus")] {
+        let added = Language::Rust.names(&format!("mod {module} {{}}\nstruct {name};\n"));
+        let given = remarks(&items(), edited("src/a.rs", Place::Elsewhere), &added);
+        assert_eq!(given.iter().map(|remark| remark.name.as_str()).collect::<Vec<_>>(), [module]);
+    }
+    let added = Language::Rust.names("struct Layer;\nstruct WallLayer;\nstruct LayerWall;\n");
+    assert_eq!(remarks(&items(), edited("src/a.rs", Place::Elsewhere), &added).len(), 3, "other words, other names");
 }
 
 #[test]
@@ -265,6 +275,22 @@ fn one_shared_word_shows_no_entry() {
     assert_eq!(shown("struct Work { done: u8 }\n"), 0);
     assert_eq!(shown("struct Work { work: u8, works: u8 }\n"), 0, "the same word again");
     assert_eq!(shown("struct Work { ended: u8 }\n"), 1);
+}
+
+#[test]
+fn a_purpose_is_given_once_in_an_answer() {
+    let attempt = "struct Attempt { work: u8, ended: u8 }\n";
+    let given = told("src/a.rs", Place::Elsewhere, attempt);
+    assert!(given.len() == 1 && on_the_page(&given[0]), "{given:?}");
+    let given = told("src/a.rs", Place::Elsewhere, &format!("{attempt}struct Piece {{ work: u8, started: u8 }}\n"));
+    let purposes = |lines: &[String]| lines.iter().filter(|line| line.contains("carry out")).count();
+    assert_eq!((given.len(), purposes(&given)), (2, 1), "{given:?}");
+    // A remark that gives the word's own meaning has not given the purpose.
+    let mut items = items();
+    items[0].words[1].1 = Some("how a run ended, which is final".into());
+    let added = Language::Rust.names("struct AttemptResult { work: u8, ended: u8 }\n");
+    let given = advise(&items, edited("src/a.rs", Place::Elsewhere), &added).to_string();
+    assert!(given.contains("nearest to it: *Run* (src/run/): carry out"), "{given}");
 }
 
 #[test]
@@ -400,6 +426,7 @@ fn the_remarks_on_two_real_histories_are_judged() {
         let place = match items.iter().find(|item| within(&item.folder)) {
             Some(item) => Place::Item(&item.name),
             None if within("src/syncs") => Place::Synchronizations,
+            None if within("src/shared") => Place::Shared,
             None => Place::Elsewhere,
         };
         let fields = fields.split_whitespace().map(str::to_owned).collect();
@@ -420,5 +447,5 @@ fn the_remarks_on_two_real_histories_are_judged() {
     }
     // Right, then wrong. The bound of one wrong in ten is not met: these counts
     // stand here so that a change of what is told shows whether it comes nearer to it.
-    assert_eq!((remarked, shown), ((1, 1), (3, 15)));
+    assert_eq!((remarked, shown), ((1, 3), (3, 15)));
 }

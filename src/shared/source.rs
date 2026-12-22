@@ -65,7 +65,29 @@ impl Language {
     pub fn added(self, before: &str, after: &str) -> Vec<Name> {
         let mut tree = self.tree(before);
         let mut known: BTreeSet<String> = self.read(&tree, before).into_iter().map(|name| name.name).collect();
-        tree.edit(&difference(before, after));
+        // The texts differ between their common start and their common end.
+        let mut start = before.bytes().zip(after.bytes()).take_while(|(a, b)| a == b).count();
+        while !before.is_char_boundary(start) {
+            start -= 1;
+        }
+        let room = before.len().min(after.len()) - start;
+        let mut end = before.bytes().rev().zip(after.bytes().rev()).take(room).take_while(|(a, b)| a == b).count();
+        while !before.is_char_boundary(before.len() - end) {
+            end -= 1;
+        }
+        let point = |text: &str, byte: usize| Point {
+            row: text[..byte].matches('\n').count(),
+            column: byte - text[..byte].rfind('\n').map_or(0, |at| at + 1),
+        };
+        let (old_end, new_end) = (before.len() - end, after.len() - end);
+        tree.edit(&InputEdit {
+            start_byte: start,
+            old_end_byte: old_end,
+            new_end_byte: new_end,
+            start_position: point(before, start),
+            old_end_position: point(before, old_end),
+            new_end_position: point(after, new_end),
+        });
         let names = self.read(&self.parse(after, Some(&tree)), after);
         names.into_iter().filter(|name| known.insert(name.name.clone())).collect()
     }
@@ -132,13 +154,23 @@ impl Name {
         while matches!(name.kind(), "type" | "generic_type") {
             name = name.named_child(0)?;
         }
-        let body = node.child_by_field_name("body").filter(|_| kind.is_type());
-        name.kind().ends_with("identifier").then(|| Name {
-            kind,
-            name: text[name.byte_range()].to_owned(),
-            line: name.start_position().row + 1,
-            fields: body.map_or_else(Vec::new, |body| fields(body, text)),
-        })
+        if !name.kind().ends_with("identifier") {
+            return None;
+        }
+        let mut fields = Vec::new();
+        if let Some(body) = node.child_by_field_name("body").filter(|_| kind.is_type()) {
+            for member in body.named_children(&mut body.walk()) {
+                let field = match member.kind() {
+                    "field_declaration" | "enum_variant" => member.child_by_field_name("name"),
+                    "expression_statement" => member.named_child(0).and_then(|child| child.child_by_field_name("left")),
+                    _ => None,
+                };
+                let field = field.filter(|field| field.kind().ends_with("identifier"));
+                fields.extend(field.map(|field| text[field.byte_range()].to_owned()));
+            }
+        }
+        let line = name.start_position().row + 1;
+        Some(Name { kind, name: text[name.byte_range()].to_owned(), line, fields })
     }
 }
 
@@ -164,32 +196,6 @@ const ITEMS: [(&str, Kind); 7] = [
 
 /// The calls that make a type in Python, `JobId = NewType("JobId", str)`.
 const TYPE_MAKERS: [&str; 5] = ["NewType", "TypedDict", "NamedTuple", "namedtuple", "Enum"];
-
-/// Where two texts differ, between their common start and their common end.
-fn difference(before: &str, after: &str) -> InputEdit {
-    let mut start = before.bytes().zip(after.bytes()).take_while(|(a, b)| a == b).count();
-    while !before.is_char_boundary(start) {
-        start -= 1;
-    }
-    let room = before.len().min(after.len()) - start;
-    let mut end = before.bytes().rev().zip(after.bytes().rev()).take(room).take_while(|(a, b)| a == b).count();
-    while !before.is_char_boundary(before.len() - end) {
-        end -= 1;
-    }
-    let point = |text: &str, byte: usize| Point {
-        row: text[..byte].matches('\n').count(),
-        column: byte - text[..byte].rfind('\n').map_or(0, |at| at + 1),
-    };
-    let (old_end, new_end) = (before.len() - end, after.len() - end);
-    InputEdit {
-        start_byte: start,
-        old_end_byte: old_end,
-        new_end_byte: new_end,
-        start_position: point(before, start),
-        old_end_position: point(before, old_end),
-        new_end_position: point(after, new_end),
-    }
-}
 
 /// Reads the names of the items of a file in Rust, or of a module written inside one, but those that a test
 /// attribute marks. A module without a body is left to its file.
@@ -263,21 +269,6 @@ fn makes_type(assignment: Node, text: &str) -> bool {
     let call = assignment.child_by_field_name("right").filter(|right| right.kind() == "call");
     let maker = call.and_then(|call| call.child_by_field_name("function")).map(last);
     annotated || maker.is_some_and(|maker| TYPE_MAKERS.contains(&maker.as_str()))
-}
-
-/// The names of the fields that the body of a type declares, or of its variants.
-fn fields(body: Node, text: &str) -> Vec<String> {
-    let mut fields = Vec::new();
-    for member in body.named_children(&mut body.walk()) {
-        let name = match member.kind() {
-            "field_declaration" | "enum_variant" => member.child_by_field_name("name"),
-            "expression_statement" => member.named_child(0).and_then(|child| child.child_by_field_name("left")),
-            _ => None,
-        };
-        let name = name.filter(|name| name.kind().ends_with("identifier"));
-        fields.extend(name.map(|name| text[name.byte_range()].to_owned()));
-    }
-    fields
 }
 
 #[cfg(test)]

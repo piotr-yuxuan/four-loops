@@ -12,7 +12,8 @@ The examples below are those of a project with the concept *Run*, whose entry is
 The names are those at the top level of the project's sources in Rust (`.rs`) and in Python (`.py`): at the
 root of a file or, in Rust, of a module written inside it with its body. As for [the
 walls](walls.md#the-counts), the sources are those that git sees below the folders of the settings,
-`concepts`, `syncs` and `shared`: a script beside them is not read.
+`concepts`, `syncs` and `shared`: a script beside them is not read. [The hook](hook.md) alone does not ask git: an edit
+of a file below these folders that git ignores, such as generated code, is told of its names all the same.
 
 | Language | Types | Others |
 |---|---|---|
@@ -34,7 +35,8 @@ walls](walls.md#the-counts), the sources are those that git sees below the folde
 A name is split into words where its case changes, at its underscores and around its digits:
 `ImportResult`, `import_result` and `IMPORT_RESULT` hold *import* and *result*. A name holds a word when
 that word is one of its own, in the singular or in the plural, whatever the case; it holds a phrase when the words of
-the phrase follow one another in it. So `run_results` holds *result*, and `resulting` does not.
+the phrase follow one another in it. So `run_results` holds *result*, and `resulting` does not. An acronym is one word, in
+the plural too: `JobIDs` holds *ID*.
 
 A concept **avoids** the words that its entry lists under *Words to avoid*. It **owns** its own name and
 the words that its entry lists under *Words to use*.
@@ -89,7 +91,7 @@ What the entry says of a word to avoid comes with it:
 | `- result: say outcome` | *Run* avoids *result* and says *outcome*: | avoids *result*, says *outcome*: |
 | `- status: say outcome, once the run has ended` | *Run* avoids *status* and says *outcome*, once the run has ended: | avoids *status*, says *outcome*, once the run has ended: |
 | `- rule: a claim is to be broken, not obeyed` | *Claim* avoids *rule*: a claim is to be broken, not obeyed; *Claim*: | avoids *rule*: a claim is to be broken, not obeyed; *Claim*: |
-| `- layer` | *Wall* avoids *layer*: | avoids *layer*: |
+| `- layer` | *Wall* avoids *layer*; *Wall*: | avoids *layer*; *Wall*: |
 
 ## A remark on a name
 
@@ -106,48 +108,62 @@ A name that holds a word that a concept avoids gets a remark, in whatever folder
 `ImportResult` (src/importing/session.py): *Run* avoids *result* and says *outcome*: carry out a piece of work and say how it ended, so that nobody has to guess whether it was done (src/run/). Keep the name only if it means something else here.
 ```
 
-A name that holds a word that a concept owns gets one when its file lies in another concept's folder or in
-none:
+A name that holds a word that a concept owns gets one when its file lies in another concept's folder, or in none of
+the declared folders, which are those of the concepts, of the synchronizations and of the shared values:
 
 ```text
 `ImportOutcome` (src/importing/session.py): *outcome* is a word of *Run*: carry out a piece of work and say how it ended, so that nobody has to guess whether it was done (src/run/). If it means that, it belongs in src/run/ or, for a reaction, in src/syncs/; if it means something else, choose another word.
+```
+
+When the word is the concept's own name, the remark begins otherwise, and goes on in the same way:
+
+```text
+`RunReport` (src/importing/session.py) holds the name of the concept *Run*: ...
 ```
 
 There is no remark on:
 
 - the name of a function, which [asking](#asking) finds all the same;
 - a word that no entry holds;
-- a word to avoid that some entry uses itself, in its purpose, its state or its actions: the project has
-  another sense for it, as when *Dialect* avoids *engine* and says that a dialect is not the engine;
 - a word that a concept owns, in that concept's own folder, in the file beside it (`src/run.rs` for
-  `src/run/`), or in the synchronizations, whose names are made of the concepts' words;
+  `src/run/`), in the synchronizations, whose names are made of the concepts' words, or in the folder of the shared
+  values, where an identity such as `RunId` belongs;
 - the name of a file that stands for a declared folder: that of a concept, of the synchronizations or of the
   shared values.
 
 A name gets one remark for each concept at most, on the word to avoid if it holds one. Names of the same words, such as
-`session.rs` and the `Session` that it declares, are one name. An edit gets three remarks at most, those on
-words to avoid first.
+`session.rs` and the `Session` that it declares, are one name, and so are `sessions.rs` and `Session`. An edit
+gets three remarks at most, those on words to avoid first.
 
 ### How often a remark is right
 
 The remarks were tried on every name that two real histories added, this repository's and that of static-sql-lineage,
-as if each had been added alone. Of 14 remarks, one was right. The 12 on functions were all wrong, and are no longer
-made. Two are left:
+as if each had been added alone. In the first trial, the 12 remarks on functions were all wrong, and are no longer made.
+On types, modules and files there are four, and one is right:
 
 | Name | Remark | Judgement |
 |---|---|---|
 | `SpecSettings`, in this repository | *Concept* avoids *spec* | right: the type has since been renamed |
 | `Response`, in static-sql-lineage | *Answer* avoids *response* | wrong: it is what the program sends to an editor, and no answer about lineage |
+| `Engine`, in static-sql-lineage | *Dialect* avoids *engine* | wrong: it is the program that parses, which the entry itself tells from a dialect |
+| `Outputs`, in static-sql-lineage | *Answer* avoids *output* | wrong: they are the columns that a write gives to its target |
 
 The nearest entries, below, were right for 3 types of the 18 for which some were shown. Neither meets the bound that the
 project sets itself, one wrong in ten. So a remark is a meaning to weigh, not an order.
 
 ## The nearest entries of a new type
 
-A new type is also shown the entries that share the most words with it, whether a remark was made or not:
+A new type is also shown the entries that share the most words with it, each with the first sentence of its purpose,
+whether a remark was made or not:
 
 ```text
-`ImportResult` is a new type; the concepts nearest to it: *Run* (src/run/): carry out a piece of work and say how it ended, so that nobody has to guess whether it was done. Say in your answer, in one line, whether it is one of them, a kind of one, a part of one, or none.
+`Attempt` is a new type; the concepts nearest to it: *Run* (src/run/): carry out a piece of work and say how it ended, so that nobody has to guess whether it was done. Say in your answer, in one line, whether it is one of them, a kind of one, a part of one, or none.
+```
+
+An answer gives that sentence once. After the remark on `ImportResult` above, which quotes it, the concept is only named:
+
+```text
+`ImportResult` is a new type; the concepts nearest to it: *Run* (src/run/). Say in your answer, in one line, whether it is one of them, a kind of one, a part of one, or none.
 ```
 
 The words of the type are those of its name and of its fields, or its variants. Those of an entry are in its name,

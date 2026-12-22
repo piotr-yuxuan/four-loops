@@ -106,6 +106,10 @@ fn an_owned_word_is_told_where_its_folder_is_not() {
     for file in silent {
         assert_eq!(written(&project, file, if file.ends_with(".rs") { "struct Outcome;" } else { outcome }), None);
     }
+    // An identity lies in the folder of the shared values, and bears its concept's name there.
+    assert_eq!(written(&project, "src/shared/run_id.rs", "pub struct RunId(u64);\n"), None);
+    let given = written(&project, "src/shared/ids.rs", "pub struct JobId(u64);\n").unwrap();
+    assert!(given.starts_with("`JobId` (src/shared/ids.rs): *Run* avoids *job*"), "{given}");
     // Beside a folder that is a package, Python never loads the file, which is then not in the concept's place.
     project.write("src/run/__init__.py", "");
     assert!(written(&project, "src/run.py", outcome).is_some());
@@ -139,6 +143,9 @@ fn what_is_no_source_of_the_project_is_silent() {
     for file in ["scripts/a.py", "src/importing/notes.md", "src/importing/tests/a.py", "src/importing/test_a.py"] {
         assert_eq!(written(&project, file, PYTHON), None, "{file}");
     }
+    // The hook does not ask git, which would see no source here.
+    project.write(".gitignore", "built/\n");
+    assert!(written(&project, "src/built/a.py", PYTHON).is_some());
     let added = "def result():\n    class Status: pass\n\n\ndef bring(";
     assert_eq!(told(&project, "Edit", SESSION, replacing("def bring(", added)), None, "a function and a local");
     project.write(SESSION, &format!("{PYTHON}\n\n{BEFORE}"));
