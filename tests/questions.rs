@@ -115,6 +115,14 @@ fn another_choice_replaces_the_answer_after_the_recommendation() {
 }
 
 #[test]
+fn a_line_typed_before_the_recommendation_is_shown_replaces_nothing() {
+    let project = project();
+    let screen = answer(&project, &["2, Bob buys his own\n1"]).stdout();
+    assert!(screen.contains(BECAUSE), "{screen}");
+    assert_eq!(choice(&project), Some(("2".into(), Some("Bob buys his own".into()))));
+}
+
+#[test]
 fn not_yet_leaves_the_question_open() {
     let project = project();
     for line in ["not yet", "Not yet, on Monday", "", "3", "I do not understand"] {

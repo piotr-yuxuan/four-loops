@@ -83,6 +83,8 @@ decides:
 | anything else, an empty line included | Changes nothing, and goes on to the next concept. `not yet` and `no-one asked` are neither `yes` nor `no`. |
 | the end of the input, Ctrl-D | Changes nothing, and ends the round. |
 
+A line answers the text shown above it: what was typed or pasted before the prompt appears is thrown away.
+
 What the owner was shown is what is accepted: when a file of the concept changed while they read, nothing is
 accepted or declined, and they are told so.
 

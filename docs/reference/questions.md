@@ -89,7 +89,8 @@ relayed: `relayed` then goes.
 <choice> --words "<their words>"`, where the choice is `1`, `2`, `neither` or `not yet`. It needs no terminal, prints the
 recommendation then, and marks the answer as relayed. It never replaces an answer given at a terminal.
 
-What is shown at the terminal is escaped as [`accept`](acceptance.md#accept) says.
+What is shown at the terminal is escaped, and what is typed before a prompt thrown away, as
+[`accept`](acceptance.md#accept) says.
 
 ## withdraw
 

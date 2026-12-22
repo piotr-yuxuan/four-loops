@@ -3,6 +3,8 @@
 use std::io::{BufRead, IsTerminal, Write};
 use std::path::Path;
 
+use rustix::termios::{QueueSelector, tcflush};
+
 use super::command_line::Stop;
 
 /// Refuses, unless a person types at a terminal, as who may run a command says.
@@ -32,9 +34,11 @@ pub fn escaped(text: &str) -> String {
     text.replace("\r\n", "\n").chars().map(seen).collect()
 }
 
-/// Asks for a line, at a prompt at the start of one, and gives it; none at the end of the input.
+/// Asks for a line, at a prompt at the start of one, and gives it; none at the end of the input. What was typed
+/// before the prompt is thrown away: it cannot answer a text that was not shown yet.
 pub fn ask() -> Result<Option<String>, String> {
     let fails = |error: std::io::Error| format!("the terminal: {error}");
+    tcflush(std::io::stdin(), QueueSelector::IFlush).map_err(|error| fails(error.into()))?;
     print!("> ");
     std::io::stdout().flush().map_err(fails)?;
     let mut line = Vec::new();

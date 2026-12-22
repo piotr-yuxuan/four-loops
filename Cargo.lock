@@ -288,6 +288,7 @@ dependencies = [
  "ignore",
  "include_dir",
  "predicates",
+ "rustix",
  "serde",
  "serde_json",
  "sha2",

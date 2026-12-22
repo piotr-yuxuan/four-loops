@@ -326,6 +326,16 @@ fn a_title_reaches_no_terminal_unescaped() {
     assert!(changed.contains("changed while you read") && !changed.contains('\u{1b}'), "{changed:?}");
 }
 
+/// Two lines pasted at once: the second one was typed before the text that it would accept was shown.
+#[test]
+fn a_line_typed_before_the_text_is_shown_accepts_nothing() {
+    let project = project();
+    project.concept("loan", &entry("Loan"), None);
+    let run = project.at_terminal(&["accept"], "", &["yes\nyes"]);
+    assert_eq!(run.code(), 0, "{}", run.stdout());
+    assert_eq!(awaiting(&project), ["acceptance: Shelf was never accepted"], "{}", run.stdout());
+}
+
 #[test]
 fn a_file_changed_while_the_owner_reads_is_not_accepted() {
     let project = accepted();
