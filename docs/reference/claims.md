@@ -41,6 +41,7 @@ them.
   since a small scope may lack the atoms that would let it pass.
 - A **consistency check that fails stops the rest**: with no instance at all, every other verdict
   would be empty.
+- A failure of *distinct* means that one idea is declared twice: keep one of the two declarations.
 - A pass of *independent* means **not shown derivable**: a subject that a fact fixes only beyond the
   scopes may still pass. A failure means that the other declarations fix the subject: it belongs in
   a function, or needs a fact of its own.
