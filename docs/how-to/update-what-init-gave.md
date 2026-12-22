@@ -36,7 +36,15 @@ diff` shows how.
 
 `four-loops init` never writes over a file that is there, since you may have changed it. It gives only what is missing. So
 to have the new text of a skill, remove the one that you have, then run `init` again with the language that you gave the
-first time:
+first time.
+
+First see that git holds every change that you made to these files. What was never committed is lost when they are removed:
+
+```console
+$ git status --short .claude
+```
+
+If that prints anything, commit it. Then:
 
 ```console
 $ rm -r .claude/skills/concept-design .claude/skills/cold-reader .claude/agents/cold-reader.md
