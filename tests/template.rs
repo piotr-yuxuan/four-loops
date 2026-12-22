@@ -559,6 +559,34 @@ fn lacks(project: &Project, file: &str, reason: &str) {
     assert!(told(&run.stdout(), "created").contains(&"four-loops.toml"), "the rest is done: {}", run.stdout());
 }
 
+/// Else the second run, which the first one asks for, would find sources, and give no more what is missing.
+#[test]
+fn a_new_project_is_given_whole_or_not_at_all() {
+    for (language, blocked) in [("python", "tests/test_run.py"), ("rust", "tests/run.rs")] {
+        let project = Project::new();
+        project.write("tests", "Notes on the tests.\n");
+        project.write("CLAUDE.md", "Speak French.\n");
+        let before = files(&project);
+        let run = project.run(&["init", language], "");
+        assert_eq!((run.code(), run.stdout()), (1, String::new()));
+        let error = run.stderr();
+        assert!(error.starts_with(&format!("error: {blocked} is not created: ")), "{error}");
+        let end = format!(
+            "\nNothing is given, and each file that was created is removed. Mend this, then run `four-loops init \
+             {language}` again.\n"
+        );
+        assert!(error.ends_with(&end), "{error}");
+        assert_eq!(files(&project), before);
+
+        std::fs::remove_file(project.root().join("tests")).unwrap();
+        let stdout = project.ok(&["init", language]);
+        let created = told(&stdout, "created");
+        for file in [blocked, "Makefile", "docs/index.md", "four-loops.toml"] {
+            assert!(created.contains(&file), "{file}: {stdout}");
+        }
+    }
+}
+
 #[test]
 fn settings_that_do_not_parse_and_links_are_left_as_they_are() {
     for (settings, reason) in [("// Ours\n{}\n", "line 1"), ("{ \"hooks\": [] }\n", "`hooks` is no object")] {
@@ -576,6 +604,8 @@ fn settings_that_do_not_parse_and_links_are_left_as_they_are() {
         ("src/run/CLAUDE.md", "../../elsewhere/mine.md", "src/run/CLAUDE.md"),
     ] {
         let project = Project::new();
+        project.write("src/lib.rs", "pub mod run;\n");
+        project.concept("run", &common::entry("Run"), None);
         project.write("elsewhere/mine.md", "Mine.\n");
         project.write("elsewhere/mine.json", "{}\n");
         std::fs::create_dir_all(project.root().join(link).parent().unwrap()).unwrap();

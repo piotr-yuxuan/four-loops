@@ -147,6 +147,9 @@ Then, each when there is something to say:
   that is a link is left as it is, and named when it lacks something. Two cases need nothing: a `CLAUDE.md` that leads to
   `AGENTS.md`, and an `AGENTS.md` that leads to another file of the project, in which the page is written;
 - a `.claude/settings.json` that is no JSON, or whose lists are none, is left as it is;
+- a new project is given whole or not at all. When a file that a new project alone is given cannot be created, such as
+  `tests/run.rs` where a file is named `tests`, `init` removes each file that it has just created and completes none: with
+  half of them there, the next run would take the project for one that has code;
 - the page is not written while an entry does not read, while its markers are no pair, or where `concepts` names no folder.
 
 Where `four-loops.toml` exists and does not read, `init` writes nothing, and [exits 2](commands.md#exit-statuses).

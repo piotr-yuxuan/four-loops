@@ -115,8 +115,17 @@ pub fn init(language: Language) -> Result<u8, Stop> {
         text.replace("{{package}}", &package).replace("{{check}}", CHECK)
     };
     let mut given = Given { root, files: BTreeMap::new(), problems: Vec::new() };
-    let parts: &[&str] = if new { &["common", "new", verb] } else { &["common"] };
-    given.template(parts, fill);
+    if new {
+        given.template(&["new", verb], fill);
+        // With half of them there, the next run would find sources, and take the project for one that has code.
+        if !given.problems.is_empty() {
+            for (file, _) in given.files.iter().filter(|(_, fate)| **fate == Fate::Created) {
+                std::fs::remove_file(given.root.join(file)).map_err(|error| format!("{file}: {error}"))?;
+            }
+            return Err(given.to_mend("Nothing is given, and each file that was created is removed. ", verb));
+        }
+    }
+    given.template(&["common"], fill);
     given.instructions();
     given.say(verb, new, &folders)
 }
@@ -182,8 +191,8 @@ fn embedded(folder: &'static Dir) -> Vec<&'static File<'static>> {
 }
 
 impl Given {
-    /// Gives the files of these parts of the template, filled in, the skills and their agent. The pages of
-    /// `docs/` are for a project that has no such folder.
+    /// Gives the files of these parts of the template, filled in. The pages of `docs/` are for a project that has no
+    /// such folder.
     fn template(&mut self, parts: &[&str], fill: impl Fn(&str) -> String) {
         let documented = self.root.join("docs").exists();
         for part in parts {
@@ -202,16 +211,16 @@ impl Given {
                 }
             }
         }
+    }
+
+    /// Gives an agent the skills and the agent that one of them starts; the page and the folders' files, made from the
+    /// entries that are there; and `CLAUDE.md`, through which Claude Code reads the page.
+    fn instructions(&mut self) {
         for skill in embedded(&SKILLS) {
             let place = format!(".claude/skills/{}", path::relative(Path::new(""), skill.path()));
             self.give(&place, skill.contents_utf8().expect("a skill is text"), None);
         }
         self.give(".claude/agents/cold-reader.md", READER, None);
-    }
-
-    /// Gives an agent the page and the folders' files, made from the entries that are there, and `CLAUDE.md`,
-    /// through which Claude Code reads the page.
-    fn instructions(&mut self) {
         if let Err(Stop::Refused(reason) | Stop::Unable(reason)) = self.page() {
             self.problems.push(reason);
         }
@@ -351,8 +360,13 @@ impl Given {
         if self.problems.is_empty() {
             return Ok(0);
         }
+        Err(self.to_mend("", verb))
+    }
+
+    /// The refusal that names each problem, says this of what was done, and asks for another run.
+    fn to_mend(&self, done: &str, verb: &str) -> Stop {
         let problems = self.problems.join("\nerror: ");
-        Err(Stop::Refused(format!("{problems}\nMend this, then run `four-loops init {verb}` again.")))
+        Stop::Refused(format!("{problems}\n{done}Mend this, then run `four-loops init {verb}` again."))
     }
 }
 
