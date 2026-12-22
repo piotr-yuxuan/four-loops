@@ -32,9 +32,11 @@ first](explanation/concepts-first.md).
 - [Mend an import that crosses a wall](how-to/mend-an-import-that-crosses-a-wall.md)
 - [Change what a concept means](how-to/change-what-a-concept-means.md)
 - [Answer a question](how-to/answer-a-question.md)
+- [Look for ideas that drifted](how-to/look-for-ideas-that-drifted.md), after a migration or when a second kind of thing arrives.
 - [State a claim](how-to/state-a-claim.md), and see whether it can break.
 - [Run the check in CI and before each commit](how-to/run-the-check-in-ci.md)
 - [Speed up Alloy](how-to/speed-up-alloy.md)
+- [Find out whether it helps](how-to/find-out-whether-it-helps.md): read what each part did and what came of it, and mark it.
 - [Update what `init` gave a project](how-to/update-what-init-gave.md), after an update of four-loops.
 
 ## Look something up
@@ -50,6 +52,7 @@ first](explanation/concepts-first.md).
 - [The walls between concepts](reference/walls.md): what may import what, and what a crossing says.
 - [Advice on names](reference/advice.md): what an agent is told of a word, when it asks and when it adds a name.
 - [The hook](reference/hook.md): what an agent of Claude Code is refused, and what a subagent is given.
+- [The journal](reference/journal.md): what each part of the tool did, what came of it, and your marks.
 - [Settings](reference/settings.md): `four-loops.toml`, and where a project's concepts are found.
 - [Environment](reference/environment.md): the variables that four-loops reads, and where it looks for Alloy.
 

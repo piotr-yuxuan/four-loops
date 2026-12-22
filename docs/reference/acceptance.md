@@ -91,7 +91,7 @@ ends that word:
 | Line | Does |
 |---|---|
 | `yes`, with words after it or not | Accepts what was shown. Each proposal takes the place of its file, and the digests are recorded with the day and the words. For a concept that is gone, it ends its acceptance. |
-| `no`, with a reason or not | Removes the proposal, and prints the reason back; no file keeps it. Where no proposal waits, it changes no file, and the text still awaits the owner. |
+| `no`, with a reason or not | Removes the proposal, and prints the reason back; no file of the project keeps it, but [the journal](journal.md) does. Where no proposal waits, it changes no file, and the text still awaits the owner. |
 | anything else, an empty line included | Changes nothing, and goes on to the next concept. `not yet`, `no-one asked` and `yes?` are neither `yes` nor `no`. |
 | the end of the input, Ctrl-D | Changes nothing, and ends the round. |
 

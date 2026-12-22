@@ -6,9 +6,10 @@ use std::io::Read;
 use super::claim_broken;
 use super::command_line::Stop;
 use super::project::{Found, Project};
-use super::terminal;
+use super::{recorded, terminal};
 use crate::acceptance::Standing;
 use crate::concept;
+use crate::journal::{Event, What};
 use crate::question::{self, Answer, Choice, Question, Said};
 use crate::shared::day::today;
 use crate::shared::file;
@@ -96,6 +97,7 @@ pub fn ask(project: &Project, id: &str, claim: Option<&str>) -> Result<u8, Stop>
     let question = Question::ask(&text, known, today());
     let question = question.map_err(|reason| Stop::Refused(format!("not asked: {reason}")))?;
     project.write(&file, &question.text())?;
+    record(project, id, &question, What::QuestionAsked, Some(question.from.clone()));
     println!("asked, in {file}\n{}", answered_with(project, id));
     Ok(0)
 }
@@ -206,6 +208,10 @@ pub fn withdraw(project: &Project, id: &str) -> Result<u8, Stop> {
         terminal::attended("only the owner withdraws a question that holds an answer, at a terminal")?;
     }
     project.remove(&question::path(id))?;
+    let about = question.as_ref().ok().map(|question| question.about.clone());
+    let withdrawn = Event { name: Some(id.into()), concept: about, ..recorded::event(What::QuestionWithdrawn) };
+    // The question is gone, whether the journal can say so or not.
+    recorded::record(&project.root, withdrawn).ok();
     println!("withdrawn: {id}");
     Ok(0)
 }
@@ -229,13 +235,37 @@ fn answered(project: &Project, question: &Question, choice: Choice, words: Optio
     answered
 }
 
-/// Writes a question in the place of what was read of it, unless its file changed meanwhile.
+/// Writes a question in the place of what was read of it, unless its file changed meanwhile, and records the
+/// answer, or that a question which had one is asked again.
 fn keep(project: &Project, id: &str, read: &Question, kept: &Question) -> Result<(), Stop> {
     let file = question::path(id);
     if file::read(&project.root.join(&file)).ok().and_then(|text| Question::read(&text).ok()).as_ref() != Some(read) {
         return Err(Stop::Refused(format!("{file} changed meanwhile: nothing is kept, run the command again")));
     }
-    Ok(project.write(&file, &kept.text())?)
+    project.write(&file, &kept.text())?;
+    match (&kept.answer, &read.answer) {
+        (Some(answer), before) => {
+            let recommended = kept.follows_recommendation(answer);
+            let what = What::QuestionAnswered {
+                choice: answer.choice.to_string(),
+                recommended,
+                // Whoever answered before was then shown the recommendation.
+                replaced: recommended.is_some() && before.as_ref().is_some_and(|before| before.choice != answer.choice),
+                relayed: answer.relayed,
+                claim: claim_broken::raised(kept).map(str::to_owned),
+            };
+            record(project, id, kept, what, answer.words.clone());
+        }
+        (None, Some(_)) => record(project, id, kept, What::QuestionAsked, Some(kept.from.clone())),
+        (None, None) => {}
+    }
+    Ok(())
+}
+
+/// Records what happened to a question, which stands whether the journal can say so or not.
+fn record(project: &Project, id: &str, question: &Question, what: What, said: Option<String>) {
+    let (name, concept) = (Some(id.to_owned()), Some(question.about.clone()));
+    recorded::record(&project.root, Event { name, concept, said, ..recorded::event(what) }).ok();
 }
 
 /// What follows from an answer, in the words of whoever is to do it.
@@ -247,7 +277,7 @@ fn follows(id: &str, question: &Question) -> String {
              ways, ask again, as another case.\n"
                 .into()
         }
-        (None, _) if claim_broken::raised(question) => {
+        (None, _) if claim_broken::raised(question).is_some() => {
             "What follows: an agent mends the claims, or the sentence that they state, in a proposal, as the ending \
              chosen says. `four-loops check` fails while the claim breaks.\n"
                 .into()

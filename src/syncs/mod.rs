@@ -9,12 +9,15 @@ mod claude_settings;
 mod command_line;
 mod entry_accepted;
 mod entry_revised;
+mod event_marked;
 mod hook;
 mod project;
 mod question_answered;
+mod recorded;
 mod shell;
 mod subagent_starts;
 mod template;
 mod terminal;
+mod turn_ends;
 
 pub use command_line::run as main;

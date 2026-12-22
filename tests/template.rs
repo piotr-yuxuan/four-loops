@@ -12,7 +12,7 @@ use serde_json::{Value, json};
 const SETTINGS: &str = ".claude/settings.json";
 
 /// What every project is given.
-const COMMON: [&str; 15] = [
+const COMMON: [&str; 16] = [
     ".claude/agents/cold-reader.md",
     ".claude/settings.json",
     ".claude/skills/cold-reader/SKILL.md",
@@ -20,6 +20,7 @@ const COMMON: [&str; 15] = [
     ".claude/skills/concept-design/claims.md",
     ".claude/skills/concept-design/criteria.md",
     ".claude/skills/concept-design/example.md",
+    ".claude/skills/reader-of-meaning/SKILL.md",
     "AGENTS.md",
     "CLAUDE.md",
     "docs/explanation/index.md",
@@ -314,7 +315,8 @@ fn settings_that_are_completed_keep_every_line_in_its_order() {
     let settings: Value = serde_json::from_str(&settings).unwrap();
     let deny = &settings["permissions"]["deny"];
     let rules = ["Edit(**/src/photos/**/CONCEPT.md)", "Edit(**/src/photos/**/CONCEPT.als)"];
-    let owners = ["Bash(four-loops accept*)", "Bash(four-loops decline*)"];
+    let owners = ["accept*", "decline*", "journal mark*"].map(|command| format!("Bash(four-loops {command})"));
+    let owners = owners.each_ref().map(String::as_str);
     let expected = [&["Read(.env)", "Edit(**/.four-loops/**)"], &rules[..], &owners[..]].concat();
     assert_eq!(deny, &json!(expected), "the rule that was there is there once");
     let asked = settings["permissions"]["allow"].as_array().unwrap();
@@ -327,7 +329,8 @@ fn settings_that_are_completed_keep_every_line_in_its_order() {
     };
     assert_eq!(commands("PreToolUse"), ["./guard.sh", "four-loops hook claude"]);
     assert_eq!(commands("SubagentStart"), ["four-loops hook claude"]);
-    assert_eq!(commands("Stop"), ["./done.sh"]);
+    assert_eq!(commands("Stop"), ["./done.sh", "four-loops hook claude"]);
+    assert_eq!(commands("SubagentStop"), ["four-loops hook claude"]);
 }
 
 #[test]
@@ -586,6 +589,23 @@ fn refused(project: &Project, tool: &str, tool_input: Value) -> bool {
     project.run(&["hook", "claude"], &input.to_string()).stdout().contains("\"deny\"")
 }
 
+/// An agent that must wait for the owner's approval of `keep` could not answer what the end of its turn asks.
+#[test]
+fn the_settings_let_an_agent_ask_and_keep() {
+    let project = Project::new();
+    project.ok(&["init", "python"]);
+    let settings: Value = serde_json::from_str(&project.read(SETTINGS)).unwrap();
+    let allowed = settings["permissions"]["allow"].as_array().unwrap();
+    for rule in ["Bash(four-loops ask *)", "Bash(four-loops keep *)"] {
+        assert!(allowed.contains(&json!(rule)), "{rule}: {allowed:?}");
+    }
+    // Without a matcher, so that every agent's end is one.
+    let hook = json!([{ "hooks": [{ "type": "command", "command": "four-loops hook claude", "timeout": 10 }] }]);
+    for event in ["Stop", "SubagentStop"] {
+        assert_eq!(settings["hooks"][event], hook, "{event}");
+    }
+}
+
 /// Claude Code reads the rules of files as git reads its own patterns, from the folder where the session starts,
 /// and those of commands as a beginning before `*`.
 #[test]
@@ -634,6 +654,8 @@ fn the_deny_rules_and_the_hook_name_the_same() {
         ("four-loops accept", true),
         ("four-loops accept run", true),
         ("four-loops decline run", true),
+        ("four-loops journal mark 3 right", true),
+        ("four-loops journal", false),
         ("four-loops check", false),
         ("four-loops page", false),
         ("four-loops question answer run-ends-once --choice 1", false),

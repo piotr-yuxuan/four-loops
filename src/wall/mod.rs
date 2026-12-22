@@ -60,6 +60,11 @@ enum Target {
 pub struct Crossing {
     pub file: String,
     pub line: usize,
+    /// What is imported, as the message shows it.
+    pub path: String,
+    /// The folder of the concept that holds the file or, for a file of the shared folder, to which the import leads;
+    /// none where that is no concept's either.
+    pub concept: Option<PathBuf>,
     said: String,
 }
 
@@ -156,7 +161,12 @@ impl Walls {
                 let (later, there) = (accepted.place(file), accepted.target(import, false));
                 let crossing = |from: &Place, to: &Place| {
                     let said = format!("`{}` {}", import.path, self.advice(from, to));
-                    Crossing { file: slashed(file), line: import.line, said }
+                    let concept = match (from, to) {
+                        (Place::Concept(folder), _) | (_, Place::Concept(folder)) => Some(folder.clone()),
+                        _ => None,
+                    };
+                    let (file, line, path) = (slashed(file), import.line, import.path.clone());
+                    Crossing { file, line, path, concept, said }
                 };
                 if !may_import(&from, &to) {
                     verified.crossings.push(crossing(&from, &to));

@@ -25,7 +25,7 @@ Paths are from the project's root. `<concepts>` is the folder of [the settings](
 |---|---|---|
 | `four-loops.toml` | every project | left, and read: what follows uses its `concepts` |
 | `.claude/settings.json` | every project | [completed](#claudesettingsjson) |
-| `.claude/skills/concept-design/`, `.claude/skills/cold-reader/` | every project | each file left |
+| `.claude/skills/concept-design/`, `.claude/skills/cold-reader/`, `.claude/skills/reader-of-meaning/` | every project | each file left |
 | `.claude/agents/cold-reader.md` | every project | left |
 | `AGENTS.md` | every project, with [the page of concepts](page.md); a new one with a few lines above it | completed: the page is written in its place or, where there is none, at the end |
 | `CLAUDE.md` | every project: the line `@AGENTS.md` | completed: that line is added at the end, unless it is there |
@@ -66,14 +66,17 @@ hide a part of the language from its own code:
 
 | Key | Holds |
 |---|---|
-| `permissions.allow` | the commands that an agent runs without asking and that decide nothing: `four-loops check`, `page`, and `question ask`, `show` and `answer` |
-| `permissions.deny` | what only the owner does: `Edit(**/<concepts>/**/CONCEPT.md)`, `Edit(**/<concepts>/**/CONCEPT.als)`, `Edit(**/.four-loops/**)`, `Bash(four-loops accept*)`, `Bash(four-loops decline*)` |
+| `permissions.allow` | the commands that an agent runs without asking and that decide nothing: `four-loops check`, `page`, `ask`, `keep`, and `question ask`, `show` and `answer` |
+| `permissions.deny` | what only the owner does: `Edit(**/<concepts>/**/CONCEPT.md)`, `Edit(**/<concepts>/**/CONCEPT.als)`, `Edit(**/.four-loops/**)`, `Bash(four-loops accept*)`, `Bash(four-loops decline*)`, `Bash(four-loops journal mark*)` |
 | `hooks.PreToolUse` | [the hook](hook.md), `four-loops hook claude`, for `Edit`, `Write`, `MultiEdit`, `NotebookEdit` and `Bash` |
 | `hooks.SubagentStart` | the same command, for `Explore` and `Plan` |
+| `hooks.Stop`, `hooks.SubagentStop` | the same command, with no matcher |
 
 The deny rules begin with `**/` so that they also cover the worktrees that lie in the project. Without `question ask`
 among what is allowed, Claude Code would show the owner that command, and in it the recommendation that they are to see only
-after they have answered.
+after they have answered. Without `keep`, the owner would have to approve each reason that an agent gives [at the end of
+its turn](advice.md#at-the-end-of-a-turn). Claude Code applies what is allowed once the owner has said that they trust the
+folder.
 
 A file that exists keeps all that it holds, its keys in their order, and gets what it lacks after that. A rule is there
 when its text is. The hook of an event is there when the entries that run `four-loops hook claude` name, in their

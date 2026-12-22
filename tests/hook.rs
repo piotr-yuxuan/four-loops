@@ -260,9 +260,12 @@ fn the_owners_commands_are_refused() {
         "\"four-loops\" 'accept' run",
         "./target/debug/four-loops accept",
         "RUST_LOG=debug four-loops decline run",
+        "four-loops journal mark 3 right",
+        "cd src && four-loops journal mark 3 wrong 'It is the server'",
     ] {
         let reason = refused(&project, &bash(&project, command));
-        let verb = if command.contains("accept") { "accept" } else { "decline" };
+        let verbs = ["accept", "decline", "journal mark"];
+        let verb = verbs.into_iter().find(|verb| command.replace(['\'', '"'], "").contains(verb)).unwrap();
         assert!(reason.contains("owner") && reason.contains(&format!("`four-loops {verb}`")), "{command}: {reason}");
     }
     silent(
@@ -270,6 +273,10 @@ fn the_owners_commands_are_refused() {
         &[
             "four-loops check",
             "four-loops question ask accept < case.toml",
+            "four-loops ask accept",
+            "four-loops keep mark 'It is the word of the owner.'",
+            "four-loops journal",
+            "four-loops journal && echo mark",
             "echo four-loops accept",
             "git commit -m 'four-loops accept'",
         ],

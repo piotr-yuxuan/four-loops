@@ -76,6 +76,22 @@ The words of a phrase may be given with or without quotes. The exit status is 0 
 2 in a folder that is in no project or whose settings do not read. The names of [tests](#which-names-are-read) are not
 shown.
 
+### Without a word
+
+`four-loops ask` alone prints every [name](#which-names-are-read) of the code, for whoever looks for one idea under two names or
+for two ideas under one ([look for ideas that drifted](../how-to/look-for-ideas-that-drifted.md)):
+
+```text
+src/importing/session.py:1 file session Importing
+src/importing/session.py:1 function bring Importing
+src/report.py:1 file report -
+src/report.py:3 function outcome_of -
+```
+
+Each line gives the file and the line of the name, what it is, the name, then the concept in whose folder it lies, or `-` where
+it lies in none. The files come in the order of their paths, and the names of a file in that of its lines, the file's own
+first. All of them are shown, however many there are. A project without sources gets nothing.
+
 ## The meaning that is given
 
 What follows the colon is, in this order:
@@ -134,6 +150,69 @@ There is no remark on:
 A name gets one remark for each concept at most, on the word to avoid if it holds one. Names of the same words, such as
 `session.rs` and the `Session` that it declares, are one name, and so are `sessions.rs` and `Session`. An edit
 gets three remarks at most, those on words to avoid first.
+
+### At the end of a turn
+
+A remark stands until the name is mended or the agent says why it stays. When the agent ends its turn with a remark that
+stands, [the hook](hook.md#the-end-of-a-turn) keeps it at work, once for each remark, and asks:
+
+```text
+1 remark still stands. Rename it, or say why it stays:
+`ImportResult` (src/importing/session.py): *Run* avoids *result* and says *outcome*: carry out a piece of work and say how it ended, so that nobody has to guess whether it was done (src/run/). Keep the name only if it means something else here.
+four-loops keep ImportResult '<why it stays>'
+```
+
+Of several it says `<number> remarks still stand. For each, rename it, or say why it stays:`, gives ten of them at most, then `and
+<number> more`, which are asked about when the turn ends again. The command begins with a `cd` to the project where the session
+is in no folder of that project.
+
+What became of a remark is read in its file, as that is at the end of the turn, in whatever worktree it lies, committed or
+not. [The journal](journal.md#what-is-recorded) keeps it:
+
+| In the file | The remark is |
+|---|---|
+| the name is gone, or the file is | *mended* |
+| the name is gone or was never there, and the file was not written since the remark | *dropped*: the edit was never made, as when somebody refused it, and the remark counts for nothing |
+| the name is there, and the agent, or another before it, said why | *kept* |
+| the name is there, and the agent was not asked yet | *asked*, and the turn goes on |
+| the name is there, and the agent was asked before | *unanswered*, and the turn ends |
+
+Only a remark that was given can stand. The hook says nothing of a name that a shell command wrote, nor does the
+end of the turn. A remark is that of the agent that was given it: the end of the session's turn does not ask about what
+a subagent was told, which is asked at its own end. Nothing is asked in a project that is gone, or whose settings do not read, nor
+of a file that cannot be read, or that lies in another repository than the session's folder: the remark then stays open.
+
+Four mistakes remain, since the file tells what became of a name, and not who did it:
+
+- When an edit is refused and the agent then makes another one in the same file, the first remark counts as mended.
+- A file that is moved takes its names out of the place that the remark gives, which counts as mended too.
+- When an edit is refused and another session then writes the same name in the same file, the agent whose edit was refused
+  is asked about a name that it did not write. It can keep the name, and say that another wrote it.
+- When a worktree is merged and removed before the turn ends, the remark stays open, and nobody is asked about the name that
+  now stands in the other checkout.
+
+### Saying why a name stays
+
+`four-loops keep <name> '<why>'` ends every remark on that name that has no end yet, in the project of the current folder and in
+all its worktrees. It prints a line for each:
+
+```console
+$ four-loops keep ImportResult 'The server calls it so.'
+kept: `ImportResult` (src/importing/session.py)
+```
+
+The name is the one that the remark gives; for the name of a file, that is the file's without its extension. Write the
+reason between single quotes: between double ones, the shell would run what stands between backticks.
+
+A reason holds for good. When the name is added again to the same file, with the same word of the same concept, the edit
+is told so again, but the end of the turn asks nothing, and the journal says once more that the remark was kept, with the same
+reason.
+
+It does not look at the file: a remark on a name that was removed meanwhile, and that has no end yet, is kept too. An agent
+that has no shell cannot run it: it can rename the name, or end its turn again with the remark unanswered.
+
+It exits 1, with the reason on standard error, where no remark stands on the name (`` no remark stands on `ImportResult` ``), as after
+a turn that ended with the remark unanswered; when the reason is empty; and when the journal cannot be read or written.
 
 ### How often a remark is right
 
