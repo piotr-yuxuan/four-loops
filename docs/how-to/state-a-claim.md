@@ -178,8 +178,18 @@ The count is larger than two, because it takes in the claims of the other concep
 
 ## Try a claim that holds
 
-A claim that holds has said something only if it can break. So spoil an action on purpose. Take
-`a -> p in pre.holds` out of `choose`, so that any picture may be chosen, and run the check again:
+A claim that holds has said something only if it can break. So spoil an action on purpose, in a copy
+outside git: [the journal](find-out-whether-it-helps.md) of the project records each claim that breaks as something that it
+found, and a trial would count there as one. The copy needs the settings and the concept's folder:
+
+```console
+$ copy="$(mktemp -d)"
+$ tar -cf - four-loops.toml src/photos/album | tar -xf - -C "$copy"
+$ cd "$copy"
+```
+
+There, take `a -> p in pre.holds` out of `choose`, so that any picture may be chosen, and run the check. The page of
+concepts is not in the copy, so read what is said of the claims alone:
 
 ```console
 $ four-loops check
@@ -191,9 +201,9 @@ error: claim: src/photos/album/CONCEPT.proposed.als:30: CoverIsItsOwn breaks: "T
 ...
 ```
 
-It breaks, as it should: the claim watches over that condition. Put the line back. Had the claim held
-all the same, it would have told you nothing about `choose`, and you would have looked for the sentence
-that needs the condition, or dropped the condition.
+It breaks, as it should: the claim watches over that condition. Go back to the project, where nothing
+has changed. Had the claim held all the same, it would have told you nothing about `choose`, and you
+would have looked for the sentence that needs the condition, or dropped the condition.
 
 ## See also
 
