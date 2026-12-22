@@ -41,7 +41,8 @@ A name is split into words where its case changes, at its underscores and around
 `ImportResult`, `import_result` and `IMPORT_RESULT` hold *import* and *result*. A name holds a word when
 that word is one of its own, whatever the case, and each of the two may be in the singular or in the plural; it holds a
 phrase when the words of the phrase follow one another in it, the last in either number. So `run_results`
-holds *result*, `ImportResult` holds *results*, and `resulting` holds neither. An acronym is one word, in
+holds *result*, `ImportResult` holds *results*, and `resulting` holds neither. A plural ends in `s`; in `es` after `s`, `x`,
+`z`, `ch`, `sh` or `o`; or in `ies` for a `y`: `NotFound` does not hold *notes*. An acronym is one word, in
 the plural too: `JobIDs` holds *ID*. An acronym right before `As` or `Is` is therefore read as a plural: `JOBAsText` holds
 *text* and not *JOB*. `JobAsText` holds *job*.
 

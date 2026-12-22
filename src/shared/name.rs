@@ -32,11 +32,12 @@ pub fn words(name: &str) -> Vec<String> {
 }
 
 /// Whether a name holds a phrase, both given by their words: one after the other, the last in either number on both
-/// sides, the plural being `s`, `es`, or a `y` turned into `ies`.
+/// sides, the plural being `s`, `es` where English adds it, or a `y` turned into `ies`.
 pub fn holds(name: &[String], phrase: &[String]) -> bool {
     let Some((last, init)) = phrase.split_last() else { return false };
     let plural = |one: &str, many: &str| {
-        many.strip_prefix(one).is_some_and(|end| ["s", "es"].contains(&end))
+        let takes_es = ["s", "x", "z", "ch", "sh", "o"].iter().any(|end| one.ends_with(end));
+        many.strip_prefix(one).is_some_and(|end| end == "s" || (end == "es" && takes_es))
             || one.strip_suffix('y').is_some_and(|stem| many.strip_prefix(stem) == Some("ies"))
     };
     name.windows(phrase.len()).any(|window| {
@@ -98,6 +99,15 @@ mod tests {
             ("result", "results", true),
             ("Entry", "entries", true),
             ("Box", "boxes", true),
+            ("run_process", "processes", true),
+            ("Match", "matches", true),
+            ("heroes", "hero", true),
+            ("Dish", "dishes", true),
+            ("Topazes", "topaz", true),
+            ("Note", "notes", true),
+            ("NotFound", "notes", false),
+            ("Plan", "planes", false),
+            ("planes", "plan", false),
             ("DefinitionFile", "definition files", true),
             ("DefinitionFile", "definitions file", false),
             ("result", "", false),
