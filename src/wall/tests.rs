@@ -395,11 +395,11 @@ fn the_counts_leave_other_libraries_out() {
     assert_eq!(verify("src", &sources[..1]).to_string(), "1 file and 0 imports read, 1 file in no concept's folder");
 }
 
-/// Writes a project of these sources in a scratch folder, with the configuration of a tool.
-fn written(root: &str, sources: &[(&str, &str)], tool: Tool) -> tempfile::TempDir {
+/// Writes a project of these sources in a scratch folder, with the walls' configuration.
+fn written(root: &str, sources: &[(&str, &str)]) -> tempfile::TempDir {
     let project = tempfile::tempdir().unwrap();
-    let configuration = walls(root, sources).configuration(tool).unwrap();
-    for (file, text) in sources.iter().chain([&(tool.file(), configuration.as_str())]) {
+    let configuration = walls(root, sources).configuration().unwrap();
+    for (file, text) in sources.iter().chain([&(CONFIGURATION, configuration.as_str())]) {
         let file = project.path().join(file);
         std::fs::create_dir_all(file.parent().unwrap()).unwrap();
         std::fs::write(file, text).unwrap();
@@ -418,7 +418,7 @@ fn import_linter_is_given_two_contracts_for_each_package() {
         ("src/gallery/photos/album/__init__.py", ""),
         ("src/gallery/syncs/__init__.py", ""),
     ];
-    let text = walls("src/gallery", &sources).configuration(Tool::ImportLinter).unwrap();
+    let text = walls("src/gallery", &sources).configuration().unwrap();
     let contracts = text.split_once("\n[importlinter]\n").unwrap().1;
     let forbids = |module: &str, name: &str, others: &str| {
         format!(
@@ -442,10 +442,10 @@ fn import_linter_is_given_two_contracts_for_each_package() {
 #[test]
 fn packages_at_the_top_have_no_root_to_go_round_through() {
     let sources = ["src/run/__init__.py", "src/importing/__init__.py"].map(|file| (file, ""));
-    let text = walls("src", &sources).configuration(Tool::ImportLinter).unwrap();
+    let text = walls("src", &sources).configuration().unwrap();
     assert!(text.contains("root_packages =\n    importing\n    run\n") && !text.contains("-root]"), "{text}");
     let alone = walls("src", &sources[..1]);
-    assert_eq!(alone.configuration(Tool::ImportLinter), None, "nothing to forbid");
+    assert_eq!(alone.configuration(), None, "nothing to forbid");
 }
 
 /// import-linter, run as the head of its file says, against `verify`: a contract is broken when a file of its
@@ -480,9 +480,9 @@ fn import_linter_breaks_the_same_contracts() {
             format!("{folder} {}", if round { "does not go round" } else { "imports no other" })
         })
         .collect();
-    let project = written("src/gallery", &sources, Tool::ImportLinter);
+    let project = written("src/gallery", &sources);
     let output = Command::new("uvx")
-        .args(["--from", "import-linter==2.18", "lint-imports", "--no-cache", Tool::ImportLinter.file()])
+        .args(["--from", "import-linter==2.18", "lint-imports", "--no-cache", CONFIGURATION])
         .current_dir(project.path())
         .env("PYTHONPATH", "src")
         .output()
@@ -500,54 +500,18 @@ fn import_linter_breaks_the_same_contracts() {
 }
 
 #[test]
-fn a_configuration_is_out_of_step_by_folders_or_otherwise() {
-    let (tool, root) = (Tool::ImportLinter, "src/gallery");
-    let all = walls(root, &PYTHON.map(|other| (other, "")));
-    let album = Path::new(root).join("photos/album");
-    let fewer =
-        Walls { concepts: all.concepts.iter().filter(|folder| **folder != album).cloned().collect(), ..all.clone() };
-    let (text, former) = (all.configuration(tool).unwrap(), fewer.configuration(tool).unwrap());
-    assert_eq!(all.out_of_step(tool, Some(&text)), None);
-    assert_eq!(all.out_of_step(tool, Some(&text.replace('\n', "\r\n"))), None);
-    assert_eq!(all.out_of_step(tool, Some(&former)), Some(OutOfStep::Folders(vec![album.clone()])));
-    assert_eq!(fewer.out_of_step(tool, Some(&text)), Some(OutOfStep::Folders(vec![album])));
-    let missing = OutOfStep::Folders(all.concepts.iter().cloned().collect());
-    assert_eq!(all.out_of_step(tool, None), Some(missing));
-    for spoilt in [format!("{text}#\n"), former.replacen("run", "ran", 1), "by hand\n".into()] {
-        assert_eq!(all.out_of_step(tool, Some(&spoilt)), Some(OutOfStep::Otherwise), "{spoilt}");
-    }
-}
-
-#[test]
 fn a_configuration_is_written_only_where_it_holds_a_rule() {
-    let rust = walls("src", &RUST.map(|other| (other, "")));
-    assert_eq!(rust.configuration(Tool::ImportLinter), None);
-    assert_eq!(rust.out_of_step(Tool::ImportLinter, Some("left over")), None);
+    assert_eq!(walls("src", &RUST.map(|other| (other, ""))).configuration(), None);
+    // The shared folder has its walls before there is a concept.
     let none = Walls::declare([], "src/gallery/syncs", "src/gallery/shared", PYTHON.map(PathBuf::from));
-    assert_eq!(none.configuration(Tool::ImportLinter), None, "no concept yet");
-}
-
-/// As are the walls for ast-grep, which an earlier version wrote.
-#[test]
-fn a_configuration_left_over_is_out_of_step_until_it_is_removed() {
-    let all = walls("src/gallery", &PYTHON.map(|other| (other, "")));
-    let text = all.configuration(Tool::ImportLinter).unwrap();
-    let none = Walls { concepts: BTreeSet::new(), ..all.clone() };
-    let gone = OutOfStep::Folders(all.concepts.iter().cloned().collect());
-    assert_eq!(none.out_of_step(Tool::ImportLinter, Some(&text)), Some(gone));
-    for tool in Tool::ALL {
-        assert_eq!(none.out_of_step(tool, Some(&format!("{text}#\r\n"))), Some(OutOfStep::Otherwise));
-        assert_eq!(none.out_of_step(tool, None), None, "nothing is there");
-        assert_eq!(none.out_of_step(tool, Some("rule: {}\n")), None, "it is somebody else's");
-    }
-    assert_eq!(all.out_of_step(Tool::AstGrep, Some(&text)), Some(OutOfStep::Otherwise));
+    let text = none.configuration().unwrap();
+    let contracts: Vec<&str> = text.lines().filter(|line| line.starts_with("[importlinter:contract:")).collect();
+    assert_eq!(contracts, ["[importlinter:contract:gallery.shared]", "[importlinter:contract:gallery.shared-root]"]);
 }
 
 #[test]
-fn the_head_of_a_configuration_gives_its_command_and_its_folders() {
-    let text = walls("src/gallery", &[("src/gallery/run/__init__.py", "")]).configuration(Tool::ImportLinter).unwrap();
+fn the_head_of_the_configuration_gives_its_command() {
+    let text = walls("src/gallery", &[("src/gallery/run/__init__.py", "")]).configuration().unwrap();
     let command = "PYTHONPATH=src lint-imports .four-loops/walls/import-linter.ini";
     assert_eq!(text.lines().next().unwrap(), format!("# From the project's root: {command}"));
-    let folders = "src/gallery/importing, src/gallery/photos, src/gallery/photos/album, src/gallery/run";
-    assert!(text.contains(&format!("\n# Concepts' folders: {folders}\n")), "{text}");
 }

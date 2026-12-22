@@ -169,9 +169,20 @@ impl Checked {
 
     /// The page and the folders' files that are not what the entries give.
     fn page(&mut self, project: &Project) {
-        match entry_revised::pages(project) {
-            Ok(files) => self.out_of_step("page", files),
-            Err(Stop::Refused(reason) | Stop::Unable(reason)) => self.found(Level::Error, "page", reason),
+        let files = match entry_revised::pages(project) {
+            Ok(files) => files,
+            Err(Stop::Refused(reason) | Stop::Unable(reason)) => return self.found(Level::Error, "page", reason),
+        };
+        for OutOfStep { file, awaits, .. } in files {
+            let (level, by) = if awaits {
+                (
+                    Level::Awaiting,
+                    "an entry that awaits them: their `accept` writes it again, as `four-loops page` does",
+                )
+            } else {
+                (Level::Error, "the entries: `four-loops page` writes it again")
+            };
+            self.found(level, "page", format!("{file} is out of step with {by}"));
         }
     }
 
@@ -181,9 +192,9 @@ impl Checked {
             let walls = project.walls()?;
             let sources = project.sources(&walls, |file| project.settings.reads(file))?;
             let verified = walls.verify(sources.iter().map(|(file, text)| (file.as_path(), text.as_str())));
-            Ok((verified, entry_revised::configurations(project, &walls)?))
+            Ok((verified, entry_revised::configuration(project, &walls)?))
         };
-        let (verified, files) = match read() {
+        let (verified, configuration) = match read() {
             Ok(verified) => verified,
             Err(reason) => {
                 self.found(Level::Error, "wall", reason);
@@ -191,7 +202,11 @@ impl Checked {
                 return;
             }
         };
-        self.out_of_step("wall", files);
+        if let Some(OutOfStep { file, .. }) = configuration {
+            // Another tool reads it, on a server: this check applies the walls by itself.
+            let message = format!("{file} is out of step with the entries: `four-loops page` writes it again");
+            self.found(Level::Note, "wall", message);
+        }
         for crossing in &verified.crossings {
             self.found(Level::Error, "wall", crossing.to_string());
             let (file, line, name) = (Some(crossing.file.clone()), Some(crossing.line), Some(crossing.path.clone()));
@@ -204,20 +219,6 @@ impl Checked {
         self.walls = verified.to_string();
         for note in verified.notes {
             self.found(Level::Note, "wall", note);
-        }
-    }
-
-    fn out_of_step(&mut self, area: &'static str, files: Vec<OutOfStep>) {
-        for OutOfStep { file, awaits, .. } in files {
-            let (level, by) = if awaits {
-                (
-                    Level::Awaiting,
-                    "an entry that awaits them: their `accept` writes it again, as `four-loops page` does",
-                )
-            } else {
-                (Level::Error, "the entries: `four-loops page` writes it again")
-            };
-            self.found(level, area, format!("{file} is out of step with {by}"));
         }
     }
 
@@ -376,9 +377,8 @@ impl fmt::Display for Checked {
         if !self.commands.is_empty() {
             // What is only out of step until the owner accepts an entry asks nothing more of them, and a claim that
             // breaks awaits them by its question.
-            let asks = |finding: &&Finding| {
-                finding.level == Level::Awaiting && !["page", "wall", "claim"].contains(&finding.area)
-            };
+            let asks =
+                |finding: &&Finding| finding.level == Level::Awaiting && !["page", "claim"].contains(&finding.area);
             let count = self.findings.iter().filter(asks).count();
             let s = if count == 1 { "s" } else { "" };
             write!(f, "; {count} await{s} the owner: `{}`", self.commands.join("`, then `"))?;

@@ -56,7 +56,8 @@ would not keep the line.
 ## Check the walls in CI without four-loops
 
 In Python, `four-loops page` writes the walls a second time, for a tool that CI can install in seconds. The file is in
-`.four-loops/walls/` and is committed like the rest.
+`.four-loops/walls/` and is committed like the rest. Run `four-loops page` before the commit: `check` only notes that the
+file is out of step, and CI would judge by the former walls.
 
 The tool is [import-linter](https://import-linter.readthedocs.io), here for packages that lie in `src/`:
 

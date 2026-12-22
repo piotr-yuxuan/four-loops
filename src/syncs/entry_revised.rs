@@ -1,7 +1,7 @@
 //! When an entry is defined or revised, all that is made from the entries is written again: the page, the file of
 //! each concept's folder, and the walls' configuration. The check compares each with what would be written.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use super::command_line::Stop;
 use super::project::{Found, Project};
@@ -14,8 +14,8 @@ use crate::{concept, page, wall};
 pub struct OutOfStep {
     /// From the project's root.
     pub file: String,
-    /// What they give; none where that is nothing any more.
-    pub text: Option<String>,
+    /// What they give.
+    pub text: String,
     /// Whether it is so by entries alone that await the owner.
     pub awaits: bool,
 }
@@ -26,18 +26,17 @@ pub fn page(project: &Project) -> Result<u8, Stop> {
     if mended.is_empty() {
         terminal::show("Everything is in step with the entries: nothing is written.\n");
     }
-    for OutOfStep { file, text, .. } in mended {
-        terminal::show(&format!("{}: {file}\n", if text.is_some() { "written" } else { "removed" }));
+    for OutOfStep { file, .. } in mended {
+        terminal::show(&format!("written: {file}\n"));
     }
     Ok(0)
 }
 
-/// Writes each file made from the entries that is not what they give, removes what they give no more, and gives
-/// these files.
+/// Writes each file made from the entries that is not what they give, and gives these files.
 pub fn write(project: &Project) -> Result<Vec<OutOfStep>, Stop> {
     let files = out_of_step(project)?;
     for OutOfStep { file, text, .. } in &files {
-        text.as_ref().map_or_else(|| project.remove(file), |text| project.write(file, text))?;
+        project.write(file, text)?;
     }
     Ok(files)
 }
@@ -58,7 +57,7 @@ pub fn out_of_step(project: &Project) -> Result<Vec<OutOfStep>, Stop> {
         Stop::Refused(reason) => Stop::Refused(format!("nothing is written: {reason}")),
         unable => unable,
     })?;
-    files.extend(configurations(project, &project.walls()?)?);
+    files.extend(configuration(project, &project.walls()?)?);
     let linked = files.iter().try_for_each(|made| file::unlinked(&project.root, &made.file));
     linked.map_err(|reason| Stop::Refused(format!("nothing is written: {reason}")))?;
     Ok(files)
@@ -83,7 +82,7 @@ pub fn pages(project: &Project) -> Result<Vec<OutOfStep>, Stop> {
     };
     let mut files = Vec::new();
     if differs.opening || !names.is_empty() {
-        let text = Some(page.put(&written).map_err(unpaired)?);
+        let text = page.put(&written).map_err(unpaired)?;
         let awaits = !differs.opening && names.iter().all(awaits);
         files.push(OutOfStep { file: host, text, awaits });
     }
@@ -99,27 +98,17 @@ pub fn pages(project: &Project) -> Result<Vec<OutOfStep>, Stop> {
             )));
         }
         if text != written {
-            files.push(OutOfStep { file, text: Some(text), awaits: revised(found) });
+            files.push(OutOfStep { file, text, awaits: revised(found) });
         }
     }
     Ok(files)
 }
 
-/// The walls' configurations that are not what these walls give.
-pub fn configurations(project: &Project, walls: &wall::Walls) -> Result<Vec<OutOfStep>, String> {
-    let awaits = |folder: &PathBuf| {
-        let mut concepts = project.concepts.iter();
-        let found = concepts.find(|found| Path::new(&found.folder) == folder);
-        // The record of a concept that is gone does not say in which folder it was.
-        found.map_or(!project.gone.is_empty(), revised)
-    };
-    let mut files = Vec::new();
-    for tool in wall::Tool::ALL {
-        let Some(differs) = walls.out_of_step(tool, project.text(tool.file())?.as_deref()) else { continue };
-        let awaits = matches!(differs, wall::OutOfStep::Folders(folders) if folders.iter().all(awaits));
-        files.push(OutOfStep { file: tool.file().to_owned(), text: walls.configuration(tool), awaits });
-    }
-    Ok(files)
+/// The walls' configuration, when it is not what these walls give.
+pub fn configuration(project: &Project, walls: &wall::Walls) -> Result<Option<OutOfStep>, String> {
+    let written = project.text(wall::CONFIGURATION)?.unwrap_or_default().replace("\r\n", "\n");
+    let given = walls.configuration().filter(|given| *given != written);
+    Ok(given.map(|text| OutOfStep { file: wall::CONFIGURATION.into(), text, awaits: false }))
 }
 
 /// The page that the entries give: a line for each `CONCEPT.md` that reads, then the name of each concept that is

@@ -44,7 +44,7 @@ fn said(project: &Project, status: i32) -> Vec<String> {
 }
 
 /// What a check says of a configuration that is not what the walls give.
-const STALE: &str = "error: wall: .four-loops/walls/import-linter.ini is out of step with the entries: `four-loops page` \
+const STALE: &str = "note: wall: .four-loops/walls/import-linter.ini is out of step with the entries: `four-loops page` \
                      writes it again";
 
 /// A package whose *run* and *importing* import nothing.
@@ -220,74 +220,44 @@ fn the_configuration_is_written_for_python_alone() {
 }
 
 #[test]
-fn a_configuration_edited_by_hand_is_out_of_step() {
+fn a_configuration_out_of_step_is_a_note_and_fails_nothing() {
     let project = python();
+    let place = project.root().join(CONTRACTS);
+    let mended = || {
+        assert_eq!(said(&project, 0)[0], STALE);
+        assert!(project.ok(&["page"]).ends_with(&format!("written: {CONTRACTS}\n")));
+        assert_eq!(said(&project, 0).len(), 1, "the counts alone");
+        project.read(CONTRACTS)
+    };
     let whole = project.read(CONTRACTS);
-    for edited in [whole.replace("type = forbidden", "type = layers"), String::new()] {
-        project.write(CONTRACTS, &edited);
-        assert_eq!(said(&project, 1)[0], STALE, "{edited}");
-        project.ok(&["page"]);
-        assert_eq!(project.read(CONTRACTS), whole);
-    }
-}
-
-/// A folder's name may hold what the file itself writes between two folders.
-#[test]
-fn a_folder_whose_name_holds_a_comma_is_in_step_once_the_page_is_written() {
-    let files = [("src/salt, pepper/__init__.py", ""), ("src/importing/__init__.py", "")];
-    let project = project(["salt, pepper", "importing"], &files);
-    assert_eq!(said(&project, 0).len(), 1, "the counts alone");
-    std::fs::remove_file(project.root().join(CONTRACTS)).unwrap();
-    assert_eq!(said(&project, 1)[0], STALE);
-    assert_eq!(project.ok(&["page"]), format!("written: {CONTRACTS}\n"));
-    assert_eq!(said(&project, 0).len(), 1, "the counts alone");
-}
-
-#[test]
-fn a_configuration_that_lacks_what_awaits_the_owner_does_not_fail() {
-    let project = python();
-    project.write("src/gallery/late/__init__.py", "");
+    project.write(CONTRACTS, &whole.replace("type = forbidden", "type = layers"));
+    assert_eq!(mended(), whole);
+    std::fs::remove_file(&place).unwrap();
+    assert_eq!(mended(), whole);
+    // Behind an entry that the owner has not accepted yet.
     project.concept("gallery/late", &entry("Late loan"), None);
-    let awaits = format!(
-        "awaiting the owner: wall: {CONTRACTS} is out of step with an entry that awaits them: their `accept` writes it \
-         again, as `four-loops page` does"
-    );
-    assert_eq!(said(&project, 0)[0], awaits);
-    assert_eq!(project.at_terminal(&["accept"], "", &["yes"]).code(), 0);
-    assert_eq!(said(&project, 0).len(), 1, "the counts alone");
-    // An accepted concept that moves awaits nobody.
-    project.git(&["add", "-A"]);
-    project.git(&["mv", "src/gallery/late", "src/gallery/overdue"]);
-    assert_eq!(said(&project, 1)[0], STALE);
-}
-
-#[test]
-fn a_configuration_of_a_concept_that_is_gone_awaits_the_owner() {
-    let project = python();
-    std::fs::remove_file(project.root().join("src/gallery/run/CONCEPT.md")).unwrap();
-    let found = said(&project, 0);
-    assert!(found[0].starts_with(&format!("awaiting the owner: wall: {CONTRACTS} is out of step")), "{found:#?}");
-}
-
-#[test]
-fn a_configuration_that_would_hold_no_rule_is_removed() {
-    let project = python();
-    for folder in ["run", "importing"] {
-        std::fs::remove_file(project.root().join(format!("src/gallery/{folder}/__init__.py"))).unwrap();
-    }
-    assert_eq!(said(&project, 1)[0], STALE);
-    assert_eq!(project.ok(&["page"]), format!("removed: {CONTRACTS}\n"));
-    assert!(!project.root().join(CONTRACTS).exists());
-    assert_eq!(said(&project, 0).len(), 1, "the counts alone");
-    project.write(CONTRACTS, "[importlinter]\n");
-    assert_eq!(said(&project, 0).len(), 1, "a file that four-loops did not write");
     project.ok(&["page"]);
-    assert_eq!(project.read(CONTRACTS), "[importlinter]\n");
+    project.write("src/gallery/late/__init__.py", "");
+    assert!(mended().contains("gallery.late"));
+    std::fs::remove_dir_all(project.root().join("src/gallery/late")).unwrap();
+    project.ok(&["page"]);
+    // After the last concept has gone, the shared folder keeps its walls.
+    for folder in ["shared", "syncs"] {
+        project.write(&format!("src/{folder}/__init__.py"), "");
+    }
+    std::fs::remove_dir_all(project.root().join("src/gallery")).unwrap();
+    let whole = mended();
+    assert!(whole.contains("[importlinter:contract:shared]") && !whole.contains("gallery"), "{whole}");
+    // Where no folder is a package any more, nothing is to be written, and what is there is left alone.
+    std::fs::remove_file(project.root().join("src/shared/__init__.py")).unwrap();
+    assert_eq!(said(&project, 0).len(), 1, "the counts alone");
+    assert_eq!(project.ok(&["page"]), "Everything is in step with the entries: nothing is written.\n");
+    assert_eq!(project.read(CONTRACTS), whole);
 }
 
 /// What a link leads to may serve other projects.
 #[test]
-fn a_configuration_reached_through_a_link_is_neither_written_nor_removed() {
+fn a_configuration_reached_through_a_link_is_not_written() {
     for (link, file) in [(CONTRACTS, "import-linter.ini"), (".four-loops/walls", "rules/import-linter.ini")] {
         let project = python();
         let place = project.root().join(link);
@@ -312,20 +282,4 @@ fn a_configuration_reached_through_a_link_is_neither_written_nor_removed() {
         assert!(place.is_symlink() && project.read(&ours) == edited, "{link}");
         assert!(!project.root().join("src/gallery/run/CLAUDE.md").exists(), "nothing at all is written");
     }
-}
-
-/// The last concept is gone: once the owner says so, its walls go too, and the line for git knows it.
-#[test]
-fn accept_removes_a_configuration_that_would_hold_no_rule() {
-    let project = python();
-    project.commit("Define run and importing");
-    std::fs::remove_file(project.root().join("src/gallery/run/CONCEPT.md")).unwrap();
-    std::fs::remove_file(project.root().join("src/gallery/importing/CONCEPT.md")).unwrap();
-    let found = said(&project, 0);
-    assert!(found[0].starts_with(&format!("awaiting the owner: wall: {CONTRACTS} is out of step")), "{found:#?}");
-    let run = project.at_terminal(&["accept"], "", &["yes", "yes"]);
-    assert_eq!(run.code(), 0, "{}", run.stdout());
-    assert!(!project.root().join(CONTRACTS).exists());
-    assert_eq!(project.shell(run.stdout().lines().last().unwrap()).code(), 0, "{}", run.stdout());
-    assert_eq!(project.git(&["ls-files", ".four-loops"]), "");
 }

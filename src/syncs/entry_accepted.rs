@@ -365,9 +365,7 @@ impl Changed {
                 if !files.is_empty() {
                     self.named = project.concepts.iter().flat_map(named).collect();
                 }
-                for OutOfStep { file, text, .. } in files {
-                    if text.is_some() { &mut self.written } else { &mut self.removed }.insert(file);
-                }
+                self.written.extend(files.into_iter().map(|OutOfStep { file, .. }| file));
             }
             Err(Stop::Refused(reason)) => {
                 terminal::show(&format!("The page and the walls stay as they were, {reason}\n"));

@@ -137,8 +137,7 @@ import-linter, for a project in Python, in `.four-loops/walls/import-linter.ini`
 project's root: `lint-imports .four-loops/walls/import-linter.ini`, after `PYTHONPATH=src` where the packages lie in `src/`.
 
 The file is written when it would hold a contract, that is when the folder of a concept, or the shared one, holds an
-`__init__.py`. One that four-loops wrote and that would hold no contract any more is out of step, and `four-loops page`
-removes it; a file of that name without the head that four-loops writes is left alone.
+`__init__.py`. Elsewhere nothing is written, and a file that is there stays.
 
 import-linter sees less than `check`, which is the judge. It does not see a folder without an `__init__.py`, nor an import
 that is found from the project's root alone, `src.photos.run`, and refuses a contract between a concept and one whose folder
@@ -146,11 +145,6 @@ lies in its own. A concept whose code still lies beside its folder is forbidden 
 
 ## Out of step
 
-`four-loops check` compares that file with what `four-loops page` would write. Its head names the
-concepts' folders from which it was written, and the file must be exactly what these folders give. When it
-is, and lacks only the folders of concepts that await the owner, or has too many of them, it awaits the owner
-and fails nothing. A folder that holds no entry any more counts as one of these while some concept that the
-owner accepted is gone, since what they accepted does not say in which folder it was.
-
-Out of step in anything else is an error, which `four-loops page` mends, but for a file that is a link or
-lies in a folder that is one: it then [writes nothing](commands.md#page), and names the link.
+`four-loops check` compares that file with what `four-loops page` would write, and a difference is a note, which fails
+nothing. `four-loops page` writes the file again, and so does each acceptance. Until then, the server judges by the former
+walls or, once a package has another name, fails without a word of four-loops.

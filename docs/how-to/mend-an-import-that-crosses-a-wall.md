@@ -190,8 +190,8 @@ concepts is in the wrong place, and no move of code mends that.
 
 ## Check again
 
-In Python, a new folder that holds code, such as `shared/` with its first file, changes the walls' configuration.
-`four-loops page` writes it again:
+In Python, a new folder that holds code, such as `shared/` with its first file, changes the walls' configuration,
+and the check notes it until `four-loops page` writes it again:
 
 ```console
 $ four-loops page

@@ -110,8 +110,7 @@ a project that had a `Makefile`, which may hold no such target, it names the tes
 
 ## What it prints
 
-One line for each file, sorted by path. It begins with `removed:` for a configuration of the walls that would hold no
-rule any more, as that of [`four-loops page`](commands.md#page) does:
+One line for each file, sorted by path:
 
 ```text
 created: four-loops.toml

@@ -66,7 +66,6 @@ const PYTHON_KEEPS: &str = "
 enum Fate {
     Created,
     Completed,
-    Removed,
     Left,
 }
 
@@ -75,7 +74,6 @@ impl fmt::Display for Fate {
         f.write_str(match self {
             Fate::Created => "created",
             Fate::Completed => "completed",
-            Fate::Removed => "removed",
             Fate::Left => "left as it is",
         })
     }
@@ -253,10 +251,10 @@ impl Given {
     fn page(&mut self) -> Result<(), Stop> {
         for OutOfStep { file, text, .. } in entry_revised::out_of_step(&Project::read(&self.root)?)? {
             let there = self.root.join(&file).exists();
-            self.write(&file, text.as_deref()).map_err(|reason| format!("{file} is not written: {reason}"))?;
+            self.write(&file, &text).map_err(|reason| format!("{file} is not written: {reason}"))?;
             if self.files.get(&file) != Some(&Fate::Created) {
                 let written = if there { Fate::Completed } else { Fate::Created };
-                self.files.insert(file, text.map_or(Fate::Removed, |_| written));
+                self.files.insert(file, written);
             }
         }
         self.files.entry(page::HOST.into()).or_insert(Fate::Left);
@@ -268,11 +266,11 @@ impl Given {
         let place = self.root.join(file);
         let there = place.exists();
         let fate = match completed {
-            _ if !there => self.write(file, Some(whole)).map(|()| Fate::Created),
+            _ if !there => self.write(file, whole).map(|()| Fate::Created),
             None => Ok(Fate::Left),
             Some(completed) => file::read(&place).and_then(|written| match completed(&written)? {
                 text if text == written => Ok(Fate::Left),
-                text => self.write(file, Some(&text)).map(|()| Fate::Completed),
+                text => self.write(file, &text).map(|()| Fate::Completed),
             }),
         };
         if there || fate.is_ok() {
@@ -284,12 +282,10 @@ impl Given {
         }
     }
 
-    /// Writes a file whole, or removes one that is to have no text, unless it is reached through a link.
-    fn write(&self, file: &str, text: Option<&str>) -> Result<(), String> {
+    /// Writes a file whole, unless it is reached through a link.
+    fn write(&self, file: &str, text: &str) -> Result<(), String> {
         file::unlinked(&self.root, file)?;
-        let place = self.root.join(file);
-        let done = text.map_or_else(|| std::fs::remove_file(&place), |text| file::put(&place, text.as_bytes()));
-        done.map_err(|error| error.to_string())
+        file::put(&self.root.join(file), text.as_bytes()).map_err(|error| error.to_string())
     }
 
     /// What there is to know for git, the root of whose repository is this: the files that it ignores, and the
