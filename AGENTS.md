@@ -90,14 +90,15 @@ src/change.rs        the commands that change the store: init, adopt, write, res
 src/check.rs         the store's check: integrity, records, translations, the cache
 src/records.rs       decision records and difference records
 src/translation.rs   entries, `<concept>.<locale>.md`: front matter, digests, in step
-src/spec.rs          the specification as the runner describes it: declarations, spans,
+src/claim/description.rs
+                     the specification as the runner describes it: declarations, spans,
                      references, annotations, fragments, coverage, citations
 src/assembly.rs      each store's `.als` files, with the stores above it and its ties,
                      assembled into one module, and every place that the runner reports
                      mapped back to the file that was written
 src/migrate.rs       the move of a store from `spec/` and `en/` to pairs, verified
-src/alloy.rs         the Java runner: finding Java and the jar, compiling, the protocol
-src/checks.rs        the Alloy checks: consistent, not vacuous, distinct, independent,
+src/claim/alloy.rs   the Java runner: finding Java and the jar, compiling, the protocol
+src/claim/checks.rs  the Alloy checks: consistent, not vacuous, distinct, independent,
                      asserted; instances reused, failures confirmed, deadlines
 src/vocabulary.rs    words: splitting names, rejected words, retired names, homes
 src/adapter.rs       the Rust adapter: declarations of a source file, by tree-sitter
@@ -108,7 +109,7 @@ src/guidance.rs      what the hook adds of a name: its replacement, its bearers,
 src/wordnet.rs       a wordnet in WN-LMF, which `wordnet` reads for authors; never the hook
 src/sweep.rs         the whole tree checked against the vocabulary, and the baseline
 src/diff.rs          the store's change by meaning between a revision and the work tree
-java/                the runner, one Java file embedded in the binary, and Kodkod's
+src/claim/java/      the runner, one Java file embedded in the binary, and Kodkod's
                      MiniSat prover as upstream fixed it
 docs/                tutorials, how-to guides, reference, explanation (Diátaxis), and the
                      decisions about the tool; `book/` is the design of the two books

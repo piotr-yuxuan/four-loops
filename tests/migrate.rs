@@ -297,9 +297,9 @@ fn a_folder_that_cannot_be_removed_is_named_by_the_check() {
 /// did; with a fact dropped from its file, it is refused before anything is written.
 #[test]
 fn a_placement_that_would_change_a_meaning_is_refused() {
-    use four_loops::alloy::{Runner, Setup};
+    use four_loops::claim::alloy::{Runner, Setup};
+    use four_loops::claim::description::Description;
     use four_loops::migrate;
-    use four_loops::spec::Description;
     common::alloy();
     let cache = tempfile::tempdir().unwrap();
     let setup = Setup::from_environment(&four_loops::store::AlloySettings::default(), cache.path()).unwrap();

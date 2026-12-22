@@ -23,8 +23,8 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::alloy::{Exec, Runner, Setup, TIMEOUT};
-use crate::spec::Description;
+use crate::claim::alloy::{Exec, Runner, Setup, TIMEOUT};
+use crate::claim::description::Description;
 use crate::store::SpecSettings;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]

@@ -19,9 +19,9 @@ use serde_json::Value;
 
 use crate::store::{AlloySettings, digest};
 
-const SOURCE: &str = include_str!("../java/FourLoopsRunner.java");
+const SOURCE: &str = include_str!("java/FourLoopsRunner.java");
 /// Kodkod's MiniSat prover as upstream fixed it, ahead of the jar's copy, whose cores are empty.
-const PROVER: &str = include_str!("../java/MiniSatProver.java");
+const PROVER: &str = include_str!("java/MiniSatProver.java");
 /// This module, which phrases every request: a change to it may change the answers as much
 /// as a change to the runner may.
 const PROTOCOL: &str = include_str!("alloy.rs");

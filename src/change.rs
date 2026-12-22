@@ -11,9 +11,9 @@ use toml::value::Datetime;
 
 use crate::assembly::Sources;
 use crate::check::{self, Level};
+use crate::claim::description as spec;
 use crate::diff;
 use crate::records::{self, Acceptance, Decision, DecisionKind, DecisionStatus, Difference};
-use crate::spec;
 use crate::store::{self, Change, Kind, Lock, State, Store, Stores};
 use crate::translation::Entry;
 

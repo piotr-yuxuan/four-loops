@@ -15,7 +15,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use crate::spec::{Annotation, Description, Span};
+use crate::claim::description::{Annotation, Description, Span};
 use crate::store::{self, Stores};
 
 /// The first line of the assembled module.

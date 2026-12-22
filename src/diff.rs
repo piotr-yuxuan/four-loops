@@ -8,10 +8,10 @@ use std::fs;
 use std::path::Path;
 use std::process::{Command, Output};
 
-use crate::alloy::{Runner, Setup};
 use crate::assembly::{Assembly, Sources};
+use crate::claim::alloy::{Runner, Setup};
+use crate::claim::description::{self as spec, Description};
 use crate::records::{self, Decision, Difference};
-use crate::spec::{self, Description};
 use crate::store::{self, Lock, Store, Stores};
 use crate::translation::Entry;
 

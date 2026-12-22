@@ -11,9 +11,9 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use crate::alloy::{Runner, Setup};
 use crate::assembly::{self, Assembly};
-use crate::spec::{self, Description};
+use crate::claim::alloy::{Runner, Setup};
+use crate::claim::description::{self as spec, Description};
 use crate::store::{self, AlloySettings, Lock, Store};
 use crate::translation::Entry;
 
@@ -470,7 +470,7 @@ fn put_back(written: Vec<(PathBuf, Option<Vec<u8>>)>) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::spec::{Paragraph as Rule, Sig, Span};
+    use crate::claim::description::{Paragraph as Rule, Sig, Span};
 
     /// A description of a signature `A` and a fact `F`, each in the file and at the line given.
     fn description(sig: (&str, usize), fact: (&str, usize)) -> Description {

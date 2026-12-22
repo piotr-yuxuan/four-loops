@@ -9,17 +9,17 @@ use std::path::Path;
 
 use toml::value::Datetime;
 
-use crate::alloy::{Runner, Setup};
-use crate::checks::{self, Checks, Report};
+use crate::claim::alloy::{Runner, Setup};
+use crate::claim::checks::{self, Checks, Report};
 
 /// The sources of the checks, of the reading of the specification that they derive from,
 /// and of its assembly, whose digests key the cache: a change to any runs Alloy again.
-const CHECKS: &str = include_str!("checks.rs");
-const SPEC: &str = include_str!("spec.rs");
+const CHECKS: &str = include_str!("claim/checks.rs");
+const SPEC: &str = include_str!("claim/description.rs");
 const ASSEMBLY: &str = include_str!("assembly.rs");
 use crate::assembly::{self, Assembly, Sources};
+use crate::claim::description::{self as spec, Coverage, Description};
 use crate::records::{self, Decision, Difference};
-use crate::spec::{self, Coverage, Description};
 use crate::store::{self, Concepts, Kind, Store, Stores};
 use crate::translation::Entry;
 use crate::vocabulary::Avoid;
