@@ -41,10 +41,10 @@ first time.
 First see that git holds every change that you made to these files. What was never committed is lost when they are removed:
 
 ```console
-$ git status --short .claude
+$ git status --short --ignored .claude
 ```
 
-If that prints anything, commit it. Then:
+If that prints anything, commit it. A line that begins with `!!` is a file that git ignores: keep a copy of it yourself. Then:
 
 ```console
 $ rm -r .claude/skills/concept-design .claude/skills/cold-reader .claude/agents/cold-reader.md
