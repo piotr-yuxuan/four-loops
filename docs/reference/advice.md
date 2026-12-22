@@ -64,7 +64,7 @@ and 14 more
 When no concept and no name holds the word, the entries that are nearest to it follow, three at most:
 
 ```text
-no concept and no name holds *schedule of work*; nearest:
+no concept and no name holds *schedule of work*; the concepts nearest to it:
 *Run* (src/run/): carry out a piece of work and say how it ended, so that nobody has to guess whether it was done
 ```
 
@@ -147,7 +147,7 @@ project sets itself, one wrong in ten. So a remark is a meaning to weigh, not an
 A new type is also shown the entries that share the most words with it, whether a remark was made or not:
 
 ```text
-`ImportResult` is a new type; nearest: *Run* (src/run/): carry out a piece of work and say how it ended, so that nobody has to guess whether it was done. Say in one line which it is: the same, a kind of, a part of, or unrelated.
+`ImportResult` is a new type; the concepts nearest to it: *Run* (src/run/): carry out a piece of work and say how it ended, so that nobody has to guess whether it was done. Say in your answer, in one line, whether it is one of them, a kind of one, a part of one, or none.
 ```
 
 The words of the type are those of its name and of its fields, or its variants. Those of an entry are in its name,

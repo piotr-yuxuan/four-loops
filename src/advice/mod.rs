@@ -171,8 +171,8 @@ pub fn advise(items: &[Item], edited: Edited, added: &[Name]) -> Advice {
     let shown = types.filter(|(_, nearest)| !nearest.is_empty()).take(REMARKS).map(|(name, nearest)| {
         let nearest: Vec<String> = nearest.into_iter().map(near_line).collect();
         format!(
-            "`{}` is a new type; nearest: {}. Say in one line which it is: the same, a kind of, a part of, or \
-             unrelated.",
+            "`{}` is a new type; the concepts nearest to it: {}. Say in your answer, in one line, whether it is one \
+             of them, a kind of one, a part of one, or none.",
             name.name,
             nearest.join("; ")
         )
@@ -297,7 +297,7 @@ pub fn answer(items: &[Item], phrase: &str, names: &[Holder]) -> String {
     }
     if lines.is_empty() {
         let near = near(items, &given, 1);
-        let end = if near.is_empty() { "" } else { "; nearest:" };
+        let end = if near.is_empty() { "" } else { "; the concepts nearest to it:" };
         lines.push(format!("no concept and no name holds *{phrase}*{end}"));
         lines.extend(near.into_iter().take(NEAREST).map(near_line));
     }

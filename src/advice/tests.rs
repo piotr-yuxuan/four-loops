@@ -249,13 +249,13 @@ fn names_of_the_same_words_are_told_once() {
 #[test]
 fn a_new_type_is_shown_its_nearest_entries() {
     let given = told("src/a.rs", Place::Elsewhere, "enum Ended { Work, Session, Picture, Bring }\n");
-    let near = "`Ended` is a new type; nearest: *Importing* (src/importing/): bring the owner's pictures in; *Run* \
+    let near = "`Ended` is a new type; the concepts nearest to it: *Importing* (src/importing/): bring the owner's pictures in; *Run* \
                 (src/run/): carry out a piece of work and say how it ended, so that nobody has to guess whether it was \
-                done. Say in one line which it is: the same, a kind of, a part of, or unrelated.";
+                done. Say in your answer, in one line, whether it is one of them, a kind of one, a part of one, or none.";
     assert_eq!(given, [near]);
     // The concept in whose folder the type lies is not shown, and a function is no type.
     let inside = told("src/importing/a.rs", Place::Item("Importing"), "enum Ended { Work, Session, Picture }\n");
-    assert!(inside[0].contains("nearest: *Run*") && !inside[0].contains("*Importing*"), "{inside:?}");
+    assert!(inside[0].contains("nearest to it: *Run*") && !inside[0].contains("*Importing*"), "{inside:?}");
     assert!(told("src/a.rs", Place::Elsewhere, "fn work_ended() {}\n").is_empty());
 }
 
