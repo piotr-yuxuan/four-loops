@@ -608,6 +608,23 @@ fn a_claim_that_does_not_break_is_not_asked() {
     assert!(!project.root().join(".four-loops/questions").exists());
 }
 
+/// Each file stops the check before its claims, whose names say nothing yet: the refusal gives the reason.
+#[test]
+fn a_claim_that_was_not_tried_is_refused_with_the_reason() {
+    let broken = "assert Kept { some A }\ncheck Kept\n";
+    for (claims, reason) in [
+        ("sig A {}\nfact { after some A }\n", "static: `after`: claims know no time"),
+        ("sig A {}\nfact { some A }\nfact { no A }\n", "consistent: the claims: no instance satisfies every fact"),
+        ("sig A {}\n// a note\rfact { no A }\n", "src/shelf/CONCEPT.als:2:10: a carriage return alone"),
+    ] {
+        let project = project(&format!("{claims}{broken}"), "");
+        let ask = project.run(&["question", "ask", "why", "--claim", "shelf.Kept"], "");
+        assert_eq!(ask.code(), 1, "{claims:?}: {}", ask.stderr());
+        assert!(ask.stderr().contains(reason), "{claims:?}: {}", ask.stderr());
+        assert!(!project.root().join(".four-loops/questions").exists(), "{claims:?}");
+    }
+}
+
 /// While its question is open, a claim that breaks awaits the owner, who is asked once.
 #[test]
 fn a_broken_claim_fails_until_its_question_is_open() {

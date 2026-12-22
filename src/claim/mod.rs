@@ -45,7 +45,7 @@ pub struct Item {
 impl Item {
     /// Why Alloy would not read the claims as a person does, with the place, if so. Alloy ends a line at a carriage
     /// return alone, where a person sees one line go on: what follows one in a comment is no comment.
-    pub fn misread(&self) -> Option<String> {
+    fn misread(&self) -> Option<String> {
         let text = self.text.replace("\r\n", "\n");
         let (before, _) = text.split_once('\r')?;
         let line = before.matches('\n').count() + 1;
@@ -63,15 +63,15 @@ pub fn divides(line: &str) -> bool {
 
 /// Checks the claims of each item, in order, in one JVM, which starts only for those that the cache
 /// does not know, or for all when `fresh` asks for Alloy again. What stops one item costs no other its
-/// verdicts.
+/// verdicts. Claims that Alloy would misread are refused without it, and so also where it is missing.
 pub fn check(items: &[Item], settings: &Settings, fresh: bool) -> Vec<Result<Report, Failure>> {
-    match Setup::from_environment(settings) {
-        Ok(setup) => {
-            let mut checker = Checker { setup, runner: None };
-            items.iter().map(|item| checker.report(item, fresh)).collect()
-        }
-        Err(reason) => items.iter().map(|_| Err(Failure::Missing(reason.clone()))).collect(),
-    }
+    let mut checker = Setup::from_environment(settings).map(|setup| Checker { setup, runner: None });
+    let reports = items.iter().map(|item| match (item.misread(), &mut checker) {
+        (Some(reason), _) => Err(Failure::Refused(reason)),
+        (None, Ok(checker)) => checker.report(item, fresh),
+        (None, Err(reason)) => Err(Failure::Missing(reason.clone())),
+    });
+    reports.collect()
 }
 
 /// The JVM of a check, from the first item that needs it to the end; it ends with this.

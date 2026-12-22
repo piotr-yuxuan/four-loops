@@ -57,7 +57,9 @@ What the input gives of `case` and of the two endings stands in the place of the
 easier to judge than atoms. `about` and `from` are refused there. A `run` that breaks because it finds nothing
 has no counterexample, so that the input must tell the case.
 
-A claim that holds, or that nobody could check, is not asked.
+A claim that holds, or that nobody could check, is not asked. No claim is checked in a file that holds [a word of
+time](claims.md#actions-over-two-moments) or [a carriage return alone](claims.md#the-file), nor in one whose facts
+contradict each other: the refusal then says which of these it is.
 
 ## The file
 

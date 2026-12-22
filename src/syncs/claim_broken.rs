@@ -6,7 +6,7 @@ use super::command_line::Stop;
 use super::project::{Found, Project};
 use super::terminal;
 use crate::acceptance;
-use crate::claim::{self, Outcome, Verdict};
+use crate::claim::{self, Kind, Outcome, Verdict};
 use crate::question::{Ending, Known, Question};
 
 /// How the case of a claim that breaks may end, where its asker says no better.
@@ -50,6 +50,14 @@ pub fn known(project: &Project, named: &str) -> Result<Known, Stop> {
     let item = found.claims.as_ref().ok_or_else(none)?;
     let report = claim::check(std::slice::from_ref(item), &project.settings.claims, false).remove(0);
     let report = report.map_err(|failure| Stop::Refused(format!("nothing is known of {named}: {failure}")))?;
+    // Either of these ends the check before any claim is tried.
+    let ends = |verdict: &&Verdict| {
+        matches!(verdict.kind, Kind::Static | Kind::Consistent) && verdict.outcome != Outcome::Passed
+    };
+    if let Some(Verdict { kind, subject, detail, .. }) = report.verdicts.iter().find(ends) {
+        let reason = format!("{}: {subject}: {detail}", kind.word());
+        return Err(Stop::Refused(format!("nobody knows whether {named} breaks: {reason}")));
+    }
     let mut verdicts = report.verdicts.iter().filter(|verdict| verdict.claim.is_some() && verdict.subject == label);
     // Two commands may bear one name, such as an assertion that is checked at two scopes.
     let first = verdicts.clone().next().ok_or_else(none)?;
