@@ -181,6 +181,19 @@ error: claim: src/shelf/CONCEPT.als:2:10: a carriage return alone, where Alloy e
 error: claim: src/loan/CONCEPT.als:7:18: the character U+2028, where Alloy ends the line: write a newline, or remove it
 ```
 
+What Alloy finds odd in claims that it accepts is a note, in its own words, with the place that it gives: a variable
+that nothing uses, or a term that is always empty. Here the state is left out before `outcome`, where
+`s.started.(s.outcome)` was meant. The assertion holds, but for nothing, and only the note tells:
+
+```alloy
+assert NoneStartedHasEnded { all s: State | no s.started.outcome }
+check NoneStartedHasEnded for 4
+```
+
+```console
+note: claim: src/run/CONCEPT.als:33:57: Alloy warns: The join operation here always yields an empty set. Left type = {this/Run} Right type = {this/State->this/Run->this/Outcome}
+```
+
 A command without a verdict reads so:
 
 ```console

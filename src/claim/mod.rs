@@ -18,6 +18,7 @@ pub use alloy::Failure;
 use alloy::{Runner, Setup};
 pub use checks::{Claim, Kind, Outcome, Report, Verdict};
 pub use counterexample::Counterexample;
+pub use description::Warning;
 pub use settings::Settings;
 
 /// The name of the file of a concept's claims, in its folder.

@@ -777,6 +777,22 @@ fn the_claims_are_checked_as_proposed() {
     assert_eq!(told(&project, 0), Vec::<String>::new());
 }
 
+/// The slip of the reference: its claims, added to those of *Run*, pass.
+#[test]
+fn what_alloy_warns_of_is_a_note() {
+    let page = include_str!("../docs/reference/claims.md");
+    let (_, slip) = page.rsplit_once("```alloy\n").unwrap();
+    let (slip, _) = slip.split_once("```").unwrap();
+    let project = run_with("", "");
+    project.write("src/run/CONCEPT.als", &format!("{}\n{slip}", project.read("src/run/CONCEPT.als")));
+    for _ in 0..2 {
+        let notes: Vec<String> =
+            told(&project, 0).into_iter().filter(|line| !line.contains("quotes no sentence")).collect();
+        let [warned] = notes.as_slice() else { panic!("one warning, from the cache as from Alloy: {notes:#?}") };
+        assert!(page.contains(&format!("```console\n{warned}\n```")), "{warned}");
+    }
+}
+
 /// The solver chooses the atoms; the lines are those of the reference all the same.
 #[test]
 fn a_broken_claim_is_told_with_its_case_and_the_command_that_asks_it() {

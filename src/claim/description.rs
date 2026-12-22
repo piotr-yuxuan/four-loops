@@ -3,7 +3,7 @@
 
 use std::collections::BTreeSet;
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 /// Where a declaration begins, from 1.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
@@ -70,11 +70,20 @@ pub struct Time {
     pub word: String,
 }
 
+/// What Alloy finds odd in claims that it accepts, such as a join that is always empty, and where, from 1.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Warning {
+    pub line: usize,
+    pub column: usize,
+    pub message: String,
+}
+
 /// What the runner says of a parsed file of claims.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 pub struct Description {
     /// All that speaks of time in the claims' own files.
     pub time: BTreeSet<Time>,
+    pub warnings: Vec<Warning>,
     pub sigs: Vec<Sig>,
     /// The predicates and the functions, whose places here are the runner's indices of them.
     pub functions: Vec<Function>,

@@ -316,6 +316,9 @@ impl Checked {
             };
             self.found(level, "claim", format!("{place}: {said}"));
         }
+        for claim::Warning { line, column, message } in &report.warned {
+            self.found(Level::Note, "claim", format!("{}:{line}:{column}: Alloy warns: {message}", item.path));
+        }
         if let Some(warning) = &report.warning {
             self.found(Level::Note, "claim", warning.clone());
         }

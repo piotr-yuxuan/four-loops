@@ -27,7 +27,7 @@ use serde_json::Value;
 
 use super::alloy::{Exec, Failure, Formula, Runner, Setup};
 use super::counterexample::Counterexample;
-use super::description::{Description, Paragraph};
+use super::description::{Description, Paragraph, Warning};
 use super::sentence;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -112,6 +112,8 @@ pub struct Report {
     #[serde(skip)]
     pub cached: bool,
     pub verdicts: Vec<Verdict>,
+    /// What Alloy itself warns of, which fails nothing.
+    pub warned: Vec<Warning>,
     /// Runs of the solver, by kind of check.
     pub runs: BTreeMap<String, u32>,
     /// Pairs of candidates of the same type, which the distinctness check must tell apart.
@@ -242,7 +244,8 @@ impl<'a> Checks<'a> {
             " with the jar's natives"
         };
         let solver = format!("{}{build}, Alloy {}", ready.solver, ready.alloy);
-        let report = Report { solver, warning: ready.warning.clone(), pairs: pairs.len(), ..Report::default() };
+        let (warned, warning) = (context.description.warnings.clone(), ready.warning.clone());
+        let report = Report { solver, warned, warning, pairs: pairs.len(), ..Report::default() };
         Checks { runner, context, probes, pairs, variant: false, restarts: 0, report }
     }
 

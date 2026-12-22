@@ -1,5 +1,6 @@
 import edu.mit.csail.sdg.alloy4.A4Reporter;
 import edu.mit.csail.sdg.alloy4.Err;
+import edu.mit.csail.sdg.alloy4.ErrorWarning;
 import edu.mit.csail.sdg.alloy4.Pair;
 import edu.mit.csail.sdg.alloy4.Pos;
 import edu.mit.csail.sdg.alloy4.Version;
@@ -148,7 +149,16 @@ public final class FourLoopsRunner {
         switch (words[0]) {
             case "load" -> {
                 modules.clear();
-                OUT.println(load(words[1], words[2], new LinkedHashMap<>()));
+                String root = new File(words[2]).getAbsolutePath();
+                List<Json> warnings = new ArrayList<>();
+                A4Reporter reporter = new A4Reporter() {
+                    @Override
+                    public void warning(ErrorWarning warning) {
+                        if (own(warning.pos.filename, root))
+                            warnings.add(new Json().put("line", warning.pos.y).put("column", warning.pos.x).put("message", warning.msg.replace('\n', ' ').trim()));
+                    }
+                };
+                OUT.println(load(words[1], root, new LinkedHashMap<>(), reporter).put("warnings", warnings));
             }
             case "variant" -> OUT.println(variant(words[1], words[2]));
             case "probes" -> OUT.println(probes(words[1], words[2]));
@@ -167,12 +177,11 @@ public final class FourLoopsRunner {
     }
 
     /** Parses a root file, with the texts given for some files in place of theirs. */
-    private Json load(String name, String root, Map<String, String> sources) {
+    private Json load(String name, String root, Map<String, String> sources, A4Reporter reporter) {
         Version.experimental = true;
-        String canonical = new File(root).getAbsolutePath();
-        CompModule world = CompUtil.parseEverything_fromFile(A4Reporter.NOP, sources, canonical);
-        modules.put(name, new Module(world, sources, canonical, new ArrayList<>(), new ArrayList<>()));
-        return describe(world, sources, canonical);
+        CompModule world = CompUtil.parseEverything_fromFile(reporter, sources, root);
+        modules.put(name, new Module(world, sources, root, new ArrayList<>(), new ArrayList<>()));
+        return describe(world, sources, root);
     }
 
     /** Whether a file is the claims' own: under its root's folder, not a library. */
@@ -320,7 +329,7 @@ public final class FourLoopsRunner {
                 text.insert(insert.getKey(), insert.getValue());
             if (own(file.getKey(), source.root())) texts.put(file.getKey(), text.toString());
         }
-        return load(name, source.root(), texts);
+        return load(name, source.root(), texts, A4Reporter.NOP);
     }
 
     /**
