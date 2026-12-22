@@ -79,7 +79,7 @@ shown.
 ### Without a word
 
 `four-loops ask` alone prints every [name](#which-names-are-read) of the code, for whoever looks for one idea under two names or
-for two ideas under one:
+for two ideas under one ([look for ideas that drifted](../how-to/look-for-ideas-that-drifted.md)):
 
 ```text
 src/importing/session.py:1 file session Importing
