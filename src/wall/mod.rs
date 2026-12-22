@@ -211,7 +211,8 @@ impl Walls {
             ),
             _ => format!(
                 "{crosses} If this is a reaction of one to the other, it belongs in {syncs}; if it is a name or a \
-                 value without meaning, in {shared}. Do not copy the type."
+                 value without meaning, in {shared}. A value with a meaning stays where it is, and a \
+                 synchronization hands it over. Do not copy the type."
             ),
         }
     }

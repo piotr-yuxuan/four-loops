@@ -98,7 +98,7 @@ fn passes_its_own_check(project: &Project, tests: &str) {
     assert!(said.contains(tests), "{said}");
     let lines: Vec<&str> = said.lines().collect();
     assert!(lines.contains(&"awaiting the owner: acceptance: Run was never accepted"), "{said}");
-    assert!(said.contains("claims: 10 of 10 checks passed"), "{said}");
+    assert!(said.contains("claims: 14 of 14 checks passed"), "{said}");
     assert!(lines.last().unwrap().starts_with("passed; 1 awaits the owner: "), "{said}");
     assert!(!said.contains("note: ") && !said.contains(": page: ") && !said.contains(": wall: "), "{said}");
     let bare = at(project, folder, "sed -n 's/^\\t@if/if/p' Makefile | PATH=/nowhere /bin/sh");
@@ -202,7 +202,7 @@ fn each_claim_of_the_example_can_break() {
         let named = ["EndsOnce", "StartedFirst", "Story", "ToldLater"];
         let error = |name: &&str| {
             let mut errors = said.lines().filter(|line| line.starts_with("error: claim: "));
-            errors.any(|line| line.contains(&format!(": {name}: ")))
+            errors.any(|line| line.contains(&format!(": {name}: ")) || line.contains(&format!(": {name} breaks: ")))
         };
         assert_eq!(named.into_iter().filter(error).collect::<Vec<_>>(), broken, "{to:?}:\n{said}");
     }

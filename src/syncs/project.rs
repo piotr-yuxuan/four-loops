@@ -7,6 +7,7 @@ use std::process::Command;
 
 use serde::Deserialize;
 
+use super::command_line::Stop;
 use crate::acceptance::{self, Acceptance, Item, Standing, Texts};
 use crate::question::{self, Question};
 use crate::shared::{file, path};
@@ -110,13 +111,18 @@ impl Found {
         let title = |texts: &Texts| texts.get(concept::FILE).map(|text| concept::title(text).map(str::to_owned));
         let folder = path::relative(root, folder);
         let name = title(&written).or_else(|| title(&proposal)).flatten();
-        let name = name.unwrap_or_else(|| folder.rsplit('/').next().unwrap_or_default().to_owned());
+        let place = folder.rsplit('/').next().unwrap_or_default().to_owned();
+        let name = name.unwrap_or_else(|| place.clone());
         let item = Item { name, files: written, proposal };
         let mut proposed = item.as_proposed();
         Ok(Found {
             concept: concept::Concept { folder, entry: entry(&proposed).expect("the folder holds an entry") },
             file: given[concept::FILE].clone(),
-            claims: proposed.remove(claim::FILE).map(|text| claim::Item { path: given[claim::FILE].clone(), text }),
+            claims: proposed.remove(claim::FILE).map(|text| claim::Item {
+                name: place,
+                path: given[claim::FILE].clone(),
+                text,
+            }),
             written: entry(&item.files),
             item,
             accepted: None,
@@ -188,6 +194,28 @@ impl Project {
         });
         let questions = kept(root, question::FOLDER, Question::read)?;
         Ok(Project { root: root.to_owned(), settings, concepts, gone: gone.collect(), questions })
+    }
+
+    /// The concept in this folder, else the one of this name, else the one in a folder whose path ends with this
+    /// part, in any case. A name that several concepts bear in the same way chooses none of them.
+    pub fn concept(&self, named: &str) -> Result<&Found, Stop> {
+        let folder = path::relative(Path::new(""), &path::normalize(Path::new(named))).to_lowercase();
+        let key = acceptance::key(named);
+        let ways: [&dyn Fn(&Found) -> bool; 3] = [
+            &|found| found.concept.folder.to_lowercase() == folder,
+            &|found| acceptance::key(&found.item.name) == key,
+            &|found| found.concept.folder.to_lowercase().rsplit('/').next() == Some(&folder),
+        ];
+        let found = ways.map(|way| self.concepts.iter().filter(|found| way(found)).collect::<Vec<_>>());
+        match found.into_iter().find(|found| !found.is_empty()).as_deref() {
+            None => Err(Stop::Unable(format!("no concept of this project is named {named:?}, nor its folder"))),
+            Some([found]) => Ok(found),
+            Some(several) => {
+                let folders: Vec<&str> = several.iter().map(|found| found.concept.folder.as_str()).collect();
+                let folders = folders.join(", ");
+                Err(Stop::Unable(format!("{named:?} names several concepts: write the folder of one: {folders}")))
+            }
+        }
     }
 
     /// The text of a file, none when it does not exist. The path is from the root.

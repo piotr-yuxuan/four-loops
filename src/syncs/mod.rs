@@ -3,6 +3,7 @@
 
 mod agent_edits_entry;
 mod check;
+mod claim_broken;
 mod claude_settings;
 mod command_line;
 mod entry_accepted;

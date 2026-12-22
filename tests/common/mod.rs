@@ -156,6 +156,38 @@ impl Project {
     }
 }
 
+/// A Java that counts how often it starts, with a cache of its own, which knows no claim yet.
+pub struct CountedJava {
+    folder: tempfile::TempDir,
+}
+
+impl CountedJava {
+    pub fn new() -> CountedJava {
+        use std::os::unix::fs::PermissionsExt;
+        let java = CountedJava { folder: tempfile::tempdir().expect("a temporary folder") };
+        let bin = java.folder.path().join("bin");
+        std::fs::create_dir_all(&bin).unwrap();
+        let real = std::env::var("JAVA_HOME").map(|home| format!("{home}/bin/")).unwrap_or_default();
+        let count = format!("echo start >> '{}'\n", java.folder.path().join("starts").display());
+        for (tool, first) in [("java", count.as_str()), ("javac", "")] {
+            let file = bin.join(tool);
+            std::fs::write(&file, format!("#!/bin/sh\n{first}exec '{real}{tool}' \"$@\"\n")).unwrap();
+            std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        java
+    }
+
+    /// `four-loops check` in a project, under this Java and this cache.
+    pub fn check(&self, project: &Project) -> Run {
+        let folder = self.folder.path().display();
+        project.shell(&format!("JAVA_HOME='{folder}' FOUR_LOOPS_CACHE='{folder}/cache' four-loops check"))
+    }
+
+    pub fn starts(&self) -> usize {
+        std::fs::read_to_string(self.folder.path().join("starts")).unwrap_or_default().lines().count()
+    }
+}
+
 /// A whole entry of a concept of this name, with nothing to say against it.
 pub fn entry(name: &str) -> String {
     format!(

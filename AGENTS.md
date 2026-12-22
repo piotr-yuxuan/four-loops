@@ -34,8 +34,8 @@ in the owner's words what it means: read it before you write there.
   synchronization, never by a copy.
 - Only the owner changes an entry, or its claims, `CONCEPT.als`. To propose a change, write the whole new text
   to `CONCEPT.proposed.md`, or `CONCEPT.proposed.als`, in the same folder, and ask the owner to run
-  `four-loops accept <concept>`. When an edit is refused with "File is in a directory that is denied by your
-  permission settings", this is why.
+  `four-loops accept <concept>`. Where such a file is there already, go on from it: it waits for the owner too.
+  When an edit is refused with "File is in a directory that is denied by your permission settings", this is why.
 - Before each commit, run `four-loops check` and mend every error. What awaits the owner is no error.
 
 The concepts, each with its folder:
@@ -127,6 +127,10 @@ To judge the tests of a concept:
 four-loops' own concepts are the entries of `src/<concept>/CONCEPT.md`, which `four-loops.toml` names
 and `make check` checks with the binary under development, their page and their walls included.
 
+Their claims, `CONCEPT.als` beside the entry, are checked with them. `tests/own_claims.rs` plants one fault
+at a time in the actions of these claims, and names every claim that then breaks. Give a claim that you add
+its fault there: one that no fault breaks says nothing.
+
 `.concepts/` is the old store of the same concepts, as the code was before it was organised by concept.
 Leave it alone until it is retired: the hook of the installed `four-loops` guards it and speaks of it, and
 nothing in the tree reads it, so that its advice on homes says nothing of the code below. Never run
@@ -141,8 +145,12 @@ four-loops.toml      where four-loops finds the concepts of this repository
 src/main.rs          the entry point, which only calls `syncs`
 src/concept/         Concept: the format of an entry, read, with all that is wrong with one
 src/claim/           Claim: all that runs Alloy, an item's claims checked, the report cached
-src/claim/checks.rs  the checks: consistent, not vacuous, distinct, independent, asserted;
+src/claim/checks.rs  the checks: static, consistent, not vacuous, distinct, independent, asserted;
                      instances reused, failures confirmed, deadlines
+src/claim/sentence.rs
+                     the sentence that a claim quotes in the comment above it
+src/claim/counterexample.rs
+                     the case that breaks a claim, and the lines that tell it
 src/claim/alloy.rs   the Java runner: finding Java and the jar, compiling, the protocol
 src/claim/description.rs
                      a file of claims as the runner describes it
@@ -166,7 +174,8 @@ src/syncs/           the synchronizations, one file per reaction: `check.rs`, al
                      settings, its concepts as proposed and as accepted, and its questions, read
                      once; `entry_revised.rs`, `page`, all that is made from the entries, written or
                      found out of step; `entry_accepted.rs`, `accept` and `decline`, and `after`, all that
-                     follows from an acceptance; `question_answered.rs`, `question`;
+                     follows from an acceptance; `claim_broken.rs`, what the check says of a claim that
+                     breaks, and the question that it raises; `question_answered.rs`, `question`;
                      `agent_edits_entry.rs`, the edits and the commands that an agent is refused;
                      `subagent_starts.rs`, the page given to a subagent; `template.rs`, `init`, what a
                      project is given; `claude_settings.rs`, what Claude Code's settings of a

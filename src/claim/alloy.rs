@@ -1,9 +1,9 @@
 //! The Java runner that drives Alloy 6.2, behind a narrow contract.
 //!
 //! The runner is one Java file embedded in this binary. On first use it is compiled with the
-//! JDK's `javac` against the Alloy jar into the cache, then run as one child process for the
-//! whole of a check, so that the JVM starts once. A request is one line of tab-separated
-//! words: `load`, `variant`, `probes`, `exec`, `command`, `quit`. Each answer is JSON
+//! JDK's `javac` against the Alloy jar into the cache, then run as one child process for every
+//! item of a check, so that the JVM starts once. A request is one line of tab-separated
+//! words: `load`, `variant`, `probes`, `exec`, `holds`, `command`, `quit`. Each answer is JSON
 //! objects, one per line, closed by `{"done":true}`; an object with `error` is a refusal,
 //! such as claims that do not parse, with its position. Standard output carries
 //! the protocol only. A command past its deadline halts the JVM with status 3, which this
@@ -160,14 +160,16 @@ pub enum Failure {
     Refused(String),
     /// A command passed its deadline, after which the runner is gone.
     Deadline,
-    /// Java or Alloy is missing, or stopped: nothing is decided.
+    /// Java did not start, or stopped: nothing is decided.
     Stopped(String),
+    /// The environment gives no Alloy to ask, whatever the item.
+    Missing(String),
 }
 
 impl std::fmt::Display for Failure {
     fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
         match self {
-            Failure::Refused(reason) | Failure::Stopped(reason) => f.write_str(reason),
+            Failure::Refused(reason) | Failure::Stopped(reason) | Failure::Missing(reason) => f.write_str(reason),
             Failure::Deadline => f.write_str("a command passed its deadline"),
         }
     }
@@ -189,7 +191,17 @@ pub struct Runner {
     _scratch: tempfile::TempDir,
 }
 
-/// One command for the runner: an expression to run or check in a loaded module.
+/// What a command asks of a loaded module.
+#[derive(Debug, Clone, Copy)]
+pub enum Formula<'a> {
+    /// An expression of Alloy, to run or check.
+    Expression(&'a str),
+    /// Whether some values satisfy a predicate, by its index in the description. The runner builds the
+    /// question from the parsed predicate, at the scope alone.
+    Predicate(usize),
+}
+
+/// One command for the runner: a formula to run or check in a loaded module.
 #[derive(Debug, Clone)]
 pub struct Exec<'a> {
     pub module: &'a str,
@@ -202,7 +214,7 @@ pub struct Exec<'a> {
     pub facts_always: bool,
     /// Whether to ask for the facts that make an unsatisfiable command so.
     pub core: bool,
-    pub expression: &'a str,
+    pub formula: Formula<'a>,
 }
 
 impl Runner {
@@ -299,7 +311,8 @@ impl Runner {
         }
     }
 
-    /// Parses a module from its root file, under a name for later requests, and describes it.
+    /// Parses a module from its root file, under a name for later requests, and describes it. The
+    /// runner forgets every other module, so that it holds one item at a time.
     pub fn load(&mut self, module: &str, root: &Path) -> Result<Value, Failure> {
         let root = root.to_string_lossy();
         single(self.request(&["load", module, &root])?)
@@ -320,10 +333,16 @@ impl Runner {
         single(self.request(&["probes", module, &file.to_string_lossy()])?).map(drop)
     }
 
-    /// Runs or checks one expression; see [`Failure::Deadline`].
+    /// Runs or checks one formula; see [`Failure::Deadline`].
     pub fn exec(&mut self, exec: &Exec) -> Result<Value, Failure> {
         let flag = |on: bool| if on { "1" } else { "0" };
         let (scope, steps) = (exec.scope.to_string(), exec.steps.to_string());
+        let expression = match exec.formula {
+            Formula::Expression(expression) => expression,
+            Formula::Predicate(index) => {
+                return single(self.request(&["holds", exec.module, exec.label, &index.to_string(), &scope])?);
+            }
+        };
         single(self.request(&[
             "exec",
             exec.module,
@@ -333,7 +352,7 @@ impl Runner {
             &steps,
             flag(exec.facts_always),
             flag(exec.core),
-            exec.expression,
+            expression,
         ])?)
     }
 

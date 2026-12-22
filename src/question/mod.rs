@@ -96,11 +96,38 @@ struct Asked {
     recommendation: Option<Recommendation>,
 }
 
+/// What is known of a question before its asker writes anything, as when it comes from something that is at odds
+/// with itself. The asker may tell the case and its endings better, and not say what it is about.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Known {
+    pub about: String,
+    pub from: String,
+    pub case: Option<String>,
+    pub endings: Vec<Ending>,
+}
+
 impl Question {
-    /// Asks a question on a day, from the text that an asker gives, or says why it is none.
-    pub fn ask(text: &str, asked: Day) -> Result<Question, String> {
-        let Asked { about, from, case, endings, recommendation } =
-            toml::from_str(text).map_err(|error| error.to_string().trim_end().to_owned())?;
+    /// Asks a question on a day, from the text that an asker gives and what was known before, or says why it is
+    /// none.
+    pub fn ask(text: &str, known: Option<Known>, asked: Day) -> Result<Question, String> {
+        let said = |error: toml::de::Error| error.to_string().trim_end().to_owned();
+        let Asked { about, from, case, endings, recommendation } = match known {
+            None => toml::from_str(text).map_err(said)?,
+            Some(known) => {
+                let mut given: toml::Table = toml::from_str(text).map_err(said)?;
+                for (key, value) in [("about", known.about), ("from", known.from)] {
+                    if given.insert(key.into(), value.into()).is_some() {
+                        return Err(format!("`{key}` is known already: leave it out"));
+                    }
+                }
+                if let Some(case) = known.case {
+                    given.entry("case").or_insert(case.into());
+                }
+                let endings = toml::Value::try_from(known.endings).expect("endings serialize");
+                given.entry("ending").or_insert(endings);
+                given.try_into().map_err(said)?
+            }
+        };
         Question { about, from, asked, case, endings, recommendation, answer: None }.sound()
     }
 
@@ -217,7 +244,7 @@ mod tests {
     }
 
     fn asked() -> Question {
-        Question::ask(example(), day("2026-12-22")).unwrap()
+        Question::ask(example(), None, day("2026-12-22")).unwrap()
     }
 
     #[test]
@@ -241,7 +268,7 @@ mod tests {
         let recommendation = "[recommendation]\nending = 1\n";
         assert!(example().contains(recommendation), "the example recommends the first ending");
         let head = "about = \"Run\"\nfrom = \"a reader\"\ncase = \"A case.\"\n";
-        let refused = |text: &str| Question::ask(text, day("2026-12-22")).unwrap_err();
+        let refused = |text: &str| Question::ask(text, None, day("2026-12-22")).unwrap_err();
         for (text, said) in [
             (head.to_owned(), "this one has 0"),
             (format!("{head}{ending}"), "this one has 1"),

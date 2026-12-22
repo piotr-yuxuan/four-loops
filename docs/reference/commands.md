@@ -11,7 +11,7 @@ project is](settings.md#where-the-project-is)); `init` makes the current folder 
 | `page` | Writes again what is made from the entries: the page, the file of each concept's folder, the walls' configuration ([below](#page)). |
 | `accept [<concept>]` | Shows the owner what awaits them, and takes `yes` or `no` ([acceptance](acceptance.md#accept)). |
 | `decline <concept>` | Removes, for the owner, the proposal of a concept ([acceptance](acceptance.md#decline)). |
-| `question ask <id>` | Asks the owner a question, read on standard input ([questions](questions.md#what-is-asked)). |
+| `question ask <id> [--claim <concept>.<claim>]` | Asks the owner a question, read on standard input ([questions](questions.md#what-is-asked)), or about a claim that breaks ([questions](questions.md#a-claim-that-breaks)). |
 | `question show [<id>]` | Shows a question, or each open one, without its recommendation ([questions](questions.md#show)). |
 | `question answer <id>` | Takes the owner's answer, or records one with `--choice` and `--words` ([questions](questions.md#answer)). |
 | `question withdraw <id>` | Removes a question that no longer matters ([questions](questions.md#withdraw)). |
@@ -56,7 +56,8 @@ It prints, in this order:
 1. One line per finding, `<level>: <area>: <message>`. The level is `error`, which fails the check,
    `awaiting the owner`, or `note`; neither of these fails it. The area is `entry`, `acceptance`, `page`,
    `wall`, `claim` or `question`. A message on a file names it by its path from the project's root, with its line
-   when it has one. A character that could hide a text is [shown escaped](acceptance.md#accept).
+   when it has one. The case of [a claim that breaks](claims.md#a-claim-that-breaks) follows its line, on
+   lines that begin with two spaces. A character that could hide a text is [shown escaped](acceptance.md#accept).
 2. One line on the claims of all the concepts: how many checks passed, the milliseconds that Alloy
    took for them, the solver, and `ran`, or `cached` when no claim had to be checked again. It reads
    `claims: none` when no concept has claims, and `claims: not checked` when Alloy gave no verdict
@@ -66,7 +67,7 @@ It prints, in this order:
    concepts of which some claim has no verdict. When something awaits the owner, how much follows, with the
    whole command that answers it, from any folder: `accept` or, when only questions wait, `question
    answer` with the first of them. A file that is only out of step until the owner accepts an entry
-   is not counted: it asks nothing more of them.
+   is not counted: it asks nothing more of them. Nor is a claim that breaks, which its question counts.
 
 ## page
 

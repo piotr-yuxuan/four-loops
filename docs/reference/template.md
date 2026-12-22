@@ -88,7 +88,7 @@ code. The claims pass, and the owner has not accepted it, so that the first `fou
 ```console
 $ four-loops check
 awaiting the owner: acceptance: Run was never accepted
-claims: 10 of 10 checks passed in 272 ms, minisat with optimised natives, Alloy 6.2.0, ran
+claims: 14 of 14 checks passed in 209 ms, minisat with optimised natives, Alloy 6.2.0.202501090817, ran
 walls: 4 files and 0 imports read, 1 file in no concept's folder
 passed; 1 awaits the owner: `cd '/home/me/photos' && four-loops accept`
 ```
