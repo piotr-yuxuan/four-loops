@@ -73,8 +73,9 @@ import of the entry.
 @CONCEPT.md
 ```
 
-A `CLAUDE.md` that lies there already is replaced: what it says of the concept belongs in the entry, and
-the rest in the `AGENTS.md` of the root.
+A `CLAUDE.md` that somebody wrote there is replaced: what it says of the concept belongs in the entry, and
+the rest in the `AGENTS.md` of the root. Its text must be in git first, committed or staged: while git does
+not hold it, `four-loops page` writes nothing at all, and names the file.
 
 ## Out of step
 

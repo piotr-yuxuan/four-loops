@@ -74,5 +74,6 @@ configuration](walls.md#the-walls-in-an-editor-and-in-ci), and prints one line f
 changed, `written: AGENTS.md`, or `removed:` for a configuration that would hold no rule any more. A file
 that is in step is left alone. `four-loops accept` does the same after each acceptance.
 
-It writes nothing at all, says why and exits 1 when a `CONCEPT.md` does not read, or when the marks of the
-page are not one pair.
+It writes nothing at all, says why and exits 1 when a `CONCEPT.md` does not read, when the marks of the
+page are not one pair, or when it would replace a `CLAUDE.md` that somebody wrote and [git does not
+hold](page.md#the-file-of-a-folder).

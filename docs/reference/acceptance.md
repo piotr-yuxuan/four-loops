@@ -113,8 +113,8 @@ When the entry that is accepted holds the sentence that the owner chose in [an a
 answer is marked as followed.
 
 After each acceptance, what is made from the entries is written again, as [`four-loops
-page`](commands.md#page) does. When that cannot be, because another entry does not read, it says so, and the
-acceptance stands.
+page`](commands.md#page) does. When that cannot be, such as while another entry does not read, it says so, and
+the acceptance stands.
 
 It ends with the line that keeps in git what was accepted and what was written with it, and nothing else, whatever is
 staged. Until that is committed, no other worktree has it. For several concepts, the title of the commit
