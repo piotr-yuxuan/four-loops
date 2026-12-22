@@ -234,6 +234,54 @@ fn keep_ends_every_open_remark_on_the_name_and_no_other() {
     refused(&["keep", "job", "It is so."], "no remark stands on `job`");
 }
 
+/// Two projects may lie in one repository, whose journal is one.
+#[test]
+fn a_reason_ends_nothing_in_another_project_of_the_repository() {
+    let project = project();
+    for file in ["four-loops.toml", "src/run/CONCEPT.md"] {
+        project.write(&format!("part/{file}"), &project.read(file));
+    }
+    writes(&project, SESSION, RESULT, &none());
+    writes(&project, &format!("part/{SESSION}"), RESULT, &none());
+    let kept = project.shell("cd part && four-loops keep ImportResult 'It is so.'");
+    assert_eq!(kept.lines(0).len(), 1);
+    assert_eq!(project.journal()[2]["root"], json!(project.root().join("part")));
+    assert_eq!(stops(&project).as_deref(), Some(request()), "the other one still stands");
+}
+
+#[test]
+fn a_reason_is_recorded_when_and_by_whom_it_is_given() {
+    let project = project();
+    writes(&project, SESSION, RESULT, &none());
+    let given = project.journal()[0]["at"].as_str().unwrap().to_owned();
+    let earlier = project.read(".git/four-loops/journal.jsonl").replace(&given, "2026-12-01T00:00:00Z");
+    project.write(".git/four-loops/journal.jsonl", &earlier);
+    project.shell("CLAUDE_CODE_SESSION_ID=another four-loops keep ImportResult 'It is so.'").lines(0);
+    let kept = &project.journal()[1];
+    assert_eq!(kept["session"], json!("another"));
+    assert!(kept["at"].as_str() >= Some(&given), "{kept}");
+}
+
+/// Given twice before the turn ends, a remark is asked about once, but once in each worktree.
+#[test]
+fn a_remark_given_again_is_asked_about_once() {
+    let project = project();
+    project.commit("Write the project");
+    project.git(&["worktree", "add", "-q", ".worktree/loan", "-b", "loan"]);
+    writes(&project, SESSION, RESULT, &none());
+    project.write(SESSION, "");
+    writes(&project, SESSION, RESULT, &none());
+    assert_eq!(stops(&project).as_deref(), Some(request()));
+    assert_eq!(stops(&project), None);
+    let ends = ["remark given", "remark given", "remark asked", "remark unanswered", "remark unanswered"];
+    assert_eq!(whats(&project), ends);
+    for place in ["", ".worktree/loan/"] {
+        project.write(&format!("{place}{SESSION}"), "");
+        writes(&project, &format!("{place}{SESSION}"), RESULT, &none());
+    }
+    assert!(stops(&project).unwrap().starts_with("2 remarks still stand."));
+}
+
 #[test]
 fn a_reason_that_cannot_be_recorded_is_refused() {
     let project = project();

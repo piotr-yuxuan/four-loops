@@ -55,7 +55,7 @@ pub fn follow_up(folder: &Path, session: &str, agent: Option<&str>) -> Option<St
         let plain = name.chars().all(|c| c.is_alphanumeric() || "_-".contains(c));
         let keep = format!("keep {} '<why it stays>'", if plain { name } else { terminal::quoted(&name) });
         let root = Path::new(remark.root.as_deref().unwrap_or_default());
-        let elsewhere = here.is_none() || within(&remark.root) != here;
+        let elsewhere = within(&remark.root) != here;
         let command = if elsewhere { terminal::command(root, &keep) } else { format!("four-loops {keep}") };
         (remark.said.clone().unwrap_or_default(), command)
     };

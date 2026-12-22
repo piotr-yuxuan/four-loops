@@ -184,6 +184,26 @@ fn a_second_check_of_the_same_claim_adds_no_line() {
     assert_eq!(whats(&project), [&mended[..], &["claim broken"]].concat());
 }
 
+/// The worktrees share the journal, and an import may cross in one of them and not in another.
+#[test]
+fn a_change_is_told_in_each_worktree_apart() {
+    let project = project();
+    project.commit("Write the project");
+    project.git(&["worktree", "add", "-q", ".worktree/loan", "-b", "loan"]);
+    let check = || drop(project.shell("four-loops check; cd .worktree/loan && four-loops check"));
+    project.write("src/shelf/mod.rs", CROSSING);
+    check();
+    check();
+    assert_eq!(whats(&project), ["wall crossed"]);
+    project.write(".worktree/loan/src/shelf/mod.rs", CROSSING);
+    project.write("src/shelf/mod.rs", "");
+    check();
+    assert_eq!(whats(&project), ["wall crossed", "wall mended", "wall crossed"]);
+    let roots: Vec<Value> = project.journal().iter().map(|line| line["root"].clone()).collect();
+    let (here, loan) = (json!(project.root()), json!(project.root().join(".worktree/loan")));
+    assert_eq!(roots, [here.clone(), here, loan]);
+}
+
 #[test]
 fn a_worktrees_removal_loses_no_line() {
     let project = project();
