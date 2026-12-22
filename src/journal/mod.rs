@@ -13,7 +13,7 @@ use time::format_description::well_known::Rfc3339;
 
 /// The journal's file, from the common folder of a git repository.
 const FILE: &str = "four-loops/journal.jsonl";
-/// The events that are listed at most.
+/// The events that are listed at most, `remark asked` left out.
 const LISTED: usize = 20;
 
 /// Something that happened, or the owner's mark on it: one line of the file, its keys in the order of these fields.
@@ -353,8 +353,12 @@ impl fmt::Display for Numbered {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         let Event { at, what, file, name, word, concept, .. } = &self.event;
         let at = at.format(&Rfc3339).map_err(|_| fmt::Error)?;
-        let subject = name.as_ref().or(word.as_ref()).or(concept.as_ref());
-        let [subject, file] = [subject, file.as_ref()].map(|text| text.map_or("-", String::as_str));
+        let subject = match (name, word, concept) {
+            // Without them, nobody can tell whether the remark was right.
+            (Some(name), Some(word), Some(concept)) => &format!("{name} ({word}, {concept})"),
+            _ => name.as_ref().or(word.as_ref()).or(concept.as_ref()).map_or("-", String::as_str),
+        };
+        let file = file.as_ref().map_or("-", String::as_str);
         let mut line = format!("{}  {at}  {what}  {}  {}", self.number, on_one_line(subject), on_one_line(file));
         if let Some((mark, words)) = &self.mark {
             line.push_str(match mark {
@@ -387,8 +391,10 @@ impl fmt::Display for Journal {
             return Ok(());
         }
         counts(&self.events).iter().try_for_each(|line| write!(f, "\n{line}"))?;
-        let last = &self.events[self.events.len().saturating_sub(LISTED)..];
-        last.iter().try_for_each(|numbered| write!(f, "\n{numbered}"))
+        // That a remark was asked about tells the owner nothing to judge, and would push the remarks out.
+        let listed: Vec<&Numbered> =
+            self.events.iter().filter(|numbered| numbered.event.what != What::RemarkAsked).collect();
+        listed[listed.len().saturating_sub(LISTED)..].iter().try_for_each(|numbered| write!(f, "\n{numbered}"))
     }
 }
 

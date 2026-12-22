@@ -38,13 +38,14 @@ questions: 4 asked, 3 answered, 0 withdrawn, 1 open; 2 of 3 took the recommendat
 entries: 3 proposed, 2 accepted, 1 declined
 walls: 1 crossed, 1 mended
 ...
-72  2026-12-21T16:40:12Z  remark given  ImportResult  src/photos/importing/session.py
-73  2026-12-21T16:44:58Z  remark asked  ImportResult  src/photos/importing/session.py
-74  2026-12-21T16:45:31Z  remark kept  ImportResult  src/photos/importing/session.py
+72  2026-12-21T16:40:12Z  remark given  ImportResult (result, Run)  src/photos/importing/session.py
+74  2026-12-21T16:45:31Z  remark kept  ImportResult (result, Run)  src/photos/importing/session.py
 ```
 
 Each of the first lines is a part of the tool. Read it as a sentence: how often that part spoke, then what came of
-it. Under them come the last twenty events, each with its number.
+it. Under them come the last twenty events, each with its number. A remark's line gives the name, then between
+parentheses the word that it holds and the concept that has something to say of this word. The number 73 is
+missing: it says only that the agent was asked about the remark, and the list leaves that out.
 
 ## Ask each part one question
 
@@ -68,7 +69,7 @@ its number:
 
 ```console
 $ four-loops journal mark 72 wrong "The server sends a result, and we name it as it does."
-72  2026-12-21T16:40:12Z  remark given  ImportResult  src/photos/importing/session.py  wrong: The server sends a result, and we name it as it does.
+72  2026-12-21T16:40:12Z  remark given  ImportResult (result, Run)  src/photos/importing/session.py  wrong: The server sends a result, and we name it as it does.
 ```
 
 `right` or `wrong` is enough; the words are for you, in some weeks. Marked by mistake? Mark it again: the last mark

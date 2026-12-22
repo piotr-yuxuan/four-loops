@@ -342,6 +342,21 @@ fn the_last_twenty_events_are_listed() {
     assert_eq!(listed[19], "23  2026-12-22T14:03:11Z  word asked  word 23  -");
 }
 
+/// Fifteen remarks that an agent was asked about, and left without an answer.
+#[test]
+fn the_list_leaves_out_that_a_remark_was_asked_about() {
+    let what = [What::RemarkGiven, What::RemarkAsked, What::RemarkUnanswered];
+    let remark =
+        |what: &What, at: usize| Event { word: Some("job".into()), ..named(what.clone(), &format!("Job{at}")) };
+    let events: Vec<Event> = what.iter().flat_map(|what| (1..=15).map(|at| remark(what, at))).collect();
+    let shown = recorded(&events).to_string();
+    let listed: Vec<&str> = shown.lines().skip(7).collect();
+    assert_eq!(shown.lines().next(), Some("since 2026-12-22: 45 events"));
+    assert_eq!(listed.len(), 20);
+    assert_eq!(listed[0], "11  2026-12-22T14:03:11Z  remark given  Job11 (job, Run)  -");
+    assert_eq!(listed[5], "31  2026-12-22T14:03:11Z  remark unanswered  Job1 (job, Run)  -");
+}
+
 #[test]
 fn two_that_append_at_once_lose_no_line() {
     const EACH: usize = 1000;

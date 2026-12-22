@@ -138,9 +138,8 @@ claims: 1 broken, 1 holding again; since they broke, 1 had the question answered
 questions: 1 asked, 1 answered, 0 withdrawn, 0 open; 1 of 1 took the recommendation, 0 after seeing it
 entries: 1 proposed, 1 accepted, 0 declined
 walls: 0 crossed, 0 mended
-1  2026-12-22T14:03:11Z  remark given  ImportResult  src/importing/session.py  wrong: The word is the server's.
-2  2026-12-22T14:09:40Z  remark asked  ImportResult  src/importing/session.py
-3  2026-12-22T14:10:02Z  remark kept  ImportResult  src/importing/session.py
+1  2026-12-22T14:03:11Z  remark given  ImportResult (result, Run)  src/importing/session.py  wrong: The word is the server's.
+3  2026-12-22T14:10:02Z  remark kept  ImportResult (result, Run)  src/importing/session.py
 4  2026-12-22T15:20:00Z  claim broken  EndsOnce  -
 5  2026-12-22T15:24:30Z  question asked  run-ends-once  -
 6  2026-12-23T08:02:19Z  question answered  run-ends-once  -
@@ -155,12 +154,14 @@ walls: 0 crossed, 0 mended
 - **A line for each part**, those that never spoke included. When the owner marked events of that part, the line ends with
   how many of them they marked, and how. An event marked twice counts once.
 - **The last twenty events**, the oldest first: the number, `at`, `what`, the name or, without one, the word or else the
-  concept, the file, and the mark with the owner's words. A `-` stands for a subject or a file that is not
-  there.
+  concept, the file, and the mark with the owner's words. After the name that a remark is about come, between
+  parentheses, the word that it holds and the concept that avoids or owns this word. A `-` stands for a subject or a file that is
+  not there. A `remark asked` is left out, since it tells nothing to judge, and its number is passed over. What was said is not
+  shown: the line of the file holds it, as `said`.
 
 | Part | What its counts say |
 |---|---|
-| `remarks` | The remarks given and how each ended, those dropped left out of all these numbers. *Open* are those that have not ended: the turn goes on, or it was interrupted, or the worktree is gone. That a remark was asked about is in the list, and not in the counts. |
+| `remarks` | The remarks given and how each ended, those dropped left out of all these numbers. *Open* are those that have not ended: the turn goes on, or it was interrupted, or the worktree is gone. That a remark was asked about is in the file, and neither in the counts nor in the list. |
 | `words` | The words asked. |
 | `claims` | How many times a claim broke, and how many times one held again. Then, of those breaks, after how many the question that the claim raised was answered, and after how many an entry of the same concept was accepted. This second half is left out when no claim broke. |
 | `questions` | Each question once, by its id and the last thing that happened to it: *open* when it was asked and nothing more. Then, of the answers to a question that had a recommendation, how many chose it, and how many of these replaced another answer after the owner saw it. This second half is left out when there is no such answer. |
