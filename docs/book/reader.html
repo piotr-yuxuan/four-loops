@@ -2,7 +2,10 @@
 // The arrows turn the page, and the first page leads back to where the reader stopped. The
 // place is kept in this browser only.
 (function () {
-  const key = "concepts-that-hold";
+  // Each book keeps its own place, under the name of its folder; the monograph under the key that it has had, so that
+  // whoever is reading it does not lose theirs.
+  const folder = location.pathname.split("/_book/")[0].split("/").pop();
+  const key = folder === "monograph" ? "concepts-that-hold" : "reading " + folder;
   const page = location.pathname.split("/").pop() || "index.html";
   const saved = () => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
 
@@ -27,7 +30,7 @@
   }
   const place = saved();
   if (page !== "index.html" || !place || !/^\d\d-[a-z-]+\.html$/.test(place.page)) return;
-  // Both books keep their places in one browser: this one may not have the page.
+  // The book may have been made again since, without that page.
   if (!document.querySelector(`#quarto-sidebar a[href$="/${place.page}"]`)) return;
   const link = document.createElement("a");
   link.className = "resume";

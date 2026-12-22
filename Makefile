@@ -49,8 +49,9 @@ install:
 natives:
 	@scripts/build-native-solvers.sh "$$(scripts/build-native-solvers.sh --where)"
 
-# The two books, the documentation and the monograph, which lead to each other: each into its
-# own _book/, whose index.html opens without a server. Their shell brings Quarto and the fonts.
+# The three books, the documentation and the two of the research record, which lead to each other: each into
+# its own _book/, whose index.html opens without a server. Their shell brings Quarto and the fonts.
 # It needs nix.
 book:
-	@nix develop .#book -c sh -c 'quarto render docs/research/monograph && quarto render docs'
+	@nix develop .#book -c sh -c 'quarto render docs/research/monograph && \
+		quarto render docs/research/making-it-yours && quarto render docs'

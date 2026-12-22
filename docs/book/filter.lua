@@ -1,4 +1,4 @@
--- What the two books, the documentation and the monograph, add to their pages, whose Markdown
+-- What the three books, the documentation and the two of the research record, add to their pages, whose Markdown
 -- stays as it is: sources in notes, figures drawn inline, the time that a chapter takes, and
 -- links that hold from `_book/`.
 
@@ -20,11 +20,11 @@ local function blank(inline)
   return inline and (inline.t == "Space" or inline.t == "SoftBreak")
 end
 
--- Whether an inline is a link to a source. Every link of the monograph is one. In the
+-- Whether an inline is a link to a source. Every link of a book of the record is one. In the
 -- documentation, a link to another page leads the reader on, and stays in its sentence.
-local monograph = quarto.project.directory:match("/research/monograph$")
+local record = quarto.project.directory:match("/research/[%w-]+$")
 local function source(inline)
-  return inline.t == "Link" and (monograph or inline.target:match("^https?:"))
+  return inline.t == "Link" and (record or inline.target:match("^https?:"))
 end
 
 -- The parenthesis that opens at `first`, if it holds a source: what it holds, the punctuation
@@ -136,10 +136,10 @@ function Inlines(inlines)
   return label(cite(inlines), html)
 end
 
--- The two books, which lead to each other, and the pages of each, as its settings list them.
-local docs = quarto.project.directory:gsub("/research/monograph$", "")
+-- The books, which lead to each other, and the pages of each, as its settings list them.
+local docs = quarto.project.directory:gsub("/research/[%w-]+$", "")
 local books = {}
-for _, folder in ipairs({ docs, docs .. "/research/monograph" }) do
+for _, folder in ipairs({ docs, docs .. "/research/monograph", docs .. "/research/making-it-yours" }) do
   local settings = assert(io.open(folder .. "/_quarto.yml"))
   books[folder] = {}
   for page in settings:read("a"):gmatch("%- ([%w/-]+)%.md\n") do books[folder][page .. ".md"] = true end
