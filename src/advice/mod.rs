@@ -169,19 +169,26 @@ impl Advice {
     }
 }
 
-/// Advises on the names that an edit adds, the file's own included when the file is new.
+/// Advises on the names that an edit adds, the file's own included when the file is new. A purpose that one line
+/// quotes is not quoted again by those that follow.
 pub fn advise(items: &[Item], edited: Edited, added: &[Name]) -> Advice {
+    let mut advice = Advice { remarks: remarks(items, edited, added), nearest: Vec::new() };
     let types = added.iter().map(|name| (name, nearest(items, edited.place, name)));
-    let shown = types.filter(|(_, nearest)| !nearest.is_empty()).take(REMARKS).map(|(name, nearest)| {
-        let nearest: Vec<String> = nearest.into_iter().map(near_line).collect();
-        format!(
+    for (name, nearest) in types.filter(|(_, nearest)| !nearest.is_empty()).take(REMARKS) {
+        let told = advice.to_string();
+        let line = |item: &Item| match told.contains(&sentence::first(&item.purpose)) {
+            true => format!("*{}* ({}/)", item.name, item.folder),
+            false => near_line(item),
+        };
+        let nearest: Vec<String> = nearest.into_iter().map(line).collect();
+        advice.nearest.push(format!(
             "`{}` is a new type; the concepts nearest to it: {}. Say in your answer, in one line, whether it is one \
              of them, a kind of one, a part of one, or none.",
             name.name,
             nearest.join("; ")
-        )
-    });
-    Advice { nearest: shown.collect(), remarks: remarks(items, edited, added) }
+        ));
+    }
+    advice
 }
 
 /// The remarks on the names that an edit adds, those on words to avoid first: one for each item whose word a

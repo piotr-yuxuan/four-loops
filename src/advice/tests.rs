@@ -278,6 +278,22 @@ fn one_shared_word_shows_no_entry() {
 }
 
 #[test]
+fn a_purpose_is_given_once_in_an_answer() {
+    let attempt = "struct Attempt { work: u8, ended: u8 }\n";
+    let given = told("src/a.rs", Place::Elsewhere, attempt);
+    assert!(given.len() == 1 && on_the_page(&given[0]), "{given:?}");
+    let given = told("src/a.rs", Place::Elsewhere, &format!("{attempt}struct Piece {{ work: u8, started: u8 }}\n"));
+    let purposes = |lines: &[String]| lines.iter().filter(|line| line.contains("carry out")).count();
+    assert_eq!((given.len(), purposes(&given)), (2, 1), "{given:?}");
+    // A remark that gives the word's own meaning has not given the purpose.
+    let mut items = items();
+    items[0].words[1].1 = Some("how a run ended, which is final".into());
+    let added = Language::Rust.names("struct AttemptResult { work: u8, ended: u8 }\n");
+    let given = advise(&items, edited("src/a.rs", Place::Elsewhere), &added).to_string();
+    assert!(given.contains("nearest to it: *Run* (src/run/): carry out"), "{given}");
+}
+
+#[test]
 fn a_word_that_three_entries_hold_brings_none_nearer() {
     let mut items = items();
     let added = &Language::Rust.names("struct Work { ended: u8 }\n")[0];
