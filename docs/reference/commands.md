@@ -84,13 +84,20 @@ It prints, in this order:
    `claims: not checked` when Alloy gave no verdict at all.
 3. One line on the walls, [the counts](walls.md#the-counts) of what was read.
 4. The last line: `passed`, `failed:` with the number of errors, or `undecided:` with the number of
-   concepts of which some claim has no verdict. When something awaits the owner, how much follows, with the
-   whole command that answers it, from any folder: `question answer` with the first open question
-   whose subject awaits the owner too, since the answer may change the text to accept; else `accept`;
-   and, when only questions wait, `question answer` with the first of them. A question's subject is such a
-   concept when it names it [as `accept` does](acceptance.md#accept). A file that is only out of step until
-   the owner accepts an entry is not counted: it asks nothing more of them. Nor is a claim that breaks,
-   which its question counts.
+   concepts of which some claim has no verdict. When something awaits the owner, how much follows, then
+   the commands that answer it, in the order in which to run them: `accept`, when a concept awaits, and
+   `question answer` with the first question, when one does. The first command is whole, and runs from any
+   folder. `accept` comes first, unless a question is open about a concept that awaits: the first such
+   question then comes before it, since the answer may change the text to accept. A question is about a
+   concept when its subject names it [as `accept` does](acceptance.md#accept). A file that is only out of
+   step until the owner accepts an entry is not counted: it asks nothing more of them. Nor is a claim that
+   breaks, which its question counts.
+
+With a concept that awaits and an open question about it, the last line is:
+
+```console
+passed; 2 await the owner: `cd '/home/me/library' && four-loops question answer one-shelf`, then `four-loops accept`
+```
 
 ## page
 

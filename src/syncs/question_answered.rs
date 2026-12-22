@@ -96,12 +96,17 @@ pub fn ask(project: &Project, id: &str, claim: Option<&str>) -> Result<u8, Stop>
     let question = Question::ask(&text, known, today());
     let question = question.map_err(|reason| Stop::Refused(format!("not asked: {reason}")))?;
     project.write(&file, &question.text())?;
-    let command = terminal::command(&project.root, &format!("question answer {id}"));
-    println!("asked, in {file}\nThe owner answers with `{command}`");
+    println!("asked, in {file}\n{}", answered_with(project, id));
     Ok(0)
 }
 
-/// Shows a question, or each open one: the recommendation comes with the answer and never before.
+/// How the owner answers a question.
+fn answered_with(project: &Project, id: &str) -> String {
+    format!("The owner answers with `{}`", terminal::command(&project.root, &format!("question answer {id}")))
+}
+
+/// Shows a question, or each open one, and how the owner answers it while it awaits them: the recommendation comes
+/// with the answer and never before.
 pub fn show(project: &Project, id: Option<&str>) -> Result<u8, Stop> {
     let questions: Vec<(&str, &Question)> = match id {
         Some(id) => vec![(id, known(project, id)?)],
@@ -118,6 +123,9 @@ pub fn show(project: &Project, id: Option<&str>) -> Result<u8, Stop> {
         terminal::show(&format!("{id}\n{}", question.before()));
         if let Some(answer) = &question.answer {
             terminal::show(&format!("\nAnswered: {answer}\n{}", question.after().unwrap_or_default()));
+        }
+        if let Left::Owner(_) = left(project, question) {
+            println!("\n{}", answered_with(project, id));
         }
         println!();
     }

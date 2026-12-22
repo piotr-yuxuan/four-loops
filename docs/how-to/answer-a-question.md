@@ -18,9 +18,10 @@ awaiting the owner: question: cover-taken-out, about Album, is open
 passed; 1 awaits the owner: `cd '/home/me/photos' && four-loops question answer cover-taken-out`
 ```
 
-When an entry waits too, the last line still gives a question about it first, since your answer may change the
-text that you would accept. When only other entries wait, it gives `four-loops accept`. `four-loops question show`
-prints every open question, each with its name.
+When an entry waits too, the last line gives two commands, to run in their order. A question about that entry comes
+before `four-loops accept`, since your answer may change the text that you would accept. If you answer `not yet`, go on
+to the second all the same. `four-loops question show` prints every open question, each with its name and the command
+that answers it.
 
 ## Read the case
 

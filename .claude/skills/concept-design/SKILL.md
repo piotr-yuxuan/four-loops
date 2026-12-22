@@ -107,8 +107,9 @@ one thing. No type, no reason, no sign of the ending that you prefer. In a move,
    ```
 
 2. **Put it to them**: write in your message the case and its two numbered endings, as `four-loops question show
-   run-ends-once` prints them, but not what it says above the case, nor what the entry "would then say". Ask for 1,
-   2, neither, or "it does not matter yet", and why in a few words. One case, no dialog of choices; end your turn.
+   run-ends-once` prints them; leave out what it says above the case, what the entry "would then say", and the
+   command at its end. Ask for 1, 2, neither, or "it does not matter yet", and why in a few words. One case, no dialog
+   of choices; end your turn.
 3. **Record it**: `four-loops question answer run-ends-once --choice 1 --words "<their own words>"`, where the choice
    is `1`, `2`, `neither` or `"not yet"`. Show them the recommendation that it then prints. If it is not what they
    chose, ask whether they keep their answer, and wait; if they change it, record the new one in the same way.
@@ -128,8 +129,8 @@ own sentences, which they were not asked about; what is still open. Then what on
 - remove an accepted entry that is to go;
 - answer again, with `four-loops question answer <id>` in the project's folder, each question that the check says was
   answered through an agent: `accept` does not confirm it;
-- run the command that the last line of the check gives whole, with its folder: `four-loops accept` or, while a
-  question about what waits is open, `four-loops question answer <id>` first.
+- run the commands that the last line of the check gives, in their order: while a question about what waits is open,
+  `four-loops question answer <id>`, then `four-loops accept`.
 
 Say what comes next, and begin none of it unasked: the code moves into its folders one concept at a time,
 `four-loops check` naming what crosses a wall; the old page gives up what the entries hold; the example *Run* goes.
