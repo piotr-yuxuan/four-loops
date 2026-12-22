@@ -87,15 +87,18 @@ def beside(value: float, budget: str) -> str:
     return f"{budget}, {'within' if value <= float(budget) else f'over by {value - float(budget):.1f}'}"
 
 
-print("\n| Project | What | Median, ms | Its budget, ms | Slowest, ms | Processor, ms | Runs "
+print("\n| Project | What | Median, ms | Its budget, ms | Slowest, ms | Instructions, millions | Runs "
       "| Peak memory, MB | Its budget, MB | Heap alone |\n|" + "---|" * 10)
 for line in (folder / "measures.tsv").read_text().splitlines():
     name, project, what, milliseconds, megabytes = line.split("\t")
     summary = json.loads(pathlib.Path(f"{name}.json").read_text())["results"][0]["summary"]
-    wall, processor = summary["time_wall_clock"], summary["time_cpu"]
+    wall = summary["time_wall_clock"]
+    # Some machines let nobody count them.
+    counted = f"{summary['instructions']['median'] / 1e6:.1f}" if "instructions" in summary else "not counted"
     median, peak = wall["median"] * 1000, summary["memory_peak_resident"]["max"] / 1e6
     heap = re.search(r"^peak heap memory consumption: (\S+)", pathlib.Path(f"{name}.heap").read_text(), re.M)[1]
     print(f"| {names[project]} | {what} | {median:.1f} | {beside(median, milliseconds)} | {wall['max'] * 1000:.1f} "
-          f"| {processor['median'] * 1000:.1f} | {wall['count']} | {peak:.1f} | {beside(peak, megabytes)} | {heap}B |")
-print("\nPeak memory is that of the largest process: for `check --fresh`, Java's. The heap is four-loops' own, always.")
+          f"| {counted} | {wall['count']} | {peak:.1f} | {beside(peak, megabytes)} | {heap}B |")
+print("\nInstructions are the work itself, which a busy machine does more slowly but does not change.")
+print("Peak memory is that of the largest process: for `check --fresh`, Java's. The heap is four-loops' own, always.")
 EOF
