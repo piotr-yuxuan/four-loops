@@ -7,7 +7,6 @@ use super::command_line::Stop;
 use super::project::{Found, Project};
 use crate::acceptance::{self, Standing};
 use crate::shared::digest::digest;
-use crate::shared::source::Language;
 use crate::shared::{file, path};
 use crate::{concept, page, wall};
 
@@ -131,22 +130,25 @@ pub fn verify_page(project: &Project) -> Result<Vec<OutOfStep>, String> {
     Ok(files)
 }
 
-/// Reads the imports of the sources below the folders of the settings, and compares the walls' configuration with
-/// these folders.
-pub fn verify_walls(project: &Project) -> Result<(wall::Verified, Vec<OutOfStep>), String> {
+/// The walls of the concepts that have a `CONCEPT.md`, and each source of the project, its path from the root and
+/// its text.
+pub fn sources(project: &Project) -> Result<(wall::Walls, Vec<(PathBuf, String)>), String> {
     let (walls, files) = walls(project)?;
-    let settings = &project.settings;
-    let within = |file: &&PathBuf| {
-        let folders = [&settings.concepts, &settings.syncs, &settings.shared];
-        Language::of(file).is_some() && folders.iter().any(|folder| file.starts_with(folder))
-    };
     let mut sources = Vec::new();
-    for file in files.iter().filter(within) {
-        // Python takes other encodings than UTF-8, whose imports read all the same.
-        let content = std::fs::read(project.root.join(file)).map_err(|error| format!("{}: {error}", file.display()))?;
-        sources.push((file.as_path(), String::from_utf8_lossy(&content).into_owned()));
+    for file in files.into_iter().filter(|file| project.settings.reads(file)) {
+        // Python takes other encodings than UTF-8, whose imports and names read all the same.
+        let content =
+            std::fs::read(project.root.join(&file)).map_err(|error| format!("{}: {error}", file.display()))?;
+        sources.push((file, String::from_utf8_lossy(&content).into_owned()));
     }
-    let verified = walls.verify(sources.iter().map(|(file, text)| (*file, text.as_str())));
+    Ok((walls, sources))
+}
+
+/// Reads the imports of the project's sources, and compares the walls' configuration with the folders of the
+/// settings.
+pub fn verify_walls(project: &Project) -> Result<(wall::Verified, Vec<OutOfStep>), String> {
+    let (walls, sources) = sources(project)?;
+    let verified = walls.verify(sources.iter().map(|(file, text)| (file.as_path(), text.as_str())));
     let awaits = |folder: &PathBuf| {
         let mut concepts = project.concepts.iter();
         let found = concepts.find(|found| Path::new(&found.concept.folder) == folder);

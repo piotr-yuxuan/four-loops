@@ -3,7 +3,6 @@
 //! values without meaning.
 
 mod acceptance;
-#[allow(dead_code)] // Its synchronization comes with the next commit.
 mod advice;
 mod claim;
 mod concept;

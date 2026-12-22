@@ -1,0 +1,210 @@
+//! What an agent is told of the names that it adds, by the hook, and of a word that it asks. What is expected is
+//! that of `docs/reference/advice.md`, whose examples are held word for word, and of `docs/reference/hook.md`.
+
+mod common;
+
+use common::Project;
+use serde_json::{Value, json};
+
+const PAGE: &str = include_str!("../docs/reference/advice.md");
+
+/// The file of the page's examples.
+const SESSION: &str = "src/importing/session.py";
+const BEFORE: &str = "def bring(picture):\n    return picture\n";
+/// The type that the design's example adds, in both languages.
+const PYTHON: &str = "class ImportResult:\n    ended: str\n    status: str\n    errors: list\n";
+const RUST: &str = "pub struct ImportResult {\n    ended: bool,\n    status: String,\n    errors: Vec<String>,\n}\n";
+
+/// A project with *Run*, as the page of the entry gives it, and *Importing*, whose folder holds a source.
+fn project() -> Project {
+    let project = Project::new();
+    project.configure("");
+    let page = include_str!("../docs/reference/entry.md");
+    let run = page.split("```markdown\n").nth(1).unwrap().split("```").next().unwrap();
+    project.concept("run", run, None);
+    project.concept("importing", &common::entry("Importing"), None);
+    project.write(SESSION, BEFORE);
+    project
+}
+
+/// What the hook tells an agent of a call of a tool on a file; none when it says nothing. Whatever it says decides
+/// nothing.
+#[track_caller]
+fn told(project: &Project, tool: &str, file: &str, mut input: Value) -> Option<String> {
+    input["file_path"] = json!(project.root().join(file));
+    let event = json!({
+        "cwd": project.root(), "hook_event_name": "PreToolUse", "tool_name": tool, "tool_input": input,
+    });
+    let run = project.run(&["hook", "claude"], &event.to_string());
+    assert_eq!((run.code(), run.stderr()), (0, String::new()));
+    let stdout = run.stdout();
+    if stdout.is_empty() {
+        return None;
+    }
+    let answer: Value = serde_json::from_str(&stdout).expect("one JSON object");
+    let text = answer["hookSpecificOutput"]["additionalContext"].as_str().expect("a context");
+    let context = json!({ "hookEventName": "PreToolUse", "additionalContext": text });
+    assert_eq!(answer, json!({ "hookSpecificOutput": context }), "nothing but a context");
+    Some(text.strip_prefix("four-loops: ").expect("the context says who speaks").to_owned())
+}
+
+/// What is told of a new file with this text.
+#[track_caller]
+fn written(project: &Project, file: &str, text: &str) -> Option<String> {
+    told(project, "Write", file, json!({ "content": text }))
+}
+
+/// The two lines that the page gives on `ImportResult`.
+fn example() -> String {
+    let lines: Vec<&str> = PAGE.lines().filter(|line| line.starts_with("`ImportResult` ")).collect();
+    assert_eq!(lines.len(), 2);
+    lines.join("\n")
+}
+
+fn replacing(old: &str, new: &str) -> Value {
+    json!({ "old_string": old, "new_string": new })
+}
+
+#[test]
+fn an_edit_that_adds_a_type_is_told_what_its_words_mean() {
+    let project = project();
+    let added = format!("{PYTHON}\n\ndef bring(");
+    assert_eq!(told(&project, "Edit", SESSION, replacing("def bring(", &added)), Some(example()));
+    let edits = json!({ "edits": [replacing("def bring(", "def take("), replacing("def take(", &added)] });
+    assert_eq!(told(&project, "MultiEdit", SESSION, edits), Some(example()));
+    assert_eq!(told(&project, "Write", SESSION, json!({ "content": PYTHON })), Some(example()));
+    // In Rust, where the words of the file's name stay as they are.
+    let rust = SESSION.replace(".py", ".rs");
+    project.write(&rust, "pub fn bring() {}\n");
+    let given = told(&project, "Edit", &rust, replacing("pub fn", &format!("{RUST}\npub fn"))).unwrap();
+    assert_eq!(given, example().replace(SESSION, &rust));
+}
+
+#[test]
+fn a_file_that_an_edit_creates_is_told_its_own_name() {
+    let project = project();
+    let starts = "`job` (src/importing/job.py): *Run* avoids *job* and says *run*: ";
+    let edit = replacing("", "import sys\n");
+    for (tool, input) in
+        [("Write", json!({ "content": "" })), ("Edit", edit.clone()), ("MultiEdit", json!({ "edits": [edit] }))]
+    {
+        let given = told(&project, tool, "src/importing/job.py", input).unwrap_or_default();
+        assert!(given.starts_with(starts) && given.lines().count() == 1, "{tool}: {given}");
+    }
+    // Once it exists, its name is no longer added.
+    project.write("src/importing/job.py", "");
+    assert_eq!(written(&project, "src/importing/job.py", "import sys\n"), None);
+}
+
+#[test]
+fn an_owned_word_is_told_where_its_folder_is_not() {
+    let project = project();
+    let outcome = "class ImportOutcome: pass\n";
+    let given = told(&project, "Write", SESSION, json!({ "content": outcome })).unwrap();
+    assert!(PAGE.contains(&format!("```text\n{given}\n```")), "{given}");
+    let silent = ["src/run/ending.py", "src/run/deep/ending.py", "src/run.py", "src/run.rs", "src/syncs/ending.py"];
+    for file in silent {
+        assert_eq!(written(&project, file, if file.ends_with(".rs") { "struct Outcome;" } else { outcome }), None);
+    }
+    // Beside a folder that is a package, Python never loads the file, which is then not in the concept's place.
+    project.write("src/run/__init__.py", "");
+    assert!(written(&project, "src/run.py", outcome).is_some());
+}
+
+#[test]
+fn an_edit_that_the_tool_refuses_is_silent() {
+    let project = project();
+    project.write(SESSION, "a = 1\na = 1\n");
+    for (tool, input) in [
+        ("Edit", replacing("b = 1", PYTHON)),
+        ("Edit", replacing("a = 1", PYTHON)),
+        ("Edit", replacing("", PYTHON)),
+        ("Edit", json!({ "new_string": PYTHON })),
+        ("MultiEdit", json!({ "edits": [replacing("a = 1\na = 1\n", PYTHON), replacing("b = 1", "")] })),
+        ("MultiEdit", json!({ "edits": PYTHON })),
+        ("Write", json!({})),
+        ("NotebookEdit", json!({ "new_source": PYTHON })),
+    ] {
+        assert_eq!(told(&project, tool, SESSION, input.clone()), None, "{tool} {input}");
+    }
+    assert_eq!(told(&project, "Edit", "src/importing/none.py", replacing("a", PYTHON)), None, "no such file");
+    let mut each = replacing("a = 1\n", PYTHON);
+    each["replace_all"] = json!(true);
+    assert_eq!(told(&project, "Edit", SESSION, each), Some(example()));
+}
+
+#[test]
+fn what_is_no_source_of_the_project_is_silent() {
+    let project = project();
+    for file in ["scripts/a.py", "src/importing/notes.md", "src/importing/tests/a.py", "src/importing/test_a.py"] {
+        assert_eq!(written(&project, file, PYTHON), None, "{file}");
+    }
+    let added = "def result():\n    class Status: pass\n\n\ndef bring(";
+    assert_eq!(told(&project, "Edit", SESSION, replacing("def bring(", added)), None, "a function and a local");
+    project.write(SESSION, &format!("{PYTHON}\n\n{BEFORE}"));
+    assert_eq!(told(&project, "Write", SESSION, json!({ "content": format!("{BEFORE}\n\n{PYTHON}") })), None, "moved");
+}
+
+#[test]
+fn a_project_without_settings_is_told_nothing_of_its_names() {
+    let project = project();
+    std::fs::remove_file(project.root().join("four-loops.toml")).unwrap();
+    assert_eq!(written(&project, "src/importing/a.py", PYTHON), None);
+}
+
+#[test]
+fn an_entry_that_does_not_read_keeps_no_other_silent() {
+    let project = project();
+    project.write("src/importing/CONCEPT.md", "# Importing\n");
+    let given = written(&project, "src/importing/a.py", PYTHON).unwrap();
+    assert!(given.starts_with("`ImportResult` (src/importing/a.py): *Run* avoids *result*"), "{given}");
+    // Nor does a proposal speak before the owner accepts it.
+    project.write("src/loan/CONCEPT.proposed.md", &common::entry("Session"));
+    assert_eq!(written(&project, "src/importing/session.rs", ""), None);
+}
+
+/// The refusal of an entry stands alone, and no advice ever holds a decision.
+#[test]
+fn advice_holds_no_decision() {
+    let project = project();
+    // `told` holds that a context is all that is answered, for each tool.
+    for (tool, input) in [
+        ("Write", json!({ "content": PYTHON })),
+        ("Edit", replacing("", PYTHON)),
+        ("MultiEdit", json!({ "edits": [replacing("", PYTHON)] })),
+    ] {
+        assert!(told(&project, tool, "src/importing/new.py", input).is_some(), "{tool}");
+    }
+}
+
+#[test]
+fn asking_reads_the_projects_sources() {
+    let project = project();
+    project.write("src/run/mod.rs", &format!("{}pub struct Outcome;\n", "\n".repeat(11)));
+    project.write("src/report.py", "\n\ndef outcome_of(): pass\n");
+    project.write("src/tests/outcome.py", "class Outcome: pass\n");
+    project.write("scripts/outcome.py", "class Outcome: pass\n");
+    let meaning = PAGE.lines().find(|line| line.starts_with("*Run* (src/run/) owns *outcome*")).unwrap();
+    let holders = ["src/report.py:3: outcome_of (function)", "src/run/mod.rs:12: Outcome (struct, in Run)"];
+    let expected = [&[meaning, "names that hold it:"], &holders[..]].concat();
+    assert_eq!(project.run(&["ask", "outcome"], "").lines(0), expected);
+    // A file has a name too, and a phrase needs no quotes.
+    project.write("src/importing/late_night.py", "");
+    let night = ["names that hold it:", "src/importing/late_night.py:1: late_night (file, in Importing)"];
+    assert_eq!(project.run(&["ask", "late", "night"], "").lines(0), night);
+    assert_eq!(project.run(&["ask", "late night"], "").lines(0), night);
+}
+
+#[test]
+fn asking_gives_status_0_whatever_it_finds_and_2_without_a_project() {
+    let project = project();
+    assert_eq!(project.run(&["ask", "zebra"], "").lines(0), ["no concept and no name holds *zebra*"]);
+    project.run(&["ask", ""], "").lines(0);
+    assert_eq!(project.run(&["ask"], "").code(), 2);
+    project.write("four-loops.toml", "concepts = \"src\n");
+    let run = project.run(&["ask", "outcome"], "");
+    assert_eq!((run.code(), run.stdout()), (2, String::new()));
+    std::fs::remove_file(project.root().join("four-loops.toml")).unwrap();
+    let run = project.run(&["ask", "outcome"], "");
+    assert_eq!((run.code(), run.stdout()), (2, String::new()));
+}

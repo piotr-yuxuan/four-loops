@@ -70,6 +70,10 @@ no concept and no name holds *schedule of work*; nearest:
 
 Where none is near, the line ends after the word.
 
+The words of a phrase may be given with or without quotes. The exit status is 0 whatever is found, nothing included, and
+2 in a folder that is in no project or whose settings do not read. The names of [tests](#which-names-are-read) are not
+shown.
+
 ## The meaning that is given
 
 What follows the colon is, in this order:
@@ -92,6 +96,9 @@ What the entry says of a word to avoid comes with it:
 An edit adds a name when the file holds it after the edit and did not hold it before. A name that the edit
 moves within the file, or that it leaves, is not added. The file's own name is added when the file is new. A remark is
 made on the name of a type, of a module or of a file.
+
+[The hook](hook.md#what-an-editing-tool-is-told) gives the remarks, before the edit is made; the agent reads them beside
+the edit's result. They never refuse it.
 
 A name that holds a word that a concept avoids gets a remark, in whatever folder its file lies:
 

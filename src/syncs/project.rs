@@ -10,6 +10,7 @@ use serde::Deserialize;
 use super::command_line::Stop;
 use crate::acceptance::{self, Acceptance, Item, Standing, Texts};
 use crate::question::{self, Question};
+use crate::shared::source::Language;
 use crate::shared::{file, path};
 use crate::{claim, concept};
 
@@ -156,6 +157,13 @@ impl Settings {
             *folder = path::relative(Path::new(""), &path::normalize(given));
         }
         Ok(settings)
+    }
+
+    /// Whether a file, a path from the root, is a source of the project's: in one of these folders, and in a
+    /// language that is read.
+    pub fn reads(&self, file: &Path) -> bool {
+        let folders = [&self.concepts, &self.syncs, &self.shared];
+        Language::of(file).is_some() && folders.iter().any(|folder| file.starts_with(folder))
     }
 }
 
