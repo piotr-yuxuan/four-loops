@@ -12,7 +12,8 @@ The examples below are those of a project with the concept *Run*, whose entry is
 The names are those at the top level of the project's sources in Rust (`.rs`) and in Python (`.py`): at the
 root of a file or, in Rust, of a module written inside it with its body. As for [the
 walls](walls.md#the-counts), the sources are those that git sees below the folders of the settings,
-`concepts`, `syncs` and `shared`: a script beside them is not read.
+`concepts`, `syncs` and `shared`: a script beside them is not read. [The hook](hook.md) alone does not ask git: an edit
+of a file below these folders that git ignores, such as generated code, is told of its names all the same.
 
 | Language | Types | Others |
 |---|---|---|
