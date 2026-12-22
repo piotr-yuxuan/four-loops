@@ -15,7 +15,7 @@ use crate::shared::digest::digest;
 use crate::shared::file::put;
 pub use alloy::Failure;
 use alloy::{Runner, Setup};
-pub use checks::{Kind, Outcome, Report, Verdict};
+pub use checks::{Claim, Kind, Outcome, Report, Verdict};
 pub use counterexample::{Atom, Counterexample, Variable};
 pub use settings::Settings;
 
@@ -165,8 +165,8 @@ mod tests {
         let report = report(&text, &Settings::default());
         assert_eq!(failed(&report), vec![]);
         let line = |start: &str| 1 + text.lines().position(|line| line.starts_with(start)).unwrap();
-        let claims = report.verdicts.iter().filter(|verdict| verdict.kind == Kind::Asserted);
-        let claims: Vec<_> = claims.map(|v| (v.subject.as_str(), v.line, v.sentence.as_deref())).collect();
+        let claims = report.verdicts.iter().filter_map(|verdict| Some((verdict, verdict.claim.as_ref()?)));
+        let claims: Vec<_> = claims.map(|(v, claim)| (v.subject.as_str(), v.line, claim.sentence.as_deref())).collect();
         let story =
             "After a piece of work is started as a run, and the run ends, whoever asks later is told how it ended";
         let expected = [
@@ -184,7 +184,8 @@ mod tests {
             let report = report(&text, &Settings::default());
             let broken: Vec<&Verdict> = report.verdicts.iter().filter(|v| v.outcome == Outcome::Failed).collect();
             let [broken] = broken.as_slice() else { panic!("one claim breaks: {report:#?}") };
-            let case = broken.counterexample.as_ref().expect("a claim that breaks has a case");
+            let claim = broken.claim.as_ref().expect("a command of the file");
+            let case = claim.counterexample.as_ref().expect("a claim that breaks has a case");
             let [pre, post, run] = case.variables.as_slice() else { panic!("three variables: {case:#?}") };
             assert_eq!([&pre.name, &post.name, &run.name], ["pre", "post", "r"]);
             let [pre, post, run] = [pre, post, run].map(|variable| variable.value.join(" "));
@@ -212,7 +213,7 @@ mod tests {
             "check EndsOnce for 4\ncheck { all pre, post: State | not step[pre, post] } for 3",
         );
         let report = report(&text, &Settings::default());
-        let case = report.verdicts.iter().find_map(|verdict| verdict.counterexample.as_ref()).unwrap();
+        let case = report.verdicts.iter().find_map(|verdict| verdict.claim.as_ref()?.counterexample.as_ref()).unwrap();
         assert_eq!(case.variables.iter().map(|variable| variable.name.as_str()).collect::<Vec<_>>(), ["pre", "post"]);
     }
 

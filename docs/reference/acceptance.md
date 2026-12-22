@@ -68,7 +68,7 @@ folder, in any case: `Run`, `run`, `src/run`.
 For each, it shows in this order:
 
 1. The concept, its folder and how many there are.
-2. Whether the claims hold, as they would be accepted, with what the check finds of them. Claims
+2. Whether the claims hold, as they would be accepted, or which break, with what the check finds of them. Claims
    that break, or that no Alloy could check, do not prevent the owner from accepting.
 3. Why the concept awaits them.
 4. What they accept. For a proposal over files that stand as they were last accepted, it is the lines that

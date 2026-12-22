@@ -121,17 +121,11 @@ fn waiting(project: &Project) -> Vec<Matter<'_>> {
     project.gone.iter().map(Matter::Gone).chain(concepts).collect()
 }
 
-/// The concept of this name or of this folder, in any case.
+/// The concept that is gone under this name, or the one of this name or of this folder, in any case.
 fn matter<'p>(project: &'p Project, named: &str) -> Result<Matter<'p>, Stop> {
-    let folder = path::relative(Path::new(""), &path::normalize(Path::new(named))).to_lowercase();
-    let key = acceptance::key(named);
-    let called =
-        |found: &&Found| acceptance::key(&found.item.name) == key || found.concept.folder.to_lowercase() == folder;
-    let found = project.concepts.iter().find(called).map(Matter::Concept);
-    let gone = || project.gone.iter().find(|gone| acceptance::path(&key) == gone.file).map(Matter::Gone);
-    found
-        .or_else(gone)
-        .ok_or_else(|| Stop::Unable(format!("no concept of this project is named {named:?}, nor its folder")))
+    let record = acceptance::path(&acceptance::key(named));
+    let gone = project.gone.iter().find(|gone| record == gone.file).map(Matter::Gone);
+    gone.map_or_else(|| project.concept(named).map(Matter::Concept), Ok)
 }
 
 /// Refuses, with the reason, a concept that cannot be put to the owner: its entry has problems, or it would take
@@ -277,10 +271,11 @@ fn claims(project: &Project, found: &Found) -> Result<String, String> {
     let checked = Checked::of_claims(project, found);
     let findings: String = checked.findings.iter().map(|finding| format!("{finding}\n")).collect();
     let holds = match checked.status() {
-        0 => "Its claims hold",
         1 if checked.claims == NOT_CHECKED => return Err(format!("its claims do not read.\n{}", findings.trim_end())),
-        3 => "Nobody knows whether its claims hold",
-        _ => "Its claims do not all hold",
+        _ if !checked.broken.is_empty() => format!("Its claims do not all hold ({})", checked.broken.join(", ")),
+        0 => "Its claims hold".into(),
+        3 => "Nobody knows whether its claims hold".into(),
+        _ => "Something else is wrong with its claims".into(),
     };
     Ok(format!("{holds}: {}.\n{findings}", checked.claims))
 }

@@ -176,7 +176,8 @@ src/syncs/           the synchronizations, one file per reaction: `check.rs`, al
                      settings, its concepts as proposed and as accepted, and its questions, read
                      once; `entry_revised.rs`, `page`, all that is made from the entries, written or
                      found out of step; `entry_accepted.rs`, `accept` and `decline`, and `after`, all that
-                     follows from an acceptance; `question_answered.rs`, `question`;
+                     follows from an acceptance; `claim_broken.rs`, what the check says of a claim that
+                     breaks, and the question that it raises; `question_answered.rs`, `question`;
                      `terminal.rs`, the owner's prompt; `command_line.rs`, the verbs
 src/shared/          values without meaning: days, digests, paths, lines typed, files read,
                      found and written, the syntax trees of sources

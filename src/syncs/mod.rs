@@ -2,6 +2,7 @@
 //! folder alone may import every concept.
 
 mod check;
+mod claim_broken;
 mod command_line;
 mod entry_accepted;
 mod entry_revised;

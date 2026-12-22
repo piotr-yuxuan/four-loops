@@ -47,6 +47,9 @@ enum Verb {
     Ask {
         /// A few words that name the question, such as `run-ends-once`
         id: String,
+        /// The claim that breaks, whose counterexample is then the case unless the input tells one
+        #[arg(long, value_name = "CONCEPT.CLAIM")]
+        claim: Option<String>,
     },
     /// Show a case and its endings, or every open question
     Show { id: Option<String> },
@@ -102,7 +105,7 @@ fn obey(command: Command) -> Result<u8, Stop> {
         Command::Page => entry_revised::page(&project),
         Command::Accept { concept } => entry_accepted::accept(&project, concept.as_deref()),
         Command::Decline { concept } => entry_accepted::decline(&project, &concept),
-        Command::Question(Verb::Ask { id }) => question_answered::ask(&project, &id),
+        Command::Question(Verb::Ask { id, claim }) => question_answered::ask(&project, &id, claim.as_deref()),
         Command::Question(Verb::Show { id }) => question_answered::show(&project, id.as_deref()),
         Command::Question(Verb::Answer { id, choice, words }) => match choice {
             Some(choice) => question_answered::relay(&project, &id, &choice, words),

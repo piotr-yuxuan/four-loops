@@ -109,13 +109,8 @@ fn a_subset_signature_that_a_fact_fixes_is_derivable() {
 #[test]
 fn a_claim_that_breaks_shows_its_counterexample_and_expect_turns_it_round() {
     let claims = "sig A { f: set A }\nassert Symmetric { f = ~f }\n";
-    let broken = found(&format!("{claims}check Symmetric for 3\n"));
-    assert!(
-        broken.iter().any(|line| line.starts_with("asserted: Symmetric: a counterexample exists: ")),
-        "{broken:#?}"
-    );
-    let expected = found(&format!("{claims}check Symmetric for 3 expect 1\n"));
-    assert!(!expected.iter().any(|line| line.contains("asserted")), "{expected:#?}");
+    assert_eq!(found(&format!("{claims}check Symmetric for 3\n")), ["2: Symmetric breaks"]);
+    assert_eq!(found(&format!("{claims}check Symmetric for 3 expect 1\n")), Vec::<String>::new());
 }
 
 /// The words of time that a check refuses in these claims, each with its line.
@@ -225,7 +220,7 @@ fn a_predicate_that_alloy_cannot_run_costs_no_other_verdict() {
 fn an_assertion_that_no_command_checks_is_an_error() {
     let found = found("sig A {}\nassert Lost { no none }\nassert Kept { no none }\ncheck Kept\ncheck { no none }\n");
     let [lost] = found.as_slice() else { panic!("one assertion was never asked: {found:#?}") };
-    assert!(lost.starts_with("asserted: Lost: ") && lost.contains("`check Lost`"), "{lost}");
+    assert!(lost.starts_with("2: asserted: Lost: ") && lost.contains("`check Lost`"), "{lost}");
 }
 
 #[test]
@@ -384,4 +379,203 @@ fn the_same_claims_in_two_folders_are_reported_each_under_its_own_path() {
         assert!(line.contains(&format!("{path}:2 some A")), "{line}");
         assert_eq!(line.matches("src/").count(), 3, "no other path: {line}");
     }
+}
+
+/// The entry and the claims of *Run* that the reference gives as its examples, some of the claims' text replaced.
+fn run_with(from: &str, to: &str) -> Project {
+    common::alloy();
+    let block = |page: &str, opens: &str| {
+        let (_, text) = page.split_once(opens).unwrap();
+        text.split_once("```").unwrap().0.to_owned()
+    };
+    let entry = block(include_str!("../docs/reference/entry.md"), "```markdown\n");
+    let claims = block(include_str!("../docs/reference/claims.md"), "```alloy\n");
+    assert!(claims.contains(from), "the example holds {from:?}");
+    let project = Project::new();
+    project.configure("");
+    project.concept("run", &entry, Some(&claims.replacen(from, to, 1)));
+    project
+}
+
+/// *Run* where a run may end twice, which breaks `EndsOnce` alone.
+fn run_that_ends_twice() -> Project {
+    run_with(" and no pre.outcome[r]", "")
+}
+
+/// The lines of a check on the claims, which ends with this status.
+fn told(project: &Project, status: i32) -> Vec<String> {
+    let lines = project.run(&["check"], "").lines(status).into_iter();
+    let of_claims = |line: &String| line.contains(": claim: ") || line.starts_with("  ");
+    lines.filter(of_claims).collect()
+}
+
+#[test]
+fn a_claim_whose_sentence_left_the_entry_is_an_error() {
+    assert_eq!(told(&run_with("", ""), 0), Vec::<String>::new());
+    let project = run_with("\"A run ends once.\"", "\"A run ends only once.\"");
+    assert_eq!(
+        told(&project, 1),
+        ["error: claim: src/run/CONCEPT.als:23: EndsOnce states \"A run ends only once.\", which \
+          src/run/CONCEPT.md does not hold: the claims and the entry have drifted apart"]
+    );
+}
+
+#[test]
+fn layout_and_marks_do_not_change_a_sentence() {
+    let project = run_with("-- \"A run ends once.\"", "-- \"A run\n--   ends once.\"");
+    let entry = project.read("src/run/CONCEPT.md");
+    project.write("src/run/CONCEPT.md", &entry.replace("A run ends once.", "A *run* ends\n`once`."));
+    assert_eq!(told(&project, 0), Vec::<String>::new());
+}
+
+#[test]
+fn a_check_that_quotes_nothing_gets_a_note_and_a_run_none() {
+    let project = run_with("-- \"A run ends once.\"", "-- A run ends once.");
+    let note = "note: claim: src/run/CONCEPT.als:23: EndsOnce quotes no sentence: quote, in the comment above it, \
+                the one that it states";
+    assert_eq!(told(&project, 0), [note]);
+    let story = "-- \"After a piece of work is started as a run, and the run ends, whoever asks later is told how it \
+                 ended\"";
+    assert_eq!(told(&run_with(story, ""), 0), Vec::<String>::new());
+}
+
+/// The owner chose another sentence, and an agent wrote it in the proposal of the entry alone.
+#[test]
+fn a_sentence_that_only_the_proposal_changes_is_a_note() {
+    let project = run_with("", "");
+    let entry = project.read("src/run/CONCEPT.md").replace("A run ends once.", "A run may end twice.");
+    project.write("src/run/CONCEPT.proposed.md", &entry);
+    assert_eq!(
+        told(&project, 0),
+        ["note: claim: src/run/CONCEPT.als:23: EndsOnce states \"A run ends once.\", which \
+          src/run/CONCEPT.proposed.md changes: state the new sentence in CONCEPT.proposed.als"]
+    );
+}
+
+#[test]
+fn the_claims_are_checked_as_proposed() {
+    let project = run_with("", "");
+    let claims = project.read("src/run/CONCEPT.als");
+    project.write("src/run/CONCEPT.proposed.als", &claims.replace(" and no pre.outcome[r]", ""));
+    let broken = "error: claim: src/run/CONCEPT.proposed.als:23: EndsOnce breaks: \"A run ends once.\"";
+    assert_eq!(told(&project, 1)[0], broken);
+    project.write("src/run/CONCEPT.als", &claims.replace(" and no pre.outcome[r]", ""));
+    project.write("src/run/CONCEPT.proposed.als", &claims);
+    assert_eq!(told(&project, 0), Vec::<String>::new());
+}
+
+/// The solver chooses the atoms; the lines are those of the reference all the same.
+#[test]
+fn a_broken_claim_is_told_with_its_case_and_the_command_that_asks_it() {
+    let lines = told(&run_that_ends_twice(), 1);
+    assert_eq!(lines[0], "error: claim: src/run/CONCEPT.als:23: EndsOnce breaks: \"A run ends once.\"");
+    assert!(lines[1].starts_with("  pre = State$") && lines[1].contains(", r = Run$"), "{lines:#?}");
+    assert!(lines[2].starts_with("  State$") && lines[2].contains(": started Run$"), "{lines:#?}");
+    assert_eq!(lines.last().unwrap(), "  four-loops question ask <id> --claim run.EndsOnce");
+}
+
+#[test]
+fn what_has_no_case_or_no_name_is_told_so() {
+    let nothing = "run Kept { some none } for 3\n";
+    assert_eq!(
+        told(&project(&format!("sig A {{}}\n{nothing}"), ""), 1),
+        [
+            "error: claim: src/shelf/CONCEPT.als:2: Kept breaks",
+            "  nothing satisfies it at its scope",
+            "  four-loops question ask <id> --claim shelf.Kept"
+        ]
+    );
+    let unnamed = told(&project("sig A {}\ncheck { some A }\n", ""), 1);
+    assert!(unnamed.contains(&"error: claim: src/shelf/CONCEPT.als:2: a `check` without a name breaks".to_owned()));
+    let last = "  name it, as `check <name> { ... }`, to put it to the owner as a question";
+    assert_eq!(unnamed.last().unwrap(), last);
+}
+
+#[test]
+fn a_broken_claim_is_asked_as_a_question() {
+    let project = run_that_ends_twice();
+    let case = told(&project, 1);
+    let asked = project.run(&["question", "ask", "run-ends-once", "--claim", "Run.EndsOnce"], "");
+    asked.lines(0);
+    let question: toml::Table = project.read(".four-loops/questions/run-ends-once.toml").parse().unwrap();
+    assert_eq!((question["about"].as_str(), question["from"].as_str()), (Some("Run"), Some("claim EndsOnce")));
+    let told: Vec<&str> = case[1..case.len() - 1].iter().map(|line| line.trim_start()).collect();
+    assert_eq!(
+        question["case"].as_str().unwrap().lines().collect::<Vec<_>>(),
+        [vec!["EndsOnce breaks: \"A run ends once.\""], told].concat()
+    );
+    let endings = question["ending"].as_array().unwrap().iter().map(|ending| ending["happens"].as_str().unwrap());
+    assert_eq!(
+        endings.collect::<Vec<_>>(),
+        [
+            "This cannot happen: the sentence stands, and the claims lack what forbids it.",
+            "This can happen: the sentence says too much."
+        ]
+    );
+}
+
+/// The case told as a story, with endings of its own, takes the place of what four-loops knows.
+#[test]
+fn the_story_of_the_asker_takes_the_place_of_the_counterexample() {
+    let project = run_that_ends_twice();
+    let story = "case = \"The laptop wakes at one.\"\n[[ending]]\nhappens = \"Interrupted.\"\n[[ending]]\nhappens = \"Done.\"\n";
+    let ask = |input: &str| project.run(&["question", "ask", "woken", "--claim", "src/run.EndsOnce"], input);
+    let refused = ask(&format!("about = \"Shelf\"\n{story}"));
+    assert_eq!(refused.code(), 1, "{}", refused.stdout());
+    assert!(refused.stderr().contains("`about`"), "{}", refused.stderr());
+    ask(story).lines(0);
+    let question: toml::Table = project.read(".four-loops/questions/woken.toml").parse().unwrap();
+    assert_eq!(question["case"].as_str(), Some("The laptop wakes at one."));
+    assert_eq!(question["ending"][1]["happens"].as_str(), Some("Done."));
+    assert_eq!(question["from"].as_str(), Some("claim EndsOnce"));
+}
+
+#[test]
+fn a_claim_that_does_not_break_is_not_asked() {
+    let project = run_with("", "");
+    let ask = |claim: &str| project.run(&["question", "ask", "why", "--claim", claim], "");
+    for (claim, status) in [("run.EndsOnce", 1), ("run.EndsTwice", 2), ("walk.EndsOnce", 2), ("EndsOnce", 2)] {
+        assert_eq!(ask(claim).code(), status, "{claim}: {}", ask(claim).stderr());
+    }
+    assert!(!project.root().join(".four-loops/questions").exists());
+}
+
+/// While its question is open, a claim that breaks awaits the owner, who is asked once.
+#[test]
+fn a_broken_claim_fails_until_its_question_is_open() {
+    let project = run_that_ends_twice();
+    assert_eq!(project.at_terminal(&["accept"], "", &["yes"]).code(), 0);
+    let other = common::QUESTION.replace("two readers", "claim EndsOnce");
+    project.run(&["question", "ask", "of-another-concept"], &other).lines(0);
+    told(&project, 1);
+    project.run(&["question", "withdraw", "of-another-concept"], "").lines(0);
+    project.run(&["question", "ask", "run-ends-once", "--claim", "run.EndsOnce"], "").lines(0);
+    let broken = "awaiting the owner: claim: src/run/CONCEPT.als:23: EndsOnce breaks: \"A run ends once.\", asked in \
+                  run-ends-once";
+    assert_eq!(told(&project, 0), [broken]);
+    let last = project.check(0).pop().unwrap();
+    assert!(
+        last.starts_with("passed; 1 awaits the owner: ") && last.contains("question answer run-ends-once"),
+        "{last}"
+    );
+    // The owner is told that the claim breaks all the same.
+    project.write("src/run/CONCEPT.proposed.md", &project.read("src/run/CONCEPT.md").replace("record", "note"));
+    let screen = project.at_terminal(&["accept"], "", &[""]).stdout();
+    assert!(screen.contains("Its claims do not all hold (EndsOnce): "), "{screen}");
+}
+
+#[test]
+fn a_broken_claim_fails_again_once_its_question_is_answered() {
+    let project = run_that_ends_twice();
+    let ask = |id: &str| project.run(&["question", "ask", id, "--claim", "run.EndsOnce"], "").lines(0);
+    ask("run-ends-once");
+    told(&project, 0);
+    let answered = project.at_terminal(&["question", "answer", "run-ends-once"], "", &["1"]);
+    assert_eq!(answered.code(), 0, "{}", answered.stdout());
+    assert!(answered.stdout().contains("an agent mends the claims"), "{}", answered.stdout());
+    assert!(told(&project, 1)[0].starts_with("error: claim: "), "answered");
+    ask("again");
+    told(&project, 0);
+    project.run(&["question", "withdraw", "again"], "").lines(0);
+    assert!(told(&project, 1)[0].starts_with("error: claim: "), "withdrawn");
 }

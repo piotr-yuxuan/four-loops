@@ -155,10 +155,10 @@ fn each_claim_of_ours_breaks_when_its_action_is_spoiled() {
     assert_eq!(run.code(), 1, "claims that break fail the check:\n{output}\n{}", run.stderr());
     for (number, (concept, action, from, to, breaks)) in FAULTS.iter().enumerate() {
         let of_file = format!("error: claim: src/{concept}-{number}/CONCEPT.als:");
-        // The claim's name comes after its line, or after the kind of its check.
+        // The claim's name comes after its line.
         let named = output.lines().filter_map(|line| line.strip_prefix(&of_file)).map(|finding| {
             let finding = finding.trim_start_matches(|c: char| c.is_ascii_digit() || c == ':' || c == ' ');
-            finding.trim_start_matches("asserted: ").split([' ', ':']).next().unwrap_or_default()
+            finding.split([' ', ':']).next().unwrap_or_default()
         });
         let named: BTreeSet<&str> = named.collect();
         let foretold = breaks.iter().copied().collect();

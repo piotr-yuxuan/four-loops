@@ -69,9 +69,20 @@ the assertion that a `check` names, else above the command.
 - One claim quotes one sentence.
 
 The sentence must stand in the entry, [by its words](entry.md#the-sentences). When it does not, the
-claims and the entry have drifted apart, which is an error. When only a proposed entry lacks it, it
-is a note: the proposal changes the sentence, and `CONCEPT.proposed.als` is to state the new one. A
-`check` that quotes nothing gets a note.
+claims and the entry have drifted apart, which is an error:
+
+```console
+error: claim: src/run/CONCEPT.als:23: EndsOnce states "A run ends only once.", which src/run/CONCEPT.md does not hold: the claims and the entry have drifted apart
+```
+
+When only a [proposed](acceptance.md) entry lacks it, it is a note, so that an answer of the owner fails
+nothing: the proposal changes the sentence, and `CONCEPT.proposed.als` is to state the new one. A `check`
+that quotes nothing gets a note too:
+
+```console
+note: claim: src/run/CONCEPT.als:23: EndsOnce states "A run ends once.", which src/run/CONCEPT.proposed.md changes: state the new sentence in CONCEPT.proposed.als
+note: claim: src/run/CONCEPT.als:23: EndsOnce quotes no sentence: quote, in the comment above it, the one that it states
+```
 
 ## Actions, over two moments
 
@@ -127,8 +138,8 @@ them.
 
 ## How a finding is written
 
-A check that fails is an error, and one without a verdict a note. After the path come the check, its
-subject and what was found:
+A check that fails is an error, and one without a verdict a note. After the path, and the line of a
+claim or of a predicate, come the check, its subject and what was found:
 
 ```console
 error: claim: src/run/CONCEPT.als:9: not vacuous: start: nothing satisfies it up to scope 5, so that every claim about it holds for nothing; where that is meant, `run start expect 0` says so
@@ -145,7 +156,7 @@ error: claim: src/run/CONCEPT.als:4:21: The name "Wrok" cannot be found.
 A command without a verdict reads so:
 
 ```console
-note: claim: src/run/CONCEPT.als: asserted: EndsOnce: undecided: a command passed its deadline of 60 s
+note: claim: src/run/CONCEPT.als:23: asserted: EndsOnce: undecided: a command passed its deadline of 60 s
 ```
 
 ## A claim that breaks
@@ -171,14 +182,21 @@ error: claim: src/run/CONCEPT.als:23: EndsOnce breaks: "A run ends once."
 - Then comes a line for each atom that a variable names, in that order: its subset signatures, `in
   Lent`, then each of its fields, with `nothing` for an empty one. The atoms that no variable names
   follow in the same way, and at last, on one line, those that have neither field nor subset.
-- The last line is the command that puts the case to the owner as a question.
+- The last line is the command that puts the case to the owner [as a
+  question](questions.md#a-claim-that-breaks). A claim without a name has none: the line says how to name
+  it.
 
 A `run` that should find nothing, `expect 0`, shows what it found in the same way. A `run` that finds
-no instance has no case to show.
+no instance has no case to show, and one line says so: `nothing satisfies it at its scope`.
 
 A claim that breaks is an error until a question about it is asked. While that question is open the
-check says that it awaits the owner, and does not fail for it. Once it is answered or withdrawn, a
-claim that still breaks is an error again.
+check says that it awaits the owner, and does not fail for it:
+
+```console
+awaiting the owner: claim: src/run/CONCEPT.als:23: EndsOnce breaks: "A run ends once.", asked in run-ends-once
+```
+
+Once the question is answered or withdrawn, a claim that still breaks is an error again.
 
 ## No verdict
 

@@ -300,11 +300,11 @@ fn accept_says_first_whether_the_claims_hold() {
     let claims = "sig Shelf { beside: lone Shelf }\nassert Placed { no beside }\ncheck Placed for 3\n";
     project.write("src/shelf/CONCEPT.als", claims);
     project.write("src/shelf/CONCEPT.proposed.als", "sig Shelf { beside: lone Shelf }\n");
-    for (line, said) in [("no", "Its claims hold: "), ("yes", "Its claims do not all hold: ")] {
+    for (line, said) in [("no", "Its claims hold: "), ("yes", "Its claims do not all hold (Placed): ")] {
         let screen = accept(&project, &[], line).stdout();
         let (claims, text) = (screen.find(said), screen.find("## Purpose"));
         assert!(claims.is_some() && claims < text, "{said}\n{screen}");
-        assert_eq!(screen.contains("asserted: Placed: a counterexample exists"), line == "yes", "{screen}");
+        assert_eq!(screen.contains(": Placed breaks"), line == "yes", "{screen}");
     }
     assert_eq!(project.read("src/shelf/CONCEPT.als"), claims, "accepted, though a claim breaks");
     assert!(project.read(RECORD).contains("\"CONCEPT.als\" = \"sha256:"));

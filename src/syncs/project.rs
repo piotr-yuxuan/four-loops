@@ -6,6 +6,7 @@ use std::path::{Component, Path, PathBuf};
 
 use serde::Deserialize;
 
+use super::command_line::Stop;
 use crate::acceptance::{self, Acceptance, Item, Standing, Texts};
 use crate::question::{self, Question};
 use crate::shared::{file, path};
@@ -184,6 +185,17 @@ impl Project {
         });
         let questions = kept(root, question::FOLDER, Question::read)?;
         Ok(Project { root: root.to_owned(), settings, concepts, gone: gone.collect(), questions })
+    }
+
+    /// The concept of this name or of this folder, in any case; the last part of the folder's path will do.
+    pub fn concept(&self, named: &str) -> Result<&Found, Stop> {
+        let folder = path::relative(Path::new(""), &path::normalize(Path::new(named))).to_lowercase();
+        let key = acceptance::key(named);
+        let called =
+            |found: &&Found| acceptance::key(&found.item.name) == key || found.concept.folder.to_lowercase() == folder;
+        let last = |found: &&Found| found.concept.folder.to_lowercase().rsplit('/').next() == Some(&folder);
+        let found = self.concepts.iter().find(called).or_else(|| self.concepts.iter().find(last));
+        found.ok_or_else(|| Stop::Unable(format!("no concept of this project is named {named:?}, nor its folder")))
     }
 
     /// The text of a file, none when it does not exist. The path is from the root.

@@ -85,14 +85,23 @@ pub struct Verdict {
     pub subject: String,
     /// The line, from 1, of a claim, of a predicate or of a word of time.
     pub line: Option<usize>,
-    /// The sentence that a claim quotes.
-    pub sentence: Option<String>,
+    /// The claim that it is about: a command of the file, and not an assertion that none checks.
+    pub claim: Option<Claim>,
     pub outcome: Outcome,
     pub detail: String,
     /// The facts that contradict each other, each with its line; the detail names them once the report
     /// has its path.
     pub conflicts: Vec<(usize, String)>,
-    /// What breaks a claim that finds an instance where it wants none.
+}
+
+/// What a command of the file states, and the case that breaks it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Claim {
+    /// Whether it is a `check`, which is to state a sentence, and not a `run`.
+    pub check: bool,
+    /// The sentence that it quotes.
+    pub sentence: Option<String>,
+    /// What breaks it, when it finds an instance where it wants none.
     pub counterexample: Option<Counterexample>,
 }
 
@@ -289,11 +298,10 @@ impl<'a> Checks<'a> {
             kind,
             subject: subject.into(),
             line: None,
-            sentence: None,
+            claim: None,
             outcome,
             detail: detail.into(),
             conflicts: Vec::new(),
-            counterexample: None,
         });
         self.report.verdicts.last_mut().expect("just added")
     }
@@ -656,6 +664,7 @@ impl<'a> Checks<'a> {
                 description.assertions.iter().find(|a| command.check && command.names.as_ref() == Some(&a.name));
             let line = stated.map_or(command.span.line, |assertion| assertion.span.line);
             let sentence = sentence::above(self.context.text, line);
+            let claim = |counterexample| Some(Claim { check: command.check, sentence, counterexample });
             *self.report.runs.entry(Kind::Asserted.word().to_owned()).or_default() += 1;
             let answer = match self.runner.command("main", index) {
                 Ok(answer) => answer,
@@ -663,7 +672,7 @@ impl<'a> Checks<'a> {
                     self.report.undecided += 1;
                     let detail = self.undecided();
                     let verdict = self.verdict(Kind::Asserted, command.label.clone(), Outcome::Undecided, detail);
-                    (verdict.line, verdict.sentence) = (Some(line), sentence);
+                    (verdict.line, verdict.claim) = (Some(line), claim(None));
                     self.restart()?;
                     continue;
                 }
@@ -676,17 +685,11 @@ impl<'a> Checks<'a> {
                 expects => expects > 0,
             };
             let found = satisfiable(&answer);
-            let instance = answer.get("instance").and_then(Value::as_str).unwrap_or("");
-            let detail = match (found == wanted, command.check) {
-                (true, _) => String::new(),
-                (false, true) => format!("a counterexample exists: {instance}"),
-                (false, false) if wanted => "no instance exists".to_owned(),
-                (false, false) => format!("an instance exists where `expect 0` says none should: {instance}"),
-            };
+            let detail = if wanted && !found { "nothing satisfies it at its scope" } else { "" };
             let counterexample = (found && !wanted).then(|| Counterexample::read(&answer["case"], &description.sigs));
             let counterexample = counterexample.transpose()?;
             let verdict = self.verdict(Kind::Asserted, command.label.clone(), Outcome::of(found == wanted), detail);
-            (verdict.line, verdict.sentence, verdict.counterexample) = (Some(line), sentence, counterexample);
+            (verdict.line, verdict.claim) = (Some(line), claim(counterexample));
         }
         Ok(())
     }

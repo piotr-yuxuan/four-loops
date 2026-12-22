@@ -523,7 +523,7 @@ public final class FourLoopsRunner {
         A4Solution solution = solve(module, command, solver, A4Reporter.NOP, false);
         Json json = new Json().put("label", command.label).put("check", command.check).put("expects", command.expects)
                 .put("outcome", solution.satisfiable() ? "sat" : "unsat").put("ms", (System.nanoTime() - start) / 1_000_000);
-        if (solution.satisfiable()) json.put("instance", instance(module, solution)).put("case", found(module, command, solution));
+        if (solution.satisfiable()) json.put("case", found(module, command, solution));
         return json;
     }
 
@@ -565,18 +565,6 @@ public final class FourLoopsRunner {
         List<String> atoms = new ArrayList<>();
         for (int i = 0; i < tuple.arity(); i++) atoms.add(tuple.atom(i));
         return atoms;
-    }
-
-    /** A short text of an instance: the atoms of each signature and the tuples of each field. */
-    private static String instance(Module module, A4Solution solution) throws Err {
-        StringBuilder text = new StringBuilder();
-        for (Sig sig : module.world().getAllReachableUserDefinedSigs()) {
-            if (!own(sig.pos.filename, module.root())) continue;
-            text.append(strip(sig.label)).append('=').append(solution.eval(sig)).append(' ');
-            for (Field field : sig.getFields()) text.append(strip(sig.label)).append('.').append(field.label).append('=').append(solution.eval(field)).append(' ');
-            if (text.length() > 2000) return text.substring(0, 2000) + "...";
-        }
-        return text.toString().trim();
     }
 
     /** A JSON object, written in insertion order. */
