@@ -8,8 +8,8 @@
 //!   the same; a pair that some instance already told apart needs no run of its own, and the
 //!   rest are asked jointly, so that one unsatisfiable run proves every remaining pair the same;
 //! - independent: each field, and the extent of each subset signature, can change while every
-//!   other stays, in two states of a copy of the claims where they are variable; one
-//!   that cannot is derivable, and belongs in a function;
+//!   other stays, but the fields of that signature, in two states of a copy of the claims where
+//!   they are variable; one that cannot is derivable, and belongs in a function;
 //! - asserted: the file's own commands, with their `expect`; an assertion that none checks fails.
 //!
 //! The checks run at the settings' `scope`; a vacuous, identical or derivable verdict is run
@@ -586,14 +586,17 @@ impl<'a> Checks<'a> {
         self.runner.variant("variable", "main")?;
         self.variant = true;
         for (subject, expression) in &subjects {
-            let stays = subjects.iter().filter(|(other, _)| other != subject).map(|(_, e)| format!(" and {e}' = {e}"));
+            // The fields of a subset signature go with its atoms, and so may change with it.
+            let own = format!("{subject}.");
+            let stays = subjects.iter().filter(|(other, _)| other != subject && !other.starts_with(&own));
+            let stays = stays.map(|(_, e)| format!(" and {e}' = {e}"));
             let formula = format!("{expression}' != {expression}{}", stays.collect::<String>());
             let label = format!("independent: {subject}");
             let found = self.confirmed(Kind::Independent, "variable", &label, Formula::Expression(&formula), 2)?;
             let detail = match found {
                 Some(true) => "not shown derivable".into(),
                 Some(false) => format!(
-                    "fixed by the other declarations up to scope {}: make it a derived term, a function, or give it a fact of its own",
+                    "fixed by the other declarations up to scope {}: make it a function, or loosen the fact that fixes it",
                     self.reached()
                 ),
                 None => self.undecided(),

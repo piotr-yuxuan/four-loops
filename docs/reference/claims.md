@@ -116,7 +116,7 @@ them.
 | not vacuous | each signature that may be empty, each field, each function without parameters | some instance has it non-empty | one for all; one per subject only when that one finds nothing |
 | | each predicate with parameters that no `run` names | some values satisfy it | one per predicate |
 | distinct | each pair of fields, functions without parameters or subset signatures of the same type | some instance gives them different values | none for a pair that an earlier instance told apart; then one per round, until no instance separates any pair that is left |
-| independent | each field, and the extent of each subset signature | it can change while every other stays | one per subject |
+| independent | each field, and the extent of each subset signature | it can change while every other stays, but for the fields of a subset signature, which go with its atoms | one per subject |
 | asserted | each `run` and each `check` of the file | it finds what it expects | one each, at its own scope |
 | | each assertion that no `check` names | never | none |
 
@@ -139,7 +139,8 @@ them.
   goes on, and nothing fails.
 - A pass of *independent* means **not shown derivable**: a subject that a fact fixes only beyond the
   scopes may still pass. A failure means that the other declarations fix the subject: it belongs in
-  a function, or needs a fact of its own.
+  a function, or the fact that fixes it says too much. Each atom of `sig Lent in Book { to: one Reader }` has a
+  reader, which fixes nothing: a book is lent, or no longer is, together with its `to`.
 
 ## How a finding is written
 

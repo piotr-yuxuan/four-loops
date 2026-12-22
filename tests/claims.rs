@@ -106,6 +106,19 @@ fn a_subset_signature_that_a_fact_fixes_is_derivable() {
     assert!(!found.iter().any(|line| line.starts_with("independent: B.r")), "{found:#?}");
 }
 
+/// A book that is no longer lent has no reader either: `to` goes with `Lent`, which it does not fix, though each is
+/// still held to the others.
+#[test]
+fn a_subset_signature_whose_atoms_must_have_a_field_is_not_derivable() {
+    let lent = "sig Reader {}\nsig Book { by: set Reader }\nsig Lent in Book { to: one Reader }\n";
+    assert_eq!(found(lent), Vec::<String>::new());
+    let fixed = found(&format!("{lent}fact {{ Lent = by.Reader }}\n"));
+    let [fixed] = fixed.as_slice() else { panic!("Lent alone: {fixed:#?}") };
+    let says = "independent: Lent: fixed by the other declarations up to scope 5: make it a function, or loosen the \
+                fact that fixes it";
+    assert_eq!(fixed, says);
+}
+
 #[test]
 fn a_claim_that_breaks_shows_its_counterexample_and_expect_turns_it_round() {
     let claims = "sig A { f: set A }\nassert Symmetric { f = ~f }\n";
