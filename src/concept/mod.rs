@@ -75,9 +75,11 @@ pub fn title(text: &str) -> Option<&str> {
     Some(title.heading).filter(|heading| !heading.is_empty())
 }
 
-/// Whether a line of an entry is a heading, of whatever level.
-pub fn heads(line: &str) -> bool {
-    heading(line).is_some()
+/// The ranks, from 0, of the lines of an entry that head those below them.
+pub fn heads(text: &str) -> Vec<usize> {
+    let (title, sections) = outline(text.trim_start_matches('\u{feff}'));
+    let headed = [title].into_iter().chain(sections).filter(|section| section.level > 0);
+    headed.map(|section| section.line - 1).collect()
 }
 
 /// Whether a line of an entry decides to what the lines below it belong: the heading of a section, or a mark
@@ -387,6 +389,13 @@ mod tests {
         for (text, name) in [("# Run\n\n## Porpoise\n", Some("Run")), ("## Purpose\n# Run\n", None), ("# \n", None)] {
             assert_eq!(title(text), name, "{text:?}");
         }
+    }
+
+    #[test]
+    fn a_heading_alone_heads_the_lines_below_it() {
+        let text = "\u{feff}# Shelf\n#1 is the first.\n ## State\n```sh\n# list the books\n```\n    # indented\n### Its books\n";
+        assert_eq!(heads(text), [0, 2, 7]);
+        assert_eq!(heads("A shelf.\n## State\n"), [1], "without a title");
     }
 
     #[test]

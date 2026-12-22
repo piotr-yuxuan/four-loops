@@ -1,6 +1,5 @@
 //! The owner accepts an entry and its claims, or declines a proposal, at a terminal: they are shown exactly
-//! what they accept, and what they were shown is what is written. What else follows from an acceptance is
-//! `after`.
+//! what they accept, and what they were shown is what is written.
 
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -15,22 +14,6 @@ use crate::journal::{Event, What};
 use crate::shared::day::today;
 use crate::shared::path;
 use crate::{claim, concept};
-
-/// Writes again what is made from the entries that the owner accepted: the page, the folders' files, the walls'
-/// configuration. It is called after each acceptance, one that ends included, and once a concept that was only
-/// proposed is declined, with the project read again.
-/// It gives the files that it changed, which the line for git then keeps too. An acceptance stands even where
-/// nothing can be written, such as while another entry does not read.
-pub fn after(project: &Project) -> Result<Vec<OutOfStep>, String> {
-    match entry_revised::write(project) {
-        Ok(mended) => Ok(mended),
-        Err(Stop::Unable(reason)) => Err(reason),
-        Err(Stop::Refused(reason)) => {
-            terminal::show(&format!("The page and the walls stay as they were, {reason}\n"));
-            Ok(Vec::new())
-        }
-    }
-}
 
 /// Something of which the owner has a word to say.
 #[derive(Clone, Copy)]
@@ -56,12 +39,14 @@ struct Changed {
 pub fn accept(project: &Project, named: Option<&str>) -> Result<u8, Stop> {
     attended(project)?;
     let mut places: Vec<String> = waiting(project).iter().map(|matter| matter.place().to_owned()).collect();
+    let mut of = String::new();
     if let Some(name) = named {
-        let place = matter(project, name)?.place();
-        places.retain(|waiting| waiting == place);
+        let matter = matter(project, name)?;
+        places.retain(|waiting| waiting == matter.place());
+        of = format!(" of {}", matter.name());
     }
     if places.is_empty() {
-        terminal::show(&format!("Nothing awaits you here.\n{}", elsewhere(project)));
+        terminal::show(&format!("Nothing{of} awaits you here.\n{}", elsewhere(project)));
         return Ok(0);
     }
     let mut changed = Changed::default();
@@ -122,8 +107,8 @@ fn waiting(project: &Project) -> Vec<Matter<'_>> {
 
 /// The concept that is gone under this name, or the one of this name or of this folder, in any case.
 fn matter<'p>(project: &'p Project, named: &str) -> Result<Matter<'p>, Stop> {
-    let record = acceptance::path(&acceptance::key(named));
-    let gone = project.gone.iter().find(|gone| record == gone.file).map(Matter::Gone);
+    let record = acceptance::path(named);
+    let gone = project.gone.iter().find(|gone| gone.file == record || gone.name == named).map(Matter::Gone);
     gone.map_or_else(|| project.concept(named).map(Matter::Concept), Ok)
 }
 
@@ -204,9 +189,9 @@ impl<'p> Matter<'p> {
             Matter::Gone(Gone { accepted: Ok(accepted), .. }) => {
                 return Ok(format!("You accepted it on {}, and its entry is gone since.\n", accepted.on));
             }
-            Matter::Gone(Gone { file, .. }) => {
+            Matter::Gone(Gone { file, accepted: Err(reason), .. }) => {
                 return Ok(format!(
-                    "{file} does not read, and no entry bears this name: to end the acceptance removes it.\n"
+                    "{file} does not read: {reason}.\nNo entry bears this name: to end the acceptance removes it.\n"
                 ));
             }
         };
@@ -215,8 +200,8 @@ impl<'p> Matter<'p> {
         let mut shown = claims(project, found)?;
         shown.push_str(&match &standing {
             Standing::Accepted => "It stands as you last accepted it.\n".into(),
+            Standing::Never if found.accepted.is_some() => "The record of your acceptance does not read.\n".into(),
             Standing::Never => "You have not accepted it yet.\n".into(),
-            Standing::Gone { since } => format!("You accepted it on {since}, and its entry was gone since.\n"),
             Standing::Changed { since, files } => {
                 let gone = files.iter().filter(|file| !item.files.contains_key(*file));
                 let gone: String = gone.map(|file| format!("{file} is no longer there.\n")).collect();
@@ -371,10 +356,20 @@ impl Changed {
         Ok(())
     }
 
-    /// Runs `after` on the project as the owner's word leaves it.
+    /// Writes again what is made from the entries, as the owner's word leaves the project: the page, the folders'
+    /// files, the walls' configuration. That word stands even where nothing can be written, such as while another
+    /// entry does not read.
     fn followed(&mut self, project: &Project) -> Result<(), String> {
-        for OutOfStep { file, text, .. } in after(&Project::read(&project.root)?)? {
-            if text.is_some() { &mut self.written } else { &mut self.removed }.insert(file);
+        match entry_revised::write(&Project::read(&project.root)?) {
+            Ok(files) => {
+                for OutOfStep { file, text, .. } in files {
+                    if text.is_some() { &mut self.written } else { &mut self.removed }.insert(file);
+                }
+            }
+            Err(Stop::Refused(reason)) => {
+                terminal::show(&format!("The page and the walls stay as they were, {reason}\n"));
+            }
+            Err(Stop::Unable(reason)) => return Err(reason),
         }
         Ok(())
     }

@@ -876,6 +876,20 @@ fn a_broken_claim_fails_until_its_question_is_open() {
     assert!(screen.contains("Its claims do not all hold (EndsOnce): "), "{screen}");
 }
 
+/// A question names its concept as a command does, by its folder too, which stays when the title changes.
+#[test]
+fn a_broken_claim_awaits_the_owner_however_its_question_names_the_concept() {
+    for about in ["src/run", "Run"] {
+        let project = run_that_ends_twice();
+        let asked = common::QUESTION.replace("two readers", "claim EndsOnce").replace("Shelf", about);
+        project.run(&["question", "ask", "run-ends-once"], &asked).lines(0);
+        for title in ["# Run\n", "# Session\n"] {
+            project.write("src/run/CONCEPT.md", &project.read("src/run/CONCEPT.md").replace("# Run\n", title));
+            assert!(told(&project, 0)[0].ends_with(", asked in run-ends-once"), "{about}, {title}");
+        }
+    }
+}
+
 #[test]
 fn a_broken_claim_fails_again_once_its_question_is_answered() {
     let project = run_that_ends_twice();

@@ -8,6 +8,7 @@ use std::process::Command;
 use serde::Deserialize;
 
 use super::command_line::Stop;
+use super::terminal;
 use crate::acceptance::{self, Acceptance, Item, Standing, Texts};
 use crate::question::{self, Question};
 use crate::shared::source::Language;
@@ -46,7 +47,7 @@ pub struct Project {
 /// A concept as its folder gives it.
 ///
 /// What is checked is read *as proposed*: from the proposal of a file where one waits, else from the
-/// file. What stands, for the page, the walls and all else that follows the owner's word, is `standing`.
+/// file. What the page and the walls follow is `written`, whatever is proposed.
 pub struct Found {
     /// The title of `CONCEPT.md`, or of the proposal where there is no entry; the folder's name where that file has no
     /// title.
@@ -67,7 +68,8 @@ pub struct Found {
     pub accepted: Option<Result<Acceptance, String>>,
 }
 
-/// A record of an acceptance whose concept has no entry and no proposal.
+/// A record of an acceptance whose name no entry and no proposal bears: its concept is gone, or it is a copy of
+/// another record, which does not read.
 pub struct Gone {
     /// The name of the concept, or the record's when it does not read.
     pub name: String,
@@ -196,12 +198,24 @@ impl Project {
             found.accepted = records.get(&acceptance::key(&found.name)).cloned();
         }
         records.retain(|key, _| !concepts.iter().any(|found| acceptance::key(&found.name) == *key));
-        let gone = records.into_iter().map(|(key, accepted)| Gone {
-            file: acceptance::path(&key),
-            name: accepted.as_ref().map_or(key, |accepted| accepted.name.clone()),
-            accepted,
+        let gone = records.into_iter().map(|(name, accepted)| {
+            let file = format!("{}/{name}.toml", acceptance::FOLDER);
+            let accepted = accepted.and_then(|accepted| {
+                let own = acceptance::path(&accepted.name);
+                if own != file {
+                    return Err(format!("it may be a copy, since the record of {} is {own}", accepted.name));
+                }
+                Ok(accepted)
+            });
+            Gone { name: accepted.as_ref().map_or(name, |accepted| accepted.name.clone()), file, accepted }
         });
-        let questions = kept(root, question::FOLDER, Question::read)?;
+        let mut questions = kept(root, question::FOLDER, Question::read)?;
+        for (name, question) in questions.iter_mut().filter(|(name, _)| !question::is_id(name)) {
+            let withdraw = terminal::quoted(name);
+            *question = Err(format!(
+                "it may be a copy, since its name is no id: `four-loops question withdraw {withdraw}` removes it"
+            ));
+        }
         Ok(Project { root: root.to_owned(), settings, concepts, gone: gone.collect(), questions })
     }
 

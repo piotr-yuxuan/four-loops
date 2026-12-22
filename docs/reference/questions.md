@@ -35,7 +35,8 @@ because = "Whoever read 'interrupted' at half past twelve may already have start
 | `[[ending]]` | two of them | `happens`, what then happens; and `says`, the sentence that the entry would hold, which may be left out |
 | `[recommendation]` | may be left out | `ending`, 1 or 2, and `because`; no command shows it before the answer, but it lies in clear in [the file](#the-file) |
 
-Any other key is refused, `asked` and `answer` included: these are four-loops' to write.
+Any other key is refused, `asked` and `answer` included: these are four-loops' to write. A text that says nothing is
+refused too: an ending without a sentence has no `says`.
 
 The **id** is a few words that whoever asks chooses, such as `run-ends-once`: a letter or a digit of ASCII, then
 letters, digits, `.`, `_` and `-`. An id that is already in use is refused.
@@ -113,8 +114,8 @@ After the recommendation it takes a second line. An empty line, the end of the i
 the same choice without words keeps the answer and its words; another answer replaces it, its words included;
 `not yet` opens the question again.
 
-The owner may answer again a question that is already answered. That is also how they confirm an answer that an agent
-relayed: `relayed` then goes.
+The owner may answer again a question that is already answered, and there too the same choice without words keeps the
+words. That is also how they confirm an answer that an agent relayed: `relayed` then goes.
 
 **In conversation.** An agent to which the owner gave their answer records it with `four-loops question answer <id> --choice
 <choice> --words "<their words>"`, where the choice is `1`, `2`, `neither` or `not yet`. It needs no terminal, prints the
@@ -151,7 +152,8 @@ Once the owner has accepted a text that holds the sentence, the answer is marked
 even if they later accept another text without it. An answer given at a terminal is marked at once when the accepted entry
 already holds its sentence.
 
-A file that does not read is an error.
+A file that does not read is an error. So is one whose name is no id, such as the copy that a synchronizer of folders
+leaves; the line then gives the command by which the owner withdraws it.
 
 ## Exit statuses
 

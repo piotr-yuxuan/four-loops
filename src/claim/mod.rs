@@ -54,9 +54,10 @@ impl Item {
     }
 }
 
-/// Whether a line of a file of claims heads those below it: the last one that is not indented does.
-pub fn heads(line: &str) -> bool {
-    line.starts_with(|c: char| !c.is_whitespace())
+/// The ranks, from 0, of the lines of a file of claims that head those below them: the ones that are not indented.
+pub fn heads(text: &str) -> Vec<usize> {
+    let headed = |(_, line): &(usize, &str)| line.starts_with(|c: char| !c.is_whitespace());
+    text.lines().enumerate().filter(headed).map(|(rank, _)| rank).collect()
 }
 
 /// Whether a line of a file of claims may decide to what the lines below it belong: it holds a brace, which opens or

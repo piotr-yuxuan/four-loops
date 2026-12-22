@@ -65,6 +65,9 @@ fn two_concepts_of_one_name_are_an_error() {
         "error: entry: src/shelf/CONCEPT.md: a second concept named Shelf: the first is src/rack/CONCEPT.md"
     );
     assert_eq!(found[found.len() - 1], "failed: 1 error");
+    project.write("src/tray/CONCEPT.md", &entry("Shelf"));
+    let third = "error: entry: src/tray/CONCEPT.md: a second concept named Shelf: the first is src/rack/CONCEPT.md";
+    assert_eq!(lines(&project.run(&["check"], ""), 1)[1], third);
 }
 
 #[test]

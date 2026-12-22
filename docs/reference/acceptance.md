@@ -34,7 +34,8 @@ words = "An interrupted run may start again."
 ```
 
 The records count even where git ignores them, and so do the [questions](questions.md#the-file). A file whose
-name begins with `.`, such as the lock that an editor leaves there, is neither.
+name begins with `.`, such as the lock that an editor leaves there, is neither. A file under a name that four-loops
+does not give, such as the copy that a synchronizer of folders leaves where two machines wrote one record, does not read.
 
 `words` is there when the owner gave some. A digest is that of the file's content, in which the ends of
 lines `\r\n` count as `\n`. The folder is not recorded, so that moving it asks nothing of the owner.
@@ -51,6 +52,7 @@ proposal changes the title, one `yes` writes the record of the new name and remo
 | Line | When |
 |---|---|
 | `awaiting the owner: acceptance: Run was never accepted` | no record bears its name |
+| `awaiting the owner: acceptance: Run is to be accepted again: its record does not read` | an error names that record too, and says why |
 | `awaiting the owner: acceptance: Run changed since 2026-12-22: src/run/CONCEPT.md` | a file differs from its digest, appeared or went |
 | `awaiting the owner: acceptance: Run has a proposal: src/run/CONCEPT.proposed.md` | a proposal waits, whatever the state of the files |
 | `awaiting the owner: acceptance: Run is gone, accepted on 2026-12-22` | a record is there, and no entry or proposal bears its name |
@@ -60,7 +62,8 @@ proposal, and the file as it stands where nothing is proposed for it. An entry t
 is an error, and awaits nobody until it is mended.
 
 A record that does not read, such as one that holds the marks of a merge, is an error that names the
-command that mends it. It accepts nothing: `accept` shows the whole text again and writes it anew.
+command that mends it. It accepts nothing: `accept` shows the whole text again and writes it anew. Where no
+concept bears the name of the file, as with a copy, that command removes it, once the owner says `yes`.
 
 ## accept
 
@@ -156,7 +159,8 @@ git -C '/home/me/photos' add -- '.four-loops/accepted/run.toml' 'AGENTS.md' 'src
 ```
 
 When nothing awaits the owner here, it says so, and names each other worktree of the repository in which
-something does, with the command to run there.
+something does, with the command to run there. Where they named a concept, it says so of that one alone, `Nothing of
+Shelf awaits you here.`, for another may await them.
 
 ## decline
 

@@ -452,6 +452,23 @@ fn a_proposal_over_an_accepted_entry_shows_the_lines_that_change() {
     assert!(!screen.contains("- rack") && !screen.contains("## Purpose"), "the changed lines alone: {screen}");
 }
 
+/// Neither a comment in a fenced block nor a line that only begins with `#` is a heading.
+#[test]
+fn a_changed_line_stands_under_the_heading_of_its_section() {
+    let state = "- For each shelf: its books.\n";
+    for above in ["```sh\n# list the books\nls shelf\n```\n\n", "#1 is the first shelf of the hall.\n\n"] {
+        let project = Project::new();
+        project.configure("");
+        let text = entry("Shelf").replace(state, &format!("{above}{state}"));
+        project.concept("shelf", &text, None);
+        accept(&project, &[], "yes");
+        project.write(PROPOSAL, &text.replace("its books.", "its books, in order."));
+        let screen = accept(&project, &[], "").stdout();
+        let shown = "\n---- CONCEPT.md\n  ## State\n- - For each shelf: its books.\n+ - For each shelf: its books, in order.\n\n";
+        assert!(screen.contains(shown), "{screen}");
+    }
+}
+
 /// A line that stays may come to belong elsewhere when a heading moves: the owner is shown it too.
 #[test]
 fn a_heading_that_moves_shows_the_whole_text_after_the_lines() {
@@ -705,6 +722,26 @@ fn claims_that_went_are_told_and_go_with_the_acceptance() {
     assert_eq!(changes(&project), "");
 }
 
+/// The entry and the claims went, and a proposal brings the entry alone back.
+#[test]
+fn claims_that_went_with_their_entry_are_told_and_go_with_the_acceptance() {
+    let mut project = project();
+    project.without_alloy = true;
+    project.write("src/shelf/CONCEPT.als", "sig Shelf {}\n");
+    accept(&project, &[], "yes");
+    project.commit("Accept");
+    std::fs::remove_dir_all(project.root().join("src/shelf")).unwrap();
+    project.write(PROPOSAL, &entry("Shelf"));
+    let screen = accept(&project, &[], "yes").lines(0);
+    let changed = format!("It changed since you accepted it on {}: CONCEPT.als, CONCEPT.md.", today(&project));
+    for told in [changed.as_str(), "CONCEPT.als is no longer there.", "CONCEPT.md is no longer there."] {
+        assert!(screen.iter().any(|line| line == told), "{told}: {screen:#?}");
+    }
+    let line = screen.last().unwrap();
+    assert_eq!(project.shell(line).code(), 0, "{line}");
+    assert_eq!(changes(&project), "");
+}
+
 /// A line that makes git ignore a file, in a place that git shows nobody, hides nothing of what the owner accepted.
 #[test]
 fn a_record_that_git_ignores_still_tells_what_the_owner_accepted() {
@@ -728,6 +765,26 @@ fn the_lock_of_an_editor_is_no_record_and_no_question() {
     assert_eq!(awaiting(&project), ["question: one-shelf, about Shelf, is open"]);
 }
 
+/// Dropbox leaves such a file where two machines wrote one record.
+#[test]
+fn a_copy_of_a_record_is_an_error_that_the_owner_removes() {
+    let project = accepted();
+    // The second name is one that four-loops could give, to the record of another concept.
+    for copy in ["shelf (conflicted copy 2026-12-22)", "shelf-1"] {
+        let file = format!(".four-loops/accepted/{copy}.toml");
+        project.write(&file, &project.read(RECORD));
+        let lines = project.check(1);
+        assert!(lines[0].starts_with(&format!("error: acceptance: {file} does not read: ")), "{lines:#?}");
+        let named = if copy.contains(' ') { format!("'{copy}'") } else { copy.to_owned() };
+        assert!(lines[0].contains(RECORD), "{lines:#?}");
+        assert!(lines[0].ends_with(&format!(": `four-loops accept {named}` removes it")), "{lines:#?}");
+        assert_eq!(lines[1..], ["claims: none", "failed: 1 error"]);
+        let screen = accept(&project, &[copy], "yes").stdout();
+        assert!(screen.contains(&format!("{file} does not read: ")), "{screen}");
+        assert_eq!((changes(&project), project.check(0).pop().unwrap()), (String::new(), "passed".into()));
+    }
+}
+
 /// Two branches that accept the same text on two days conflict on the day, and git leaves its marks.
 #[test]
 fn a_record_that_does_not_read_is_mended_by_accepting_again() {
@@ -737,9 +794,20 @@ fn a_record_that_does_not_read_is_mended_by_accepting_again() {
     let lines = project.check(1);
     assert!(lines[0].starts_with(&format!("error: acceptance: {RECORD} does not read: ")), "{lines:#?}");
     assert!(lines[0].contains("`four-loops accept shelf`"), "{lines:#?}");
+    let again = "awaiting the owner: acceptance: Shelf is to be accepted again: its record does not read";
+    let verdict = passed(&project, "1 awaits", "accept").replace("passed;", "failed: 1 error;");
+    assert_eq!(lines[1..], [again, "claims: none", &verdict]);
     let run = accept(&project, &["shelf"], "yes");
+    assert!(run.stdout().contains("\nThe record of your acceptance does not read.\n"), "{}", run.stdout());
     assert!(run.stdout().contains(&entry("Shelf")), "the whole text: {}", run.stdout());
     assert_eq!((project.read(RECORD), changes(&project).as_str()), (record, ""));
+}
+
+#[test]
+fn accept_says_of_one_concept_alone_that_nothing_of_it_awaits() {
+    let project = accepted();
+    project.concept("loan", &entry("Loan"), None);
+    assert_eq!(accept(&project, &["src/shelf"], "yes").stdout(), "Nothing of Shelf awaits you here.\n");
 }
 
 #[test]

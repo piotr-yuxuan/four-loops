@@ -86,15 +86,16 @@ pub fn ask(project: &Project, id: &str, claim: Option<&str>) -> Result<u8, Stop>
             "{id:?} names no question: write a letter or a digit, then letters, digits, `.`, `_` and `-`"
         )));
     }
-    let file = question::path(id);
-    if project.root.join(&file).exists() {
-        return Err(Stop::Refused(format!("{file} is there already: give this question another name")));
-    }
     let known = claim.map(|claim| claim_broken::known(project, claim)).transpose()?;
     let mut text = String::new();
     std::io::stdin().read_to_string(&mut text).map_err(|error| format!("standard input: {error}"))?;
     let question = Question::ask(&text, known, today());
     let question = question.map_err(|reason| Stop::Refused(format!("not asked: {reason}")))?;
+    let file = question::path(id);
+    // Alloy and whoever writes the question may take minutes, in which another asker takes the name.
+    if project.root.join(&file).exists() {
+        return Err(Stop::Refused(format!("{file} is there already: give this question another name")));
+    }
     project.write(&file, &question.text())?;
     record(project, id, &question, What::QuestionAsked, Some(question.from.clone()));
     terminal::show(&format!("asked, in {file}\n{}\n", answered_with(project, id)));
@@ -154,7 +155,12 @@ pub fn answer(project: &Project, id: &str) -> Result<u8, Stop> {
         Ok(match Said::read(&terminal::ask()?.unwrap_or_default()) {
             Said::Nothing => None,
             Said::NotYet => Some(Question { answer: None, ..question.clone() }),
-            Said::Chosen(choice, words) => Some(answered(project, question, choice, words, false)),
+            Said::Chosen(choice, words) => {
+                // The same choice without words confirms the answer kept, words included.
+                let former = question.answer.as_ref().filter(|former| former.choice == choice);
+                let words = words.or_else(|| former?.words.clone());
+                Some(answered(project, question, choice, words, false))
+            }
         })
     };
     let Some(mut kept) = typed(question)? else {
@@ -165,12 +171,7 @@ pub fn answer(project: &Project, id: &str) -> Result<u8, Stop> {
     if let Some(recommendation) = question.after().filter(|_| kept.answer.is_some()) {
         terminal::show(&format!("\nYour answer is kept. {recommendation}"));
         terminal::show("\nEnter keeps your answer; another one replaces it, and `not yet` opens the question again.\n");
-        // The same choice without words agrees with the answer kept, words included.
-        let agrees = |again: &Question| match (&again.answer, &kept.answer) {
-            (Some(again), Some(kept)) => again.choice == kept.choice && again.words.is_none(),
-            _ => false,
-        };
-        if let Some(again) = typed(question)?.filter(|again| !agrees(again)) {
+        if let Some(again) = typed(&kept)?.filter(|again| *again != kept) {
             keep(project, id, &kept, &again)?;
             kept = again;
         }

@@ -1,7 +1,8 @@
 //! Files: read, found as git sees them, and written whole.
 
-use std::fs;
+use std::fs::{self, Permissions};
 use std::io::Write;
+use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 
 /// The text of a file, or why it cannot be read, its path first.
@@ -31,12 +32,12 @@ pub fn below(folder: &Path) -> Result<Vec<PathBuf>, String> {
 }
 
 /// Replaces a file's content through a temporary file in its folder and a rename, so that no
-/// reader ever sees it half written. The folder is made when it is missing; a file replaced keeps its
-/// permissions.
+/// reader ever sees it half written. The folder is made when it is missing. A file replaced keeps its
+/// permissions, and a new one has those that the user's mask leaves to any file.
 pub fn put(file: &Path, content: &[u8]) -> std::io::Result<()> {
     let folder = file.parent().expect("a file is in a folder");
     fs::create_dir_all(folder)?;
-    let mut temporary = tempfile::NamedTempFile::new_in(folder)?;
+    let mut temporary = tempfile::Builder::new().permissions(Permissions::from_mode(0o666)).tempfile_in(folder)?;
     temporary.write_all(content)?;
     if let Ok(metadata) = fs::metadata(file) {
         temporary.as_file().set_permissions(metadata.permissions())?;
@@ -87,14 +88,22 @@ mod tests {
         assert_eq!(fs::read_dir(folder.path().join("made")).unwrap().count(), 1);
     }
 
-    #[cfg(unix)]
+    #[test]
+    fn a_new_file_has_the_permissions_of_any_other() {
+        let folder = tempfile::tempdir().unwrap();
+        let (file, other) = (folder.path().join("a.md"), folder.path().join("b.md"));
+        put(&file, b"new").unwrap();
+        fs::write(&other, "new").unwrap();
+        let mode = |file: &Path| fs::metadata(file).unwrap().permissions().mode();
+        assert_eq!(mode(&file), mode(&other));
+    }
+
     #[test]
     fn a_file_replaced_keeps_its_permissions() {
-        use std::os::unix::fs::PermissionsExt;
         let folder = tempfile::tempdir().unwrap();
         let file = folder.path().join("a.sh");
         fs::write(&file, "old").unwrap();
-        fs::set_permissions(&file, fs::Permissions::from_mode(0o750)).unwrap();
+        fs::set_permissions(&file, Permissions::from_mode(0o750)).unwrap();
         put(&file, b"new").unwrap();
         assert_eq!(fs::metadata(&file).unwrap().permissions().mode() & 0o777, 0o750);
     }
