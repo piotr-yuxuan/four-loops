@@ -9,9 +9,11 @@
 mod acceptance;
 mod claim;
 mod concept;
+mod page;
 mod question;
 mod shared;
 mod syncs;
+mod wall;
 
 fn main() -> std::process::ExitCode {
     syncs::main()

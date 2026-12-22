@@ -48,10 +48,13 @@ impl Project {
     }
 
     /// Writes `four-loops.toml`, whose concepts are below `src/`, with more of its text after that,
-    /// such as a table `[claims]`.
+    /// such as a table `[claims]`; and the page, which has no line yet. An entry that nobody accepted then puts
+    /// it out of step without failing the check.
     pub fn configure(&self, more: &str) {
         let folders = "concepts = \"src\"\nsyncs = \"src/syncs\"\nshared = \"src/shared\"\n";
         self.write("four-loops.toml", &format!("{folders}{more}"));
+        std::fs::create_dir_all(self.root().join("src")).unwrap();
+        self.ok(&["page"]);
     }
 
     /// Writes a concept's folder, `src/<folder>/`: its entry and, when it has some, its claims.
@@ -130,6 +133,14 @@ impl Project {
         let mut command = Command::new("sh");
         self.isolate(&mut command).arg("-c").arg(line).env("PATH", path);
         Run(command.output().expect("sh runs"))
+    }
+
+    /// The lines of a check, once its exit status is the one expected, but for what it says of the page and of
+    /// the walls, which `tests/page.rs` and `tests/walls.rs` test.
+    pub fn check(&self, status: i32) -> Vec<String> {
+        let apart = |line: &String| [": page: ", ": wall: "].iter().any(|area| line.contains(area));
+        let lines = self.run(&["check"], "").lines(status).into_iter();
+        lines.filter(|line| !apart(line) && !line.starts_with("walls: ")).collect()
     }
 
     /// Runs four-loops and expects it to succeed.

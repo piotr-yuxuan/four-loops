@@ -6,7 +6,7 @@ use clap::{Parser, Subcommand, ValueEnum};
 
 use super::check::Checked;
 use super::project::Project;
-use super::{entry_accepted, hook, question_answered};
+use super::{entry_accepted, entry_revised, hook, question_answered};
 
 #[derive(Parser)]
 #[command(name = "four-loops", version, about = "Keep a project's concepts clean while coding agents write its code")]
@@ -23,6 +23,8 @@ enum Command {
         #[arg(long)]
         fresh: bool,
     },
+    /// Write again what is made from the entries: the page, the folders' files, the walls' configuration
+    Page,
     /// Accept, as the owner and at a terminal, what awaits you: `yes` or `no` after each text
     Accept {
         /// The name or the folder of one concept, else all that awaits
@@ -113,6 +115,7 @@ fn obey(command: Command) -> Result<u8, Stop> {
             print!("{checked}");
             Ok(checked.status())
         }
+        Command::Page => entry_revised::page(&Project::here()?),
         Command::Accept { concept } => entry_accepted::accept(&Project::here()?, concept.as_deref()),
         Command::Decline { concept } => entry_accepted::decline(&Project::here()?, &concept),
         Command::Question(Verb::Ask { id }) => question_answered::ask(&Project::here()?, &id),

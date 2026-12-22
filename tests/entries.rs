@@ -19,9 +19,11 @@ fn project(files: &[(&str, &str)]) -> Project {
 }
 
 /// The lines of a check, once its exit status is the one expected, but for what awaits the owner, which
-/// `tests/acceptance.rs` tests: no entry here was ever accepted.
+/// `tests/acceptance.rs` tests, and the line on the walls, which `tests/walls.rs` tests: no entry here was
+/// ever accepted.
 fn lines(run: &Run, status: i32) -> Vec<String> {
-    let lines = run.lines(status).into_iter().filter(|line| !line.starts_with("awaiting the owner: "));
+    let apart = |line: &String| line.starts_with("awaiting the owner: ") || line.starts_with("walls: ");
+    let lines = run.lines(status).into_iter().filter(|line| !apart(line));
     let verdict = |line: String| match line.split_once(" the owner: `cd ") {
         Some((said, _)) => said.rsplit_once("; ").expect("the verdict comes first").0.to_owned(),
         None => line,

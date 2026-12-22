@@ -1,0 +1,235 @@
+//! The walls: each concept has one folder, and no concept's folder imports another's. Whether one file
+//! may import another is decided here and nowhere else, as `docs/reference/walls.md` says it.
+
+mod configuration;
+mod python;
+mod rust;
+
+use std::collections::BTreeSet;
+use std::fmt;
+use std::path::{Path, PathBuf};
+
+pub use configuration::{OutOfStep, Tool};
+
+use crate::shared::path::relative;
+use crate::shared::source::Language;
+
+/// The folders of a project, and the paths of its sources, all from the project's root.
+#[derive(Debug, Clone)]
+pub struct Walls {
+    concepts: BTreeSet<PathBuf>,
+    syncs: PathBuf,
+    shared: PathBuf,
+    sources: BTreeSet<PathBuf>,
+}
+
+/// Where a file lies, or where an import leads.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Place {
+    /// The folder of a concept.
+    Concept(PathBuf),
+    Synchronizations,
+    Shared,
+    /// What the root of the crate or of the package holds itself, reached by an import: the root's path.
+    Root(PathBuf),
+    Elsewhere,
+}
+
+/// An import of a file that leads inside the project.
+#[derive(Debug, PartialEq, Eq)]
+struct Import {
+    /// From 1, where the name that it brings in begins.
+    line: usize,
+    /// The import as a message shows it, `crate::run::Outcome`.
+    path: String,
+    target: Target,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+enum Target {
+    /// The last file or folder that the names lead to.
+    Source(PathBuf),
+    /// The root of the crate or of the package itself, or what it holds.
+    Root(PathBuf),
+}
+
+/// An import that crosses a wall. Shown, it says where, and where the thing belongs instead.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Crossing {
+    pub file: String,
+    pub line: usize,
+    said: String,
+}
+
+impl fmt::Display for Crossing {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "{}:{}: {}", self.file, self.line, self.said)
+    }
+}
+
+/// What a verification found. Shown, it is the line of its counts.
+#[derive(Debug, Default)]
+pub struct Verified {
+    pub crossings: Vec<Crossing>,
+    /// One for each file of code that is not in its folder yet.
+    pub notes: Vec<String>,
+    files: usize,
+    imports: usize,
+    /// Those of the files that lie in none of the folders.
+    elsewhere: usize,
+}
+
+impl fmt::Display for Verified {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        let counted = |count: usize, one: &str| format!("{count} {one}{}", if count == 1 { "" } else { "s" });
+        write!(
+            f,
+            "{} and {} read, {} in no concept's folder",
+            counted(self.files, "file"),
+            counted(self.imports, "import"),
+            counted(self.elsewhere, "file")
+        )
+    }
+}
+
+impl Walls {
+    /// The walls of these folders, each a path from the project's root, in a project with these sources:
+    /// every file of Rust and of Python that git sees in it, wherever it lies. Other files are passed over.
+    pub fn declare(
+        concepts: impl IntoIterator<Item = PathBuf>,
+        syncs: &str,
+        shared: &str,
+        sources: impl IntoIterator<Item = PathBuf>,
+    ) -> Walls {
+        Walls {
+            concepts: concepts.into_iter().collect(),
+            syncs: syncs.into(),
+            shared: shared.into(),
+            sources: sources.into_iter().filter(|file| Language::of(file).is_some()).collect(),
+        }
+    }
+
+    /// Where a file or a folder lies: in the nearest concept's folder, itself or one above it, else in the
+    /// synchronizations, else in the shared folder, else elsewhere.
+    pub fn place(&self, file: &Path) -> Place {
+        let concept = file.ancestors().find(|folder| self.concepts.contains(*folder));
+        match concept {
+            Some(folder) => Place::Concept(folder.to_owned()),
+            None if file.starts_with(&self.syncs) => Place::Synchronizations,
+            None if file.starts_with(&self.shared) => Place::Shared,
+            None => Place::Elsewhere,
+        }
+    }
+
+    /// Reads the imports of these sources, each a path and its text, and says which cross a wall.
+    pub fn verify<'a>(&self, sources: impl IntoIterator<Item = (&'a Path, &'a str)>) -> Verified {
+        let mut verified = Verified::default();
+        for (file, text) in sources {
+            let Some(language) = Language::of(file) else { continue };
+            let imports = match language {
+                Language::Rust => rust::imports(&self.sources, file, text),
+                Language::Python => python::imports(&self.sources, file, text),
+            };
+            let from = self.place(file);
+            verified.files += 1;
+            verified.imports += imports.len();
+            verified.elsewhere += usize::from(from == Place::Elsewhere);
+            for import in &imports {
+                let to = self.target(import, false);
+                if !may_import(&from, &to) {
+                    let said = format!("`{}` {}", import.path, self.advice(&from, &to));
+                    verified.crossings.push(Crossing { file: slashed(file), line: import.line, said });
+                }
+            }
+            if let Some(folder) = self.beside(file) {
+                let within = self.place(&folder);
+                let crossing = imports.iter().filter(|import| !may_import(&within, &self.target(import, true)));
+                let moved = folder.join(if language == Language::Rust { "mod.rs" } else { "__init__.py" });
+                verified.notes.push(format!(
+                    "{}: the code of {} is not in its folder yet: {} of its imports will cross a wall once it is {}",
+                    slashed(file),
+                    self.name(&within),
+                    crossing.count(),
+                    slashed(&moved)
+                ));
+            }
+        }
+        verified
+    }
+
+    /// Where an import leads; once `moved`, as if all code beside its folder already lay in it.
+    fn target(&self, import: &Import, moved: bool) -> Place {
+        let (Target::Source(file) | Target::Root(file)) = &import.target;
+        let folder = if moved { self.beside(file) } else { None };
+        match (self.place(folder.as_deref().unwrap_or(file)), &import.target) {
+            (Place::Elsewhere, Target::Root(root)) => Place::Root(root.clone()),
+            (place, _) => place,
+        }
+    }
+
+    /// The folder whose code a file is while it lies beside it: `src/run/` for `src/run.rs`, and for
+    /// `gallery/run.py` as long as `gallery/run/` holds no `__init__.py`, since Python then loads `run.py`.
+    fn beside(&self, file: &Path) -> Option<PathBuf> {
+        let language = Language::of(file).filter(|_| self.sources.contains(file))?;
+        let folder = file.with_extension("");
+        let declared = self.concepts.contains(&folder) || folder == self.syncs || folder == self.shared;
+        let package = language == Language::Python && self.sources.contains(&folder.join("__init__.py"));
+        (declared && !package).then_some(folder)
+    }
+
+    /// What a message calls a place.
+    fn name(&self, place: &Place) -> String {
+        match place {
+            Place::Concept(folder) => folder.file_name().unwrap_or_default().to_string_lossy().into_owned(),
+            Place::Synchronizations => "the synchronizations".into(),
+            Place::Shared => "the shared folder".into(),
+            Place::Root(root) => format!("the root, {}", slashed(root)),
+            Place::Elsewhere => "no folder".into(),
+        }
+    }
+
+    /// What an import from one place to another does, and where the thing belongs instead.
+    fn advice(&self, from: &Place, to: &Place) -> String {
+        let folder = |folder: &Path| format!("{}/", slashed(folder));
+        let (syncs, shared) = (folder(&self.syncs), folder(&self.shared));
+        let (one, other) = (self.name(from), self.name(to));
+        let crosses = format!("crosses the wall between {one} and {other}.");
+        match (from, to) {
+            (_, Place::Root(_)) => format!(
+                "goes round the walls, through {other}. What the root holds belongs to the concept whose meaning \
+                 it has; if it is a name or a value without meaning, in {shared}; if it is a reaction, in {syncs}. \
+                 Do not copy the type."
+            ),
+            (Place::Shared, Place::Concept(concept)) => format!(
+                "{crosses} The shared folder knows no concept: what needs the meaning of {other} belongs in {}, or \
+                 in {syncs} if it is a reaction. Do not copy the type.",
+                folder(concept)
+            ),
+            (_, Place::Synchronizations) => format!(
+                "{crosses} What takes part in a reaction belongs in {syncs}, which hands {one} what it needs. Do \
+                 not copy the type."
+            ),
+            _ => format!(
+                "{crosses} If this is a reaction of one to the other, it belongs in {syncs}; if it is a name or a \
+                 value without meaning, in {shared}. Do not copy the type."
+            ),
+        }
+    }
+}
+
+/// Whether a file of one place may import what lies in another.
+fn may_import(from: &Place, to: &Place) -> bool {
+    match (from, to) {
+        (Place::Synchronizations | Place::Elsewhere | Place::Root(_), _) => true,
+        (_, Place::Shared | Place::Elsewhere) => true,
+        (from, to) => from == to,
+    }
+}
+
+/// A path from the project's root, with `/`.
+fn slashed(path: &Path) -> String {
+    relative("".as_ref(), path)
+}
+
+#[cfg(test)]
+mod tests;

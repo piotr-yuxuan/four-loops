@@ -1,0 +1,249 @@
+//! The page of concepts and the folders' files, written by `four-loops page` and by `four-loops accept`, and
+//! compared by `four-loops check`. Expectations come from `docs/reference/page.md` and from the section *page* of
+//! `docs/reference/commands.md`.
+
+mod common;
+
+use common::{Project, entry};
+
+const HOST: &str = "AGENTS.md";
+const ENTRY: &str = "src/shelf/CONCEPT.md";
+const FOLDER_FILE: &str = "src/shelf/CLAUDE.md";
+const SHELF: &str =
+    "- **Shelf** (`src/shelf/`): keep books where a reader finds them. Done only there: deciding where a book stands.";
+const LOAN: &str =
+    "- **Loan** (`src/loan/`): keep books where a reader finds them. Done only there: deciding where a book stands.";
+
+/// A project whose two concepts, *Shelf* and *Loan*, the owner accepted, all of it committed.
+fn accepted() -> Project {
+    let project = Project::new();
+    project.configure("");
+    project.concept("shelf", &entry("Shelf"), None);
+    project.concept("loan", &entry("Loan"), None);
+    accept(&project, &["yes", "yes"]);
+    project.commit("Define a shelf and a loan");
+    project
+}
+
+fn accept(project: &Project, lines: &[&str]) -> String {
+    let run = project.at_terminal(&["accept"], "", lines);
+    assert_eq!(run.code(), 0, "{}", run.stdout());
+    run.stdout()
+}
+
+/// What a check says of the page, with its level, once its exit status is the one expected.
+fn said(project: &Project, status: i32) -> Vec<String> {
+    let lines = project.run(&["check"], "").lines(status);
+    lines.into_iter().filter(|line| line.contains(": page: ")).collect()
+}
+
+fn stale(file: &str) -> String {
+    format!("error: page: {file} is out of step with the entries: `four-loops page` writes it again")
+}
+
+fn awaiting(file: &str) -> String {
+    format!(
+        "awaiting the owner: page: {file} is out of step with an entry that awaits them: their `accept` writes it \
+         again, as `four-loops page` does"
+    )
+}
+
+/// Replaces a text that a file of the project holds.
+fn edit(project: &Project, file: &str, from: &str, to: &str) {
+    let text = project.read(file);
+    assert!(text.contains(from), "{file} holds {from:?}:\n{text}");
+    project.write(file, &text.replace(from, to));
+}
+
+fn remove(project: &Project, file: &str) {
+    std::fs::remove_file(project.root().join(file)).unwrap();
+}
+
+#[test]
+fn a_line_edited_by_hand_puts_the_page_out_of_step() {
+    let project = accepted();
+    assert_eq!(said(&project, 0), Vec::<String>::new());
+    let whole = project.read(HOST);
+    for (from, to) in [
+        ("**Shelf** (`src/shelf/`): keep books", "**Shelf** (`src/shelf/`): keep papers"),
+        (&format!("{SHELF}\n"), ""),
+        ("## The words of this project", "## Some words"),
+        (SHELF, &format!("{SHELF}\n{SHELF}")),
+    ] {
+        edit(&project, HOST, from, to);
+        assert_eq!(said(&project, 1), [stale(HOST)], "{to}");
+        project.write(HOST, &whole);
+    }
+    remove(&project, HOST);
+    assert_eq!(said(&project, 1), [stale(HOST)]);
+}
+
+#[test]
+fn page_mends_what_is_out_of_step() {
+    let project = accepted();
+    let whole = project.read(HOST);
+    assert!(whole.contains(&format!("\n\n{LOAN}\n{SHELF}\n<!-- /four-loops:page -->\n")), "by folder: {whole}");
+    edit(&project, HOST, "keep books", "keep papers");
+    project.write(FOLDER_FILE, "Mind the books.\n");
+    assert_eq!(project.ok(&["page"]), format!("written: {HOST}\nwritten: {FOLDER_FILE}\n"));
+    assert_eq!((project.read(HOST), said(&project, 0)), (whole, vec![]));
+    assert!(!project.ok(&["page"]).contains("written: "), "nothing is left to write");
+    project.git(&["mv", "src/shelf", "src/furniture"]);
+    assert_eq!(said(&project, 1), [stale(HOST)], "a concept that moved awaits nobody");
+    project.ok(&["page"]);
+    assert!(project.read(HOST).contains("- **Shelf** (`src/furniture/`): "));
+    said(&project, 0);
+}
+
+#[test]
+fn the_text_outside_the_marks_stays_as_it_was() {
+    let project = accepted();
+    let page = project.read(HOST);
+    let around = |page: &str| format!("# A library\r\n\n  Text.\t\n{page}\nMore <!-- text -->\n\n\nNo end of line");
+    project.write(HOST, &around(&page.replace("keep books", "keep papers")));
+    project.ok(&["page"]);
+    assert_eq!(project.read(HOST), around(&page));
+}
+
+#[test]
+fn a_host_without_marks_gets_the_page_at_its_end() {
+    let project = accepted();
+    let page = project.read(HOST);
+    project.write(HOST, "# A library\n");
+    assert_eq!(said(&project, 1), [stale(HOST)]);
+    project.ok(&["page"]);
+    assert_eq!(project.read(HOST), format!("# A library\n\n{page}"));
+}
+
+#[test]
+fn a_host_that_does_not_exist_is_created() {
+    let project = accepted();
+    let page = project.read(HOST);
+    remove(&project, HOST);
+    assert_eq!(project.ok(&["page"]), format!("written: {HOST}\n"));
+    assert_eq!(project.read(HOST), page);
+}
+
+#[test]
+fn a_host_that_is_a_link_stays_one() {
+    let project = accepted();
+    let page = project.read(HOST);
+    remove(&project, HOST);
+    project.write("CLAUDE.md", "# A library\n");
+    project.shell("ln -s CLAUDE.md AGENTS.md").lines(0);
+    assert_eq!(said(&project, 1), [stale("CLAUDE.md")]);
+    assert_eq!(project.ok(&["page"]), "written: CLAUDE.md\n");
+    assert!(project.root().join(HOST).is_symlink());
+    assert_eq!(project.read("CLAUDE.md"), format!("# A library\n\n{page}"));
+}
+
+#[test]
+fn marks_that_are_no_pair_stop_page_and_fail_the_check() {
+    let project = accepted();
+    remove(&project, FOLDER_FILE);
+    edit(&project, HOST, "<!-- /four-loops:page -->\n", "");
+    let before = project.read(HOST);
+    let found = said(&project, 1);
+    assert!(found[0].starts_with("error: page: AGENTS.md:1: "), "{found:#?}");
+    let run = project.run(&["page"], "");
+    assert_eq!((run.code(), run.stdout()), (1, String::new()));
+    assert!(run.stderr().contains("AGENTS.md:1: "), "{}", run.stderr());
+    assert_eq!((project.read(HOST), project.root().join(FOLDER_FILE).exists()), (before, false));
+}
+
+#[test]
+fn page_writes_nothing_while_an_entry_does_not_read() {
+    let project = accepted();
+    edit(&project, HOST, "keep books", "keep papers");
+    let before = project.read(HOST);
+    edit(&project, ENTRY, "## State", "## Status");
+    let run = project.run(&["page"], "");
+    assert_eq!((run.code(), run.stdout()), (1, String::new()));
+    assert!(run.stderr().contains(&format!("{ENTRY}:1: no section \"State\"")), "{}", run.stderr());
+    assert_eq!(project.read(HOST), before);
+    // The line of the entry that does not read is not compared, and that of the other is.
+    assert_eq!(said(&project, 1), [stale(HOST)]);
+    edit(&project, HOST, &LOAN.replace("keep books", "keep papers"), LOAN);
+    assert_eq!(said(&project, 1), Vec::<String>::new());
+}
+
+#[test]
+fn each_folder_imports_its_entry() {
+    let project = accepted();
+    for folder in ["shelf", "loan"] {
+        let text = project.read(&format!("src/{folder}/CLAUDE.md"));
+        assert_eq!(
+            text,
+            "<!-- Written by `four-loops page`: an edit here is lost; the owner edits CONCEPT.md. -->\n@CONCEPT.md\n"
+        );
+    }
+}
+
+#[test]
+fn a_folders_file_edited_by_hand_is_out_of_step() {
+    let project = accepted();
+    let whole = project.read(FOLDER_FILE);
+    project.write(FOLDER_FILE, &whole.replace('\n', "\r\n"));
+    assert_eq!(said(&project, 0), Vec::<String>::new(), "a checkout on Windows");
+    project.write(FOLDER_FILE, &format!("{whole}Mind the books.\n"));
+    assert_eq!(said(&project, 1), [stale(FOLDER_FILE)]);
+    remove(&project, FOLDER_FILE);
+    assert_eq!(said(&project, 1), [stale(FOLDER_FILE)]);
+}
+
+#[test]
+fn a_page_out_of_step_by_what_awaits_the_owner_does_not_fail() {
+    let project = accepted();
+    let page = project.read(HOST);
+    // Edited in place.
+    edit(&project, ENTRY, "Keep books", "Hide books");
+    assert_eq!(said(&project, 0), [awaiting(HOST)]);
+    edit(&project, HOST, LOAN, "- **Loan** (`src/loan/`): edited by hand.");
+    assert_eq!(said(&project, 1), [stale(HOST)], "a line whose concept awaits nothing");
+    project.write(HOST, &page);
+    // New.
+    project.concept("late", &entry("Late loan"), None);
+    assert_eq!(said(&project, 0), [awaiting(HOST), awaiting("src/late/CLAUDE.md")]);
+    // Gone.
+    std::fs::remove_dir_all(project.root().join("src/late")).unwrap();
+    std::fs::remove_dir_all(project.root().join("src/shelf")).unwrap();
+    assert_eq!(said(&project, 0), [awaiting(HOST)]);
+    // Two lines, and one thing to say for the owner.
+    let verdict = project.run(&["check"], "").lines(0).pop().unwrap();
+    assert!(verdict.starts_with("passed; 1 awaits the owner: "), "{verdict}");
+}
+
+/// A proposal changes nothing before it is accepted, so that it excuses nothing either.
+#[test]
+fn a_proposal_leaves_the_page_as_the_entry_gives_it() {
+    let project = accepted();
+    project.write("src/shelf/CONCEPT.proposed.md", &entry("Shelf").replace("Keep books", "Hide books"));
+    project.write("src/late/CONCEPT.proposed.md", &entry("Late loan"));
+    assert_eq!(said(&project, 0), Vec::<String>::new());
+    assert!(!project.ok(&["page"]).contains("written: "));
+    edit(&project, HOST, SHELF, "- **Shelf** (`src/shelf/`): edited by hand.");
+    assert_eq!(said(&project, 1), [stale(HOST)]);
+}
+
+#[test]
+fn accept_writes_the_page_again_and_keeps_it_in_git() {
+    let project = accepted();
+    project.write("src/shelf/CONCEPT.proposed.md", &entry("Shelf").replace("Keep books", "Hide books"));
+    let screen = accept(&project, &["yes"]);
+    assert!(project.read(HOST).contains("- **Shelf** (`src/shelf/`): hide books where a reader finds them."));
+    assert_eq!(said(&project, 0), Vec::<String>::new());
+    assert_eq!(project.shell(screen.lines().last().unwrap()).code(), 0, "{screen}");
+    assert_eq!(project.git(&["status", "--porcelain", "-uall"]), "");
+}
+
+#[test]
+fn an_acceptance_stands_while_another_entry_does_not_read() {
+    let project = accepted();
+    edit(&project, "src/loan/CONCEPT.md", "## State", "## Status");
+    edit(&project, ENTRY, "Keep books", "Hide books");
+    let run = project.at_terminal(&["accept", "shelf"], "", &["yes"]);
+    assert_eq!(run.code(), 0, "{}", run.stdout());
+    assert!(run.stdout().contains("Accepted: Shelf."), "{}", run.stdout());
+    assert!(run.stdout().contains("src/loan/CONCEPT.md:1: no section \"State\""), "{}", run.stdout());
+    assert!(run.stdout().lines().last().unwrap().contains("commit -m 'Accept Shelf'"), "{}", run.stdout());
+}

@@ -4,6 +4,7 @@
 use std::collections::BTreeMap;
 use std::fmt;
 
+use super::entry_revised::{self, OutOfStep};
 use super::project::{Found, Project};
 use super::question_answered::{self, Left};
 use super::terminal;
@@ -24,7 +25,7 @@ pub enum Level {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Finding {
     pub level: Level,
-    /// The part of the project that it is about: `entry`, `acceptance`, `claim` or `question`.
+    /// The part of the project that it is about: `entry`, `acceptance`, `page`, `wall`, `claim` or `question`.
     pub area: &'static str,
     pub message: String,
 }
@@ -43,12 +44,14 @@ impl fmt::Display for Finding {
 /// What stands in the line on the claims when Alloy gave no verdict at all.
 pub const NOT_CHECKED: &str = "not checked";
 
-/// What a check gives. Shown, it is the findings, the line on the claims, then the verdict.
+/// What a check gives. Shown, it is the findings, the line on the claims, that on the walls, then the verdict.
 #[derive(Debug, Default)]
 pub struct Checked {
     pub findings: Vec<Finding>,
     /// The line on the claims, without its `claims: `.
     pub claims: String,
+    /// The line on the walls, without its `walls: `.
+    pub walls: String,
     /// The number of concepts of which some claim has no verdict.
     pub undecided: usize,
     /// The whole command by which the owner answers what awaits them, when something does.
@@ -61,6 +64,8 @@ impl Checked {
         let mut checked = Checked::default();
         checked.entries(project);
         checked.acceptances(project);
+        checked.page(project);
+        checked.walls(project);
         let items: Vec<&claim::Item> = project.concepts.iter().filter_map(|found| found.claims.as_ref()).collect();
         checked.claims(&project.settings.claims, &items, fresh);
         checked.questions(project);
@@ -147,6 +152,48 @@ impl Checked {
                 let message = format!("{} is gone, accepted on {}", gone.name, accepted.on);
                 self.awaits(project, "acceptance", message, "accept");
             }
+        }
+    }
+
+    /// The page and the folders' files that are not what the entries give.
+    fn page(&mut self, project: &Project) {
+        match entry_revised::verify_page(project) {
+            Ok(files) => self.out_of_step("page", files),
+            Err(reason) => self.found(Level::Error, "page", reason),
+        }
+    }
+
+    /// The imports that cross a wall, the code that is beside its folder, and the walls' configuration.
+    fn walls(&mut self, project: &Project) {
+        let (verified, files) = match entry_revised::verify_walls(project) {
+            Ok(verified) => verified,
+            Err(reason) => {
+                self.found(Level::Error, "wall", reason);
+                self.walls = "not read".into();
+                return;
+            }
+        };
+        self.out_of_step("wall", files);
+        for crossing in &verified.crossings {
+            self.found(Level::Error, "wall", crossing.to_string());
+        }
+        self.walls = verified.to_string();
+        for note in verified.notes {
+            self.found(Level::Note, "wall", note);
+        }
+    }
+
+    fn out_of_step(&mut self, area: &'static str, files: Vec<OutOfStep>) {
+        for OutOfStep { file, awaits } in files {
+            let (level, by) = if awaits {
+                (
+                    Level::Awaiting,
+                    "an entry that awaits them: their `accept` writes it again, as `four-loops page` does",
+                )
+            } else {
+                (Level::Error, "the entries: `four-loops page` writes it again")
+            };
+            self.found(level, area, format!("{file} is out of step with {by}"));
         }
     }
 
@@ -245,7 +292,7 @@ impl fmt::Display for Checked {
         for finding in &self.findings {
             writeln!(f, "{finding}")?;
         }
-        writeln!(f, "claims: {}", self.claims)?;
+        writeln!(f, "claims: {}\nwalls: {}", self.claims, self.walls)?;
         let counted = |count: usize, one: &str| format!("{count} {one}{}", if count == 1 { "" } else { "s" });
         let undecided = format!("the claims of {} have no verdict", counted(self.undecided, "concept"));
         match (self.errors(), self.undecided) {
@@ -255,7 +302,10 @@ impl fmt::Display for Checked {
             (errors, _) => write!(f, "failed: {}; {undecided}", counted(errors, "error")),
         }?;
         if let Some(command) = &self.command {
-            let count = self.findings.iter().filter(|finding| finding.level == Level::Awaiting).count();
+            // What is only out of step until the owner accepts an entry asks nothing more of them.
+            let asks =
+                |finding: &&Finding| finding.level == Level::Awaiting && !["page", "wall"].contains(&finding.area);
+            let count = self.findings.iter().filter(asks).count();
             write!(f, "; {count} await{} the owner: `{command}`", if count == 1 { "s" } else { "" })?;
         }
         writeln!(f)
