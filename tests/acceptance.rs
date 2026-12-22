@@ -737,7 +737,11 @@ fn a_record_that_does_not_read_is_mended_by_accepting_again() {
     let lines = project.check(1);
     assert!(lines[0].starts_with(&format!("error: acceptance: {RECORD} does not read: ")), "{lines:#?}");
     assert!(lines[0].contains("`four-loops accept shelf`"), "{lines:#?}");
+    let again = "awaiting the owner: acceptance: Shelf is to be accepted again: its record does not read";
+    let verdict = passed(&project, "1 awaits", "accept").replace("passed;", "failed: 1 error;");
+    assert_eq!(lines[1..], [again, "claims: none", &verdict]);
     let run = accept(&project, &["shelf"], "yes");
+    assert!(run.stdout().contains("\nThe record of your acceptance does not read.\n"), "{}", run.stdout());
     assert!(run.stdout().contains(&entry("Shelf")), "the whole text: {}", run.stdout());
     assert_eq!((project.read(RECORD), changes(&project).as_str()), (record, ""));
 }

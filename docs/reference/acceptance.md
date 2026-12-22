@@ -51,6 +51,7 @@ proposal changes the title, one `yes` writes the record of the new name and remo
 | Line | When |
 |---|---|
 | `awaiting the owner: acceptance: Run was never accepted` | no record bears its name |
+| `awaiting the owner: acceptance: Run is to be accepted again: its record does not read` | an error names that record too, and says why |
 | `awaiting the owner: acceptance: Run changed since 2026-12-22: src/run/CONCEPT.md` | a file differs from its digest, appeared or went |
 | `awaiting the owner: acceptance: Run has a proposal: src/run/CONCEPT.proposed.md` | a proposal waits, whatever the state of the files |
 | `awaiting the owner: acceptance: Run is gone, accepted on 2026-12-22` | a record is there, and no entry or proposal bears its name |

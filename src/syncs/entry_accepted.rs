@@ -215,6 +215,7 @@ impl<'p> Matter<'p> {
         let mut shown = claims(project, found)?;
         shown.push_str(&match &standing {
             Standing::Accepted => "It stands as you last accepted it.\n".into(),
+            Standing::Never if found.accepted.is_some() => "The record of your acceptance does not read.\n".into(),
             Standing::Never => "You have not accepted it yet.\n".into(),
             Standing::Gone { since } => format!("You accepted it on {since}, and its entry was gone since.\n"),
             Standing::Changed { since, files } => {

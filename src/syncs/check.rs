@@ -148,6 +148,7 @@ impl Checked {
                     format!("{name} has a proposal: {}", within(files))
                 }
                 Standing::Changed { since, files } => format!("{name} changed since {since}: {}", within(files)),
+                _ if found.accepted.is_some() => format!("{name} is to be accepted again: its record does not read"),
                 _ => format!("{name} was never accepted"),
             };
             self.found(Level::Awaiting, "acceptance", message);
