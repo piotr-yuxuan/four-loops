@@ -527,6 +527,18 @@ fn a_record_that_git_ignores_still_tells_what_the_owner_accepted() {
     assert_eq!(awaiting(&project), [format!("acceptance: Shelf is gone, accepted on {}", today(&project))]);
 }
 
+/// Emacs marks a file that it holds unsaved by a link beside it that leads nowhere.
+#[test]
+fn the_lock_of_an_editor_is_no_record_and_no_question() {
+    let project = accepted();
+    common::ask(&project, "one-shelf");
+    for folder in ["accepted", "questions"] {
+        std::os::unix::fs::symlink("nobody@host.1", project.root().join(format!(".four-loops/{folder}/.#a.toml")))
+            .unwrap();
+    }
+    assert_eq!(awaiting(&project), ["question: one-shelf, about Shelf, is open"]);
+}
+
 /// Two branches that accept the same text on two days conflict on the day, and git leaves its marks.
 #[test]
 fn a_record_that_does_not_read_is_mended_by_accepting_again() {

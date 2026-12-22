@@ -196,7 +196,8 @@ impl Project {
 }
 
 /// The files that four-loops keeps in a folder, each read, by its name without `.toml`. They are read whatever
-/// git ignores: a line in `.git/info/exclude` would else hide from the owner what they accepted or are asked.
+/// git ignores: a line in `.git/info/exclude` would else hide from the owner what they accepted or are asked. A
+/// file whose name begins with `.` is none of them: an editor leaves such a one beside a file that it holds.
 fn kept<T>(
     root: &Path,
     folder: &str,
@@ -210,8 +211,9 @@ fn kept<T>(
     let mut kept = BTreeMap::new();
     for entry in std::fs::read_dir(&folder).map_err(fails)? {
         let file = entry.map_err(fails)?.path();
-        if file.extension().is_some_and(|extension| extension == "toml") {
-            kept.insert(path::relative(&folder, &file.with_extension("")), read(&file::read(&file)?));
+        let name = path::relative(&folder, &file);
+        if let Some(name) = name.strip_suffix(".toml").filter(|name| !name.starts_with('.')) {
+            kept.insert(name.to_owned(), read(&file::read(&file)?));
         }
     }
     Ok(kept)

@@ -30,7 +30,8 @@ words = "An interrupted run may start again."
 "CONCEPT.md" = "sha256:..."
 ```
 
-The records count even where git ignores them, and so do the [questions](questions.md#the-file).
+The records count even where git ignores them, and so do the [questions](questions.md#the-file). A file whose
+name begins with `.`, such as the lock that an editor leaves there, is neither.
 
 `words` is there when the owner gave some. A digest is that of the file's content, in which the ends of
 lines `\r\n` count as `\n`. The folder is not recorded, so that moving it asks nothing of the owner.
