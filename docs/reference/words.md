@@ -1,7 +1,12 @@
 # The words of these pages
 
-Each of these words means one thing in these pages. They come from the entries of its eight concepts, `src/<concept>/CONCEPT.md` in its repository. *The owner*
-is the person whose project it is, and who alone says what its words mean.
+Each of these words has one meaning when these pages speak of four-loops and of what it does. They come from the entries
+of its eight concepts, `src/<concept>/CONCEPT.md` in its repository. *The owner* is the person whose project it is, and
+who alone says what its words mean.
+
+Three of them also keep their ordinary sense where a page speaks of something else: the *events* are Claude Code's, and so
+is the *answer* that it waits for, on the page of [the hook](hook.md); and a *mark* may be a character in a text, or a
+question may be *marked* as followed.
 
 ## Words to use
 
