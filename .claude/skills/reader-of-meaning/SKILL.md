@@ -35,8 +35,8 @@ Give it this text whole, with the project's root for `<root>`, and nothing more:
 >    could ask of this project, not of a difference in form, such as a field's name or a file's place.
 >    - Two names: if you find such a change, they are two ideas, and there is no fault.
 >    - One name: if you find none, it is one idea, and there is no fault. If you find one, there is a fault only when
->      somebody who knows the one meaning would be wrong about the other. Two concepts may each have, in its own folder,
->      its own part of the same name.
+>      somebody who knows the one meaning would be wrong about the other. Two concepts may give one name, each in its
+>      own folder, to their own part of the same thing.
 >    - No entry: look for a change that would alter both places where the code rests on the idea, and make no sentence
 >      of any entry false. If every change makes one false, that entry states the idea, and there is no fault.
 >
@@ -72,7 +72,7 @@ Give it this text whole, with the first agent's findings, as they are, for `<fin
 >   does, and serves no purpose of its own.
 >
 > Rest each argument on a line of code or on a sentence of an entry. "It may be on purpose" is no argument. Do not spare a
-> finding because it is well told, nor fell one because it is small. Answer for each, in the same order:
+> finding because it is well told, nor drop one because it is small. Answer for each, in the same order:
 >
 > - `stands` or `falls`
 > - the line that decides, quoted, with its place
