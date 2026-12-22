@@ -132,8 +132,8 @@ There is no remark on:
   shared values.
 
 A name gets one remark for each concept at most, on the word to avoid if it holds one. Names of the same words, such as
-`session.rs` and the `Session` that it declares, are one name, and so are `sessions.rs` and `Session`. An edit gets three remarks at most, those on
-words to avoid first.
+`session.rs` and the `Session` that it declares, are one name, and so are `sessions.rs` and `Session`. An edit
+gets three remarks at most, those on words to avoid first.
 
 ### How often a remark is right
 
