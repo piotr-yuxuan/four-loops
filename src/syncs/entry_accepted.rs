@@ -7,7 +7,7 @@ use std::path::Path;
 
 use super::check::{Checked, NOT_CHECKED};
 use super::command_line::Stop;
-use super::project::{Found, Gone, Project, SETTINGS, git};
+use super::project::{Found, Gone, Project, git};
 use super::{entry_revised, question_answered, terminal};
 use crate::acceptance::{self, Said, Standing};
 use crate::shared::day::today;
@@ -443,10 +443,11 @@ fn elsewhere(project: &Project) -> String {
     let roots = listed.split("\0\0").filter_map(|worktree| {
         let mut attributes = worktree.split('\0');
         let folder = attributes.next()?.strip_prefix("worktree ").filter(|folder| *folder != here)?;
-        let bare = attributes.any(|attribute| attribute == "bare" || attribute.starts_with("prunable"));
-        Some(path::normalize(&Path::new(folder).join(prefix))).filter(|root| !bare && root.join(SETTINGS).is_file())
+        let prunable = attributes.any(|attribute| attribute.starts_with("prunable"));
+        (!prunable).then(|| path::normalize(&Path::new(folder).join(prefix)))
     });
     let waiting = roots.filter_map(|root| {
+        // Neither a bare repository nor a worktree without settings holds a project to read.
         let other = Project::read(&root).ok()?;
         let names: Vec<&str> = waiting(&other).iter().map(Matter::name).collect();
         let command = terminal::command(&root, "accept");
