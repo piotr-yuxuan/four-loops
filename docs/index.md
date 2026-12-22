@@ -88,4 +88,5 @@ They are dated. A correction says that it is one.
 For the ideas behind all this, with their evidence and their critics, there is a longer book,
 [Concepts that hold](research/monograph/index.md). It was written from
 [the idea's record](research/README.md), the notes and sessions of October to December 2026, kept as
-they were.
+they were. Another, [Making it yours](research/making-it-yours/index.md), takes the owner through the tool as it
+stood on 22 December 2026, to what could come next.

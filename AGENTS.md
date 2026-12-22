@@ -206,7 +206,7 @@ template/            what `four-loops init` gives a project, embedded in the bin
                      with a dot, so that no tool here takes the file for its own. The skills and
                      their agent are those of `.claude/`, embedded too
 docs/                tutorials, how-to guides, reference, explanation (Diátaxis), and the
-                     decisions about the tool; `book/` is the design of the two books
+                     decisions about the tool; `book/` is the design of the three books
 tests/               integration tests, and as fixtures the claims of a real project and the names that
                      two histories added, each remark on them judged
 scripts/             the build of optimised native solvers, the links to Alloy, a JDK and these
