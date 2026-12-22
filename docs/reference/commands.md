@@ -8,7 +8,7 @@ commands, `four-loops <command> --help` gives the options of one, and `four-loop
 |---|---|---|
 | `init <rust\|python>` | Gives the current folder, a new project or one that has code, all that four-loops needs. | [the template](template.md) |
 | `check [--fresh]` | Says what is wrong with the project's concepts, and what awaits the owner. `--fresh` asks Alloy again what the cache already knows. | [below](#check) |
-| `ask <word or phrase>` | Says what a word means here, and which names of the code hold it. | [advice on names](advice.md#asking) |
+| `ask [<word or phrase>]` | Says what a word means here, and which names of the code hold it; without a word, lists every name. | [advice on names](advice.md#asking) |
 | `page` | Writes again what is made from the entries: the page, the file of each concept's folder, the walls' configuration. | [below](#page) |
 | `accept [<concept>]` | Shows the owner what awaits them, or one concept, and takes `yes` or `no`. | [acceptance](acceptance.md#accept) |
 | `decline <concept>` | Removes, for the owner, the proposal of a concept. | [acceptance](acceptance.md#decline) |

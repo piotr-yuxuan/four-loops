@@ -308,5 +308,14 @@ pub fn answer(items: &[Item], phrase: &str, names: &[Holder]) -> String {
     lines.join("\n")
 }
 
+/// Every name that is given, one line for each: where it stands, what it is, the name, then its item or `-`.
+pub fn list(names: &[Holder]) -> String {
+    let line = |Holder { file, item, name }: &Holder| {
+        let item = item.as_deref().unwrap_or("-");
+        format!("{file}:{} {} {} {item}\n", name.line, name.kind.word(), name.name)
+    };
+    names.iter().map(line).collect()
+}
+
 #[cfg(test)]
 mod tests;
