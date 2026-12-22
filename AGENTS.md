@@ -171,7 +171,7 @@ src/wall/configuration.rs
                      the walls written for ast-grep and for import-linter
 src/advice/          Advice: what an item says of a word, asked or held by a name that an edit adds, and the
                      items nearest to a new type
-src/journal/         Journal: its entry, without code yet
+src/journal/         Journal: an event a line, appended and read, the owner's marks, the counts by part
 src/syncs/           the synchronizations, one file per reaction: `check.rs`, all that is wrong
                      with a project's concepts and what awaits the owner; `project.rs`, its
                      settings, its concepts as proposed and as accepted, and its questions, read
@@ -189,7 +189,7 @@ src/syncs/           the synchronizations, one file per reaction: `check.rs`, al
                      owner's prompt; `command_line.rs`, the verbs
 src/shared/          values without meaning: days, digests, paths, lines typed, sentences, files read,
                      found and written, the words of names, the syntax trees of sources and the names
-                     at their top level
+                     at their top level, where git keeps a repository
 template/            what `four-loops init` gives a project, embedded in the binary by `build.rs` and
                      `src/syncs/template.rs`: `common/` to each; `new/`, and `rust/` or `python/`, to
                      one without sources. A name ends in `.tmpl`, and `dot-` begins one that begins

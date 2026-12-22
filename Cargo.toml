@@ -23,8 +23,8 @@ sha2 = "0.10"
 similar = "3"
 # Files written whole, and the runner's temporary files, removed with their run.
 tempfile = "3"
-# Today's date.
-time = "0.3"
+# Today's date, and the moments of the journal's events.
+time = { version = "0.3", features = ["serde-well-known"] }
 toml = "0.8"
 # The names and the imports of Rust and Python, by their grammars, not by a parser of our own.
 tree-sitter = "=0.27.2"
