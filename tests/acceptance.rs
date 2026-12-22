@@ -542,7 +542,7 @@ fn a_character_that_shows_nothing_is_shown_escaped() {
 fn a_carriage_return_alone_is_shown_in_a_changed_line() {
     let project = Project::new();
     project.configure("");
-    let using = |bullet: &str| format!("{}\n## Words to use\n\n- shelf\n{bullet}", entry("Shelf"));
+    let using = |bullet: &str| format!("{}\n## Generic over\n\n- books\n{bullet}", entry("Shelf"));
     project.concept("shelf", &using("- board\n"), None);
     accept(&project, &[], "yes");
     let unended = "   (the text ends here, without an end of line)";
@@ -554,7 +554,7 @@ fn a_carriage_return_alone_is_shown_in_a_changed_line() {
     for (bullet, shown, end) in bullets {
         project.write(PROPOSAL, &using(bullet));
         let screen = accept(&project, &[], "").stdout();
-        let lines = format!("\n---- CONCEPT.md\n  ## Words to use\n- - board\n+ {shown}{end}\n\n");
+        let lines = format!("\n---- CONCEPT.md\n  ## Generic over\n- - board\n+ {shown}{end}\n\n");
         assert!(screen.contains(&lines), "{bullet:?}\n{screen}");
     }
     std::fs::remove_file(project.root().join(RECORD)).unwrap();

@@ -143,7 +143,15 @@ struct Section<'t> {
     level: usize,
     heading: &'t str,
     line: usize,
-    body: Vec<(usize, &'t str)>,
+    body: Vec<Line<'t>>,
+}
+
+/// A line of a section, by its number, and whether it is of a fenced block.
+#[derive(Clone, Copy)]
+struct Line<'t> {
+    number: usize,
+    text: &'t str,
+    fenced: bool,
 }
 
 impl Section<'_> {
@@ -152,7 +160,7 @@ impl Section<'_> {
     }
 
     fn text(&self) -> String {
-        let lines: Vec<&str> = self.body.iter().map(|(_, line)| *line).collect();
+        let lines: Vec<&str> = self.body.iter().map(|line| line.text).collect();
         lines.join("\n").trim().to_owned()
     }
 }
@@ -180,7 +188,8 @@ fn outline(text: &str) -> (Section<'_>, Vec<Section<'_>>) {
             }
             _ => {}
         }
-        sections.last_mut().unwrap_or(&mut title).body.push((line, content));
+        let fenced = fence.is_some() || marks.is_some();
+        sections.last_mut().unwrap_or(&mut title).body.push(Line { number: line, text: content, fenced });
     }
     (title, sections)
 }
@@ -205,16 +214,23 @@ fn heading(line: &str) -> Option<(usize, &str)> {
     heads.then_some((level, text.trim()))
 }
 
-/// What is wrong with the title and the headings: unknown, doubled, empty or missing.
+/// What is wrong with the title and the headings: unknown, doubled, empty, missing or written as something else.
 fn misplaced(title: &Section, sections: &[Section]) -> Vec<Problem> {
     let mut problems = Vec::new();
     let mut found = |line: usize, message: String| problems.push(Problem { line, message });
     if title.heading.is_empty() {
         found(title.line, "no title: the first line is `# ` and the concept's name".into());
     }
-    if let Some((line, _)) = title.body.iter().find(|(_, content)| !content.trim().is_empty()) {
-        found(*line, "text before the first section: move it into the section that it belongs to".into());
+    if let Some(line) = title.body.iter().find(|line| !line.text.trim().is_empty()) {
+        found(line.number, "text before the first section: move it into the section that it belongs to".into());
     }
+    // Such as `**State**`: it would pass for text of the section above it, and take with it all that it heads.
+    let disguised = sections.iter().flat_map(|section| &section.body).filter(|line| !line.fenced).filter_map(|line| {
+        let bare = line.text.trim_matches(|c: char| c.is_whitespace() || ['#', '*', '_', ':'].contains(&c));
+        let (known, _) = SECTIONS.iter().find(|(known, _)| bare.eq_ignore_ascii_case(known))?;
+        Some((line.number, format!("`{}` is no heading: write `## {known}`", line.text.trim())))
+    });
+    disguised.for_each(|(line, message)| found(line, message));
     for (index, section) in sections.iter().enumerate() {
         let heading = section.heading;
         if !SECTIONS.iter().any(|(known, _)| section.is(known)) {
@@ -247,12 +263,21 @@ fn bullets<T>(
 ) -> Vec<T> {
     let mut bullets: Vec<(usize, String)> = Vec::new();
     let lines = section.map(|section| section.body.as_slice()).unwrap_or_default();
-    for &(line, content) in lines.iter().filter(|(_, content)| !content.trim().is_empty()) {
-        let begun = content.strip_prefix(['-', '*']).filter(|rest| rest.is_empty() || rest.starts_with([' ', '\t']));
-        match (begun, bullets.last_mut()) {
-            (Some(rest), _) => bullets.push((line, rest.to_owned())),
-            (None, Some((_, bullet))) if content.starts_with([' ', '\t']) => bullet.push_str(content),
-            _ => problems.push(Problem { line, message: "in no bullet: each word has its own, `- <word>`".into() }),
+    for &Line { number, text, .. } in lines.iter().filter(|line| !line.text.trim().is_empty()) {
+        let begun = |text: &str| {
+            let rest = text.strip_prefix(['-', '*'])?;
+            (rest.is_empty() || rest.starts_with([' ', '\t'])).then(|| rest.to_owned())
+        };
+        let goes_on = text.starts_with([' ', '\t']) && begun(text.trim_start()).is_none();
+        match (begun(text), bullets.last_mut()) {
+            (Some(rest), _) => bullets.push((number, rest)),
+            (None, Some((_, bullet))) if goes_on => bullet.push_str(text),
+            // What is wrong with a line is said once.
+            _ if problems.iter().any(|problem| problem.line == number) => {}
+            _ => {
+                let message = "in no bullet of its own: each word has one, `- <word>`, at the start of its line";
+                problems.push(Problem { line: number, message: message.into() });
+            }
         }
     }
     let mut read_bullets = Vec::new();
@@ -267,10 +292,25 @@ fn bullets<T>(
     read_bullets
 }
 
-/// The word of a bullet, and what the bullet says of it after its first colon.
+/// The word of a bullet, and what the bullet says of it after its first colon. A sign that no name holds would be lost
+/// where the word is looked for in one, and the word with it: `result, status` would be neither.
 fn worded(bullet: &str) -> Result<(&str, Option<&str>), String> {
     let (word, said) = bullet.split_once(':').map_or((bullet, None), |(word, said)| (word.trim(), Some(said.trim())));
-    if word.is_empty() { Err(format!("\"{bullet}\" has no word before its colon")) } else { Ok((word, said)) }
+    if word.is_empty() {
+        return Err(format!("\"{bullet}\" has no word before its colon"));
+    }
+    let characters: Vec<char> = word.trim_matches(['"', '“', '”']).chars().collect();
+    let letter = |at: usize| characters.get(at).is_some_and(|c| c.is_alphanumeric());
+    let inside = |at: usize| at > 0 && letter(at - 1) && letter(at + 1);
+    let held = |(at, c): (usize, &char)| {
+        c.is_alphanumeric() || *c == ' ' || (['-', '\'', '’', '.', '_'].contains(c) && inside(at))
+    };
+    if !characters.iter().enumerate().all(held) {
+        return Err(format!(
+            "\"{word}\" is more than a word or a phrase: give each word its own bullet, and what to say of it after a colon"
+        ));
+    }
+    Ok((word, said))
 }
 
 /// A word to avoid, from the text of its bullet.
@@ -420,10 +460,10 @@ mod tests {
 
     #[test]
     fn a_word_to_avoid_has_a_replacement_a_reason_or_nothing() {
-        let bullets = "- *job*, `task`: say **run**\n- rule: a claim is to be broken,\n  not obeyed\n* layer\n- saying: sayings are none";
+        let bullets = "- *piece* of `work`: say **run**\n- rule: a claim is to be broken,\n  not obeyed\n* layer\n- saying: sayings are none";
         let entry = Entry::read(&example().replace("- result: say outcome", bullets)).unwrap();
         let expected = [
-            avoided("job, task", Some("run"), None),
+            avoided("piece of work", Some("run"), None),
             avoided("rule", None, Some("a claim is to be broken, not obeyed")),
             avoided("layer", None, None),
             avoided("saying", None, Some("sayings are none")),
@@ -466,6 +506,14 @@ mod tests {
             ("- result: say outcome,", "says nothing"),
             ("result", "in no bullet"),
             ("* result: say outcome\nor ending", "in no bullet"),
+            ("- ending: say outcome\n  - result: say outcome", "in no bullet"),
+            ("- result, status: say outcome", "more than a word or a phrase"),
+            ("- result / status: say outcome", "more than a word or a phrase"),
+            ("- result (say outcome)", "more than a word or a phrase"),
+            ("- result -> outcome", "more than a word or a phrase"),
+            ("- result - say outcome", "more than a word or a phrase"),
+            ("- re\u{200b}sult: say outcome", "more than a word or a phrase"),
+            ("- ...: say outcome", "more than a word or a phrase"),
         ] {
             let (line, message, place) = problem("- result: say outcome", bullet, "- job: say run");
             assert!(line == place - 1 && message.contains(said), "{bullet}: {line}: {message}");
@@ -474,6 +522,38 @@ mod tests {
             let (line, message, place) = problem("- outcome\n", &format!("{bullet}\n"), bullet);
             assert!(line == place && message.contains(said), "{bullet}: {line}: {message}");
         }
+    }
+
+    #[test]
+    fn a_word_may_hold_what_stands_inside_one() {
+        for word in ["left out", "sign-in", "reader's", "reader’s", "v1.2", "run_id", "\"result\"", "sql 2", "été"]
+        {
+            let entry = Entry::read(&example().replacen("- outcome", &format!("- {word}"), 1));
+            assert_eq!(entry.unwrap().words[1].word, word);
+        }
+    }
+
+    #[test]
+    fn the_name_of_a_section_alone_on_a_line_is_a_heading_written_wrong() {
+        for (heading, written) in [
+            ("## Words to avoid", "**Words to avoid**"),
+            ("## Words to avoid", "##Words to avoid"),
+            ("## Words to avoid", "__words to avoid:__"),
+            ("## Words to use", "Words to use\n------------"),
+        ] {
+            let text = example().replacen(heading, written, 1);
+            let line = 1 + text.lines().position(|line| line == written.lines().next().unwrap()).unwrap();
+            let name = heading.trim_start_matches("## ");
+            let found = problems(&text);
+            assert!(
+                found.iter().any(|(at, said)| *at == line && said.contains(&format!("write `## {name}`"))),
+                "{found:#?}"
+            );
+        }
+        let fenced = example().replacen("- For each run", "```\n**State**\n##State\n```\n\n- For each run", 1);
+        assert!(Entry::read(&fenced).unwrap().state.contains("**State**"));
+        let said = example().replacen("A run ends once.", "A run ends once: that is its **state**.", 1);
+        assert!(Entry::read(&said).is_ok(), "a sentence may hold the name of a section");
     }
 
     #[test]
