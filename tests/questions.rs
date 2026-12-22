@@ -302,7 +302,8 @@ fn a_later_revision_brings_no_note_back() {
         }
         accepted(&project, &saying(SENTENCE));
         if !answered_first {
-            answer(&project, &["1"]);
+            let screen = answer(&project, &["1"]).stdout();
+            assert!(!screen.contains("CONCEPT.proposed"), "nothing is left to propose: {screen}");
         }
         assert!(kept(&project).unwrap().contains_key("followed"), "{answered_first}");
         accepted(&project, &saying("A book may stand on two shelves."));

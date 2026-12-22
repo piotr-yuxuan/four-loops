@@ -164,8 +164,27 @@ fn no_without_a_proposal_changes_nothing() {
         let run = project.at_terminal(&["accept"], "", &["no, it says too much", "no"]);
         assert_eq!(run.code(), 0, "{}", run.stdout());
         assert!(run.stdout().contains("still awaits you"), "{}", run.stdout());
+        assert!(!run.stdout().contains("declines the proposal"), "none is offered: {}", run.stdout());
         assert_eq!((changes(&project), awaiting(&project)), before);
     }
+}
+
+/// The whole screen of the example that `docs/reference/acceptance.md` gives.
+#[test]
+fn accept_shows_what_the_reference_shows() {
+    let page = include_str!("../docs/reference/acceptance.md");
+    let example = page.split_once("```console\n$ four-loops accept\n").unwrap().1.split_once("```").unwrap().0;
+    let project = Project::new();
+    project.configure("");
+    let run = |using: &str, avoiding: &str| {
+        format!("{}\n## Words to use\n\n- run\n{using}\n## Words to avoid\n\n- job\n{avoiding}", entry("Run"))
+    };
+    project.concept("run", &run("- status\n", ""), None);
+    accept(&project, &[], "yes");
+    project.write("src/run/CONCEPT.proposed.md", &run("", "- status: say outcome\n"));
+    project.commit("Propose");
+    let screen = accept(&project, &[], "yes, a status is how a run goes on").stdout();
+    assert_eq!(screen, example.replace("/home/me/photos", &project.root().display().to_string()));
 }
 
 #[test]
@@ -417,6 +436,19 @@ fn a_mark_of_the_claims_that_moves_shows_the_whole_text_after_the_lines() {
 }
 
 #[test]
+fn a_changed_line_of_the_claims_stands_under_the_last_one_that_is_not_indented() {
+    let mut project = project();
+    project.without_alloy = true;
+    let claims = "sig Shelf {}\nassert Placed {\n  some Shelf\n}\ncheck Placed for 3\n";
+    project.write("src/shelf/CONCEPT.als", claims);
+    accept(&project, &[], "yes");
+    project.write("src/shelf/CONCEPT.proposed.als", &claims.replace("some Shelf", "one Shelf"));
+    let screen = accept(&project, &[], "").stdout();
+    let shown = "\n---- CONCEPT.als\n  assert Placed {\n-   some Shelf\n+   one Shelf\n\n";
+    assert!(screen.contains(shown), "{screen}");
+}
+
+#[test]
 fn a_proposal_over_an_entry_edited_in_place_shows_the_whole_text() {
     let project = accepted();
     project.write(ENTRY, &entry("Shelf").replace("Keep books", "Hide books"));
@@ -580,6 +612,42 @@ fn an_accepted_concept_whose_entry_is_gone_awaits_the_owner() {
     assert_eq!(awaiting(&project), Vec::<String>::new());
 }
 
+/// Another terminal accepts the concept anew, and its entry goes again, while the owner reads that it is gone.
+#[test]
+fn an_acceptance_changed_while_the_owner_reads_is_not_ended() {
+    let project = accepted();
+    std::fs::remove_file(project.root().join(ENTRY)).unwrap();
+    let anew = format!("sed -i 's/^on = .*/on = 2026-01-02/' {RECORD}");
+    let run = project.at_terminal(&["accept"], &anew, &["yes"]);
+    assert_eq!(run.code(), 1, "{}", run.stdout());
+    assert!(run.stdout().contains("changed while you read"), "{}", run.stdout());
+    assert_eq!(awaiting(&project), ["acceptance: Shelf is gone, accepted on 2026-01-02"]);
+}
+
+/// The owner is told which file went, and the commit that keeps the acceptance holds that it went.
+#[test]
+fn claims_that_went_are_told_and_go_with_the_acceptance() {
+    let mut project = project();
+    project.without_alloy = true;
+    project.write("src/shelf/CONCEPT.als", "sig Shelf {}\n");
+    accept(&project, &[], "yes");
+    project.commit("Accept");
+    std::fs::remove_file(project.root().join("src/shelf/CONCEPT.als")).unwrap();
+    project.write(ENTRY, &entry("Shelf").replace("A catalogue.", "A room."));
+    let screen = accept(&project, &[], "yes").lines(0);
+    let gone: Vec<&String> = screen.iter().filter(|line| line.contains("no longer there")).collect();
+    assert!(matches!(gone.as_slice(), [line] if line.contains("CONCEPT.als")), "{screen:#?}");
+    let line = screen.last().unwrap();
+    assert_eq!(project.shell(line).code(), 0, "{line}");
+    let kept = project.git(&["show", "--format=%s", "--name-status", "HEAD"]);
+    let files = [format!("M\t{RECORD}"), "D\tsrc/shelf/CONCEPT.als".into(), format!("M\t{ENTRY}")];
+    assert_eq!(
+        kept.lines().collect::<Vec<_>>(),
+        [&["Accept Shelf", ""], &files.each_ref().map(String::as_str)[..]].concat()
+    );
+    assert_eq!(changes(&project), "");
+}
+
 /// A line that makes git ignore a file, in a place that git shows nobody, hides nothing of what the owner accepted.
 #[test]
 fn a_record_that_git_ignores_still_tells_what_the_owner_accepted() {
@@ -630,6 +698,9 @@ fn accept_names_the_worktree_where_something_awaits() {
     let command = format!("`cd '{}/.worktree/busy' && four-loops accept`", project.root().display());
     assert!(screen.lines().any(|line| line.contains("Shelf") && line.contains(&command)), "{screen}");
     assert!(!screen.contains("idle"), "{screen}");
+    // Without its link to the repository, a folder is no worktree any more, and git is to prune it.
+    std::fs::remove_file(project.root().join(".worktree/busy/.git")).unwrap();
+    assert_eq!(accept(&project, &[], "yes").stdout(), nothing);
 }
 
 /// The line is run as the owner would, while another file is staged.
