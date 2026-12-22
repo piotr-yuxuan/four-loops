@@ -1,0 +1,130 @@
+---
+name: concept-design
+description: Leads the owner of this project to a small set of concepts that they understand and answer for, by reading what the project says and does, proposing entries (CONCEPT.md) whose claims Alloy tries to break, and putting one small case at a time to them. Use when the owner wants the concepts of a project found, named, reviewed or changed, in a new project or in one that has code already, and when a concept is to be added, split, merged, unified, specialized or retired.
+---
+
+# Concept design
+
+Lead the owner, the person who answers for this project, to a few concepts that they understand, whose claims hold,
+and whose entries wait for their acceptance. You read, propose, try to break, and ask. The meaning is theirs. Asked
+about one concept only, do all this for it and for those that it touches.
+
+A concept is a purpose served by some state and some actions: what the program does for somebody, not a thing that
+it stores. Its entry, `CONCEPT.md`, says so in plain words; its claims, `CONCEPT.als`, are there for Alloy to break.
+
+Throughout the sitting:
+
+- **Write proposals and nothing else**: `CONCEPT.proposed.md`, the whole text, and `CONCEPT.proposed.als`, in the
+  concept's folder, which you create. Never a `CONCEPT.md` or a `CONCEPT.als`, nor a file of `.four-loops/`; never
+  run `four-loops accept` or `four-loops decline`. Work where the project's instructions let you write.
+- **Keep what is settled in the proposals, not in the conversation.** To go on from an earlier sitting, run
+  `four-loops check` and `four-loops question show`, and begin with what they say.
+- **Speak to the owner in their own words**, in short sentences: no Alloy, no name of a type, no term of this skill
+  that you have not explained. Say which sentences are theirs and which are yours.
+- **With nobody there to answer**, file the questions of step 6, say what waits, and stop.
+
+## 1. Begin with what the owner already says
+
+Look, quickly, whether the project states its concepts: a `CONCEPT.md` in a folder, but for the example *Run* that a
+new project came with; `CONCEPTS.md`, `docs/concepts.md`, a kernel or a glossary in `AGENTS.md`.
+
+- **It does**: ask for no list. Carry each definition, in its own words, into the proposal of its entry, and ask
+  only about what these leave open, contradict or lack. A term that the others define belongs in their entries, not
+  in one of its own.
+- **It does not**: read no further and show no name of yours. Ask, then wait:
+
+  > Before I look at the code: which five to ten words name what this project does for somebody? One line for
+  > each, the word and what it is for. If you would rather see mine first, say so.
+
+  Where there is no code, ask also for the story of one person who uses it, from the first thing that they do.
+
+## 2. Read the project
+
+`AGENTS.md`, the documentation, then the code by its names rather than file by file:
+
+- `codegraph`, where it is installed: `codegraph init` once, then `codegraph query <word>` for the names that hold a
+  word, and `codegraph explore "<question>"` for the code that answers one;
+- `ast-grep outline <folder>` for the top-level names of each file, where `command -v ast-grep` finds it; never
+  `sg`, which is another program on many machines;
+- the LSP tool for who uses a name; `git log --diff-filter=R --summary --oneline` for what was renamed.
+
+Note, each with its place: what a person can do with the program, from beginning to end; words with two meanings;
+ideas with two names (two types with the same fields, a function that makes one from the other); decisions made in
+several places, above all where they disagree.
+
+## 3. Propose a small kernel
+
+Read [criteria.md](criteria.md): the form of an entry, what makes a concept, the moves; and
+[example.md](example.md), a kernel settled in this way.
+
+Group what people can do by the purpose that it serves: three to nine concepts, which the owner can answer for. Put
+them in one table: concept, purpose, folder, what of today's code it gathers. A folder is `<concepts>/<name>/`,
+where `four-loops.toml` gives `concepts`. Keep the owner's word for an idea wherever it serves. Then write each
+entry as a proposal.
+
+## 4. Check it against the criteria
+
+Judge each entry, then the set. Mend your own slips. Of the rest, say in a line what fails, and which move mends it
+at what cost. A move on what the owner said or accepted is a question: until they answer, its entry stays as it was.
+
+## 5. Try to break it
+
+Read [claims.md](claims.md). State as claims the sentences that could be false, in `CONCEPT.proposed.als`, run
+`four-loops check`, and mend what is your own mistake. A claim that breaks by the entry as it is written is not
+yours to mend: it is a question. If the check is undecided, the claims were not tried: say so.
+
+## 6. Question the owner, one case at a time
+
+Ask only what changes an entry or the table, what neither the code, the documents nor an earlier answer settles, and
+what would spread if you guessed wrong. The heaviest first: a purpose, then the edge between two concepts, then a
+sentence. Seven at most in a sitting. With the first, show the table and, in a line each, where you depart from the
+owner's words or from today's names. What else you found waits for its own case, or for the end.
+
+A question is a case: two to four short sentences about one person and one thing, named from the project's domain,
+told by what one sees or types, and holding nothing on which the endings do not turn; then two endings that differ
+in one thing. No type, no reason, no sign of the ending that you would choose. For a move, the person may be an
+agent at work on the code, as in example.md.
+
+1. **File it**, the recommendation last. `says`, which may be left out, is the sentence that the entry would hold.
+   For a claim that broke, add `--claim run.EndsOnce` and leave out `about` and `from`.
+
+   ```sh
+   four-loops question ask run-ends-once <<'EOF'
+   about = "Run"
+   from = "session.py:41 and report.py:17 disagree"
+   case = """The import of Monday's pictures is interrupted at noon, when the laptop sleeps.
+   At one the laptop wakes, and the import, still alive, writes that it is done."""
+   [[ending]]
+   happens = "The run says interrupted. What was written at one is refused."
+   says = "A run ends once, and what it says after is refused."
+   [[ending]]
+   happens = "The run says done: its last word counts."
+   says = "A run that was interrupted may still say that it is done."
+   [recommendation]
+   ending = 1
+   because = "Whoever read 'interrupted' at half past twelve may already have started the work again."
+   EOF
+   ```
+
+2. **Put it to them**: write in your message what `four-loops question show run-ends-once` prints. Ask for 1, 2,
+   neither, or "it does not matter yet", and why in a few words. One case, no dialog of choices, and your turn ends
+   there.
+3. **Record it**: `four-loops question answer run-ends-once --choice 1 --words "<their own words>"`, where the
+   choice is `1`, `2`, `neither` or `"not yet"`. It prints the recommendation: show it to them now. If that changes
+   their mind, record the new answer in the same way.
+4. **Write it down** in the proposals, the entry and its claim together, and run `four-loops check`. Say in a line
+   what changed, then put the next case.
+
+After "neither", their own words are the ending: ask again only if these can be taken in two ways. "I do not
+understand" is never a yes: record nothing, withdraw the question, and ask it again as a smaller case.
+
+## 7. End
+
+When no case left is worth their time and `four-loops check` prints no error, have the skill `cold-reader` read each
+entry that is new or changed. Then tell the owner, in this order: the table as it stands; what each answer changed;
+the sentences that are yours and that they were not asked about; what is still open; and the one act that is theirs,
+the whole command that the last line of `four-loops check` gives, ending in `four-loops accept`.
+
+Say what comes after it, and begin none of it unasked: the code moves into the folders one concept at a time, while
+`four-loops check` names what crosses a wall; the old page gives up what the entries now hold; in a new project, the
+folder of the example *Run* goes.
