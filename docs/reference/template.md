@@ -117,8 +117,8 @@ Then, each when there is something to say:
   if command -v four-loops >/dev/null; then four-loops check; else echo "four-loops is not installed: entries and walls not checked"; fi
   ```
 
-- in a new project in Rust below a workspace of cargo, the path to add to the `members` of that workspace, unless a
-  pattern there covers it: cargo builds no crate below a workspace that neither lists nor excludes it. `init` changes no
+- in a new project in Rust below a workspace of cargo, the path to add to the `members` of that workspace, unless its
+  `members` or its `exclude` cover it: cargo builds no crate below a workspace that knows nothing of it. `init` changes no
   file outside its folder;
 - the three paths to set in `four-loops.toml`, when it cannot be told which folder holds the code, for a folder such as
   this project may have: `src/photos` or, where nothing is in `src/`, `crates/photos/src` in Rust and `photos` in Python;

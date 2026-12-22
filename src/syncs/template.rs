@@ -305,7 +305,7 @@ impl Given {
         {
             said += &format!(
                 "\nCargo builds nothing here until the workspace of {} takes this folder in: add `\"{}\"` to its \
-                 `members`, unless a pattern there covers it.\n",
+                 `members`, unless its `members` or its `exclude` cover it already.\n",
                 workspace.join("Cargo.toml").display(),
                 path::relative(workspace, &self.root)
             );
