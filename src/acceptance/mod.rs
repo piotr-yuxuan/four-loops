@@ -1,5 +1,5 @@
 //! Acceptance: an item counts as the owner last accepted it. Whether one is as they accepted it is
-//! decided here and nowhere else. An item is a name and the texts of its files; its record holds
+//! decided here and nowhere else. An item is the texts of its files; its record holds
 //! their digests, as `docs/reference/acceptance.md` gives it. Nothing here touches the disk.
 
 use std::collections::BTreeMap;
@@ -24,7 +24,6 @@ pub type Texts = BTreeMap<String, String>;
 /// An item as its files stand.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Item {
-    pub name: String,
     pub files: Texts,
     /// The proposal that waits: each text by the name of the file whose place it is to take.
     pub proposal: Texts,
@@ -196,7 +195,7 @@ mod tests {
     }
 
     fn item(files: &[(&str, &str)], proposal: &[(&str, &str)]) -> Item {
-        Item { name: "Run".into(), files: texts(files), proposal: texts(proposal) }
+        Item { files: texts(files), proposal: texts(proposal) }
     }
 
     fn day(text: &str) -> Day {
@@ -229,7 +228,7 @@ mod tests {
         assert_eq!(proposed.standing(Some(&before)), Standing::Accepted, "the files stand, whatever is proposed");
         assert!(proposed.awaits(Some(&before)));
         let after = proposed.accept("Session", day("2026-12-23"), None);
-        let taken = Item { name: "Session".into(), files: proposed.as_proposed(), proposal: Texts::new() };
+        let taken = Item { files: proposed.as_proposed(), proposal: Texts::new() };
         assert!(!taken.awaits(Some(&after)));
         assert_eq!(taken.files, texts(&[("CONCEPT.md", "# Session\n"), ("CONCEPT.als", "sig A {}\n")]));
     }

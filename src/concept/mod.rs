@@ -26,14 +26,6 @@ const NOT: &str = "What it is not";
 const DONE_HERE: &str = "Done here and nowhere else";
 const GENERIC_OVER: &str = "Generic over";
 
-/// A concept of a project: its folder, and its entry or all that is wrong with it.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Concept {
-    /// The path from the project's root, with `/`.
-    pub folder: String,
-    pub entry: Result<Entry, Vec<Problem>>,
-}
-
 /// What an entry says. Each section keeps its Markdown, without the blank lines around it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Entry {

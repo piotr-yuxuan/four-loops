@@ -68,7 +68,7 @@ pub struct Given {
 pub fn given(project: &Project) -> Result<Given, Stop> {
     let unread = |found: &Found| -> String {
         let problems = found.written.iter().filter_map(|entry| entry.as_ref().err()).flatten();
-        let file = format!("{}/{}", found.concept.folder, concept::FILE);
+        let file = format!("{}/{}", found.folder, concept::FILE);
         problems.map(|problem| format!("\n{file}:{}: {}", problem.line, problem.message)).collect()
     };
     let problems: String = project.concepts.iter().map(unread).collect();
@@ -110,7 +110,7 @@ pub fn verify_page(project: &Project) -> Result<Vec<OutOfStep>, String> {
     let differs = words(project).verify(&text).map_err(|marker| format!("{host}:{}: {marker}", marker.line))?;
     let named = |name: &str| {
         let key = acceptance::key(name);
-        project.concepts.iter().filter(move |found| acceptance::key(&found.item.name) == key)
+        project.concepts.iter().filter(move |found| acceptance::key(&found.name) == key)
     };
     let reads = |name: &&String| !named(name).any(|found| matches!(found.written, Some(Err(_))));
     let names: Vec<&String> = differs.names.iter().filter(reads).collect();
@@ -155,7 +155,7 @@ pub fn verify_walls(project: &Project) -> Result<(wall::Verified, Vec<OutOfStep>
     let verified = walls.verify(sources.iter().map(|(file, text)| (file.as_path(), text.as_str())));
     let awaits = |folder: &PathBuf| {
         let mut concepts = project.concepts.iter();
-        let found = concepts.find(|found| Path::new(&found.concept.folder) == folder);
+        let found = concepts.find(|found| Path::new(&found.folder) == folder);
         // The record of a concept that is gone does not say in which folder it was.
         found.map_or(!project.gone.is_empty(), revised)
     };
@@ -173,13 +173,13 @@ pub fn verify_walls(project: &Project) -> Result<(wall::Verified, Vec<OutOfStep>
 fn words(project: &Project) -> page::Page {
     let lines = project.concepts.iter().filter_map(|found| {
         let entry = found.written.as_ref()?.as_ref().ok()?;
-        let line = page::Line::new(&entry.name, &found.concept.folder, &entry.purpose, &entry.done_here);
+        let line = page::Line::new(&entry.name, &found.folder, &entry.purpose, &entry.done_here);
         Some(entry.avoided.iter().fold(line, |line, avoided| {
             line.avoiding(&avoided.word, avoided.instead.as_deref(), avoided.note.as_deref())
         }))
     });
     let page = page::Page::new(&project.settings.syncs, &project.settings.shared, lines.collect());
-    proposed(project).fold(page, |page, found| page.proposing(&found.item.name, &found.concept.folder))
+    proposed(project).fold(page, |page, found| page.proposing(&found.name, &found.folder))
 }
 
 /// The file that holds the page, from the root: that to which `AGENTS.md` leads, where it is a link to another
@@ -193,7 +193,7 @@ fn host(project: &Project) -> String {
 /// Each concept that has a `CONCEPT.md`, and the file of its folder that imports it, from the root.
 fn folder_files(project: &Project) -> impl Iterator<Item = (&Found, String)> {
     let written = project.concepts.iter().filter(|found| found.written.is_some());
-    written.map(|found| (found, format!("{}/{}", found.concept.folder, page::FOLDER_FILE)))
+    written.map(|found| (found, format!("{}/{}", found.folder, page::FOLDER_FILE)))
 }
 
 /// Each concept that has no `CONCEPT.md` yet.
@@ -207,9 +207,9 @@ fn walls(project: &Project) -> Result<(wall::Walls, Vec<PathBuf>), String> {
     let files = file::below(&project.root)?;
     let files: Vec<PathBuf> =
         files.iter().filter_map(|file| file.strip_prefix(&project.root).ok().map(Path::to_owned)).collect();
-    let concepts = folder_files(project).map(|(found, _)| PathBuf::from(&found.concept.folder));
+    let concepts = folder_files(project).map(|(found, _)| PathBuf::from(&found.folder));
     let walls = wall::Walls::declare(concepts, &project.settings.syncs, &project.settings.shared, files.clone());
-    Ok((walls.proposing(proposed(project).map(|found| PathBuf::from(&found.concept.folder))), files))
+    Ok((walls.proposing(proposed(project).map(|found| PathBuf::from(&found.folder))), files))
 }
 
 /// Whether a file of the project holds this text, whatever ends its lines.

@@ -36,8 +36,6 @@ const CODE: [&str; 5] = [
 /// The claims of one item.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Item {
-    /// The name that the command line knows the item by, as in `run.EndsOnce`.
-    pub name: String,
     /// The path of the claims from the project's root, which every message about them names.
     pub path: String,
     pub text: String,
@@ -137,7 +135,7 @@ mod tests {
         let folder = tempfile::tempdir().unwrap();
         let mut setup = Setup::from_environment(settings).expect("run in `nix develop`");
         setup.cache = folder.path().join("cache");
-        let item = Item { name: "shelf".into(), path: "src/shelf/CONCEPT.als".into(), text: text.into() };
+        let item = Item { path: "src/shelf/CONCEPT.als".into(), text: text.into() };
         let mut checker = Checker { setup, runner: None };
         let first = checker.report(&item, false).unwrap();
         assert!(!first.cached, "the cache was empty");
@@ -154,7 +152,7 @@ mod tests {
         let mut checker = Checker { setup: Setup { cache: folder.path().join("cache"), ..setup }, runner: None };
         let mut refused = |word: &str| {
             let text = format!("sig B {{}}\nsig A {{ {word}: set B }}\n");
-            let item = Item { name: "shelf".into(), path: "src/shelf/CONCEPT.als".into(), text };
+            let item = Item { path: "src/shelf/CONCEPT.als".into(), text };
             checker.report(&item, false).err().map(|failure| failure.to_string())
         };
         for word in keyword::KEYWORDS.split_whitespace() {

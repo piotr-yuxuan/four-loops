@@ -39,7 +39,7 @@ pub fn left(project: &Project, question: &Question) -> Left {
         let unseen = || Left::Owner(" was answered through an agent".into());
         return if answer.relayed { unseen() } else { Left::Nothing };
     }
-    let waiting = |sentence: &&str| !project.concepts.iter().any(|found| holds(&found.concept.entry, sentence));
+    let waiting = |sentence: &&str| !project.concepts.iter().any(|found| holds(&found.entry, sentence));
     sentence.filter(waiting).map_or(Left::Nothing, |sentence| Left::Sentence(sentence.to_owned()))
 }
 
@@ -60,7 +60,7 @@ pub fn follow(project: &Project, found: &Found) -> Result<Vec<String>, String> {
         let Ok(question) = question else { continue };
         let (Some(answer), Some(sentence)) = (&question.answer, question.sentence()) else { continue };
         let shown = !answer.relayed || !stood(found, sentence);
-        if answer.followed.is_none() && shown && holds(&found.concept.entry, sentence) {
+        if answer.followed.is_none() && shown && holds(&found.entry, sentence) {
             let answer = Some(Answer { followed: Some(today()), ..answer.clone() });
             project.write(&question::path(id), &Question { answer, ..question.clone() }.text())?;
             written.push(question::path(id));

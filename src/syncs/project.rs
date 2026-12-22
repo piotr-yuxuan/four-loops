@@ -48,16 +48,20 @@ pub struct Project {
 /// What is checked is read *as proposed*: from the proposal of a file where one waits, else from the
 /// file. What stands, for the page, the walls and all else that follows the owner's word, is `standing`.
 pub struct Found {
-    /// The folder and the entry, as proposed.
-    pub concept: concept::Concept,
+    /// The title of `CONCEPT.md`, or of the proposal where there is no entry; the folder's name where that file has no
+    /// title.
+    pub name: String,
+    /// The path from the root, with `/`.
+    pub folder: String,
+    /// The entry, as proposed, or all that is wrong with it.
+    pub entry: Result<concept::Entry, Vec<concept::Problem>>,
     /// The path of the file that gave the entry, from the root.
     pub file: String,
     /// The claims, as proposed.
     pub claims: Option<claim::Item>,
     /// The entry in `CONCEPT.md`; none when the concept is only proposed.
     pub written: Option<Result<concept::Entry, Vec<concept::Problem>>>,
-    /// The texts of the concept's files and those of its proposal. Its name is the title of `CONCEPT.md`, or of
-    /// the proposal where there is no entry; the folder's name serves where that file has no title.
+    /// The texts of the concept's files and those of its proposal.
     pub item: Item,
     /// The record of the owner's acceptance, or in one line why it does not read.
     pub accepted: Option<Result<Acceptance, String>>,
@@ -75,7 +79,7 @@ pub struct Gone {
 impl Found {
     /// What is wrong with the entry, as proposed, each with its place.
     pub fn problems(&self) -> Vec<String> {
-        let problems = self.concept.entry.as_ref().err().into_iter().flatten();
+        let problems = self.entry.as_ref().err().into_iter().flatten();
         problems.map(|problem| format!("{}:{}: {}", self.file, problem.line, problem.message)).collect()
     }
 
@@ -112,18 +116,15 @@ impl Found {
         let title = |texts: &Texts| texts.get(concept::FILE).map(|text| concept::title(text).map(str::to_owned));
         let folder = path::relative(root, folder);
         let name = title(&written).or_else(|| title(&proposal)).flatten();
-        let place = folder.rsplit('/').next().unwrap_or_default().to_owned();
-        let name = name.unwrap_or_else(|| place.clone());
-        let item = Item { name, files: written, proposal };
+        let name = name.unwrap_or_else(|| last(&folder).to_owned());
+        let item = Item { files: written, proposal };
         let mut proposed = item.as_proposed();
         Ok(Found {
-            concept: concept::Concept { folder, entry: entry(&proposed).expect("the folder holds an entry") },
+            name,
+            folder,
+            entry: entry(&proposed).expect("the folder holds an entry"),
             file: given[concept::FILE].clone(),
-            claims: proposed.remove(claim::FILE).map(|text| claim::Item {
-                name: place,
-                path: given[claim::FILE].clone(),
-                text,
-            }),
+            claims: proposed.remove(claim::FILE).map(|text| claim::Item { path: given[claim::FILE].clone(), text }),
             written: entry(&item.files),
             item,
             accepted: None,
@@ -192,9 +193,9 @@ impl Project {
             folders.map(|folder| Found::read(root, folder, &files)).collect::<Result<Vec<Found>, String>>()?;
         let mut records = kept(root, acceptance::FOLDER, Acceptance::read)?;
         for found in &mut concepts {
-            found.accepted = records.get(&acceptance::key(&found.item.name)).cloned();
+            found.accepted = records.get(&acceptance::key(&found.name)).cloned();
         }
-        records.retain(|key, _| !concepts.iter().any(|found| acceptance::key(&found.item.name) == *key));
+        records.retain(|key, _| !concepts.iter().any(|found| acceptance::key(&found.name) == *key));
         let gone = records.into_iter().map(|(key, accepted)| Gone {
             file: acceptance::path(&key),
             name: accepted.as_ref().map_or(key, |accepted| accepted.name.clone()),
@@ -209,17 +210,16 @@ impl Project {
     pub fn concept(&self, named: &str) -> Result<&Found, Stop> {
         let folder = path::relative(Path::new(""), &path::normalize(Path::new(named))).to_lowercase();
         let key = acceptance::key(named);
-        let ways: [&dyn Fn(&Found) -> bool; 3] = [
-            &|found| found.concept.folder.to_lowercase() == folder,
-            &|found| acceptance::key(&found.item.name) == key,
-            &|found| found.concept.folder.to_lowercase().rsplit('/').next() == Some(&folder),
-        ];
+        let ways: [&dyn Fn(&Found) -> bool; 3] =
+            [&|found| found.folder.to_lowercase() == folder, &|found| acceptance::key(&found.name) == key, &|found| {
+                last(&found.folder).to_lowercase() == folder
+            }];
         let found = ways.map(|way| self.concepts.iter().filter(|found| way(found)).collect::<Vec<_>>());
         match found.into_iter().find(|found| !found.is_empty()).as_deref() {
             None => Err(Stop::Unable(format!("no concept of this project is named {named:?}, nor its folder"))),
             Some([found]) => Ok(found),
             Some(several) => {
-                let folders: Vec<&str> = several.iter().map(|found| found.concept.folder.as_str()).collect();
+                let folders: Vec<&str> = several.iter().map(|found| found.folder.as_str()).collect();
                 let folders = folders.join(", ");
                 Err(Stop::Unable(format!("{named:?} names several concepts: write the folder of one: {folders}")))
             }
@@ -229,7 +229,7 @@ impl Project {
     /// Whether what somebody writes as the name of a concept, on the command line or as the subject of a question,
     /// names this one.
     pub fn is_named(&self, found: &Found, named: &str) -> bool {
-        self.concept(named).is_ok_and(|other| other.concept.folder == found.concept.folder)
+        self.concept(named).is_ok_and(|other| other.folder == found.folder)
     }
 
     /// The text of a file, none when it does not exist. The path is from the root.
@@ -247,6 +247,11 @@ impl Project {
     pub fn remove(&self, file: &str) -> Result<(), String> {
         std::fs::remove_file(self.root.join(file)).map_err(|error| format!("{file}: {error}"))
     }
+}
+
+/// The last part of a folder's path, by which a command may name its concept.
+pub fn last(folder: &str) -> &str {
+    folder.rsplit('/').next().unwrap_or_default()
 }
 
 /// What git answers in a folder; none when it fails, as it does outside a repository.

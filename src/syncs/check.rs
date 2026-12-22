@@ -117,7 +117,7 @@ impl Checked {
             for problem in found.problems() {
                 self.found(Level::Error, "entry", problem);
             }
-            let Ok(entry) = &found.concept.entry else { continue };
+            let Ok(entry) = &found.entry else { continue };
             if let Some(first) = named.insert(acceptance::key(&entry.name), &found.file) {
                 let message = format!("{}: a second concept named {}: the first is {first}", found.file, entry.name);
                 self.found(Level::Error, "entry", message);
@@ -128,7 +128,7 @@ impl Checked {
     /// How each concept stands against what the owner accepted. An entry that does not read awaits nobody
     /// yet: it is an error first.
     fn acceptances(&mut self, project: &Project) {
-        let records = project.concepts.iter().map(|found| (acceptance::path(&found.item.name), &found.accepted));
+        let records = project.concepts.iter().map(|found| (acceptance::path(&found.name), &found.accepted));
         let unread = records.filter_map(|(file, accepted)| Some((file, accepted.as_ref()?.as_ref().err()?)));
         let gone = project.gone.iter().filter_map(|gone| Some((gone.file.clone(), gone.accepted.as_ref().err()?)));
         for (file, reason) in unread.chain(gone) {
@@ -136,10 +136,10 @@ impl Checked {
             let message = format!("{file} does not read: {reason}: `four-loops accept {key}` mends it");
             self.found(Level::Error, "acceptance", message);
         }
-        for found in project.concepts.iter().filter(|found| found.awaits() && found.concept.entry.is_ok()) {
-            let (name, item) = (&found.item.name, &found.item);
+        for found in project.concepts.iter().filter(|found| found.awaits() && found.entry.is_ok()) {
+            let (name, item) = (&found.name, &found.item);
             let within = |files: Vec<String>| {
-                files.iter().map(|file| format!("{}/{file}", found.concept.folder)).collect::<Vec<_>>().join(", ")
+                files.iter().map(|file| format!("{}/{file}", found.folder)).collect::<Vec<_>>().join(", ")
             };
             let message = match found.standing() {
                 _ if !item.proposal.is_empty() => {
@@ -181,8 +181,8 @@ impl Checked {
         for crossing in &verified.crossings {
             self.found(Level::Error, "wall", crossing.to_string());
             let (file, line, name) = (Some(crossing.file.clone()), Some(crossing.line), Some(crossing.path.clone()));
-            let of = |found: &&Found| crossing.concept.as_deref() == Some(Path::new(&found.concept.folder));
-            let concept = project.concepts.iter().find(of).map(|found| found.item.name.clone());
+            let of = |found: &&Found| crossing.concept.as_deref() == Some(Path::new(&found.folder));
+            let concept = project.concepts.iter().find(of).map(|found| found.name.clone());
             let crossed = Event { file, line, name, concept, ..recorded::event(What::WallCrossed) };
             self.crossings.get_or_insert_default().push(crossed);
         }
@@ -306,7 +306,7 @@ impl Checked {
                 claim::Outcome::Passed => continue,
                 claim::Outcome::Failed if verdict.claim.is_some() => {
                     self.broken.push(claim_broken::name(verdict));
-                    claim_broken::told(project, found, item, verdict)
+                    claim_broken::told(project, found, verdict)
                 }
                 outcome => {
                     let level = if outcome == claim::Outcome::Failed { Level::Error } else { Level::Note };
@@ -325,7 +325,7 @@ impl Checked {
     /// Holds a claim, named by its place, to the entry as proposed, where the sentence that it quotes must stand. A
     /// sentence that only a proposal changes fails nothing: the claims are to follow it.
     fn sentence(&mut self, found: &Found, claimed: &str, claim: &claim::Claim) {
-        let Ok(entry) = &found.concept.entry else { return };
+        let Ok(entry) = &found.entry else { return };
         let Some(sentence) = &claim.sentence else {
             if claim.check {
                 let message =

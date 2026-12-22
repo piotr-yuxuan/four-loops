@@ -132,7 +132,7 @@ fn matter<'p>(project: &'p Project, named: &str) -> Result<Matter<'p>, Stop> {
 /// Refuses, with the reason, a concept that cannot be put to the owner: its entry has problems, or it would take
 /// the name of another, or of one that is gone and whose acceptance the owner did not end.
 fn acceptable(project: &Project, found: &Found) -> Result<(), String> {
-    let Ok(entry) = &found.concept.entry else {
+    let Ok(entry) = &found.entry else {
         return Err(format!("it does not read.\n{}", found.problems().join("\n")));
     };
     let key = acceptance::key(&entry.name);
@@ -142,32 +142,32 @@ fn acceptable(project: &Project, found: &Found) -> Result<(), String> {
             entry.name
         ));
     }
-    let others = project.concepts.iter().filter(|other| other.concept.folder != found.concept.folder);
-    let mut bearers = others.filter(|other| acceptance::key(&other.item.name) == key);
-    bearers.next().map_or(Ok(()), |other| {
-        Err(format!("{} is already the name of the concept in {}/.", entry.name, other.concept.folder))
-    })
+    let others = project.concepts.iter().filter(|other| other.folder != found.folder);
+    let mut bearers = others.filter(|other| acceptance::key(&other.name) == key);
+    bearers
+        .next()
+        .map_or(Ok(()), |other| Err(format!("{} is already the name of the concept in {}/.", entry.name, other.folder)))
 }
 
 impl<'p> Matter<'p> {
     /// What tells one from another: its folder, or its record.
     fn place(&self) -> &'p str {
         match self {
-            Matter::Concept(found) => &found.concept.folder,
+            Matter::Concept(found) => &found.folder,
             Matter::Gone(gone) => &gone.file,
         }
     }
 
     fn name(&self) -> &'p str {
         match self {
-            Matter::Concept(found) => &found.item.name,
+            Matter::Concept(found) => &found.name,
             Matter::Gone(gone) => &gone.name,
         }
     }
 
     fn title(&self) -> String {
         match self {
-            Matter::Concept(found) => format!("{}, in {}/", found.item.name, found.concept.folder),
+            Matter::Concept(found) => format!("{}, in {}/", found.name, found.folder),
             Matter::Gone(gone) => gone.name.clone(),
         }
     }
@@ -187,7 +187,7 @@ impl<'p> Matter<'p> {
     fn stands(&self, now: &Project) -> bool {
         match self {
             Matter::Concept(found) => {
-                let mut concepts = now.concepts.iter().filter(|other| other.concept.folder == found.concept.folder);
+                let mut concepts = now.concepts.iter().filter(|other| other.folder == found.folder);
                 let same = |other: &Found| other.item == found.item && other.accepted == found.accepted;
                 concepts.any(same) && acceptable(now, found).is_ok()
             }
@@ -306,12 +306,12 @@ impl Changed {
     /// recorded, so that an interruption leaves it awaiting the owner. The files accepted are kept with
     /// their record, which says nothing without them.
     fn accepted(&mut self, project: &Project, found: &Found, words: Option<String>) -> Result<(), String> {
-        let Ok(entry) = &found.concept.entry else { return Err(format!("{} does not read", found.file)) };
-        let within = |file: &str| format!("{}/{file}", found.concept.folder);
+        let Ok(entry) = &found.entry else { return Err(format!("{} does not read", found.file)) };
+        let within = |file: &str| format!("{}/{file}", found.folder);
         for (file, text) in &found.item.proposal {
             project.write(&within(file), text)?;
         }
-        let (record, former) = (acceptance::path(&entry.name), acceptance::path(&found.item.name));
+        let (record, former) = (acceptance::path(&entry.name), acceptance::path(&found.name));
         project.write(&record, &found.item.accept(&entry.name, today(), words.clone()).text())?;
         // From here on the concept is accepted, and the line for git holds it whatever fails below, the journal
         // included.
@@ -346,7 +346,7 @@ impl Changed {
     /// Declines a proposal, which is removed; where none waits, nothing changes. The reason is printed back, and
     /// no file of the project keeps it: the journal does.
     fn declined(&mut self, project: &Project, found: &Found, reason: Option<&str>) -> Result<(), String> {
-        let name = &found.item.name;
+        let name = &found.name;
         let still = if found.standing() == Standing::Accepted {
             "it stands as you last accepted it"
         } else if found.item.files.is_empty() {
@@ -370,7 +370,7 @@ impl Changed {
     }
 
     fn remove_proposal(&mut self, project: &Project, found: &Found) -> Result<(), String> {
-        let proposal = |file: &String| format!("{}/{}", found.concept.folder, acceptance::proposal_of(file));
+        let proposal = |file: &String| format!("{}/{}", found.folder, acceptance::proposal_of(file));
         let proposals: Vec<String> = found.item.proposal.keys().map(proposal).collect();
         proposals.iter().try_for_each(|proposal| project.remove(proposal))?;
         self.removed.extend(proposals);

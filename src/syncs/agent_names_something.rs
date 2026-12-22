@@ -119,11 +119,11 @@ fn after(tool: &str, input: &Value, before: Option<&str>) -> Option<String> {
 /// proposal. One whose text does not read is left out.
 fn items(project: &Project) -> Vec<Item> {
     let item = |found: &project::Found| {
-        let entry = found.written.as_ref().unwrap_or(&found.concept.entry).as_ref().ok()?;
+        let entry = found.written.as_ref().unwrap_or(&found.entry).as_ref().ok()?;
         let avoided = entry.avoided.iter();
         Some(Item {
             name: entry.name.clone(),
-            folder: found.concept.folder.clone(),
+            folder: found.folder.clone(),
             purpose: entry.purpose.clone(),
             words: entry.words.iter().map(|word| (word.word.clone(), word.meaning.clone())).collect(),
             avoided: avoided.map(|word| (word.word.clone(), word.instead.clone(), word.note.clone())).collect(),
