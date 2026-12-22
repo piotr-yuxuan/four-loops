@@ -122,6 +122,7 @@ fn a_module_written_in_a_macro_is_one_more_step() {
     for text in [
         format!("macro_rules! m {{\n    ($($name:ident),*) => {{ $(\n        mod $name {{ {uses} }}\n    )* }};\n}}\n"),
         format!("cfg_if! {{\n    if #[cfg(test)] {{\n        mod tests {{ {uses} }}\n    }}\n}}\n"),
+        format!("macro_rules! m {{\n    () => {{\n        struct Here; mod inner {{ {uses} }}\n    }};\n}}\n"),
     ] {
         assert_eq!(crossings("src", &RUST, "src/importing/mod.rs", &text), ["3 super::super::run"], "{text}");
     }
