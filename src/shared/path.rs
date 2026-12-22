@@ -17,6 +17,12 @@ pub fn normalize(path: &Path) -> PathBuf {
     normal
 }
 
+/// The path of a file below a folder, from that folder and with `/`, as messages and settings write it.
+pub fn relative(folder: &Path, file: &Path) -> String {
+    let parts = file.strip_prefix(folder).unwrap_or(file).components();
+    parts.map(|part| part.as_os_str().to_string_lossy()).collect::<Vec<_>>().join("/")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -28,5 +34,11 @@ mod tests {
         {
             assert_eq!(normalize(Path::new(path)), Path::new(normal), "{path}");
         }
+    }
+
+    #[test]
+    fn a_path_is_told_from_its_folder() {
+        assert_eq!(relative(Path::new("/p (1)"), Path::new("/p (1)/src/run/CONCEPT.md")), "src/run/CONCEPT.md");
+        assert_eq!(relative(Path::new("/p"), Path::new("/p")), "");
     }
 }

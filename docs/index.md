@@ -23,6 +23,9 @@ thing, to look something up, and to understand why.
 ## Look something up
 
 - [The entry of a concept](reference/entry.md): the format of `CONCEPT.md`, and what is wrong with one.
+- [The claims of a concept](reference/claims.md): `CONCEPT.als`, the checks made on it, and what they say.
+- [Commands](reference/commands.md): what each prints, and its exit statuses.
+- [Settings](reference/settings.md): `four-loops.toml`, and where a project's concepts are found.
 - [Environment](reference/environment.md): the variables that four-loops reads.
 
 ## Understand why

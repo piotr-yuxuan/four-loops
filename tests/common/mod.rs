@@ -136,6 +136,38 @@ impl Project {
     }
 }
 
+/// A whole entry of a concept of this name, with nothing to say against it.
+pub fn entry(name: &str) -> String {
+    format!(
+        "# {name}
+
+## Purpose
+
+Keep books where a reader finds them.
+
+## Operational principle
+
+After a book is put on a shelf, a reader finds it there.
+
+## State
+
+- For each shelf: its books.
+
+## Actions
+
+- put (book, shelf): the shelf holds the book.
+
+## What it is not
+
+A catalogue.
+
+## Done here and nowhere else
+
+Deciding where a book stands.
+"
+    )
+}
+
 /// Runs a program, `argv[1]`, with the arguments after `argv[2]`, at a terminal where `argv[2]` is
 /// typed once the program shows its prompt, `> `, and gives what the terminal shows and the
 /// program's status.

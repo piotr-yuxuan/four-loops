@@ -1,9 +1,9 @@
 # The entry of a concept
 
-An entry says what one idea of a project is for, in the owner's words. It is the file `CONCEPT.md` of
-the concept's folder, which lies anywhere below the folder that [the settings](settings.md) name in
-`concepts`. It is plain Markdown under fixed headings, so that a person writes it by hand and a program
-reads it. There is no front matter.
+An entry says what one idea of a project is for, in the owner's words. It is the file `CONCEPT.md`
+of the concept's folder, which lies anywhere below the folder that [the settings](settings.md) name
+in `concepts`. It is plain Markdown under fixed headings, so that a person writes it by hand and a
+program reads it. There is no front matter.
 
 This is a whole entry:
 
@@ -50,8 +50,8 @@ Deciding how a piece of work ended.
 
 ## The name and the sections
 
-The title, the first line that holds something, is the concept's name. Two concepts of one project never bear
-the same name, whatever its case.
+The title, the first line that holds something, is the concept's name. Two concepts of one project
+never bear the same name, whatever its case.
 
 | Section | Holds | |
 |---|---|---|
@@ -65,9 +65,9 @@ the same name, whatever its case.
 | Done here and nowhere else | what no other concept does | required |
 | Generic over | on what items the concept acts, when it acts on any | may be left out |
 
-The sections come in any order. Each is there once and holds something. Their headings are written as
-above, after `##`, capitals included. No other heading is read, of whatever level: a section has no
-section of its own. A heading inside a fenced block is text.
+The sections come in any order. Each is there once and holds something. Their headings are written
+as above, after `##`, capitals included. No other heading is read, of whatever level: a section has
+no section of its own. A heading inside a fenced block is text.
 
 ## The words
 
@@ -87,14 +87,14 @@ A **word to avoid** has one of these forms:
 
 ## The sentences
 
-A sentence stands in an entry when its words do, one after the other and whole, in the same case. Line
-breaks, emphasis and code marks count for nothing. So `A run ends once` stands in the entry above, and so
-does `After a piece of work is started as a run`, while `run ends on` does not.
+A sentence stands in an entry when its words do, one after the other and whole, in the same case.
+Line breaks, emphasis and code marks count for nothing. So `A run ends once` stands in the entry
+above, and so does `After a piece of work is started as a run`, while `run ends on` does not.
 
 ## What is wrong with an entry
 
-[`four-loops check`](commands.md#check) reads every entry, and gives all that is wrong with one at once,
-each with its line:
+[`four-loops check`](commands.md#check) reads every entry, and gives all that is wrong with one at
+once, each with its line:
 
 | Problem | Its line |
 |---|---|
@@ -110,12 +110,12 @@ each with its line:
 ```console
 $ four-loops check
 error: entry: src/run/CONCEPT.md:1: no section "What it is not"
-error: entry: src/run/CONCEPT.md:28: "job:" says nothing after its colon: write "job: say <replacement>", "job: <why>" or "job" alone
+error: entry: src/run/CONCEPT.md:29: "job:" says nothing after its colon or its comma: write "job: say <replacement>", "job: <why>" or "job" alone
 claims: none
 failed: 2 errors
 ```
 
 ## A concept proposed for the first time
 
-A folder that holds a `CONCEPT.proposed.md` and no `CONCEPT.md` is a concept's too. Its entry is checked as
-proposed, and so are its claims, `CONCEPT.proposed.als`.
+A folder that holds a `CONCEPT.proposed.md` and no `CONCEPT.md` is a concept's too. Its entry is
+checked as proposed, and so are its claims, `CONCEPT.proposed.als`.

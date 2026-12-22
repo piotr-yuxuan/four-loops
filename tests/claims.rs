@@ -9,34 +9,6 @@ mod common;
 
 use common::{Project, Run};
 
-const ENTRY: &str = "\
-# Shelf
-
-## Purpose
-
-Keep books where a reader finds them.
-
-## Operational principle
-
-After a book is put on a shelf, a reader finds it there.
-
-## State
-
-- For each shelf: its books.
-
-## Actions
-
-- put (book, shelf): the shelf holds the book.
-
-## What it is not
-
-A catalogue.
-
-## Done here and nowhere else
-
-Deciding where a book stands.
-";
-
 /// The settings of a deadline of one second, the scopes given.
 const HURRIED: &str = "\n[claims]\nscope = 3\ntimeout = 1\n";
 
@@ -45,7 +17,7 @@ fn project(claims: &str, settings: &str) -> Project {
     common::alloy();
     let project = Project::new();
     project.configure(settings);
-    project.concept("shelf", ENTRY, Some(claims));
+    project.concept("shelf", &common::entry("Shelf"), Some(claims));
     project
 }
 
@@ -68,7 +40,6 @@ fn summary(run: &Run) -> String {
 }
 
 #[test]
-#[ignore = "the command line has no `check` yet"]
 fn sound_claims_pass_every_check() {
     let found = found(
         "sig Relation { columns: set Column }\nsig Column {}\n\
@@ -80,7 +51,6 @@ fn sound_claims_pass_every_check() {
 }
 
 #[test]
-#[ignore = "the command line has no `check` yet"]
 fn a_contradiction_is_found_and_its_facts_named_by_their_lines() {
     let found = found("sig A {}\nfact Some { some A }\n\nfact None { no A }\n");
     let [contradiction] = found.as_slice() else { panic!("one contradiction: {found:#?}") };
@@ -93,7 +63,6 @@ fn a_contradiction_is_found_and_its_facts_named_by_their_lines() {
 }
 
 #[test]
-#[ignore = "the command line has no `check` yet"]
 fn a_vacuous_concept_is_named() {
     let found = found("sig A {}\nsig B { f: set A }\nfact { no B }\n");
     assert!(found.iter().any(|line| line.starts_with("not vacuous: B: no instance has it non-empty, up to scope 5")));
@@ -102,14 +71,12 @@ fn a_vacuous_concept_is_named() {
 }
 
 #[test]
-#[ignore = "the command line has no `check` yet"]
 fn a_concept_that_needs_more_atoms_than_the_scope_is_not_vacuous() {
     let found = found("sig A {}\nsig B { s: set A }\nfact { all b: B | #b.s = 4 }\n");
     assert!(!found.iter().any(|line| line.contains("not vacuous")), "scope 5 refutes the failure at 3: {found:#?}");
 }
 
 #[test]
-#[ignore = "the command line has no `check` yet"]
 fn a_term_defined_twice_is_found_and_only_it() {
     let found = found(
         "sig A { f, g: set A }\n\
@@ -121,7 +88,6 @@ fn a_term_defined_twice_is_found_and_only_it() {
 }
 
 #[test]
-#[ignore = "the command line has no `check` yet"]
 fn a_derivable_field_is_found_beside_a_free_one() {
     let found = found("sig B {}\nsig A { f, g, h: set B }\nfact Same { all a: A | a.g = a.f }\n");
     let derivable: Vec<&String> = found.iter().filter(|line| line.starts_with("independent:")).collect();
@@ -131,7 +97,6 @@ fn a_derivable_field_is_found_beside_a_free_one() {
 }
 
 #[test]
-#[ignore = "the command line has no `check` yet"]
 fn a_subset_signature_that_a_fact_fixes_is_derivable() {
     let found = found("sig C {}\nsig B { r: set C }\nsig A in B {}\nfact Defined { A = r.C }\n");
     assert!(found.iter().any(|line| line.starts_with("independent: A: fixed by the other concepts")), "{found:#?}");
@@ -139,7 +104,6 @@ fn a_subset_signature_that_a_fact_fixes_is_derivable() {
 }
 
 #[test]
-#[ignore = "the command line has no `check` yet"]
 fn a_claim_that_breaks_shows_its_counterexample_and_expect_turns_it_round() {
     let claims = "sig A { f: set A }\nassert Symmetric { f = ~f }\n";
     let broken = found(&format!("{claims}check Symmetric for 3\n"));
@@ -152,7 +116,6 @@ fn a_claim_that_breaks_shows_its_counterexample_and_expect_turns_it_round() {
 }
 
 #[test]
-#[ignore = "the command line has no `check` yet"]
 fn a_module_with_variables_gets_consistency_and_assertions_only() {
     let project = project(
         "sig Node {}\nvar sig Active in Node {}\nfact Grow { always Active in Active' }\n\
@@ -168,7 +131,6 @@ fn a_module_with_variables_gets_consistency_and_assertions_only() {
 /// With symbolic bounds off and partial-instance inference on, `Pending = Msg` would fix Pending
 /// in every state.
 #[test]
-#[ignore = "the command line has no `check` yet"]
 fn a_fact_of_the_first_state_does_not_fix_a_variable_relation_for_good() {
     let found = found(
         "abstract sig Msg {}\none sig M1, M2 extends Msg {}\nvar sig Pending in Msg {}\n\
@@ -180,7 +142,6 @@ fn a_fact_of_the_first_state_does_not_fix_a_variable_relation_for_good() {
 }
 
 #[test]
-#[ignore = "the command line has no `check` yet"]
 fn a_command_past_its_deadline_is_undecided_and_never_cached() {
     let claims = "sig A { r: set A }\n\
                   run Heavy { some a: A | a not in a.^r and #A = 40 and all b: A | some b.r } for 80 but 7 int\n";
@@ -198,13 +159,11 @@ fn a_command_past_its_deadline_is_undecided_and_never_cached() {
 }
 
 #[test]
-#[ignore = "the command line has no `check` yet"]
 fn a_subset_signature_whose_name_starts_like_the_keyword_is_still_checked() {
     assert_eq!(found("sig B {}\nsig signal in B {}\nsig sigma in B {}\n"), Vec::<String>::new());
 }
 
 #[test]
-#[ignore = "the command line has no `check` yet"]
 fn facts_that_need_more_atoms_than_the_scope_are_not_a_contradiction() {
     let found = found("sig A {}\nfact Four { #A = 4 }\n");
     assert!(!found.iter().any(|line| line.contains("consistent")), "scope 5 holds four atoms: {found:#?}");
@@ -213,7 +172,6 @@ fn facts_that_need_more_atoms_than_the_scope_are_not_a_contradiction() {
 /// The facts need four atoms, so scope 3 holds no instance; scope 80 holds one, but the closure
 /// over 80 atoms takes far longer than the second that the deadline gives.
 #[test]
-#[ignore = "the command line has no `check` yet"]
 fn a_consistency_check_whose_confirming_run_passes_its_deadline_is_undecided() {
     let claims = "sig A { r: set A }\n\
                   fact Chain { some disj a, b, c, d: A | b in a.r and c in b.r and d in c.r and a not in a.^r }\n\
@@ -226,7 +184,6 @@ fn a_consistency_check_whose_confirming_run_passes_its_deadline_is_undecided() {
 }
 
 #[test]
-#[ignore = "the command line has no `check` yet"]
 fn unchanged_claims_come_from_the_cache_and_a_changed_scope_misses_it() {
     let project = project("sig A { f: set A }\n", "");
     let ending = |args: &[&str]| {
@@ -241,7 +198,6 @@ fn unchanged_claims_come_from_the_cache_and_a_changed_scope_misses_it() {
 }
 
 #[test]
-#[ignore = "the command line has no `check` yet"]
 fn claims_that_do_not_parse_are_an_error_with_its_place() {
     let run = project("sig A {}\nsig B { f: one Nope }\n", "").run(&["check"], "");
     assert_eq!(run.code(), 1, "{}\n{}", run.stdout(), run.stderr());
@@ -253,7 +209,6 @@ fn claims_that_do_not_parse_are_an_error_with_its_place() {
 
 /// Claims without an Alloy to check them are undecided, whichever part of it is missing.
 #[test]
-#[ignore = "the command line has no `check` yet"]
 fn claims_without_an_alloy_to_check_them_are_undecided() {
     let project = project("sig A {}\n", "");
     for line in [
@@ -264,4 +219,24 @@ fn claims_without_an_alloy_to_check_them_are_undecided() {
         let run = project.shell(line);
         assert_eq!(run.code(), 3, "{line}:\n{}\n{}", run.stdout(), run.stderr());
     }
+}
+
+/// What is kept of a check is shared by every project and worktree, and names no place of the one that
+/// it came from.
+#[test]
+fn a_second_worktree_reuses_the_verdicts_of_the_first() {
+    let claims = "sig Shelf { holds: set Book }\nsig Book {}\nfact { no Shelf }\n";
+    let (first, second) = (project(claims, ""), project(claims, ""));
+    let (ran, cached) = (first.run(&["check"], ""), second.run(&["check"], ""));
+    assert!(summary(&cached).ends_with(", cached"), "{}", cached.stdout());
+    assert_eq!(findings(&ran), findings(&cached));
+}
+
+#[test]
+fn claims_open_no_file_of_the_project() {
+    let project = project("open loan\nsig Shelf {}\n", "");
+    project.write("src/shelf/loan.als", "sig Loan {}\n");
+    let run = project.run(&["check"], "");
+    assert_eq!(run.code(), 1, "{}", run.stdout());
+    assert!(run.stdout().starts_with("error: claim: src/shelf/CONCEPT.als"), "{}", run.stdout());
 }
