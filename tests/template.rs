@@ -372,6 +372,23 @@ fn the_line_for_git_of_a_second_init_keeps_what_the_first_one_made() {
     }
 }
 
+/// Such as when the three paths are set anew, to a folder that has no concept yet.
+#[test]
+fn a_second_init_leaves_nothing_out_of_step_with_the_entries() {
+    let project = Project::new();
+    project.ok(&["init", "rust"]);
+    project.commit("Take four-loops up");
+    let settings = project.read("four-loops.toml").replace("\"src", "\"lib");
+    project.write("four-loops.toml", &settings);
+    project.write("lib/README.md", "The concepts to come.\n");
+    let stdout = project.ok(&["init", "rust"]);
+    let walls = ".four-loops/walls/ast-grep.yml";
+    assert_eq!(told(&stdout, "removed"), [walls]);
+    assert_eq!(project.run(&["check"], "").code(), 0);
+    project.shell(stdout.lines().find(|line| line.starts_with("git add ")).expect("a line for git")).lines(0);
+    assert!(!project.git(&["ls-files"]).contains(walls));
+}
+
 /// `docs/reference/template.md`, *What it prints*, whose paragraph is held word for word.
 #[test]
 fn init_says_where_the_concepts_are_to_live() {

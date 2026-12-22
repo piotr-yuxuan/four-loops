@@ -103,7 +103,8 @@ installed. Where it is not, such as in CI, it says so and passes.
 
 ## What it prints
 
-One line for each file, sorted by path:
+One line for each file, sorted by path. It begins with `removed:` for a configuration of the walls that would hold no
+rule any more, as that of [`four-loops page`](commands.md#page) does:
 
 ```text
 created: four-loops.toml
