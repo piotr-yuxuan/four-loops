@@ -150,12 +150,6 @@ pub fn proposal_of(file: &str) -> String {
     format!("{stem}.proposed.{extension}")
 }
 
-/// The name of the file whose place a proposal is to take; none for a file that is no proposal.
-pub fn proposed_for(proposal: &str) -> Option<String> {
-    let (stem, extension) = proposal.rsplit_once('.')?;
-    Some(format!("{}.{extension}", stem.strip_suffix(".proposed")?))
-}
-
 /// The lines that change from a text to another, `- ` before each that goes and `+ ` before each that
 /// comes. Each group of them stands under the line that `heads` it: the last one above it, in the
 /// text that the changed line is of, for which `heads` holds.
@@ -284,13 +278,10 @@ mod tests {
     }
 
     #[test]
-    fn a_proposal_is_named_after_its_file_and_back() {
+    fn a_proposal_is_named_after_its_file() {
         for (file, proposal) in [("CONCEPT.md", "CONCEPT.proposed.md"), ("CONCEPT.als", "CONCEPT.proposed.als")] {
             assert_eq!(proposal_of(file), proposal);
-            assert_eq!(proposed_for(proposal).as_deref(), Some(file));
-            assert_eq!(proposed_for(file), None);
         }
-        assert_eq!(proposed_for("Makefile"), None);
     }
 
     #[test]
