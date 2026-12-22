@@ -38,7 +38,7 @@ you may print yourself:
 $ four-loops ask
 ...
 src/photos/album/__init__.py:12 class Album Album
-src/photos/film/__init__.py:9 class Photo Film
+src/photos/importing/session.py:9 class Photo Importing
 ...
 ```
 
