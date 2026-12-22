@@ -13,16 +13,8 @@ const PAGE: &str = include_str!("../docs/reference/advice.md");
 const SESSION: &str = "src/importing/session.py";
 const RESULT: &str = "class ImportResult: pass\n";
 
-/// A project with *Run*, as the page of the entry gives it, and *Importing*, whose folder holds a source.
 fn project() -> Project {
-    let project = Project::new();
-    project.configure("");
-    let page = include_str!("../docs/reference/entry.md");
-    let run = page.split("```markdown\n").nth(1).unwrap().split("```").next().unwrap();
-    project.concept("run", run, None);
-    project.concept("importing", &common::entry("Importing"), None);
-    project.write(SESSION, "");
-    project
+    common::run_and_importing("")
 }
 
 /// The input of an event in the session `5f0c`, from the project's root, with more keys.
@@ -62,15 +54,10 @@ fn stops(project: &Project) -> Option<String> {
     asked(project, &event(project, "Stop", json!({ "stop_hook_active": false })))
 }
 
-/// The values of `what`, one for each line of the journal.
-fn whats(project: &Project) -> Vec<String> {
-    project.journal().iter().map(|event| event["what"].as_str().unwrap().to_owned()).collect()
-}
-
 /// The request that the page gives for `ImportResult`.
 fn request() -> &'static str {
     let (_, section) = PAGE.split_once("### At the end of a turn").unwrap();
-    section.split_once("```text\n").unwrap().1.split_once("\n```").unwrap().0
+    common::block(section, "text")
 }
 
 /// Sets the time of a file or a folder to an hour ago.
@@ -88,7 +75,7 @@ fn a_turn_that_leaves_a_remark_standing_is_held_once() {
     let project = project();
     writes(&project, SESSION, RESULT, &none());
     assert_eq!(stops(&project).as_deref(), Some(request()));
-    assert_eq!(whats(&project), ["remark given", "remark asked"]);
+    assert_eq!(project.whats(), ["remark given", "remark asked"]);
     let journal = project.journal();
     for key in ["session", "root", "file", "line", "name", "word", "concept"] {
         assert!(!journal[0][key].is_null(), "{key}");
@@ -96,7 +83,7 @@ fn a_turn_that_leaves_a_remark_standing_is_held_once() {
     }
     assert_eq!(stops(&project), None);
     assert_eq!(stops(&project), None);
-    assert_eq!(whats(&project), ["remark given", "remark asked", "remark unanswered"]);
+    assert_eq!(project.whats(), ["remark given", "remark asked", "remark unanswered"]);
 }
 
 #[test]
@@ -112,7 +99,7 @@ fn a_second_end_is_let_through() {
     assert!(!request.contains("ImportResult"), "{request}");
     assert_eq!(stops(&project), None);
     let ends = ["remark unanswered", "remark asked", "remark unanswered"];
-    assert_eq!(whats(&project)[3..], ends);
+    assert_eq!(project.whats()[3..], ends);
 }
 
 /// Another hook that keeps the agent at work makes `stop_hook_active` true: four-loops has asked nothing yet.
@@ -146,7 +133,7 @@ fn a_name_in_another_worktree_is_held() {
     project.git(&["worktree", "remove", "--force", ".worktree/loan"]);
     writes(&project, SESSION, RESULT, &none());
     assert_eq!(stops(&project), None);
-    assert_eq!(whats(&project), ["remark given", "remark asked", "remark kept", "remark given", "remark kept"]);
+    assert_eq!(project.whats(), ["remark given", "remark asked", "remark kept", "remark given", "remark kept"]);
     assert_eq!(project.journal()[4]["said"], json!("The server calls it so."));
 }
 
@@ -162,7 +149,7 @@ fn a_subagents_name_is_held_at_its_own_end() {
     let expected = format!("{}\nThen give your whole report again, in the form that you were asked for.", request());
     assert_eq!(asked(&project, &end), Some(expected));
     assert_eq!(asked(&project, &end), None);
-    assert_eq!(whats(&project), ["remark given", "remark asked", "remark unanswered"]);
+    assert_eq!(project.whats(), ["remark given", "remark asked", "remark unanswered"]);
     assert!(project.journal().iter().all(|line| line["agent"] == "a1"));
 }
 
@@ -171,7 +158,7 @@ fn another_sessions_remark_is_not_asked_about() {
     let project = project();
     writes(&project, SESSION, RESULT, &json!({ "session_id": "a-first-one" }));
     assert_eq!(stops(&project), None);
-    assert_eq!(whats(&project), ["remark given"]);
+    assert_eq!(project.whats(), ["remark given"]);
 }
 
 #[test]
@@ -182,13 +169,13 @@ fn a_renamed_type_ends_the_matter() {
     project.write(SESSION, "class ImportOutcomes: pass\n");
     assert_eq!(stops(&project), None);
     assert_eq!(stops(&project), None);
-    assert_eq!(whats(&project), ["remark given", "remark asked", "remark mended"]);
+    assert_eq!(project.whats(), ["remark given", "remark asked", "remark mended"]);
     // The name of a file is mended by a move, and without a question when that is done before the end.
     writes(&project, "src/importing/job.py", "", &none());
     std::fs::rename(project.root().join("src/importing/job.py"), project.root().join("src/importing/night.py"))
         .unwrap();
     assert_eq!(stops(&project), None);
-    assert_eq!(whats(&project)[3..], ["remark given", "remark mended"]);
+    assert_eq!(project.whats()[3..], ["remark given", "remark mended"]);
 }
 
 #[test]
@@ -200,7 +187,7 @@ fn a_name_kept_with_a_reason_ends_the_matter() {
     assert!(PAGE.contains(&format!("$ four-loops keep ImportResult 'The server calls it so.'\n{}", kept.stdout())));
     assert_eq!((kept.code(), kept.stderr()), (0, String::new()));
     assert_eq!(stops(&project), None);
-    assert_eq!(whats(&project), ["remark given", "remark asked", "remark kept"]);
+    assert_eq!(project.whats(), ["remark given", "remark asked", "remark kept"]);
     let journal = project.journal();
     let reason = json!("The server calls it so.");
     assert_eq!((&journal[2]["said"], &journal[2]["session"]), (&reason, &json!("5f0c")));
@@ -246,7 +233,7 @@ fn a_file_that_cannot_be_read_mends_nothing() {
     };
     allow(0o000);
     assert_eq!(stops(&project), None);
-    assert_eq!(whats(&project), ["remark given"]);
+    assert_eq!(project.whats(), ["remark given"]);
     allow(0o600);
     assert_eq!(stops(&project).as_deref(), Some(request()));
 }
@@ -294,7 +281,7 @@ fn a_remark_given_again_is_asked_about_once() {
     writes(&project, SESSION, RESULT, &none());
     assert_eq!(stops(&project), None);
     let ends = ["remark given", "remark asked", "remark unanswered"];
-    assert_eq!(whats(&project), ends);
+    assert_eq!(project.whats(), ends);
     for place in ["", ".worktree/loan/"] {
         project.write(&format!("{place}{SESSION}"), "");
         writes(&project, &format!("{place}{SESSION}"), RESULT, &none());
@@ -340,7 +327,7 @@ fn an_edit_that_was_never_made_counts_for_nothing() {
     assert!(about_to_write(&project, "src/importing/deep/a.py", RESULT, &none()).is_some());
     assert_eq!(stops(&project), None);
     let dropped = ["remark given", "remark given", "remark dropped", "remark dropped"];
-    assert_eq!(whats(&project), dropped);
+    assert_eq!(project.whats(), dropped);
 }
 
 #[test]
@@ -361,7 +348,7 @@ fn ten_remarks_are_asked_at_once_and_the_others_at_the_next_end() {
     let request = stops(&project).unwrap();
     assert!(request.starts_with("2 remarks still stand.") && request.contains(&name(11)), "{request}");
     assert_eq!(stops(&project), None);
-    let count = |what: &str| whats(&project).iter().filter(|line| *line == what).count();
+    let count = |what: &str| project.whats().iter().filter(|line| *line == what).count();
     assert_eq!((count("remark asked"), count("remark unanswered")), (12, 12));
 }
 
@@ -403,7 +390,7 @@ fn outside_git_and_without_settings_nothing_is_said() {
     assert_eq!(stops(&project), None, "no settings");
     project.write("four-loops.toml", "concepts = \"src\n");
     assert_eq!(stops(&project), None, "settings that do not read");
-    assert_eq!(whats(&project), ["remark given"], "nobody can tell what became of it");
+    assert_eq!(project.whats(), ["remark given"], "nobody can tell what became of it");
     project.write("four-loops.toml", &settings);
     std::fs::remove_dir_all(project.root().join(".git")).unwrap();
     writes(&project, "src/importing/other.py", RESULT, &none());

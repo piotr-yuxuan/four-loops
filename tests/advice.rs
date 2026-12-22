@@ -15,16 +15,8 @@ const BEFORE: &str = "def bring(picture):\n    return picture\n";
 const PYTHON: &str = "class ImportResult:\n    ended: str\n    status: str\n    errors: list\n";
 const RUST: &str = "pub struct ImportResult {\n    ended: bool,\n    status: String,\n    errors: Vec<String>,\n}\n";
 
-/// A project with *Run*, as the page of the entry gives it, and *Importing*, whose folder holds a source.
 fn project() -> Project {
-    let project = Project::new();
-    project.configure("");
-    let page = include_str!("../docs/reference/entry.md");
-    let run = page.split("```markdown\n").nth(1).unwrap().split("```").next().unwrap();
-    project.concept("run", run, None);
-    project.concept("importing", &common::entry("Importing"), None);
-    project.write(SESSION, BEFORE);
-    project
+    common::run_and_importing(BEFORE)
 }
 
 /// What the hook tells an agent of a call of a tool on a file; none when it says nothing. Whatever it says decides
@@ -35,13 +27,7 @@ fn told(project: &Project, tool: &str, file: &str, mut input: Value) -> Option<S
     let event = json!({
         "cwd": project.root(), "hook_event_name": "PreToolUse", "tool_name": tool, "tool_input": input,
     });
-    let run = project.run(&["hook", "claude"], &event.to_string());
-    assert_eq!((run.code(), run.stderr()), (0, String::new()));
-    let stdout = run.stdout();
-    if stdout.is_empty() {
-        return None;
-    }
-    let answer: Value = serde_json::from_str(&stdout).expect("one JSON object");
+    let answer = project.hook(&event)?;
     let text = answer["hookSpecificOutput"]["additionalContext"].as_str().expect("a context");
     let context = json!({ "hookEventName": "PreToolUse", "additionalContext": text });
     assert_eq!(answer, json!({ "hookSpecificOutput": context }), "nothing but a context");

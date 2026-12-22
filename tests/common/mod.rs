@@ -102,6 +102,11 @@ impl Project {
         lines.map(|line| serde_json::from_str(line).expect("each line is an object")).collect()
     }
 
+    /// The values of `what`, one for each line of the journal.
+    pub fn whats(&self) -> Vec<String> {
+        self.journal().iter().map(|event| event["what"].as_str().unwrap().to_owned()).collect()
+    }
+
     /// What Claude Code's hook answers to an input; none when it says nothing. It never fails, and says nothing on
     /// standard error.
     #[track_caller]
@@ -296,6 +301,23 @@ impl Run {
         assert_eq!(self.code(), status, "{}\n{}", self.stdout(), self.stderr());
         self.stdout().lines().map(str::to_owned).collect()
     }
+}
+
+/// The first block of a page in this language.
+pub fn block<'a>(page: &'a str, language: &str) -> &'a str {
+    let (_, block) = page.split_once(&format!("```{language}\n")).expect("the page has such a block");
+    block.split_once("\n```").expect("the block ends").0
+}
+
+/// A project with *Run*, as the page of the entry gives it, and *Importing*, whose folder holds this source,
+/// `src/importing/session.py`.
+pub fn run_and_importing(session: &str) -> Project {
+    let project = Project::new();
+    project.configure("");
+    project.concept("run", block(include_str!("../../docs/reference/entry.md"), "markdown"), None);
+    project.concept("importing", &entry("Importing"), None);
+    project.write("src/importing/session.py", session);
+    project
 }
 
 /// Whether Java and the Alloy jar are there, as `nix develop` provides them; the tests that

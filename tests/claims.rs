@@ -552,16 +552,12 @@ fn the_same_claims_in_two_folders_are_reported_each_under_its_own_path() {
 /// The entry and the claims of *Run* that the reference gives as its examples, some of the claims' text replaced.
 fn run_with(from: &str, to: &str) -> Project {
     common::alloy();
-    let block = |page: &str, opens: &str| {
-        let (_, text) = page.split_once(opens).unwrap();
-        text.split_once("```").unwrap().0.to_owned()
-    };
-    let entry = block(include_str!("../docs/reference/entry.md"), "```markdown\n");
-    let claims = block(include_str!("../docs/reference/claims.md"), "```alloy\n");
+    let entry = common::block(include_str!("../docs/reference/entry.md"), "markdown");
+    let claims = common::block(include_str!("../docs/reference/claims.md"), "alloy");
     assert!(claims.contains(from), "the example holds {from:?}");
     let project = Project::new();
     project.configure("");
-    project.concept("run", &entry, Some(&claims.replacen(from, to, 1)));
+    project.concept("run", entry, Some(&claims.replacen(from, to, 1)));
     project
 }
 

@@ -39,19 +39,10 @@ fn edits(project: &Project, path: &str) -> Vec<Value> {
     ]
 }
 
-/// The hook's answer to an input: none when it says nothing.
-#[track_caller]
-fn answer(project: &Project, input: &Value) -> Option<Value> {
-    let run = project.run(&["hook", "claude"], &input.to_string());
-    assert_eq!((run.code(), run.stderr()), (0, String::new()), "{input}");
-    let stdout = run.stdout();
-    (!stdout.is_empty()).then(|| serde_json::from_str(&stdout).expect("one JSON object"))
-}
-
 /// The reason of an answer that refuses the call.
 #[track_caller]
 fn refused(project: &Project, input: &Value) -> String {
-    let answer = answer(project, input).unwrap_or_else(|| panic!("silence on {input}"));
+    let answer = project.hook(input).unwrap_or_else(|| panic!("silence on {input}"));
     let output = &answer["hookSpecificOutput"];
     assert_eq!((&output["hookEventName"], &output["permissionDecision"]), (&json!("PreToolUse"), &json!("deny")));
     let reason = output["permissionDecisionReason"].as_str().expect("a reason");
@@ -61,7 +52,7 @@ fn refused(project: &Project, input: &Value) -> String {
 /// The context that an answer gives, which decides nothing.
 #[track_caller]
 fn told(project: &Project, input: &Value) -> String {
-    let answer = answer(project, input).unwrap_or_else(|| panic!("silence on {input}"));
+    let answer = project.hook(input).unwrap_or_else(|| panic!("silence on {input}"));
     let output = &answer["hookSpecificOutput"];
     assert_eq!((&output["hookEventName"], output.get("permissionDecision")), (&input["hook_event_name"], None));
     let context = output["additionalContext"].as_str().expect("a context");
@@ -72,7 +63,7 @@ fn told(project: &Project, input: &Value) -> String {
 #[track_caller]
 fn free(project: &Project, paths: &[&str]) {
     for input in paths.iter().flat_map(|path| edits(project, path)) {
-        assert_eq!(answer(project, &input), None, "{input}");
+        assert_eq!(project.hook(&input), None, "{input}");
     }
 }
 
@@ -93,7 +84,7 @@ fn refuses_writing(project: &Project, commands: &[&str]) {
 #[track_caller]
 fn silent(project: &Project, commands: &[&str]) {
     for command in commands {
-        assert_eq!(answer(project, &bash(project, command)), None, "{command}");
+        assert_eq!(project.hook(&bash(project, command)), None, "{command}");
     }
 }
 
@@ -335,7 +326,7 @@ fn a_session_starts_in_silence() {
     let project = project();
     project.write("AGENTS.md", &agents("## The words of this project"));
     for source in ["startup", "resume", "compact"] {
-        assert_eq!(answer(&project, &event(&project, "SessionStart", ("source", source))), None);
+        assert_eq!(project.hook(&event(&project, "SessionStart", ("source", source))), None);
     }
 }
 
@@ -344,9 +335,9 @@ fn explore_and_plan_get_the_page() {
     let project = project();
     let starts = |kind: &str| event(&project, "SubagentStart", ("agent_type", kind));
     std::fs::remove_file(project.root().join("AGENTS.md")).unwrap();
-    assert_eq!(answer(&project, &starts("Explore")), None, "no AGENTS.md");
+    assert_eq!(project.hook(&starts("Explore")), None, "no AGENTS.md");
     project.write("AGENTS.md", "# Working here\n\n<!-- four-loops:page: a page without its end -->\n");
-    assert_eq!(answer(&project, &starts("Explore")), None, "no page");
+    assert_eq!(project.hook(&starts("Explore")), None, "no page");
 
     let page = "## The words of this project\n\n- **Run** (`src/run/`): carry out a piece of work.";
     project.write("AGENTS.md", &agents(page));
@@ -356,7 +347,7 @@ fn explore_and_plan_get_the_page() {
         assert!(!context.contains("Working here"), "nothing before it: {context}");
     }
     for kind in ["general-purpose", "cold-reader", ""] {
-        assert_eq!(answer(&project, &starts(kind)), None, "{kind}");
+        assert_eq!(project.hook(&starts(kind)), None, "{kind}");
     }
 
     // Counted in characters, not in bytes; one more, and the page is only named.
@@ -373,7 +364,7 @@ fn explore_and_plan_get_the_page() {
 fn an_unknown_event_or_a_broken_input_never_gives_status_2() {
     let project = project();
     for name in ["PostToolUse", "Stop", "SomethingNew"] {
-        assert_eq!(answer(&project, &event(&project, name, ("tool_name", "Edit"))), None, "{name}");
+        assert_eq!(project.hook(&event(&project, name, ("tool_name", "Edit"))), None, "{name}");
     }
     let odd = [
         call(&project, "Read", json!({ "file_path": project.root().join("src/run/CONCEPT.md") })),
@@ -385,7 +376,7 @@ fn an_unknown_event_or_a_broken_input_never_gives_status_2() {
         json!("PreToolUse"),
     ];
     for input in &odd {
-        assert_eq!(answer(&project, input), None, "{input}");
+        assert_eq!(project.hook(input), None, "{input}");
     }
     for (arguments, input) in [
         (vec!["hook", "claude"], ""),
