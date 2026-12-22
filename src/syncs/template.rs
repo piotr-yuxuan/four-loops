@@ -101,38 +101,58 @@ pub fn init(language: Language) -> Result<u8, Stop> {
     let new = !taken_up && !files.iter().any(is_code);
     let name = root.file_name().unwrap_or_default().to_string_lossy().into_owned();
     let package = named(language, &name, "_");
-    let settled =
-        if taken_up { Ok(Settings::read(&root)?.concepts) } else { concepts(language, new, &package, &files) };
-    let concepts = settled.as_deref().unwrap_or("src");
+    let verb = language.to_possible_value().expect("each language is a value of the command line");
+    let verb = verb.get_name();
+    let (concepts, folders) = match taken_up {
+        true => (Settings::read(&root)?.concepts, String::new()),
+        false => concepts(language, verb, new, &package, &files),
+    };
     let within = if concepts.is_empty() { String::new() } else { format!("{concepts}/") };
     let fill = |text: &str| {
-        let text = text.replace("{{concepts}}/", &within).replace("{{concepts}}", concepts);
+        let text = text.replace("{{concepts}}/", &within).replace("{{concepts}}", &concepts);
         let text = text.replace("{{name}}", &named(language, &name, "-"));
         text.replace("{{package}}", &package).replace("{{check}}", CHECK)
     };
-    let verb = language.to_possible_value().expect("each language is a value of the command line");
-    let verb = verb.get_name();
     let mut given = Given { root, files: BTreeMap::new(), problems: Vec::new() };
     let parts: &[&str] = if new { &["common", "new", verb] } else { &["common"] };
     given.template(parts, fill);
     given.instructions();
-    given.say(verb, new, settled.err())
+    given.say(verb, new, &folders)
 }
 
-/// The folder of the concepts of a project that four-loops does not know yet: in Rust, `src/`; in Python, the one
-/// package there. Or, where it cannot be told which folder holds the code, one such as it may be.
-fn concepts(language: Language, new: bool, package: &str, files: &[String]) -> Result<String, &'static str> {
+/// The folder of the concepts of a project that four-loops does not know yet, and what is to be said of the choice:
+/// in Rust, `src/`; in Python, the one package there; `src/` too where it cannot be told which folder holds the code.
+fn concepts(language: Language, verb: &str, new: bool, package: &str, files: &[String]) -> (String, String) {
+    if new {
+        let below = if language == Language::Rust { String::new() } else { format!("/{package}") };
+        return (format!("src{below}"), String::new());
+    }
+    let chosen = |concepts: String| {
+        let told = format!(
+            "\nConcepts are to live in `{concepts}/`, reactions between them in `{concepts}/syncs/`, shared names in \
+             `{concepts}/shared/`, as `{SETTINGS}` and the page in `{}` now say. Where your project has rules of its own \
+             on where code goes, set the three paths by them, then run `four-loops init {verb}` again.\n",
+            page::HOST
+        );
+        (concepts, told)
+    };
+    // One such as the folder may be.
+    let untold = |such: &str| {
+        let told = format!(
+            "\n{SETTINGS} says `concepts = \"src\"`, since it cannot be told which folder holds the code. If it is \
+             another, such as {such}, set the three paths there, `concepts = \"{such}\"`, `syncs = \
+             \"{such}/syncs\"` and `shared = \"{such}/shared\"`, then run `four-loops init {verb}` again.\n"
+        );
+        ("src".to_owned(), told)
+    };
     let src = files.iter().any(|file| file.starts_with("src/"));
     if language == Language::Rust {
-        return if new || src { Ok("src".into()) } else { Err("crates/photos/src") };
-    }
-    if new {
-        return Ok(format!("src/{package}"));
+        return if src { chosen("src".into()) } else { untold("crates/photos/src") };
     }
     let packages = files.iter().filter_map(|file| file.strip_prefix("src/")?.strip_suffix("/__init__.py"));
     let packages: Vec<&str> = packages.filter(|package| !package.contains('/')).collect();
-    let [package] = packages[..] else { return Err(if src { "src/photos" } else { "photos" }) };
-    Ok(format!("src/{package}"))
+    let [package] = packages[..] else { return untold(if src { "src/photos" } else { "photos" }) };
+    chosen(format!("src/{package}"))
 }
 
 /// A name that cargo and Python take, made of a folder's: its ASCII letters and digits in lower case, with this
@@ -301,9 +321,9 @@ impl Given {
         said
     }
 
-    /// Says what became of each file, and what is left to do: status 1 when that is to mend a problem. Where the
-    /// folder of the code is not settled, it says how to set one such as this.
-    fn say(self, verb: &str, new: bool, unsettled: Option<&str>) -> Result<u8, Stop> {
+    /// Says what became of each file, what is to be said of the concepts' folders, and what is left to do: status 1
+    /// when that is to mend a problem.
+    fn say(self, verb: &str, new: bool, folders: &str) -> Result<u8, Stop> {
         let mut said: String = self.files.iter().map(|(file, fate)| format!("{fate}: {file}\n")).collect();
         let repository = self.root.ancestors().find(|folder| folder.join(".git").exists());
         said += &self.for_git(repository);
@@ -325,13 +345,7 @@ impl Given {
                 path::relative(workspace, &self.root)
             );
         }
-        if let Some(such) = unsettled {
-            said += &format!(
-                "\n{SETTINGS} says `concepts = \"src\"`, since it cannot be told which folder holds the code. If it is \
-                 another, such as {such}, set the three paths there, `concepts = \"{such}\"`, `syncs = \
-                 \"{such}/syncs\"` and `shared = \"{such}/shared\"`, then run `four-loops init {verb}` again.\n"
-            );
-        }
+        said += folders;
         said += "\nNext, start Claude Code here and ask for the skill concept-design: it leads you to the project's own \
                  concepts.\n";
         if repository.is_some_and(|repository| repository != self.root) {

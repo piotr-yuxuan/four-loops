@@ -126,7 +126,14 @@ Then, each when there is something to say:
 - in a new project in Rust below a workspace of cargo, the path to add to the `members` of that workspace, unless its
   `members` or its `exclude` cover it: cargo builds no crate below a workspace that knows nothing of it. `init` changes no
   file outside its folder;
-- the three paths to set in `four-loops.toml`, when it cannot be told which folder holds the code, for a folder such as
+- in a project that has code, the first time, the folders that `init` chose, since the project's own rules may ask for others,
+  such as a layer of their own for its ideas:
+
+  ```text
+  Concepts are to live in `src/photos/`, reactions between them in `src/photos/syncs/`, shared names in `src/photos/shared/`, as `four-loops.toml` and the page in `AGENTS.md` now say. Where your project has rules of its own on where code goes, set the three paths by them, then run `four-loops init python` again.
+  ```
+
+- in its place, the three paths to set in `four-loops.toml`, when it cannot be told which folder holds the code, for a folder such as
   this project may have: `src/photos` or, where nothing is in `src/`, `crates/photos/src` in Rust and `photos` in Python;
 - the next step, the skill `concept-design`;
 - in a folder that is not the root of its git repository, where to start: `Claude Code reads .claude/settings.json only

@@ -345,6 +345,30 @@ fn a_second_init_changes_nothing() {
     }
 }
 
+/// `docs/reference/template.md`, *What it prints*, whose paragraph is held word for word.
+#[test]
+fn init_says_where_the_concepts_are_to_live() {
+    let page = include_str!("../docs/reference/template.md");
+    let paragraph = page.lines().map(str::trim).find(|line| line.starts_with("Concepts are to live in ")).unwrap();
+    let project = with_code();
+    let stdout = project.ok(&["init", "python"]);
+    assert_eq!(stdout.lines().filter(|line| *line == paragraph).count(), 1, "{stdout}");
+    // Once, and the paths that the project's own rules ask for are then followed.
+    let settings = project.read("four-loops.toml").replace("src/photos\"", "src/photos/domain\"");
+    project.write("four-loops.toml", &settings.replace("src/photos/syncs", "src/photos/use_cases"));
+    project.write("src/photos/domain/album.py", "");
+    let stdout = project.ok(&["init", "python"]);
+    assert!(!stdout.contains("Concepts are to live"), "{stdout}");
+    assert!(project.read("AGENTS.md").contains("lives in `src/photos/use_cases/`"), "{}", project.read("AGENTS.md"));
+
+    let project = Project::new();
+    project.write("src/lib.rs", "");
+    let stdout = project.ok(&["init", "rust"]);
+    assert!(stdout.contains(&paragraph.replace("src/photos", "src").replace("python", "rust")), "{stdout}");
+    // A new project is given its folders, and its owner has no rules yet.
+    assert!(!Project::new().ok(&["init", "python"]).contains("Concepts are to live"));
+}
+
 #[test]
 fn a_package_that_cannot_be_told_is_left_to_be_set() {
     for packages in [&[][..], &["photos", "tools"]] {
