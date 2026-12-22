@@ -8,32 +8,45 @@ again after every compaction.
 
 ## How the code is organised
 
-By concept, not by layer:
-
-- Each concept has one folder, `src/<concept>/`: its entry `CONCEPT.md`, which says what the concept
-  means; a `CLAUDE.md` that imports the entry; its code with its unit tests; and its claims in Alloy,
-  `CONCEPT.als`, where it has some.
-- No concept's folder imports another's.
-- A reaction between concepts lives in `src/syncs/`, which may import them all. `src/main.rs` only
-  calls it.
-- A name, a path, a digest or another value without meaning lives in `src/shared/`, which any
-  concept may import.
-- A value with meaning stays in the concept whose actions produce it. Another concept reaches it
-  only through `src/syncs/`.
+By concept, not by layer. A concept's folder, `src/<concept>/`, holds its entry `CONCEPT.md`; its claims in
+Alloy, `CONCEPT.als`, where it has some; its code with its unit tests; and a `CLAUDE.md`, which `four-loops
+page` writes and which imports the entry. `src/syncs/` alone may import every concept, and `src/main.rs` only
+calls it.
 
 The folders are filled one plan after another: *Layout*, at the end, gives the tree as it is. A folder
 that holds its entry alone still waits for its code.
 
-## Before you write
+<!-- four-loops:page: written by `four-loops page` from the CONCEPT.md files; edit those, not this -->
+## The words of this project
 
-1. Read the entry of the folder that you work in.
-2. Before adding a type or a function, look for the concept and the code that already hold the
-   idea: the entries first, then the tools below. Extend what you find. A rule that several places
-   must agree on lives in one function or type.
-3. Name things with the entries' words, never with a word that an entry avoids.
-4. What an entry says is done in its concept is done there and nowhere else.
-5. When a meaning has to change, propose the new text of the entry and its reason to the owner.
-   Never change a meaning silently in code.
+Each concept of this project is one idea, with one folder. Its entry, the `CONCEPT.md` of that folder, says
+in the owner's words what it means: read it before you write there.
+
+- Use each word for what it means here, in names, comments and conversation. For a word to avoid, say what
+  stands beside it.
+- Before you add a type or a function, look for the concept that already holds the idea, and extend it.
+- What is done in one concept is done there and nowhere else.
+- No concept's folder imports another's. A reaction between concepts lives in `src/syncs/`; a name, a path or
+  another value without meaning lives in `src/shared/`.
+- A value with meaning stays in the concept whose actions produce it. Others reach it through a
+  synchronization, never by a copy.
+- Only the owner changes an entry, or its claims, `CONCEPT.als`. To propose a change, write the whole new text
+  to `CONCEPT.proposed.md`, or `CONCEPT.proposed.als`, in the same folder, and ask the owner to run
+  `four-loops accept <concept>`. When an edit is refused with "File is in a directory that is denied by your
+  permission settings", this is why.
+- Before each commit, run `four-loops check` and mend every error. What awaits the owner is no error.
+
+The concepts, each with its folder:
+
+- **Acceptance** (`src/acceptance/`): keep the meaning the owner's: an item counts as the owner last accepted it, and only the owner accepts. Avoid: approve (say accept), ruling (say acceptance), lock (it is retired), freeze (it is retired), open (it is retired). Done only there: deciding whether an item is as the owner accepted it.
+- **Advice** (`src/advice/`): tell an agent, at the moment it names something, what a word means here. Avoid: lint, violation, refusal (advice never refuses). Done only there: speaking to an agent about its names.
+- **Claim** (`src/claim/`): find where a definition is at odds with itself before code is built on it. Avoid: rule (a claim is to be broken, not obeyed), specification (say claims, since it is retired). Done only there: running Alloy.
+- **Concept** (`src/concept/`): state, in the owner's words, what each idea of a project is for, so that people and agents share one definition. Avoid: model (say concept), definition file (say entry), spec (say claim, for the Alloy part). Done only there: reading and writing the format of an entry.
+- **Journal** (`src/journal/`): let the owner know whether the tool helps, from what happened rather than from impressions. Avoid: log (say journal), metric. Done only there: keeping the record of what the tool did and what came of it.
+- **Page** (`src/page/`): give every agent the project's words before it writes, at no cost to the owner. Avoid: summary (say page), index (say page). Done only there: writing what an agent is given before it writes.
+- **Question** (`src/question/`): bring the owner a decision in the form in which they decide best, when it is needed, and keep their answer. Avoid: ticket, difference (say question, since it is retired). Done only there: putting a choice to the owner.
+- **Wall** (`src/wall/`): give each concept one place in the code, so that an idea is neither scattered nor copied unseen. Avoid: layer, home (say folder, since it is retired). Done only there: deciding whether one file may import another.
+<!-- /four-loops:page -->
 
 ## Workflow
 
@@ -57,11 +70,12 @@ Write en-US in code, comments and entries. clippy's `cognitive_complexity` at 10
 owner's McCabe limit of 10; a flat dispatch of the command line's verbs is the one exception.
 
 Try a command of four-loops in a scratch project under `/var/tmp`, never by `cargo run -- <command>`
-here, which would act on this repository. `check` alone writes nothing: `make concepts` runs it here.
+here, which would act on this repository. Two are for this repository: `make concepts` runs `check`, which
+writes nothing, and `cargo run --locked -- page` writes again what `check` finds out of step.
 
 ## Tools, and when to use each
 
-To find code, before you add or change a symbol:
+To find code, after the entries and before you add or change a symbol:
 
 - **codegraph**: run `codegraph init` once in each new worktree; without it, an index of the primary
   checkout answers in its place, without a word. Then `codegraph query <name>` finds a symbol,
@@ -107,8 +121,7 @@ To judge the tests of a concept:
 ## Its own concepts
 
 four-loops' own concepts are the entries of `src/<concept>/CONCEPT.md`, which `four-loops.toml` names
-and `make check` checks with the binary under development. Only the owner settles a meaning, and only
-the owner accepts an entry.
+and `make check` checks with the binary under development, their page and their walls included.
 
 `.concepts/` is the old store of the same concepts, as the code was before it was organised by concept.
 Leave it alone until it is retired: the hook of the installed `four-loops` guards it and speaks of it, and
@@ -119,6 +132,7 @@ nothing in the tree reads it, so that its advice on homes says nothing of the co
 
 ```
 four-loops.toml      where four-loops finds the concepts of this repository
+.four-loops/walls/   the walls between the concepts for ast-grep, written by `four-loops page`
 .concepts/           the old store, which waits to be retired
 src/main.rs          the entry point, which only calls `syncs`
 src/concept/         Concept: the format of an entry, read, with all that is wrong with one
@@ -135,18 +149,23 @@ src/claim/java/      the runner, one Java file embedded in the binary, and Kodko
 src/acceptance/      Acceptance: the record of what the owner accepted, how an item stands against it,
                      the lines that a proposal changes
 src/question/        Question: a case with its two endings, the recommendation held back, the answer
-src/page/            Page, Wall, Advice and Journal: their entries, without code yet
-src/wall/
-src/advice/
+src/page/            Page: a line for each item, the page put in `AGENTS.md` or found out of step there,
+                     the file of an item's folder
+src/wall/            Wall: where a file lies, whether it may import another, the crossings
+src/wall/rust.rs     the imports of a source in Rust; `python.rs`, of one in Python
+src/wall/configuration.rs
+                     the walls written for ast-grep and for import-linter
+src/advice/          Advice and Journal: their entries, without code yet
 src/journal/
 src/syncs/           the synchronizations, one file per reaction: `check.rs`, all that is wrong
                      with a project's concepts and what awaits the owner; `project.rs`, its
                      settings, its concepts as proposed and as accepted, and its questions, read
-                     once; `entry_accepted.rs`, `accept` and `decline`, and `after`, all that
+                     once; `entry_revised.rs`, `page`, all that is made from the entries, written or
+                     found out of step; `entry_accepted.rs`, `accept` and `decline`, and `after`, all that
                      follows from an acceptance; `question_answered.rs`, `question`;
                      `terminal.rs`, the owner's prompt; `command_line.rs`, the verbs
 src/shared/          values without meaning: days, digests, paths, lines typed, files read,
-                     found and written
+                     found and written, the syntax trees of sources
 docs/                tutorials, how-to guides, reference, explanation (Diátaxis), and the
                      decisions about the tool; `book/` is the design of the two books
 tests/               integration tests, and the specification of a real project as a fixture

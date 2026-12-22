@@ -25,9 +25,11 @@ the line `<!-- /four-loops:page -->`.
 | holds one pair of marks | writes the page in its place, marks included; every other byte stays as it was |
 | holds no mark | adds the page at its end, after a blank line |
 | does not exist | creates it, with the page alone |
+| is a link to another file of the project | does the same in that file, and the link stays |
 | holds one mark without the other, or more than one pair | writes nothing, and names the line of the mark that is out of place; `check` gives an error |
 
-When an entry does not read, `four-loops page` writes nothing at all, and gives what is wrong with the entry.
+When a `CONCEPT.md` does not read, `four-loops page` writes nothing at all, and gives what is wrong with it.
+`check` then compares every line but that one's.
 
 ## The opening
 
@@ -71,6 +73,9 @@ import of the entry.
 @CONCEPT.md
 ```
 
+A `CLAUDE.md` that lies there already is replaced: what it says of the concept belongs in the entry, and
+the rest in the `AGENTS.md` of the root.
+
 ## Out of step
 
 `four-loops check` compares the page line by line:
@@ -79,7 +84,12 @@ import of the entry.
 - so must the line of each concept: it is out of step when it differs, when it is missing, and when it is
   left over from a concept that is gone.
 
-A concept whose entry awaits the owner, because it is new or was edited in place, may put its own line and
+```text
+error: page: AGENTS.md is out of step with the entries: `four-loops page` writes it again
+awaiting the owner: page: AGENTS.md is out of step with an entry that awaits them: their `accept` writes it again, as `four-loops page` does
+```
+
+A concept whose entry awaits the owner, because it is new, was edited in place or is gone, may put its own line and
 its folder's file out of step. That is said as awaiting the owner, and fails nothing. Anything else that is
 out of step is an error, which `four-loops page` mends. For a concept that awaits, a line edited by hand
 cannot be told from a line that waits, since only digests of the accepted text are kept.

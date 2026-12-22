@@ -117,6 +117,7 @@ $ four-loops check
 error: entry: src/run/CONCEPT.md:1: no section "What it is not"
 error: entry: src/run/CONCEPT.md:29: "job:" says nothing after its colon or its comma: write "job: say <replacement>", "job: <why>" or "job" alone
 claims: none
+walls: 4 files and 6 imports read, 1 file in no concept's folder
 failed: 2 errors
 ```
 

@@ -3,13 +3,13 @@
 //! `after`.
 
 use std::collections::BTreeSet;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::Command;
 
 use super::check::{Checked, NOT_CHECKED};
 use super::command_line::Stop;
 use super::project::{Found, Gone, Project, SETTINGS};
-use super::{question_answered, terminal};
+use super::{entry_revised, question_answered, terminal};
 use crate::acceptance::{self, Said, Standing};
 use crate::concept;
 use crate::shared::day::today;
@@ -17,9 +17,17 @@ use crate::shared::path;
 
 /// Writes again what is made from the entries that the owner accepted: the page, the folders' files, the walls'
 /// configuration. It is called after each acceptance, one that ends included, with the project read again.
-/// It gives the files that it wrote, below the project's root, which the line for git then keeps too.
-pub fn after(_project: &Project) -> Result<Vec<PathBuf>, String> {
-    Ok(Vec::new())
+/// It gives the files that it wrote, from the root, which the line for git then keeps too. An acceptance stands
+/// even where nothing can be written, such as while another entry does not read.
+pub fn after(project: &Project) -> Result<Vec<String>, String> {
+    match entry_revised::write(project) {
+        Ok(written) => Ok(written),
+        Err(Stop::Unable(reason)) => Err(reason),
+        Err(Stop::Refused(reason)) => {
+            terminal::show(&format!("The page and the walls stay as they were, {reason}\n"));
+            Ok(Vec::new())
+        }
+    }
 }
 
 /// Something of which the owner has a word to say.
@@ -332,8 +340,7 @@ impl Changed {
 
     /// Runs `after` on the project as an acceptance leaves it.
     fn followed(&mut self, project: &Project) -> Result<(), String> {
-        let written = after(&Project::read(&project.root)?)?;
-        self.written.extend(written.iter().map(|file| path::relative(&project.root, file)));
+        self.written.extend(after(&Project::read(&project.root)?)?);
         Ok(())
     }
 
