@@ -1,6 +1,6 @@
 ---
 name: reader-of-meaning
-description: Finds where the code of a project has drifted from its concepts in a way that no name shows, by one agent that reads the entries and every top-level name and a second that argues against what it found, then asks the owner at most five questions. Use on an occasion, after a migration, when a second kind of thing arrives beside the first, or when the owner asks whether the ideas of the code are still those of the entries. Not a routine, and not for one name.
+description: Finds where the code of a project has drifted from its concepts in a way that no name shows, by one agent that reads the entries and every top-level name and a second that argues against what it found, then mends what an entry already decides and asks the owner the rest, at most five questions. Use on an occasion, after a migration, when a second kind of thing arrives beside the first, or when the owner asks whether the ideas of the code are still those of the entries. Not a routine, and not for one name.
 ---
 
 # Reader of meaning
@@ -53,7 +53,8 @@ If it answers `nothing`, tell the owner so, and stop.
 
 ## 2. The second agent argues against it
 
-Give it this text whole, with the first agent's findings, as they are, for `<findings>`. Add no word of yours on them:
+Give it this text whole, with the project's root for `<root>` and the first agent's findings, as they are, for
+`<findings>`. Add no word of yours on them:
 
 > The project in `<root>` states its ideas in entries, one `CONCEPT.md` for each concept, below the folder that `concepts`
 > names in `four-loops.toml`. Somebody has read them, and believes that the code has drifted from them in the places
@@ -87,9 +88,10 @@ Give it this text whole, with the first agent's findings, as they are, for `<fin
    `four-loops check`, and tell them. If that takes more than a few lines, only say what is to be done.
 3. **Ask the rest, five at most**, the heaviest first: a purpose, then the edge between two concepts, then a word. File
    each with `four-loops question ask <id>`, in the form that step 6 of [concept-design](../concept-design/SKILL.md) gives:
-   one small case with two endings. `from` is `reader of meaning`, then the two places. The case comes from the finding:
+   one small case with two endings. `about` is the concept that the finding touches most, and `from` is
+   `reader of meaning`, then the two places. The case comes from the finding:
    - one idea or two: one person makes the change that was looked for. Do both things follow it, or one alone?
-   - no entry: one person meets the idea at its edge. What do they see? `about` is the concept that it touches most.
+   - no entry: one person meets the idea at its edge. What do they see?
 
    Tell it by what that person sees or types. Name no type and no file in the case. Hold the recommendation back: put
    it under `[recommendation]`, and say nowhere else that you have one. Never answer a question yourself.
