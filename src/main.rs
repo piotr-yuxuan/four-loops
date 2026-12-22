@@ -7,6 +7,7 @@
 #![allow(dead_code, unused_imports)]
 
 mod acceptance;
+mod advice;
 mod claim;
 mod concept;
 mod page;

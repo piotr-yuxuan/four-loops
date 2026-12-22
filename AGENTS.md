@@ -159,8 +159,9 @@ src/wall/            Wall: where a file lies, whether it may import another, the
 src/wall/rust.rs     the imports of a source in Rust; `python.rs`, of one in Python
 src/wall/configuration.rs
                      the walls written for ast-grep and for import-linter
-src/advice/          Advice and Journal: their entries, without code yet
-src/journal/
+src/advice/          Advice: what an item says of a word, asked or held by a name that an edit adds, and the
+                     items nearest to a new type
+src/journal/         Journal: its entry, without code yet
 src/syncs/           the synchronizations, one file per reaction: `check.rs`, all that is wrong
                      with a project's concepts and what awaits the owner; `project.rs`, its
                      settings, its concepts as proposed and as accepted, and its questions, read
