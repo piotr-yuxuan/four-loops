@@ -444,9 +444,53 @@ fn a_folder_in_no_repository_is_given_one() {
     std::fs::remove_dir_all(project.root().join(".git")).unwrap();
     let stdout = at(&project, "photos", "four-loops init python").stdout();
     let line = stdout.lines().find(|line| line.contains("git add ")).expect("a line for git");
-    assert!(line.starts_with("git init && git add '"), "{line}");
+    assert_eq!(line, "git init && git add -A");
     assert!(!stdout.contains("a session that starts in"), "{stdout}");
     assert_eq!(at(&project, "photos", line).code(), 0);
+}
+
+/// The case met on 22 December 2026: a line of thirty paths, where everything there was to be added.
+#[test]
+fn a_new_project_is_added_to_git_whole() {
+    let line = |stdout: &str| stdout.lines().find(|line| line.contains("git add ")).expect("a line for git").to_owned();
+    let project = Project::new();
+    assert_eq!(line(&project.ok(&["init", "python"])), "git add -A");
+    let staged = project.shell("git add -A && git status --porcelain -uall").lines(0);
+    assert!(staged.contains(&"A  AGENTS.md".into()) && staged.iter().all(|line| line.starts_with("A  ")), "{staged:?}");
+    // Below the root of a repository, whose other files are all in git.
+    let project = Project::new();
+    assert_eq!(line(&at(&project, "services/photos", "four-loops init rust").stdout()), "git add -A");
+    // Something else waits, wherever it is in the repository.
+    for (file, folder) in [("notes.txt", "."), ("README.md", "."), ("notes.txt", "services/photos")] {
+        let project = Project::new();
+        project.write(file, "To do.\n");
+        let line = line(&at(&project, folder, "four-loops init rust").stdout());
+        assert!(line.starts_with("git add '") && line.contains("'AGENTS.md'") && !line.contains(file), "{line}");
+        let status = at(&project, folder, &format!("{line} && git status --porcelain -uall")).lines(0);
+        let left: Vec<&String> = status.iter().filter(|line| !line.starts_with("A  ")).collect();
+        assert!(left.len() == 1 && left[0].ends_with(file), "{left:?}");
+    }
+    // Outside a repository too, where git would also add a link, and another repository as one entry.
+    for (other, made) in
+        [("", "true"), ("notes.txt", "touch notes.txt"), ("a-link", "ln -s .. a-link"), ("clone", "git init -q clone")]
+    {
+        let project = Project::new();
+        std::fs::remove_dir_all(project.root().join(".git")).unwrap();
+        let line = line(&at(&project, "photos", &format!("{made} && four-loops init python")).stdout());
+        let whole = line == "git init && git add -A";
+        assert!(whole == other.is_empty() && line.starts_with("git init && git add "), "{other}: {line}");
+        assert!(other.is_empty() || !line.contains(other), "{line}");
+    }
+}
+
+/// `git add -A` would pass over it without a word.
+#[test]
+fn a_new_project_of_which_git_ignores_a_file_is_not_added_whole() {
+    let project = Project::new();
+    project.write(".gitignore", "/.claude/\n");
+    project.commit("Ignore a folder");
+    let stdout = project.ok(&["init", "rust"]);
+    assert!(stdout.contains("\ngit add '") && !stdout.contains("git add -A"), "{stdout}");
 }
 
 #[test]

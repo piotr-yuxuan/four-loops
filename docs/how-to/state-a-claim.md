@@ -125,8 +125,9 @@ because = "Somebody who takes a picture out of an album expects not to see it th
 EOF
 ```
 
-The owner sees the recommendation only after they have answered. While the question is open, the claim
-waits with it, and no longer fails the check:
+The owner is shown the recommendation only after they have answered, though the question's file, in
+`.four-loops/questions/`, holds it in clear. While the question is open, the claim waits with it, and no longer fails
+the check:
 
 ```console
 $ four-loops check
@@ -134,7 +135,7 @@ $ four-loops check
 awaiting the owner: claim: src/photos/album/CONCEPT.proposed.als:31: CoverIsItsOwn breaks: "The cover of an album is one of its own pictures.", asked in cover-taken-out
 awaiting the owner: question: cover-taken-out, about Album, is open
 ...
-passed; 2 await the owner: `cd '/home/me/photos' && four-loops accept`
+passed; 2 await the owner: `cd '/home/me/photos' && four-loops question answer cover-taken-out`, then `four-loops accept`
 ```
 
 ## Write the answer down

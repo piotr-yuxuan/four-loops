@@ -18,8 +18,10 @@ awaiting the owner: question: cover-taken-out, about Album, is open
 passed; 1 awaits the owner: `cd '/home/me/photos' && four-loops question answer cover-taken-out`
 ```
 
-When entries wait too, the last line gives `four-loops accept` first. `four-loops question show` then
-prints every open question, each with its name.
+When an entry waits too, the last line gives two commands, to run in their order. A question about that entry comes
+before `four-loops accept`, since your answer may change the text that you would accept. If you answer `not yet`, go on
+to the second all the same. `four-loops question show` prints every open question, each with its name and the command
+that answers it.
 
 ## Read the case
 
@@ -34,14 +36,16 @@ Ada puts ten pictures in the album Holidays, and chooses the one of the beach as
 beach out of the album. She opens the list of albums.
 
 1. Holidays is there without a cover, until she chooses another.
-   It would then hold that: "An album whose cover is taken out has no cover, until another is chosen."
+   The entry would then say: "An album whose cover is taken out has no cover, until another is chosen."
 
 2. Holidays still shows the beach.
-   It would then hold that: "The cover of an album stays when its picture is taken out."
+   The entry would then say: "The cover of an album stays when its picture is taken out."
 
 Answer `1`, `2` or `neither`, with words after it if you like, or `not yet`. Anything else changes nothing.
 >
 ```
+
+Do so before you read the commit that holds the question: its file shows in clear which ending the agent prefers.
 
 Judge the story first, and the sentences after. What would you want to see on the screen, if you were
 Ada? The sentence under each ending is what the entry of *Album* would say from then on.

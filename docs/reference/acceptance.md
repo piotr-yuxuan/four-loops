@@ -74,7 +74,9 @@ For each, it shows in this order:
 1. The concept, its folder and how many there are.
 2. Whether the claims hold, as they would be accepted, or which break, with what the check finds of them. Claims
    that break, or that no Alloy could check, do not prevent the owner from accepting.
-3. Why the concept awaits them.
+3. Why the concept awaits them. While a [question](questions.md) about it is open, a line names the first one, which
+   is to be answered first: `A question about it is open, one-shelf: answer it first, since your answer may change this
+   text.` The owner may accept all the same.
 4. What they accept. For a proposal over files that stand as they were last accepted, it is the lines that
    change: `-` before a line that goes, `+` before one that comes, each group under the heading of its
    section or, in the claims, under the last line above it that is not indented. A line that stays may
@@ -159,8 +161,10 @@ something does, with the command to run there.
 ## decline
 
 `four-loops decline <concept>`, for the owner, at a terminal, removes the proposal of a concept at once, and
-prints the line that keeps this in git when git tracked the proposal. Where none waits, it
-changes nothing and says how the concept stands.
+prints the line that keeps this in git when git tracked the proposal. When the concept was only proposed, [the
+page](page.md#the-line-of-a-concept-that-is-only-proposed) loses its line, as after a `no`: what is made from the
+entries is then written again, as after an acceptance. Where no proposal waits, it changes nothing and says how the
+concept stands.
 
 ## Exit statuses
 

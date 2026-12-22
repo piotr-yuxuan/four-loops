@@ -48,8 +48,9 @@ A schedule of the work to come, nor a record of what the work printed.
 Deciding how a piece of work ended.
 ```
 
-- A word to use is one line: `- word`; or `- word: what it means here`, where it names a part of the concept.
-- A word to avoid is one line too: `- word: say replacement`, with a note after a comma if one is needed;
+- A word to use is one bullet: `- word`; or `- word: what it means here`, where it names a part of the concept. Indent
+  its further lines.
+- A word to avoid is one bullet too: `- word: say replacement`, with a note after a comma if one is needed;
   `- word: why`, when nothing replaces it; or the word alone.
 - *Generic over* names what the concept acts on and knows only by its identity, another concept's things
   above all: "Jobs: a loan needs to know which one, and no more of it."
@@ -91,8 +92,8 @@ Deciding how a piece of work ended.
   stay only when people gain by the choice.
 - **Everything that a person can do** is an action of one concept, or a synchronization of several. List what
   is neither: a concept is missing, or the program does something for nobody.
-- **Few.** Three to nine, those that the owner will answer for. The others are a word in an entry, an
-  identity in the shared folder, or a detail of the code.
+- **Few.** As few as serve, seldom more than nine: those that the owner will answer for. A small program may have
+  one or two. The others are a word in an entry, an identity in the shared folder, or a detail of the code.
 - **None to spare.** Take each away in thought: what can nobody do any more? If nothing, it goes.
 - **Each fact once.** No fact stands in the state of two concepts. For any two that look alike, ask which
   change would alter one and not the other: with no answer, they are one.

@@ -33,7 +33,7 @@ Paths are from the project's root. A command that is not here writes nothing in 
 | `init` | [the files of the template](template.md#the-files), none in the place of another | |
 | `page` | `AGENTS.md`, the `CLAUDE.md` of each concept's folder, `.four-loops/walls/` | a file of `.four-loops/walls/` that would hold no rule any more |
 | `accept` | `CONCEPT.md` and `CONCEPT.als` from their proposals, `.four-loops/accepted/`, the day on which an answer was followed, and all that `page` writes | the proposals accepted or declined; the record of a concept that is gone |
-| `decline` | | the proposals of the concept |
+| `decline` | for a concept that was only proposed, all that `page` writes | the proposals of the concept |
 | `question ask`, `question answer` | `.four-loops/questions/<id>.toml` | |
 | `question withdraw` | | that file |
 
@@ -60,8 +60,9 @@ An error comes first: with errors and claims without a verdict, the status is 1.
 `four-loops check` reads the [entry](entry.md) of each concept, finds the concepts that share a
 name, compares each concept with what the owner [accepted](acceptance.md) of it, compares
 [the page](page.md) and the files beside it with the entries, finds the imports that cross
-[a wall](walls.md), checks the [claims](claims.md) of each concept that has some, and looks for the
-[questions](questions.md) of which something is left. It writes nothing in the tree; in git's own folder, [the
+[a wall](walls.md) and those that [will](walls.md#what-will-cross-a-wall), checks the
+[claims](claims.md) of each concept that has some, and looks for the [questions](questions.md) of
+which something is left. It writes nothing in the tree; in git's own folder, [the
 journal](journal.md#what-is-recorded) gets a line for each claim or import that changed since. Where a
 proposal waits, the entry and the claims are read as proposed, and the page and the walls as they
 stand without it.
@@ -90,10 +91,20 @@ It prints, in this order:
    `claims: not checked` when Alloy gave no verdict at all.
 3. One line on the walls, [the counts](walls.md#the-counts) of what was read.
 4. The last line: `passed`, `failed:` with the number of errors, or `undecided:` with the number of
-   concepts of which some claim has no verdict. When something awaits the owner, how much follows, with the
-   whole command that answers it, from any folder: `accept` or, when only questions wait, `question
-   answer` with the first of them. A file that is only out of step until the owner accepts an entry
-   is not counted: it asks nothing more of them. Nor is a claim that breaks, which its question counts.
+   concepts of which some claim has no verdict. When something awaits the owner, how much follows, then
+   the commands that answer it, in the order in which to run them: `accept`, when a concept awaits, and
+   `question answer` with the first question, when one does. The first command is whole, and runs from any
+   folder. `accept` comes first, unless a question is open about a concept that awaits: the first such
+   question then comes before it, since the answer may change the text to accept. A question is about a
+   concept when its subject names it [as `accept` does](acceptance.md#accept). A file that is only out of
+   step until the owner accepts an entry is not counted: it asks nothing more of them. Nor is a claim that
+   breaks, which its question counts.
+
+With a concept that awaits and an open question about it, the last line is:
+
+```console
+passed; 2 await the owner: `cd '/home/me/library' && four-loops question answer one-shelf`, then `four-loops accept`
+```
 
 ## page
 
@@ -107,7 +118,8 @@ written: AGENTS.md
 ```
 
 The line begins with `removed:` for a configuration that would hold no rule any more. A file that is in step is left
-alone; when all are, it says so. `four-loops accept` does the same after each acceptance.
+alone; when all are, it says so. `four-loops accept` does the same after each acceptance, and so does the owner's no to
+a concept that was only proposed.
 
 It writes nothing at all, says why and exits 1 when a `CONCEPT.md` does not read, or when the markers of the
 page are [not one pair](page.md#where-the-page-stands).

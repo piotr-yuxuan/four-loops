@@ -164,7 +164,8 @@ pub fn verify_walls(project: &Project) -> Result<(wall::Verified, Vec<OutOfStep>
     Ok((verified, differing))
 }
 
-/// The page that the entries give: a line for each `CONCEPT.md` that reads.
+/// The page that the entries give: a line for each `CONCEPT.md` that reads, then the name of each concept that is
+/// only proposed.
 fn words(project: &Project) -> page::Page {
     let lines = project.concepts.iter().filter_map(|found| {
         let entry = found.written.as_ref()?.as_ref().ok()?;
@@ -173,7 +174,8 @@ fn words(project: &Project) -> page::Page {
             line.avoiding(&avoided.word, avoided.instead.as_deref(), avoided.note.as_deref())
         }))
     });
-    page::Page::new(&project.settings.syncs, &project.settings.shared, lines.collect())
+    let page = page::Page::new(&project.settings.syncs, &project.settings.shared, lines.collect());
+    proposed(project).fold(page, |page, found| page.proposing(&found.item.name, &found.concept.folder))
 }
 
 /// The file that holds the page, from the root: that to which `AGENTS.md` leads, where it is a link to another
@@ -190,13 +192,20 @@ fn folder_files(project: &Project) -> impl Iterator<Item = (&Found, String)> {
     written.map(|found| (found, format!("{}/{}", found.concept.folder, page::FOLDER_FILE)))
 }
 
-/// The walls of the concepts that have a `CONCEPT.md`, and every file that git sees in the project, from its root.
+/// Each concept that has no `CONCEPT.md` yet.
+fn proposed(project: &Project) -> impl Iterator<Item = &Found> {
+    project.concepts.iter().filter(|found| found.written.is_none())
+}
+
+/// The walls of the concepts that have a `CONCEPT.md`, those that are only proposed told apart, and every file that
+/// git sees in the project, from its root.
 fn walls(project: &Project) -> Result<(wall::Walls, Vec<PathBuf>), String> {
     let files = file::below(&project.root)?;
     let files: Vec<PathBuf> =
         files.iter().filter_map(|file| file.strip_prefix(&project.root).ok().map(Path::to_owned)).collect();
     let concepts = folder_files(project).map(|(found, _)| PathBuf::from(&found.concept.folder));
-    Ok((wall::Walls::declare(concepts, &project.settings.syncs, &project.settings.shared, files.clone()), files))
+    let walls = wall::Walls::declare(concepts, &project.settings.syncs, &project.settings.shared, files.clone());
+    Ok((walls.proposing(proposed(project).map(|found| PathBuf::from(&found.concept.folder))), files))
 }
 
 /// Whether a file of the project holds this text, whatever ends its lines.

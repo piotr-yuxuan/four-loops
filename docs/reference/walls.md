@@ -14,8 +14,8 @@ concept's folder is one that holds a `CONCEPT.md`. A file lies in one place, the
 4. elsewhere.
 
 So where `src/photos/` and `src/photos/album/` are both concepts' folders, `src/photos/album/page.rs`
-lies in *album*, and an import between the two crosses a wall, in either direction. A concept that is only
-proposed has no folder yet, as far as the walls go.
+lies in *album*, and an import between the two crosses a wall, in either direction. Around a concept that is only
+proposed no wall stands yet, and the check [tells of those to come](#what-will-cross-a-wall).
 
 ## What may import what
 
@@ -81,6 +81,19 @@ src/importing/session.rs:3: `crate::run::Outcome` crosses the wall between impor
 | from the shared folder to a concept | what needs the concept's meaning, in the concept's folder, or in the synchronizations if it is a reaction |
 | to what the root holds | in the concept whose meaning it has, in the shared folder if it has none, in the synchronizations if it is a reaction |
 
+## What will cross a wall
+
+A folder that holds a `CONCEPT.proposed.md` and no `CONCEPT.md` is that of a concept once the owner accepts it. An
+import that crosses nothing today, and will cross a wall then, gives a note, and fails nothing. The note names the
+concept to be accepted, or says `them` where neither of the two is yet:
+
+```text
+src/queue/mod.rs:3: `crate::loan::Loans` will cross the wall between queue and loan once the owner accepts them. If this is a reaction of one to the other, it belongs in src/syncs/; if it is a name or a value without meaning, in src/shared/. A value with a meaning stays where it is, and a synchronization hands it over. Do not copy the type.
+```
+
+The rest of the note is that of a crossing. It is time to move the code before the acceptance, which would
+otherwise make the check fail.
+
 ## Code beside its folder
 
 In an existing project, a concept's code often lies beside its folder at first: `src/run.rs` beside
@@ -94,6 +107,9 @@ src/run.rs: the code of run is not in its folder yet: 3 of its imports will cros
 The number is counted as if every concept's code already lay in its folder. In Python, `run.py` beside
 `run/` is the same case for as long as `run/` holds no `__init__.py`: Python itself then loads `run.py`. A
 `syncs.rs` or a `shared.rs` beside its folder gives the same note.
+
+Code beside the folder of a concept that is only proposed gives no note yet. The owner's acceptance brings the
+note, and makes nothing fail, since such code still lies elsewhere.
 
 So a flat project comes under its walls one concept at a time.
 

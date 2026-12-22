@@ -13,6 +13,7 @@ use super::{recorded, terminal};
 use crate::acceptance::{self, Standing};
 use crate::claim::{self, Failure};
 use crate::journal::{Event, What};
+use crate::question::Question;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Level {
@@ -59,8 +60,9 @@ pub struct Checked {
     pub broken: Vec<String>,
     /// The number of concepts of which some claim has no verdict.
     pub undecided: usize,
-    /// The whole command by which the owner answers what awaits them, when something does.
-    pub command: Option<String>,
+    /// The commands by which the owner answers what awaits them, in the order in which to run them. The first is
+    /// whole; the other runs where it left them.
+    pub commands: Vec<String>,
     /// What the journal is to say of each claim with a verdict, if that is a change.
     pub claimed: Vec<Event>,
     /// The same for each import that crosses a wall; none when the imports were not read.
@@ -77,6 +79,7 @@ impl Checked {
         checked.walls(project);
         checked.claims(project, &project.concepts.iter().collect::<Vec<_>>(), fresh);
         checked.questions(project);
+        checked.answered_by(project);
         checked
     }
 
@@ -105,13 +108,6 @@ impl Checked {
         if !self.findings.contains(&finding) {
             self.findings.push(finding);
         }
-    }
-
-    /// Something that awaits the owner, and the arguments of the command that answers it: the last line
-    /// gives the first of these commands.
-    fn awaits(&mut self, project: &Project, area: &'static str, message: String, arguments: &str) {
-        self.found(Level::Awaiting, area, message);
-        self.command.get_or_insert_with(|| terminal::command(&project.root, arguments));
     }
 
     /// The problems of each entry, and the names that two concepts share, whatever their case.
@@ -153,12 +149,12 @@ impl Checked {
                 Standing::Changed { since, files } => format!("{name} changed since {since}: {}", within(files)),
                 _ => format!("{name} was never accepted"),
             };
-            self.awaits(project, "acceptance", message, "accept");
+            self.found(Level::Awaiting, "acceptance", message);
         }
         for gone in &project.gone {
             if let Ok(accepted) = &gone.accepted {
                 let message = format!("{} is gone, accepted on {}", gone.name, accepted.on);
-                self.awaits(project, "acceptance", message, "accept");
+                self.found(Level::Awaiting, "acceptance", message);
             }
         }
     }
@@ -225,7 +221,7 @@ impl Checked {
             match question_answered::left(project, question) {
                 Left::Nothing => {}
                 Left::Owner(reason) => {
-                    self.awaits(project, "question", format!("{id}{reason}"), &format!("question answer {id}"));
+                    self.found(Level::Awaiting, "question", format!("{id}{reason}"));
                 }
                 Left::Sentence(sentence) => {
                     let message = format!(
@@ -236,6 +232,24 @@ impl Checked {
                 }
             }
         }
+    }
+
+    /// The commands by which the owner answers what was found to await them: one for the first question and one for
+    /// the acceptances. A question about a text that waits comes before them, since its answer may change that
+    /// text; any other comes after.
+    fn answered_by(&mut self, project: &Project) {
+        let waiting = project.concepts.iter().filter(|found| found.awaits());
+        let before = waiting.filter_map(|found| question_answered::open_about(project, found)).min();
+        let owed = |question: &Question| matches!(question_answered::left(project, question), Left::Owner(_));
+        let mut questions = project.questions.iter();
+        let first = questions.find(|(_, question)| question.as_ref().is_ok_and(owed)).map(|(id, _)| id.as_str());
+        let question = before.or(first).map(|id| format!("question answer {id}"));
+        let waits = |finding: &Finding| finding.level == Level::Awaiting && finding.area == "acceptance";
+        let accept = self.findings.iter().any(waits).then(|| "accept".to_owned());
+        let ordered = if before.is_some() { [question, accept] } else { [accept, question] };
+        let mut arguments = ordered.into_iter().flatten();
+        self.commands.extend(arguments.next().map(|first| terminal::command(&project.root, &first)));
+        self.commands.extend(arguments.map(|then| format!("four-loops {then}")));
     }
 
     /// Each check of the claims of these concepts that failed or has no verdict, and the line that counts them.
@@ -347,14 +361,15 @@ impl fmt::Display for Checked {
             (errors, 0) => write!(f, "failed: {}", counted(errors, "error")),
             (errors, _) => write!(f, "failed: {}; {undecided}", counted(errors, "error")),
         }?;
-        if let Some(command) = &self.command {
+        if !self.commands.is_empty() {
             // What is only out of step until the owner accepts an entry asks nothing more of them, and a claim that
             // breaks awaits them by its question.
             let asks = |finding: &&Finding| {
                 finding.level == Level::Awaiting && !["page", "wall", "claim"].contains(&finding.area)
             };
             let count = self.findings.iter().filter(asks).count();
-            write!(f, "; {count} await{} the owner: `{command}`", if count == 1 { "s" } else { "" })?;
+            let s = if count == 1 { "s" } else { "" };
+            write!(f, "; {count} await{s} the owner: `{}`", self.commands.join("`, then `"))?;
         }
         writeln!(f)
     }

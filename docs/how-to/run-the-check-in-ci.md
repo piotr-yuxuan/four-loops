@@ -47,6 +47,12 @@ four-loops is not installed: entries and walls not checked
 If you install four-loops in CI but not Java and Alloy, the claims are undecided and the status is 3.
 To let that pass there, and nothing else, write `four-loops check || [ $? -eq 3 ]`.
 
+## Where every file must carry a licence line
+
+Some projects check that each file opens with a line on its licence. In `four-loops.toml`, put it at the top, as a
+comment: `# SPDX-License-Identifier: MIT`. Leave `.four-loops/` out of that check: four-loops alone writes there, and
+would not keep the line.
+
 ## Check the walls in CI without four-loops
 
 `four-loops page` writes the walls a second time, for a tool that CI can install in seconds. The files

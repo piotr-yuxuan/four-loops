@@ -43,6 +43,14 @@ pub fn left(project: &Project, question: &Question) -> Left {
     sentence.filter(waiting).map_or(Left::Nothing, |sentence| Left::Sentence(sentence.to_owned()))
 }
 
+/// The first open question about a concept, which names it in any of the ways that a command does.
+pub fn open_about<'p>(project: &'p Project, found: &Found) -> Option<&'p str> {
+    let own = |about: &Found| about.concept.folder == found.concept.folder;
+    let open = |question: &Question| question.answer.is_none() && project.concept(&question.about).is_ok_and(own);
+    let mut questions = project.questions.iter();
+    questions.find(|(_, question)| question.as_ref().is_ok_and(open)).map(|(id, _)| id.as_str())
+}
+
 /// Marks as followed each answer whose sentence stands in the text of a concept that the owner accepted just now,
 /// `found` being that concept as it was shown to them. An answer that an agent relayed is followed only
 /// if they were shown its sentence. The project is as it stands after they answered, so that no question
@@ -90,12 +98,17 @@ pub fn ask(project: &Project, id: &str, claim: Option<&str>) -> Result<u8, Stop>
     let question = question.map_err(|reason| Stop::Refused(format!("not asked: {reason}")))?;
     project.write(&file, &question.text())?;
     record(project, id, &question, What::QuestionAsked, Some(question.from.clone()));
-    let command = terminal::command(&project.root, &format!("question answer {id}"));
-    println!("asked, in {file}\nThe owner answers with `{command}`");
+    println!("asked, in {file}\n{}", answered_with(project, id));
     Ok(0)
 }
 
-/// Shows a question, or each open one: the recommendation comes with the answer and never before.
+/// How the owner answers a question.
+fn answered_with(project: &Project, id: &str) -> String {
+    format!("The owner answers with `{}`", terminal::command(&project.root, &format!("question answer {id}")))
+}
+
+/// Shows a question, or each open one, and how the owner answers it while it awaits them: the recommendation comes
+/// with the answer and never before.
 pub fn show(project: &Project, id: Option<&str>) -> Result<u8, Stop> {
     let questions: Vec<(&str, &Question)> = match id {
         Some(id) => vec![(id, known(project, id)?)],
@@ -112,6 +125,9 @@ pub fn show(project: &Project, id: Option<&str>) -> Result<u8, Stop> {
         terminal::show(&format!("{id}\n{}", question.before()));
         if let Some(answer) = &question.answer {
             terminal::show(&format!("\nAnswered: {answer}\n{}", question.after().unwrap_or_default()));
+        }
+        if let Left::Owner(_) = left(project, question) {
+            println!("\n{}", answered_with(project, id));
         }
         println!();
     }

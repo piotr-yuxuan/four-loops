@@ -16,7 +16,8 @@ use crate::shared::path;
 use crate::{claim, concept};
 
 /// Writes again what is made from the entries that the owner accepted: the page, the folders' files, the walls'
-/// configuration. It is called after each acceptance, one that ends included, with the project read again.
+/// configuration. It is called after each acceptance, one that ends included, and once a concept that was only
+/// proposed is declined, with the project read again.
 /// It gives the files that it changed, which the line for git then keeps too. An acceptance stands even where
 /// nothing can be written, such as while another entry does not read.
 pub fn after(project: &Project) -> Result<entry_revised::Mended, String> {
@@ -196,9 +197,9 @@ impl<'p> Matter<'p> {
         }
     }
 
-    /// What the owner is to judge: whether the claims hold, why the concept awaits them, then its text, or, for a
-    /// proposal over files that stand as they last accepted them, the lines that it changes. An error says why
-    /// the concept cannot be put to them.
+    /// What the owner is to judge: whether the claims hold, why the concept awaits them, whether a question about it
+    /// is open, then its text, or, for a proposal over files that stand as they last accepted them, the lines that it
+    /// changes. An error says why the concept cannot be put to them.
     fn shown(&self, project: &Project) -> Result<String, String> {
         let found = match self {
             Matter::Concept(found) => found,
@@ -224,6 +225,11 @@ impl<'p> Matter<'p> {
                 format!("It changed since you accepted it on {since}: {}.\n{gone}", files.join(", "))
             }
         });
+        if let Some(id) = question_answered::open_about(project, found) {
+            shown.push_str(&format!(
+                "A question about it is open, {id}: answer it first, since your answer may change this text.\n"
+            ));
+        }
         let proposed = item.proposal.keys().map(|file| acceptance::proposal_of(file)).collect::<Vec<_>>().join(", ");
         shown.push_str(&match (item.proposal.is_empty(), standing == Standing::Accepted) {
             (true, _) => "This is its whole text.\n".to_owned(),
@@ -359,7 +365,8 @@ impl Changed {
         recorded::record(&project.root, Event { concept, said, ..recorded::event(What::EntryDeclined) }).ok();
         let reason = reason.map(|reason| format!(" Your reason: {reason}")).unwrap_or_default();
         terminal::show(&format!("Declined: the proposal of {name} is removed, and {still}.{reason}\n"));
-        Ok(())
+        // The page names a concept that is only proposed.
+        if found.written.is_none() { self.followed(project) } else { Ok(()) }
     }
 
     fn remove_proposal(&mut self, project: &Project, found: &Found) -> Result<(), String> {
@@ -370,7 +377,7 @@ impl Changed {
         Ok(())
     }
 
-    /// Runs `after` on the project as an acceptance leaves it.
+    /// Runs `after` on the project as the owner's word leaves it.
     fn followed(&mut self, project: &Project) -> Result<(), String> {
         let mended = after(&Project::read(&project.root)?)?;
         self.written.extend(mended.written);

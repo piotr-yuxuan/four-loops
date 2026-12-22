@@ -13,7 +13,7 @@ it stores. Its entry, `CONCEPT.md`, says so in plain words; its claims, `CONCEPT
 
 Throughout the sitting:
 
-- **Write proposals and nothing else**, but for the index of step 2: `CONCEPT.proposed.md`, the whole text, and
+- **Write proposals and nothing else**, but for the index of step 2 and the page of step 3: `CONCEPT.proposed.md`, the whole text, and
   `CONCEPT.proposed.als`, in the concept's folder, which you create. Never a `CONCEPT.md` or a `CONCEPT.als`, nor a
   file of `.four-loops/`; never run `four-loops accept` or `four-loops decline`. A proposal of yours that is dropped,
   delete. Work where the project's instructions let you write.
@@ -29,9 +29,12 @@ new project came with; `CONCEPTS.md`, `docs/concepts.md`, a kernel or a glossary
 
 - **A sitting was left unfinished**: a `CONCEPT.proposed.md` is there, `four-loops question show` prints an open
   question, or `four-loops check` notes an answer that no entry holds yet. Ask for no list; go on where these show it stopped.
-- **It does**: ask for no list. Carry each definition that no `CONCEPT.md` holds yet, in its own words, into the
-  proposal of its entry, and ask only about what these leave open, contradict or lack. A term that the others define
-  belongs in their entries, not in one of its own.
+- **It does**: ask for no list. That page counts until the owner's yes, and the entry after it. Carry each definition
+  that no `CONCEPT.md` holds yet, in its own words, into the proposal of its entry, and ask only about what these leave
+  open, contradict or lack. A term that the others define belongs in their entries, not in one of its own.
+  - Put what a thing is on the line of its word, under *Words to use*.
+  - Where the project never says what the concept is for, the purpose is your own sentence: tell the owner so.
+  - Leave lists of types or functions, and scenarios, where they are: an entry has no place for them.
 - **It does not**: read no further and show no name of yours. Ask, then wait:
 
   > Before I look any further: which five to ten words name what this project does for somebody? One line for
@@ -54,9 +57,14 @@ ideas with two names (two types with the same fields, one made from the other); 
 ## 3. Propose a small kernel
 
 Read [criteria.md](criteria.md): the form of an entry, the criteria, the moves; and [example.md](example.md). Group
-what people can do by the purpose that it serves: three to nine concepts, which the owner can answer for. Put them in
-one table: concept, purpose, folder, what of today's code it gathers, by name and file. The folder is
-`<concepts>/<name>/`, with the `concepts` of `four-loops.toml`. Keep the owner's words where they serve. Write the proposals.
+what people can do by the purpose that it serves: as few concepts as serve, seldom more than nine, which the owner can
+answer for; a small program may have one or two. A thing that serves no purpose of its own is a part of a concept that
+does. Put them in one table: concept, purpose, folder, what of today's code it gathers, by name and file. The folder is
+`<concepts>/<name>/`, with the `concepts` of `four-loops.toml`. Keep the owner's words where they serve. Write the
+proposals, then run `four-loops page`: whoever starts a session before the owner accepts finds their names there.
+Run it again when a proposal comes, goes or changes its name. Whoever commits the page commits the proposals that it
+names with it, or the check fails in every other clone. The walls hold between proposed concepts too: the check
+notes each import from one to another that the owner's yes would turn into an error, and what to do with it.
 
 ## 4. Check it against the criteria
 
@@ -103,8 +111,9 @@ one thing. No type, no reason, no sign of the ending that you prefer. In a move,
    ```
 
 2. **Put it to them**: write in your message the case and its two numbered endings, as `four-loops question show
-   run-ends-once` prints them, but not what it says above the case, nor what each ending "would then hold". Ask for 1,
-   2, neither, or "it does not matter yet", and why in a few words. One case, no dialog of choices; end your turn.
+   run-ends-once` prints them; leave out what it says above the case, what the entry "would then say", and the
+   command at its end. Ask for 1, 2, neither, or "it does not matter yet", and why in a few words. One case, no dialog
+   of choices; end your turn.
 3. **Record it**: `four-loops question answer run-ends-once --choice 1 --words "<their own words>"`, where the choice
    is `1`, `2`, `neither` or `"not yet"`. Show them the recommendation that it then prints. If it is not what they
    chose, ask whether they keep their answer, and wait; if they change it, record the new one in the same way.
@@ -119,12 +128,17 @@ understand" is never a yes: record nothing, `four-loops question withdraw` it, a
 When no case left is worth their time, file the others for another sitting. Once `four-loops check` prints no error,
 have the skill `cold-reader` read each entry that is new or changed; put or file what it asks, and check again. Then
 tell the owner, in a page at most: the table as it stands, with its synchronizations; what each answer changed; your
-own sentences, which they were not asked about; what is still open. Then what only they can do, at a terminal:
+own sentences, which they were not asked about; each line of `AGENTS.md` that still leads to the old page; what is
+still open. Then what only they can do, at a terminal:
 
+- answer the open questions before they read the commit that holds them: each question's file shows in clear which
+  ending you recommend;
 - remove an accepted entry that is to go;
 - answer again, with `four-loops question answer <id>` in the project's folder, each question that the check says was
   answered through an agent: `accept` does not confirm it;
-- run the command that the last line of the check gives whole, `four-loops accept` with its folder.
+- run the commands that the last line of the check gives, in their order: while a question about what waits is open,
+  `four-loops question answer <id>`, then `four-loops accept`.
 
 Say what comes next, and begin none of it unasked: the code moves into its folders one concept at a time,
-`four-loops check` naming what crosses a wall; the old page gives up what the entries hold; the example *Run* goes.
+`four-loops check` naming what crosses a wall; the old page gives up what the accepted entries hold, and
+those lines of `AGENTS.md` lead to it no more; the example *Run* goes once they have accepted a concept of their own.
