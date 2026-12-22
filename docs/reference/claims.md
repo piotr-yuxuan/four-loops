@@ -45,7 +45,7 @@ run Story {
 
 - The file is written for Alloy 6.2, one module per concept. It opens no other file of the project:
   Alloy reads it alone, so that only the modules of Alloy's own library, such as `util/ordering`,
-  can be opened.
+  can be opened. Claims that open a file found elsewhere on the disk are refused.
 - A line ends at `\n` or `\r\n`. A carriage return alone is an error, for which Alloy is not needed: it ends a line,
   and so a comment, for Alloy, but not for whoever reads the file. So are U+0085, U+2028 and U+2029, the other
   separators of lines, at which Alloy counts one line more than most editors do.

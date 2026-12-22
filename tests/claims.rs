@@ -628,6 +628,25 @@ fn claims_open_no_file_of_the_project() {
     assert!(run.stdout().lines().any(refused), "{}", run.stdout());
 }
 
+/// A line `module` with a path tells Alloy how far above the claims to look for what they open: here, from the root of
+/// the disk. Alloy's names hold no dot, and so neither can the folders on the way.
+#[test]
+fn claims_open_no_file_elsewhere_on_the_disk() {
+    let folder = tempfile::Builder::new().prefix("claims").tempdir_in("/tmp").unwrap();
+    std::fs::write(folder.path().join("thing.als"), "sig Thing {}\n").unwrap();
+    let thing = folder.path().join("thing");
+    let opened = thing.to_str().unwrap().trim_start_matches('/');
+    let run =
+        project(&format!("module {}\nopen {opened}\nsig Shelf {{}}\n", ["up"; 20].join("/")), "").run(&["check"], "");
+    let output = run.stdout();
+    assert_eq!((run.code(), summary(&run).as_str()), (1, "claims: not checked"), "{output}");
+    let refused = format!(
+        "error: claim: src/shelf/CONCEPT.als: claims open no file but those of Alloy's own library, and not {}.als",
+        thing.display()
+    );
+    assert!(output.lines().any(|line| line == refused), "{output}");
+}
+
 #[test]
 fn several_concepts_start_one_jvm() {
     let project = project("sig Shelf {}\n", "");
