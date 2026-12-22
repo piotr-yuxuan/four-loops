@@ -970,12 +970,57 @@ fn the_line_keeps_what_the_page_names_below_the_repository_s_root() {
     }
 }
 
-/// The page that stands already is no part of an acceptance that leaves it as it is, nor what it names.
+/// Somebody writes an entry and the page, and commits neither: what the acceptance finds in step already is kept too.
 #[test]
-fn the_line_leaves_out_what_waits_where_the_page_is_not_written() {
+fn the_line_keeps_what_was_in_step_and_not_in_the_last_commit() {
+    for staged in [false, true] {
+        let project = accepted();
+        project.write("src/lib.rs", "pub mod loan;\npub mod shelf;\n");
+        project.write("src/shelf/mod.rs", "");
+        project.write("src/loan/mod.rs", "");
+        project.commit("Write the code");
+        project.concept("loan", &entry("Loan"), None);
+        project.ok(&["page"]);
+        if staged {
+            project.git(&["add", "-A"]);
+        }
+        let line = accept(&project, &["loan"], "yes").lines(0).pop().unwrap();
+        assert_eq!(project.shell(&line).code(), 0, "{line}");
+        let kept = [
+            "Accept Loan",
+            ".four-loops/accepted/loan.toml",
+            ".four-loops/walls/ast-grep.yml",
+            "AGENTS.md",
+            "src/loan/CLAUDE.md",
+            "src/loan/CONCEPT.md",
+        ];
+        assert_eq!((commit(&project), changes(&project)), (kept.map(str::to_owned).to_vec(), String::new()));
+        let clone = project.shell("git clone -q . .home/clone && cd .home/clone && four-loops check").lines(0);
+        assert_eq!(clone.last().unwrap(), "passed", "{clone:#?}");
+    }
+}
+
+/// The line would fail on a file that git ignores.
+#[test]
+fn the_line_leaves_out_a_folder_s_file_that_git_ignores() {
+    let project = accepted();
+    project.write(".gitignore", "src/*/CLAUDE.md\n.home\n");
+    project.git(&["rm", "-q", "--cached", "src/shelf/CLAUDE.md"]);
+    project.commit("Ignore");
+    project.write(ENTRY, &entry("Shelf").replace("A catalogue.", "A room."));
+    let line = accept(&project, &[], "yes").lines(0).pop().unwrap();
+    assert_eq!(project.shell(&line).code(), 0, "{line}");
+    assert_eq!(commit(&project), ["Accept Shelf", RECORD, ENTRY]);
+}
+
+/// The page that the last commit holds is no part of an acceptance that leaves it as it is, nor what waits.
+#[test]
+fn the_line_leaves_out_what_waits_where_the_page_stays_as_it_was() {
     let project = accepted();
     project.write("src/queue/CONCEPT.proposed.md", &entry("Queue"));
     project.ok(&["page"]);
+    project.commit("Propose");
+    project.write("src/queue/CONCEPT.proposed.als", "sig Queue {}\n");
     project.write(ENTRY, &entry("Shelf").replace("A catalogue.", "A room."));
     let line = accept(&project, &["shelf"], "yes").lines(0).pop().unwrap();
     assert_eq!(project.shell(&line).code(), 0, "{line}");

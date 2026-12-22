@@ -25,8 +25,9 @@ pub struct Changed {
     /// The files that git is to keep and those that are gone, from the root.
     pub written: BTreeSet<String>,
     pub removed: BTreeSet<String>,
-    /// Once something made from the entries was written again, the files of every concept that the page names, from the
-    /// root, each with the name of its concept.
+    /// The files made from the entries, from the root, once they are in step.
+    pub made: BTreeSet<String>,
+    /// The files of every concept that the page then names, from the root, each with the name of its concept.
     pub named: BTreeMap<String, String>,
 }
 
@@ -36,17 +37,25 @@ impl Changed {
     /// place of the one that is replayed: the line then adds them to it. A removed file that git does not track is
     /// no path that it knows. Outside git there is no such line.
     ///
-    /// With a page go the files of the concepts that it names and that the last commit does not hold, staged or not: the
-    /// check would fail wherever the page came without them.
+    /// With them goes what is made from the entries, where the last commit does not hold it as it stands, staged or not;
+    /// and with that, the files of the concepts that the page names and that this commit does not hold at all: the check
+    /// would fail wherever some of these came without the others.
     pub fn kept(mut self, root: &Path) {
         // One that the page named may have been accepted since, and its proposal removed.
         self.named.retain(|file, _| !self.written.contains(file) && root.join(file).is_file());
-        let named: Vec<&str> = self.named.keys().map(String::as_str).collect();
-        let untracked = ["--literal-pathspecs", "ls-files", "-z", "--others", "--"].as_slice();
-        let staged = ["--literal-pathspecs", "diff", "--cached", "-z", "--name-only", "--no-renames", "--relative"];
-        let staged = [staged.as_slice(), &["--diff-filter=A", "--"]].concat();
-        let new = [untracked, &staged].map(|asked| git(root, &[asked, &named].concat()).unwrap_or_default()).concat();
-        self.named.retain(|file, _| new.split('\0').any(|new| new == file));
+        // Those of these files that the last commit does not hold, by what git is to list, in the tree and in the index.
+        let lacked = |files: Vec<&str>, tree: &str, index: &str| -> BTreeSet<String> {
+            let tree = ["--literal-pathspecs", "ls-files", "-z", "--exclude-standard", "--others", tree, "--"];
+            let staged = ["--literal-pathspecs", "diff", "--cached", "-z", "--name-only", "--no-renames", "--relative"];
+            let staged = [staged.as_slice(), &[index, "--"]].concat();
+            let asked = [tree.as_slice(), &staged].map(|asked| git(root, &[asked, &files].concat()));
+            let listed = asked.map(Option::unwrap_or_default).concat();
+            listed.split('\0').filter(|listed| files.contains(listed)).map(str::to_owned).collect()
+        };
+        let made = lacked(self.made.iter().map(String::as_str).collect(), "--modified", "--diff-filter=d");
+        let named = lacked(self.named.keys().map(String::as_str).collect(), "--others", "--diff-filter=A");
+        self.named.retain(|file, _| !made.is_empty() && named.contains(file));
+        self.written.extend(made);
         self.written.extend(self.named.keys().cloned());
         // A round may write again a file that it removed: one concept took the name that another left.
         self.removed.retain(|file| !self.written.contains(file));

@@ -3,7 +3,7 @@
 
 use super::check::{Checked, NOT_CHECKED};
 use super::command_line::Stop;
-use super::entry_revised::{self, OutOfStep};
+use super::entry_revised;
 use super::kept_in_git::{self, Changed};
 use super::project::{Found, Gone, Project};
 use super::{question_answered, recorded, terminal};
@@ -362,12 +362,9 @@ impl Changed {
         };
         match entry_revised::write(&project) {
             Ok(files) => {
-                if !files.is_empty() {
-                    self.named = project.concepts.iter().flat_map(named).collect();
-                }
-                for OutOfStep { file, text, .. } in files {
-                    if text.is_some() { &mut self.written } else { &mut self.removed }.insert(file);
-                }
+                self.made = entry_revised::made(&project)?;
+                self.named = project.concepts.iter().flat_map(named).collect();
+                self.removed.extend(files.into_iter().filter(|made| made.text.is_none()).map(|made| made.file));
             }
             Err(Stop::Refused(reason)) => {
                 terminal::show(&format!("The page and the walls stay as they were, {reason}\n"));

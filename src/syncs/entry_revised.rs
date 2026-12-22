@@ -1,6 +1,7 @@
 //! When an entry is defined or revised, all that is made from the entries is written again: the page, the file of
 //! each concept's folder, and the walls' configuration. The check compares each with what would be written.
 
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use super::command_line::Stop;
@@ -62,6 +63,16 @@ pub fn out_of_step(project: &Project) -> Result<Vec<OutOfStep>, Stop> {
     let linked = files.iter().try_for_each(|made| file::unlinked(&project.root, &made.file));
     linked.map_err(|reason| Stop::Refused(format!("nothing is written: {reason}")))?;
     Ok(files)
+}
+
+/// Every file that the entries give, in step or not.
+pub fn made(project: &Project) -> Result<BTreeSet<String>, String> {
+    let written = project.concepts.iter().filter(|found| found.written.is_some());
+    let folders = written.map(|found| format!("{}/{}", found.folder, page::FOLDER_FILE));
+    let walls = project.walls()?;
+    let configured = wall::Tool::ALL.into_iter().filter(|tool| walls.configuration(*tool).is_some());
+    let configurations = configured.map(|tool| tool.file().to_owned());
+    Ok([host(&project.root)?].into_iter().chain(folders).chain(configurations).collect())
 }
 
 /// The page and the folders' files that are not what the entries give, but for the line of an entry that does not read;
