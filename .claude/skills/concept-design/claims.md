@@ -170,7 +170,8 @@ Beside your claims, `four-loops check` asks four questions of the file. An error
 
 | You write | What happens | Write |
 |---|---|---|
-| `s'`, `before`, `after` or `steps` as a name; an action called `open`, `check`, `run`, `set`, `let` or `once` | "possible tokens that can appear here": the word is reserved | `pre`, `post`; a longer name, such as `open_shop` |
+| one of Alloy's own words as a name, such as a field `since` or an action `open`: `Int`, `String`, `abstract`, `after`, `all`, `always`, `and`, `as`, `assert`, `before`, `but`, `check`, `disj`, `else`, `enum`, `eventually`, `exactly`, `expect`, `extends`, `fact`, `for`, `fun`, `historically`, `iden`, `iff`, `implies`, `in`, `int`, `let`, `lone`, `module`, `no`, `none`, `not`, `once`, `one`, `open`, `or`, `pred`, `private`, `releases`, `run`, `seq`, `set`, `sig`, `since`, `some`, `steps`, `sum`, `this`, `triggered`, `univ`, `until`, `var` | "`since` is a word that Alloy keeps for itself" | `pre`, `post`; a longer name, such as `open_shop` |
+| `s'` as a name | "possible tokens that can appear here": the prime is Alloy's too | `post` |
 | `var`, a prime, `always`, `after`, `;` | an error of `four-loops check`: claims have no time | an action over two moments |
 | an action that says nothing of one field | that field may become anything, and claims break for no reason | a line for each field of `State`, such as `post.outcome = pre.outcome` |
 | `pre.outcome + r -> o`, when the field is `lone` | a second outcome becomes impossible instead of wrong, so the claim holds for nothing | `++`, which replaces |

@@ -85,6 +85,15 @@ mod tests {
         }
     }
 
+    /// The skill that states claims says which words to leave to Alloy, and it is not to leave one out.
+    #[test]
+    fn the_skill_names_each_keyword() {
+        let skill = include_str!("../../.claude/skills/concept-design/claims.md");
+        for word in KEYWORDS.split_whitespace() {
+            assert!(skill.contains(&format!("`{word}`")), "{word}");
+        }
+    }
+
     #[test]
     fn a_keyword_in_its_own_place_is_not_named() {
         for (line, column) in [

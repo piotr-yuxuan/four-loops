@@ -54,11 +54,13 @@ ideas with two names (two types with the same fields, one made from the other); 
 ## 3. Propose a small kernel
 
 Read [criteria.md](criteria.md): the form of an entry, the criteria, the moves; and [example.md](example.md). Group
-what people can do by the purpose that it serves: three to nine concepts, which the owner can answer for. Put them in
-one table: concept, purpose, folder, what of today's code it gathers, by name and file. The folder is
+what people can do by the purpose that it serves: as few concepts as serve, seldom more than nine, which the owner can
+answer for; a small program may have one or two. A thing that serves no purpose of its own is a part of a concept that
+does. Put them in one table: concept, purpose, folder, what of today's code it gathers, by name and file. The folder is
 `<concepts>/<name>/`, with the `concepts` of `four-loops.toml`. Keep the owner's words where they serve. Write the
 proposals, then run `four-loops page`: whoever starts a session before the owner accepts finds their names there.
-Run it again when a proposal comes, goes or changes its name.
+Run it again when a proposal comes, goes or changes its name. The walls hold between proposed concepts too: the check
+notes each import from one to another that the owner's yes would turn into an error, and what to do with it.
 
 ## 4. Check it against the criteria
 
