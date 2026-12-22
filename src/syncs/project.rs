@@ -139,17 +139,9 @@ pub fn root(from: &Path) -> Option<PathBuf> {
     nearest.filter(|folder| marked(folder)).map(Path::to_owned)
 }
 
-impl Project {
-    /// The project of the current folder.
-    pub fn here() -> Result<Project, String> {
-        let folder = std::env::current_dir().map_err(|error| format!("the current folder: {error}"))?;
-        let none = || format!("no {SETTINGS} in {} or above it: this is no project of four-loops", folder.display());
-        Project::read(&root(&folder).ok_or_else(none)?)
-    }
-
-    /// Reads the project of this root, or says why it cannot be read. An entry with problems is no such
-    /// reason: the check tells of it.
-    pub fn read(root: &Path) -> Result<Project, String> {
+impl Settings {
+    /// Reads the settings of the project of this root, or says why they do not read.
+    pub fn read(root: &Path) -> Result<Settings, String> {
         let mut settings: Settings =
             toml::from_str(&file::read(&root.join(SETTINGS))?).map_err(|error| format!("{SETTINGS}: {error}"))?;
         let folders =
@@ -163,6 +155,22 @@ impl Project {
             }
             *folder = path::relative(Path::new(""), &path::normalize(given));
         }
+        Ok(settings)
+    }
+}
+
+impl Project {
+    /// The project of the current folder.
+    pub fn here() -> Result<Project, String> {
+        let folder = std::env::current_dir().map_err(|error| format!("the current folder: {error}"))?;
+        let none = || format!("no {SETTINGS} in {} or above it: this is no project of four-loops", folder.display());
+        Project::read(&root(&folder).ok_or_else(none)?)
+    }
+
+    /// Reads the project of this root, or says why it cannot be read. An entry with problems is no such
+    /// reason: the check tells of it.
+    pub fn read(root: &Path) -> Result<Project, String> {
+        let settings = Settings::read(root)?;
         let concepts = root.join(&settings.concepts);
         if !concepts.is_dir() {
             return Err(format!("{SETTINGS}: concepts = {:?} names no folder", settings.concepts));
@@ -205,18 +213,9 @@ impl Project {
         if place.exists() { file::read(&place).map(Some) } else { Ok(None) }
     }
 
-    /// Whether git holds the text of a file as it stands, committed or staged. The path is from the root.
-    pub fn in_git(&self, file: &str) -> bool {
-        let object = git(&self.root, &["hash-object", "--", file]);
-        object.is_some_and(|object| git(&self.root, &["cat-file", "-e", object.trim()]).is_some())
-    }
-
     /// Writes a file whole, its folder made when it is missing. The path is from the root.
     pub fn write(&self, file: &str, text: &str) -> Result<(), String> {
-        let place = self.root.join(file);
-        let folder = place.parent().expect("a file is in a folder");
-        let written = std::fs::create_dir_all(folder).and_then(|()| file::put(&place, text.as_bytes()));
-        written.map_err(|error| format!("{file}: {error}"))
+        file::put(&self.root.join(file), text.as_bytes()).map_err(|error| format!("{file}: {error}"))
     }
 
     /// Removes a file. The path is from the root.

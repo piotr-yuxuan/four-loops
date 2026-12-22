@@ -1,0 +1,34 @@
+"""The sentences of the entry of *Run*, the `CONCEPT.md` of its folder, each held to by
+the code.
+"""
+
+import unittest
+from datetime import UTC, datetime
+
+from {{package}}.run import AlreadyEnded, Done, Failed, Interrupted, Run
+
+MONDAY = datetime(2026, 1, 5, 12, tzinfo=UTC)
+
+
+class RunTest(unittest.TestCase):
+    def test_whoever_asks_later_is_told_how_a_run_ended(self) -> None:
+        for outcome in (Done(), Failed(("the disk is full",)), Interrupted()):
+            with self.subTest(outcome=outcome):
+                run = Run.start("Import Monday's pictures", MONDAY)
+                self.assertIsNone(run.outcome, "it has not ended yet")
+                run.finish(outcome)
+                self.assertEqual(run.outcome, outcome)
+                self.assertEqual(run.work, "Import Monday's pictures")
+                self.assertEqual(run.started, MONDAY)
+
+    def test_a_run_ends_once(self) -> None:
+        run = Run.start("Import Monday's pictures", MONDAY)
+        run.finish(Interrupted())
+        with self.assertRaises(AlreadyEnded) as refused:
+            run.finish(Done())
+        self.assertEqual(refused.exception.outcome, Interrupted())
+        self.assertEqual(run.outcome, Interrupted(), "the first outcome stands")
+
+
+if __name__ == "__main__":
+    unittest.main()

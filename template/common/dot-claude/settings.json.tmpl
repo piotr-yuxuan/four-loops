@@ -1,0 +1,44 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(four-loops check*)",
+      "Bash(four-loops page*)",
+      "Bash(four-loops question ask*)",
+      "Bash(four-loops question show*)",
+      "Bash(four-loops question answer*)"
+    ],
+    "deny": [
+      "Edit(**/{{concepts}}/**/CONCEPT.md)",
+      "Edit(**/{{concepts}}/**/CONCEPT.als)",
+      "Edit(**/.four-loops/**)",
+      "Bash(four-loops accept*)",
+      "Bash(four-loops decline*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "four-loops hook claude",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "SubagentStart": [
+      {
+        "matcher": "Explore|Plan",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "four-loops hook claude",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
