@@ -151,7 +151,7 @@ public final class FourLoopsRunner {
                 // Made of the parsed predicate, not of its text; one that quantifies over sets is refused.
                 yield found(Integer.parseInt(words[1]), ExprQt.Op.SOME.make(null, null, predicate.decls, predicate.getBody()));
             }
-            case "conflict" -> new Json().put("facts", conflict(Integer.parseInt(words[1])));
+            case "conflict" -> conflict(Integer.parseInt(words[1]));
             case "command" -> command(claims.getAllCommands().get(Integer.parseInt(words[1])));
             default -> throw new IllegalArgumentException("unknown request " + words[0]);
         };
@@ -345,9 +345,10 @@ public final class FourLoopsRunner {
      * The claims' facts that no instance satisfies together, each with its line and its first line: one is left out for
      * good when the rest still have no instance. The declarations, and the facts of a library, hold throughout. An unsat
      * core would name them all where two are plainly opposed, since Kodkod then answers before any search that a core
-     * could be read from. Past the deadline of one command, the facts not yet tried stay.
+     * could be read from. Past the deadline of one command, the facts not yet tried stay, and the
+     * answer says that it was cut short.
      */
-    private List<List<Object>> conflict(int scope) throws Err {
+    private Json conflict(int scope) throws Err {
         Expr library = ExprConstant.TRUE;
         List<Expr> kept = new ArrayList<>();
         for (CompModule module : claims.getAllReachableModules()) for (Pair<String, Expr> fact : module.getAllFacts()) {
@@ -357,8 +358,10 @@ public final class FourLoopsRunner {
             else kept.add(stated);
         }
         long start = System.nanoTime();
+        boolean cutShort = false;
         for (Expr fact : List.copyOf(kept)) {
-            if (System.nanoTime() - start > timeoutNanos) break;
+            cutShort = System.nanoTime() - start > timeoutNanos;
+            if (cutShort) break;
             List<Expr> rest = new ArrayList<>(kept);
             rest.remove(fact);
             Expr formula = library.and(ExprList.make(null, null, ExprList.Op.AND, rest));
@@ -367,7 +370,7 @@ public final class FourLoopsRunner {
         List<List<Object>> facts = new ArrayList<>();
         for (Expr fact : kept)
             facts.add(List.of(fact.span().y, fact.span().substring(text).strip().lines().findFirst().orElse("")));
-        return facts;
+        return new Json().put("facts", facts).put("cut_short", cutShort);
     }
 
     /** Runs one of the claims' own commands, as written, so that a deadline costs that one alone. */

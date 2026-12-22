@@ -101,7 +101,8 @@ struct Checker {
 
 impl Checker {
     /// The report on an item, from the cache unless it is `fresh`. A report that lacks a verdict is never
-    /// cached, nor one of a solver that nobody asked for: the right one may load tomorrow.
+    /// cached, nor one whose search for the facts that conflict was cut short, nor one of a solver that nobody asked
+    /// for: the right one may load tomorrow.
     fn report(&mut self, item: &Item, fresh: bool) -> Result<Report, Failure> {
         let setup = &self.setup;
         let decided = digest(format!("{}\n{}\n{}", setup.fingerprint(), CODE.concat(), item.text).as_bytes());
@@ -124,7 +125,7 @@ impl Checker {
             Failure::Refused(None, reason) => item.refused(None, &reason),
             other => other,
         })?;
-        if !report.undecided() && report.warning.is_none() {
+        if !report.undecided() && !report.cut_short && report.warning.is_none() {
             let text = serde_json::to_string(&report).expect("a report serializes");
             put(&kept, text.as_bytes()).map_err(|error| format!("{}: {error}", kept.display()))?;
         }

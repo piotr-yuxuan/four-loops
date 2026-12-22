@@ -229,6 +229,15 @@ pub struct Answer {
     pub case: Option<Case>,
 }
 
+/// The facts that no instance satisfies together.
+#[derive(Debug, Deserialize)]
+pub struct Conflict {
+    /// The line and the text of each.
+    pub facts: Vec<(usize, String)>,
+    /// Whether the search for them stopped at its deadline, so that some may not be needed.
+    pub cut_short: bool,
+}
+
 impl Runner {
     /// Compiles the runner if its class is not cached, and starts it.
     pub fn start(setup: &Setup) -> Result<Runner, Failure> {
@@ -331,13 +340,9 @@ impl Runner {
         }
     }
 
-    /// The facts that no instance satisfies together, once none satisfies them all: the line and the text of each.
-    pub fn conflict(&mut self, scope: u32) -> Result<Vec<(usize, String)>, Failure> {
-        #[derive(Deserialize)]
-        struct Conflict {
-            facts: Vec<(usize, String)>,
-        }
-        self.request::<Conflict>(&["conflict", &scope.to_string()]).map(|conflict| conflict.facts)
+    /// The facts that no instance satisfies together, once none satisfies them all.
+    pub fn conflict(&mut self, scope: u32) -> Result<Conflict, Failure> {
+        self.request(&["conflict", &scope.to_string()])
     }
 
     /// Runs one of the claims' own commands, as declared, by its index in the description.

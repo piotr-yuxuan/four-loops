@@ -109,6 +109,10 @@ pub struct Report {
     /// Whether it was kept from an earlier check, so that Alloy was not asked.
     #[serde(skip)]
     pub cached: bool,
+    /// Whether the search for the facts that conflict stopped at its deadline, so that another may
+    /// find them, or fewer.
+    #[serde(skip)]
+    pub cut_short: bool,
     pub verdicts: Vec<Verdict>,
     /// What Alloy itself warns of, which fails nothing.
     pub warned: Vec<Warning>,
@@ -349,13 +353,14 @@ impl<'a> Checks<'a> {
             Some(false) => {
                 let scope = self.reached();
                 let conflict = self.runner.conflict(scope);
-                let facts = self.in_time(conflict)?;
-                let why = match &facts {
+                let conflict = self.in_time(conflict)?;
+                self.report.cut_short = conflict.as_ref().is_none_or(|conflict| conflict.cut_short);
+                let why = match &conflict {
                     None => "; which facts conflict was not found in time",
-                    Some(facts) if facts.is_empty() => "; the declarations alone allow none",
+                    Some(conflict) if conflict.facts.is_empty() => "; the declarations alone allow none",
                     Some(_) => "",
                 };
-                conflicts = facts.unwrap_or_default();
+                conflicts = conflict.map(|conflict| conflict.facts).unwrap_or_default();
                 format!("no instance satisfies every fact up to scope {scope}{why}")
             }
         };

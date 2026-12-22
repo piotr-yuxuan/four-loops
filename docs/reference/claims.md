@@ -298,4 +298,5 @@ decides them: the text of the claims, the settings, the code of the checks, the 
 They hold lines and no path, so that the same text has the same verdicts wherever it lies. A check in
 which nothing of this changed starts no JVM, in any worktree or clone. `four-loops check --fresh` asks
 Alloy again. The verdicts on a file are not kept when a command that passed its deadline left one of them
-missing, nor when SAT4J ran in place of the solver that the settings name.
+missing, nor when the search for the facts that conflict stopped at its deadline, nor when SAT4J ran in
+place of the solver that the settings name.

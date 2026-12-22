@@ -105,10 +105,14 @@ fn pigeons() -> String {
 #[test]
 fn a_contradiction_stays_one_when_its_facts_are_not_found_in_time() {
     let claims = format!("{}sig A {{}}\nfact {{ some A }}\nfact {{ no A }}\nfact {{ fit }}\n", pigeons());
-    let run = project(&claims, "\n[claims]\ntimeout = 3\n").run(&["check"], "");
+    let project = project(&claims, "\n[claims]\ntimeout = 3\n");
     let said = "consistent: the claims: no instance satisfies every fact up to scope 5; which facts conflict was not \
                 found in time";
-    assert_eq!(findings(&run), [said]);
+    for _ in 0..2 {
+        let run = project.run(&["check"], "");
+        assert_eq!(findings(&run), [said]);
+        assert!(summary(&run).ends_with(", ran"), "a longer search may find them: {}", run.stdout());
+    }
 }
 
 #[test]
