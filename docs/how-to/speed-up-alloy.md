@@ -5,9 +5,9 @@ settings that keep the derived checks small, a longer deadline for heavy asserti
 scopes in the specification's own commands. A check of an unchanged store reads the cache and
 needs none of this.
 
-You need a store that `four-loops check` can run, with a JDK 17 or later and the Alloy 6.2 jar
-named by `FOUR_LOOPS_ALLOY_JAR`. Building the solvers needs a clone of four-loops, Linux, nix
-and network access.
+You need a project that `four-loops check` can run, with [Alloy and a JDK](install-four-loops.md)
+linked by `make install` or named by variables. Building the solvers needs a clone of
+four-loops, Linux, nix and network access.
 
 ## Measure where you stand
 
@@ -16,11 +16,11 @@ Run Alloy again, past the cache:
 ```console
 $ four-loops check --fresh
 ...
-alloy: ... checks passed in ... ms, minisat with the jar's natives, ...
+claims: ... checks passed in ... ms, minisat with the jar's natives, ...
 ...
 ```
 
-The line `alloy:` gives the milliseconds that Alloy took and the solver that ran. `sat4j` there
+The line `claims:` gives the milliseconds that Alloy took and the solver that ran. `sat4j` there
 means that the native solver did not load and Alloy fell back to SAT4J, its solver written in
 Java: see the last step of the next section.
 [The measurements](../explanation/alloy-measurements.md#the-example-store-26-november-2026)
@@ -50,15 +50,21 @@ not decide quickly, such as the assertions of a temporal specification at a long
    `-Dalloy.native.lib.minisat=<folder>/libminisat.so`, and likewise `glucose` and
    `minisatprover`; a file that does not exist falls back to the jar's copy without an error.
 
-2. Enter `nix develop` again: in four-loops' clone it sets `FOUR_LOOPS_ALLOY_NATIVE` to that
-   folder, and says in one line when the solvers of its sources are missing. Anywhere else, name
-   the folder where you run `four-loops`:
+2. In the same clone, link them beside the installed `four-loops`, which then finds them in any
+   folder of your machine, with no variable set:
 
    ```console
-   $ export FOUR_LOOPS_ALLOY_NATIVE="$(<clone of four-loops>/scripts/build-native-solvers.sh --where)"
+   $ make install
+   ...
+   linked: /home/me/.local/share/four-loops
+   checked without a development shell: claims: 5 of 5 checks passed in 165 ms, minisat with optimised natives, ...
    ```
 
-3. Check that they load: run `four-loops check --fresh` again. The line `alloy:` reads `minisat
+   In the clone itself, enter `nix develop` again: it sets `FOUR_LOOPS_ALLOY_NATIVE` to the folder of
+   the solvers, and says in one line when those of its sources are missing. If you built the
+   solvers into a folder of your choice, set that variable to it yourself.
+
+3. Check that they load: run `four-loops check --fresh` again. The line `claims:` reads `minisat
    with optimised natives`, not `sat4j` nor `the jar's natives`, and its time drops. The solvers
    link the glibc and `libstdc++` of the nixpkgs that four-loops pins: on another JDK, such as
    Temurin on NixOS, give `LD_LIBRARY_PATH` the folder of that `libstdc++`

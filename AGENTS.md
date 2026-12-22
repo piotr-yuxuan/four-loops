@@ -153,7 +153,8 @@ src/shared/          values without meaning: days, digests, paths, lines typed, 
 docs/                tutorials, how-to guides, reference, explanation (Diátaxis), and the
                      decisions about the tool; `book/` is the design of the two books
 tests/               integration tests, and the specification of a real project as a fixture
-scripts/             the build of optimised native solvers
+scripts/             the build of optimised native solvers, and the links to Alloy, a JDK and these
+                     solvers that `make install` makes beside the binary
 scripts/minisat/     the JNI wrapper of MiniSat that the build compiles, which runs
                      variable elimination past a budget, and its check
 ```
