@@ -224,17 +224,6 @@ pub struct Checks<'a> {
     report: Report,
 }
 
-/// A command as the checks ask for it: in which module, at which scope and trace length.
-struct Ask<'s> {
-    kind: Kind,
-    module: &'s str,
-    label: &'s str,
-    formula: Formula<'s>,
-    scope: u32,
-    steps: u32,
-    core: bool,
-}
-
 impl<'a> Checks<'a> {
     pub fn new(runner: &'a mut Runner, context: Context<'a>) -> Checks<'a> {
         let probes = probes(context.description);
@@ -305,22 +294,12 @@ impl<'a> Checks<'a> {
     /// Runs a command; after a timeout, starts the runner again and answers None, undecided.
     /// An instance found for another check tells apart the pairs whose values it separates;
     /// the distinctness check removes its own, in [`Checks::separate`].
-    fn ask(&mut self, ask: &Ask) -> Result<Option<Value>, Failure> {
-        *self.report.runs.entry(ask.kind.word().to_owned()).or_default() += 1;
-        let request = Exec {
-            module: ask.module,
-            label: ask.label,
-            check: false,
-            scope: ask.scope,
-            steps: ask.steps,
-            facts_always: ask.steps > 1,
-            core: ask.core,
-            formula: ask.formula,
-        };
-        match self.runner.exec(&request) {
+    fn ask(&mut self, kind: Kind, command: &Exec) -> Result<Option<Value>, Failure> {
+        *self.report.runs.entry(kind.word().to_owned()).or_default() += 1;
+        match self.runner.exec(command) {
             Ok(answer) => {
                 self.report.clauses += answer["clauses"].as_u64().unwrap_or(0);
-                let reuse = ask.kind != Kind::Distinct && ask.module == "main" && self.context.setup.settings.shortcuts;
+                let reuse = kind != Kind::Distinct && command.module == "main" && self.context.setup.settings.shortcuts;
                 if reuse && satisfiable(&answer) {
                     let apart = told_apart(&self.pairs, &self.probes, &answer["probes"]);
                     self.report.reused += apart.len();
@@ -370,8 +349,7 @@ impl<'a> Checks<'a> {
             scopes.push(settings.confirm_scope);
         }
         for scope in scopes {
-            let ask = Ask { kind, module, label, formula, scope, steps, core: false };
-            match self.ask(&ask)? {
+            match self.ask(kind, &Exec { module, label, formula, scope, steps, core: false })? {
                 None => return Ok(None),
                 Some(answer) if satisfiable(&answer) => return Ok(Some(true)),
                 Some(_) => {}
@@ -400,8 +378,7 @@ impl<'a> Checks<'a> {
         asks.push((self.reached(), true));
         let mut answer = Value::Null;
         for (scope, core) in asks {
-            let ask = Ask {
-                kind: Kind::Consistent,
+            let command = Exec {
                 module: "main",
                 label: "consistent",
                 formula: Formula::Expression("some univ or no univ"),
@@ -409,7 +386,7 @@ impl<'a> Checks<'a> {
                 steps: 1,
                 core,
             };
-            match self.ask(&ask)? {
+            match self.ask(Kind::Consistent, &command)? {
                 None => {
                     found = None;
                     break;
@@ -452,8 +429,7 @@ impl<'a> Checks<'a> {
         subjects.extend(terms);
         if self.context.setup.settings.shortcuts {
             let joint: Vec<String> = subjects.iter().map(|(_, formula)| format!("({formula})")).collect();
-            let ask = Ask {
-                kind: Kind::NotVacuous,
+            let command = Exec {
                 module: "main",
                 label: "not vacuous",
                 formula: Formula::Expression(&joint.join(" and ")),
@@ -461,7 +437,7 @@ impl<'a> Checks<'a> {
                 steps: 1,
                 core: false,
             };
-            if self.ask(&ask)?.as_ref().is_some_and(satisfiable) {
+            if self.ask(Kind::NotVacuous, &command)?.as_ref().is_some_and(satisfiable) {
                 self.verdict(Kind::NotVacuous, format!("{} declarations at once", subjects.len()), Outcome::Passed, "");
                 return Ok(());
             }
@@ -570,8 +546,7 @@ impl<'a> Checks<'a> {
                 .map(|&(a, b)| format!("{} != {}", self.probes[a].expression, self.probes[b].expression))
                 .collect();
             let expression = differ.join(" or ");
-            let ask = Ask {
-                kind: Kind::Distinct,
+            let command = Exec {
                 module: "main",
                 label: "distinct",
                 formula: Formula::Expression(&expression),
@@ -579,7 +554,7 @@ impl<'a> Checks<'a> {
                 steps: 1,
                 core: false,
             };
-            let answer = match self.ask(&ask)? {
+            let answer = match self.ask(Kind::Distinct, &command)? {
                 None => return Ok(false),
                 Some(answer) if !satisfiable(&answer) => return Ok(true),
                 Some(answer) => answer,

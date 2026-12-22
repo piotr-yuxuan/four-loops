@@ -200,24 +200,21 @@ pub struct Runner {
 /// What a command asks of a loaded module.
 #[derive(Debug, Clone, Copy)]
 pub enum Formula<'a> {
-    /// An expression of Alloy, to run or check.
+    /// An expression of Alloy.
     Expression(&'a str),
     /// Whether some values satisfy a predicate, by its index in the description. The runner builds the
     /// question from the parsed predicate, at the scope alone.
     Predicate(usize),
 }
 
-/// One command for the runner: a formula to run or check in a loaded module.
+/// One command for the runner: a formula of which to find an instance in a loaded module.
 #[derive(Debug, Clone)]
 pub struct Exec<'a> {
     pub module: &'a str,
     pub label: &'a str,
-    pub check: bool,
     pub scope: u32,
-    /// Trace length for a temporal command; 1 for a static one.
+    /// Trace length: 1 for a static command, 2 for the independence checks, where every fact holds in each state.
     pub steps: u32,
-    /// Whether every fact must hold in every state, for the two-state independence checks.
-    pub facts_always: bool,
     /// Whether to ask for the facts that make an unsatisfiable command so.
     pub core: bool,
     pub formula: Formula<'a>,
@@ -339,9 +336,8 @@ impl Runner {
         single(self.request(&["probes", module, &file.to_string_lossy()])?).map(drop)
     }
 
-    /// Runs or checks one formula; see [`Failure::Deadline`].
+    /// Runs one formula; see [`Failure::Deadline`].
     pub fn exec(&mut self, exec: &Exec) -> Result<Value, Failure> {
-        let flag = |on: bool| if on { "1" } else { "0" };
         let (scope, steps) = (exec.scope.to_string(), exec.steps.to_string());
         let expression = match exec.formula {
             Formula::Expression(expression) => expression,
@@ -353,11 +349,9 @@ impl Runner {
             "exec",
             exec.module,
             exec.label,
-            if exec.check { "check" } else { "run" },
             &scope,
             &steps,
-            flag(exec.facts_always),
-            flag(exec.core),
+            if exec.core { "1" } else { "0" },
             expression,
         ])?)
     }

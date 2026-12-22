@@ -55,7 +55,7 @@ import java.util.TreeMap;
  * load     NAME ROOT              parse a file of claims, describe it, forget every other
  * variant  NAME FROM              the module FROM with every field variable, described
  * probes   NAME FILE              expressions to evaluate in every instance found, NAME TAB EXPR
- * exec     NAME LABEL run|check SCOPE STEPS FACTS-ALWAYS CORE EXPRESSION
+ * exec     NAME LABEL SCOPE STEPS CORE EXPRESSION; past one step, every fact holds in each
  * holds    NAME LABEL INDEX SCOPE whether some values satisfy the predicate of that index
  * command  NAME INDEX             the module's own command of that index
  * quit
@@ -407,16 +407,14 @@ public final class FourLoopsRunner {
 
     private Json exec(String[] words) throws Exception {
         Module module = module(words[1]);
-        int scope = Integer.parseInt(words[4]);
-        int steps = Integer.parseInt(words[5]);
-        boolean always = words[6].equals("1");
-        boolean core = words[7].equals("1") && prover != null;
-        Expr body = CompUtil.parseOneExpression_fromString(module.world(), words[8]);
+        int scope = Integer.parseInt(words[3]);
+        int steps = Integer.parseInt(words[4]);
+        boolean core = words[5].equals("1") && prover != null;
+        Expr body = CompUtil.parseOneExpression_fromString(module.world(), words[6]);
         Expr facts = module.world().getAllReachableFacts();
-        Expr formula = always ? body.and(ExprUnary.Op.ALWAYS.make(null, facts)) : body.and(facts);
         Command command = steps > 1
-                ? new Command(words[3].equals("check"), scope, -1, -1, steps, steps, null, formula)
-                : new Command(words[3].equals("check"), scope, -1, -1, null, formula);
+                ? new Command(false, scope, -1, -1, steps, steps, null, body.and(ExprUnary.Op.ALWAYS.make(null, facts)))
+                : new Command(false, scope, -1, -1, null, body.and(facts));
         return answer(module, words[2], command, core);
     }
 
