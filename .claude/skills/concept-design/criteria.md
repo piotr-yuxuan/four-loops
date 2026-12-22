@@ -52,6 +52,8 @@ Deciding how a piece of work ended.
   its further lines.
 - A word to avoid is one bullet too: `- word: say replacement`, with a note after a comma if one is needed;
   `- word: why`, when nothing replaces it; or the word alone.
+- Leave out of *Words to avoid* a word that the project also uses rightly in another sense, and tell the owner which. Where
+  *film* is wrong for a picture but right for a roll of them, each right use would get a remark.
 - *Generic over* names what the concept acts on and knows only by its identity, another concept's things
   above all: "Jobs: a loan needs to know which one, and no more of it."
 - Write plain sentences, each of which could be false. A claim quotes such a sentence word for word.
