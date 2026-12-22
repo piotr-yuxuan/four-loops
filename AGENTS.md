@@ -27,6 +27,8 @@ in the owner's words what it means: read it before you write there.
 - Use each word for what it means here, in names, comments and conversation. For a word to avoid, say what
   stands beside it.
 - Before you add a type or a function, look for the concept that already holds the idea, and extend it.
+- Before you name a new type or function, run `four-loops ask <word>`: it says what the word means here and
+  which names hold it.
 - What is done in one concept is done there and nowhere else.
 - No concept's folder imports another's. A reaction between concepts lives in `src/syncs/`; a name, a path or
   another value without meaning lives in `src/shared/`.
@@ -168,8 +170,9 @@ src/wall/            Wall: where a file lies, whether it may import another, the
 src/wall/rust.rs     the imports of a source in Rust; `python.rs`, of one in Python
 src/wall/configuration.rs
                      the walls written for ast-grep and for import-linter
-src/advice/          Advice and Journal: their entries, without code yet
-src/journal/
+src/advice/          Advice: what an item says of a word, asked or held by a name that an edit adds, and the
+                     items nearest to a new type
+src/journal/         Journal: its entry, without code yet
 src/syncs/           the synchronizations, one file per reaction: `check.rs`, all that is wrong
                      with a project's concepts and what awaits the owner; `project.rs`, its
                      settings, its concepts as proposed and as accepted, and its questions, read
@@ -178,13 +181,16 @@ src/syncs/           the synchronizations, one file per reaction: `check.rs`, al
                      follows from an acceptance; `claim_broken.rs`, what the check says of a claim that
                      breaks, and the question that it raises; `question_answered.rs`, `question`;
                      `agent_edits_entry.rs`, the edits and the commands that an agent is refused;
+                     `agent_names_something.rs`, `ask`, and what an agent is told of the names that an
+                     edit adds;
                      `subagent_starts.rs`, the page given to a subagent; `template.rs`, `init`, what a
                      project is given; `claude_settings.rs`, what Claude Code's settings of a
                      project lack; `hook.rs`, Claude Code's protocol alone; `shell.rs`, the
                      simple commands of a shell's line, which the hook reads; `terminal.rs`, the
                      owner's prompt; `command_line.rs`, the verbs
-src/shared/          values without meaning: days, digests, paths, lines typed, files read,
-                     found and written, the syntax trees of sources
+src/shared/          values without meaning: days, digests, paths, lines typed, sentences, files read,
+                     found and written, the words of names, the syntax trees of sources and the names
+                     at their top level
 template/            what `four-loops init` gives a project, embedded in the binary by `build.rs` and
                      `src/syncs/template.rs`: `common/` to each; `new/`, and `rust/` or `python/`, to
                      one without sources. A name ends in `.tmpl`, and `dot-` begins one that begins
@@ -192,7 +198,8 @@ template/            what `four-loops init` gives a project, embedded in the bin
                      their agent are those of `.claude/`, embedded too
 docs/                tutorials, how-to guides, reference, explanation (Diátaxis), and the
                      decisions about the tool; `book/` is the design of the two books
-tests/               integration tests, and the claims of a real project as a fixture
+tests/               integration tests, and as fixtures the claims of a real project and the names that
+                     two histories added, each remark on them judged
 scripts/             the build of optimised native solvers, and the links to Alloy, a JDK and these
                      solvers that `make install` makes beside the binary
 scripts/minisat/     the JNI wrapper of MiniSat that the build compiles, which runs

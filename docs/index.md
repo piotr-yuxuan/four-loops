@@ -48,6 +48,7 @@ first](explanation/concepts-first.md).
 - [The template](reference/template.md): what `four-loops init` gives a project, and what it does to a file that is there.
 - [The page of concepts](reference/page.md): what every agent is given before it writes, and from what.
 - [The walls between concepts](reference/walls.md): what may import what, and what a crossing says.
+- [Advice on names](reference/advice.md): what an agent is told of a word, when it asks and when it adds a name.
 - [The hook](reference/hook.md): what an agent of Claude Code is refused, and what a subagent is given.
 - [Settings](reference/settings.md): `four-loops.toml`, and where a project's concepts are found.
 - [Environment](reference/environment.md): the variables that four-loops reads, and where it looks for Alloy.

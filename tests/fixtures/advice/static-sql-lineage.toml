@@ -1,0 +1,167 @@
+# The trial's entries of static-sql-lineage, written before the first replay from the six kernel entries that its
+# owner wrote for four-loops 0.1 (docs/research/the-tool-at-0.1/examples/static-sql-lineage/concepts/), in the
+# form of four-loops.toml. `text` is what these entries say below their first sentence, but for what they
+# say is not modelled. They avoid a word without a note in favor of the concept's own name, as 0.1 read it, and
+# they name no word to use and no action.
+
+[[item]]
+name = "Answer"
+folder = "src/answer"
+purpose = "What the tool says of one write: its edges, its gaps and its refusal."
+words = []
+avoided = [["result", "answer"], ["report", "answer"], ["output", "answer"], ["response", "", "which carries all the answers to one request"]]
+text = """
+Every write has exactly one answer, which depends on the write, on the catalog when the
+write is read, and on the dialect. The same write read against another catalog has another
+answer (`answer.stale-shape`), so an answer is not a part of its write. The answer, in
+turn, changes the catalog for the writes after it. An answer never claims that a column
+has no upstream unless it has no gap and no refusal: unknown is not none.
+
+The specification says:
+
+- Every write has exactly one answer, and every answer is exactly one write's.
+- An answer has a set of edges, a set of gaps and at most one refusal; every edge, gap and
+  refusal belongs to exactly one answer.
+- A refused answer has no edge and no gap.
+- An answer that is not refused has an `unknown_relation` gap about each relation that its
+  write reads and the catalog does not know just before the write, and such a gap about no
+  other relation.
+- "No upstream" (`noUpstream`) is said only of an output column of a write whose answer has
+  no gap and no refusal, and that no edge of any answer reaches."""
+
+[[item]]
+name = "Catalog"
+folder = "src/catalog"
+purpose = "What is known of relations' names and columns, which each write reads as it stands just before that write."
+words = []
+avoided = [["schema", "", "which is also a part of a name"], ["metadata", "catalog"], ["information schema", "catalog"], ["sources", "catalog"]]
+text = """
+There is one per request, and it changes after each write. It starts as the request gives
+it or, for a command, as its scripts' declarations give it, in reading order: each `CREATE
+TABLE` with a column list is a declared relation (R15). The catalog is not the warehouse:
+the tool never connects to one and never fetches a shape. Nor is it the columns that a
+query happens to read, which say nothing of the columns a relation has.
+
+The specification says:
+
+- Each state of the catalog is an atom: the one that the request declares, and the one
+  just after each write. A catalog knows a set of relations, and gives columns only to
+  relations that it knows, each its own columns.
+- The catalog that a write reads, as it stands just before the write (`pre`), is the one
+  that the request declares for the first write, and the one that the write before it
+  left for every other.
+- A replace write that is not refused, and whose answer has no `wildcard` gap, makes its
+  target known with exactly its outputs as columns; a refused one, or one with a
+  `wildcard` gap, makes its target unknown (P006-D7).
+- A contribute write, refused or not, leaves its target as it was (R12, P006-D7).
+- A write changes nothing of the relations other than its target.
+- An edge's parent is a column of its relation as the catalog knows it just before the
+  write, and a relation that the write reads and the catalog does not know gives an
+  `unknown_relation` gap.
+- A declaration declares one relation, which the request's declared catalog knows, with at
+  least one column; the columns that it declares (`with`) are that relation's columns in
+  the declared catalog, and no relation is declared twice. A declaration is no write
+  (R15)."""
+
+[[item]]
+name = "Dialect"
+folder = "src/dialect"
+purpose = "The grammar, and the rules for quoting and case, under which every name and every write of one request is read."
+words = []
+avoided = [["flavour", "dialect"], ["engine", "dialect"], ["adapter", "dialect"], ["database", "dialect"]]
+text = """
+There is one per request, and one of the build's. T-SQL's rule for case is that of SQL
+Server's default collation: a name ignores case, whether it is delimited or not.
+Redshift's, with `enable_case_sensitive_identifier` off as by default, and Databricks's
+are as T-SQL's. PostgreSQL's lowers a name unless it is quoted, and a quoted name is
+exact. A dialect is not the engine that parses it, polyglot-sql, which can be replaced
+behind the protocol, nor the warehouse product.
+
+The specification says:
+
+- The dialects are Snowflake, T-SQL and DuckDB (R3), and PostgreSQL, Redshift and
+  Databricks (R17); a request has exactly one.
+- A dialect normalises a spelling for comparison (`key`): T-SQL, Redshift and Databricks
+  ignore case, quoted or not (R14 for T-SQL); Snowflake, DuckDB and PostgreSQL fold an
+  unquoted name and keep a quoted one exact.
+- The names of relations, and those of the columns of one relation, compare by that
+  normalisation under the request's dialect; so under T-SQL no two relations' names differ
+  only in case, a consequence that the specification checks (`dialect.tsql-ignores-case`)."""
+
+[[item]]
+name = "Edge"
+folder = "src/edge"
+purpose = "A pair of columns, from a parent column of a relation that a write reads to a child column of that write's target, with a kind."
+words = []
+avoided = [["link", "edge"], ["flow", "edge"], ["dependency", "edge"], ["mapping", "edge"]]
+text = """
+Written `(parent relation, parent column) -> (child relation, child column)`. An edge is
+not the dependency of one relation on another as a whole, which belongs to the graph and
+holds whether or not a column flows, nor a step through a CTE or a subquery. No edge comes
+from a column read only by `ORDER BY` without a limit or by `DISTINCT`, nor from a literal,
+`count(*)` or `current_date`, which have no parent column.
+
+The specification says:
+
+- An edge has one parent column, one child column and one kind (see kind), and exactly one
+  answer gives it.
+- In the answer to a write, an edge's child is one of the write's outputs, and its parent
+  a column of a relation that the write reads, as the catalog knows that relation just
+  before the write.
+- One answer gives at most one edge per pair of columns.
+- A `DELETE` or a `MERGE` that is not refused gives an edge from each column of its
+  condition that is not its target's to each column of its target that the catalog knows
+  just before it (R13).
+- In a contribute write, no `rows` edge comes from a column of its own target, and every
+  edge of a `DELETE` is a `rows` edge (R13)."""
+
+[[item]]
+name = "Relation"
+folder = "src/relation"
+purpose = "A named set of rows with named columns that SQL names, because a query reads it or a write puts rows into it."
+words = []
+avoided = [["object", "relation"], ["dataset", "relation"], ["node", "relation"], ["model", "relation"], ["source", "relation"], ["view", "", "for relations in general"]]
+text = """
+Tables, views, materialised views, temporary tables and table variables are relations. A
+relation is not a CTE, a derived table or a subquery, which exist inside one write and are
+steps between the ends of an edge, never an end. Nor is it a dbt node: which node a
+relation is stays the caller's question, since two nodes can name one relation.
+
+The specification says:
+
+- A relation has one name, a spelling: SQL text, with its exact text, its text with case
+  folded, and whether it was quoted (`Spelling`, `Text`, `Quoted`).
+- Its identity is its name as the request's dialect normalises it (see Dialect): no two
+  relations have names that normalise alike, so two spellings that normalise alike name
+  one relation (R11). Names are never matched by folding case or stripping quotes outside
+  the dialect's rules.
+- A relation may be the target of several writes, or of none (see base relation); writes
+  read relations, a catalog knows some of them, and a gap may be about one."""
+
+[[item]]
+name = "Write"
+folder = "src/write"
+purpose = "One statement that puts rows into one relation, its target, from a query over relations, or changes or removes them."
+words = []
+avoided = [["query", "", "which a write contains"], ["statement", "", "since most statements are not writes"], ["model", "write"], ["view", "write"], ["producer", "write"], ["definition", "write"], ["transformation", "write"], ["job", "write"]]
+text = """
+Writes are `CREATE VIEW` and `ALTER VIEW ... AS`, `CREATE TABLE ... AS SELECT`, `CREATE
+MATERIALIZED VIEW`, a dynamic table, `SELECT ... INTO`, `INSERT ... SELECT`, `UPDATE`,
+`DELETE`, `MERGE`, or a bare query given with the target it builds, as dbt-lsp-plus gives a
+compiled model. A write is not its target, which may have several writes or none. A
+statement that reads no relation is no write: `INSERT ... VALUES`, `TRUNCATE`, or `CREATE
+TABLE` with a column list, which declares a relation instead (see Catalog).
+
+The specification says:
+
+- A write has exactly one target and one statement, and reads at least one relation. Its
+  statement is one of `CREATE VIEW`, `CREATE TABLE ... AS`, `SELECT ... INTO`, a bare
+  query, `INSERT`, `UPDATE`, `DELETE` and `MERGE`: any write, not views alone (R2).
+- Its statement fixes its mode (see mode).
+- Its outputs are columns of its target (see columns); a `DELETE`'s are every column of its
+  target as the catalog knows it just before the write (R13).
+- Only a `DELETE` or a `MERGE` has a matching condition: columns of relations that it reads
+  (R13).
+- The writes of a request follow one another in one chain from the first, with no cycle
+  (see request). Each has the catalog as it stands just after it, which the next write
+  reads (see Catalog), and exactly one answer (see Answer)."""

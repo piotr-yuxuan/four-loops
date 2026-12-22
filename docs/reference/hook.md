@@ -2,15 +2,16 @@
 
 `four-loops hook claude` answers Claude Code's hooks. Before an agent changes a file, it refuses the
 change of an [entry](entry.md), of its [claims](claims.md) or of what four-loops keeps, since only the
-owner [accepts](acceptance.md) a meaning. It gives the project's page of concepts to the subagents that start without
-it. It reads one JSON object on standard input, and it reads the edit and `four-loops.toml` alone: it opens
-no entry, walks no tree and never starts Java.
+owner [accepts](acceptance.md) a meaning. When an edit adds a name, it tells the agent [what the words of that name mean
+here](advice.md). It gives the project's page of concepts to the subagents that start without it. It reads one JSON
+object on standard input. To refuse, it reads the edit and `four-loops.toml` alone. To tell, it also reads the file that
+is edited and, only when the edit adds a name, the entries. It never starts Java.
 
 ## The events
 
 | `hook_event_name` | Fields read | Answer |
 |---|---|---|
-| `PreToolUse` | `tool_name`, `tool_input`, `cwd` | a refusal, or silence ([below](#what-an-editing-tool-is-refused)) |
+| `PreToolUse` | `tool_name`, `tool_input`, `cwd` | a refusal ([below](#what-an-editing-tool-is-refused)), a context ([below](#what-an-editing-tool-is-told)), or silence |
 | `SubagentStart` | `agent_type`, `cwd` | the page, for `Explore` and `Plan` ([below](#the-page-that-a-subagent-is-given)) |
 | any other, `SessionStart` among them | none | silence |
 
@@ -29,7 +30,7 @@ In a folder that is in no project of four-loops, every answer is silence.
 |---|---|
 | a `CONCEPT.md` or a `CONCEPT.als` anywhere below the folder `concepts` of [the settings](settings.md) | refused: the reason names the proposal to write in its place, such as `src/run/CONCEPT.proposed.md`, and the command by which the owner accepts it |
 | anything in a folder `.four-loops/` | refused: four-loops alone writes there |
-| anything else: a proposal, a `CONCEPT.md` elsewhere, the code | silence |
+| anything else: a proposal, a `CONCEPT.md` elsewhere, the code | not refused |
 
 The file's name and its place decide, whether the file exists or not. A link is not followed.
 
@@ -50,6 +51,29 @@ reaches an agent in a shell command, and in a project whose settings lack the ru
 Claude Code reads a project's `.claude/settings.json` only in a session that starts in the folder that holds it. In a
 session that starts above or below that folder, neither the rules nor the hook refuse anything, and `four-loops check`
 finds the edit.
+
+## What an editing tool is told
+
+An edit that is not refused may add a name to a source. The answer is then [the advice on that name](advice.md#a-remark-on-a-name):
+at most three remarks on the words that a concept owns or avoids, and the entries nearest to a new type. It is a
+context, which decides nothing: the edit is made whatever it says.
+
+The hook answers before the edit is made. The agent reads the context beside the result of its edit, once the
+file has changed.
+
+The names added are those that the file holds after the edit and did not hold before. The hook computes the text after
+from the file as it is and from the call:
+
+| `tool_name` | The text after the edit |
+|---|---|
+| `Write` | `content` |
+| `Edit` | the file, where `new_string` replaces `old_string`: its only occurrence or, with `replace_all`, each one |
+| `MultiEdit` | the same for each of `edits`, in their order |
+| `NotebookEdit` | not computed: the answer is silence |
+
+An empty `old_string` creates a file that does not exist. The answer is silence where Claude Code refuses the edit itself:
+`old_string` is not in the file, or it is there more than once without `replace_all`. It is silence too for a file that is
+[no source of the project](advice.md#which-names-are-read), for a test, and where nothing is to be said.
 
 ## What a shell command is refused
 

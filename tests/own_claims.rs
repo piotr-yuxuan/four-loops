@@ -68,7 +68,7 @@ const FAULTS: [Fault; 49] = [
     // One more name brings back the remarks that were answered.
     ("advice", "add", "post.explained = pre.explained", "no post.explained", &["EachNameAnswersForItself"]),
     // The name that takes another's place is not looked at.
-    ("advice", "mend", " + m -> met[m]", "", &["ItIsTold"]),
+    ("advice", "mend", "Item + m -> ", "Item - m -> ", &["ItIsTold"]),
     // Mending one name ends the remarks on all.
     ("advice", "mend", "pre.remarks - n -> Item + m", "m", &["ItIsTold", "EachNameAnswersForItself", "Story"]),
     // The reason is not kept.

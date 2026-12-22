@@ -6,7 +6,7 @@ use clap::{Parser, Subcommand, ValueEnum};
 
 use super::check::Checked;
 use super::project::Project;
-use super::{entry_accepted, entry_revised, hook, question_answered, template, terminal};
+use super::{agent_names_something, entry_accepted, entry_revised, hook, question_answered, template, terminal};
 use crate::shared::source::Language;
 
 #[derive(Parser)]
@@ -25,6 +25,12 @@ enum Command {
         /// Ask Alloy again what the cache already knows
         #[arg(long)]
         fresh: bool,
+    },
+    /// Say what a word means here and which names hold it, before you name something
+    Ask {
+        /// A word, or a phrase of several
+        #[arg(required = true, value_name = "WORD")]
+        phrase: Vec<String>,
     },
     /// Write again what is made from the entries: the page, the folders' files, the walls' configuration
     Page,
@@ -122,6 +128,7 @@ fn obey(command: Command) -> Result<u8, Stop> {
             terminal::show(&checked.to_string());
             Ok(checked.status())
         }
+        Command::Ask { phrase } => agent_names_something::ask(&Project::here()?, &phrase.join(" ")),
         Command::Page => entry_revised::page(&Project::here()?),
         Command::Accept { concept } => entry_accepted::accept(&Project::here()?, concept.as_deref()),
         Command::Decline { concept } => entry_accepted::decline(&Project::here()?, &concept),

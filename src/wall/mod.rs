@@ -121,6 +121,11 @@ impl Walls {
         }
     }
 
+    /// Where a file lies, as if all code beside its folder already lay in it.
+    pub fn moved(&self, file: &Path) -> Place {
+        self.place(self.beside(file).as_deref().unwrap_or(file))
+    }
+
     /// Reads the imports of these sources, each a path and its text, and says which cross a wall.
     pub fn verify<'a>(&self, sources: impl IntoIterator<Item = (&'a Path, &'a str)>) -> Verified {
         let mut verified = Verified::default();
@@ -160,8 +165,8 @@ impl Walls {
     /// Where an import leads; once `moved`, as if all code beside its folder already lay in it.
     fn target(&self, import: &Import, moved: bool) -> Place {
         let (Target::Source(file) | Target::Root(file)) = &import.target;
-        let folder = if moved { self.beside(file) } else { None };
-        match (self.place(folder.as_deref().unwrap_or(file)), &import.target) {
+        let place = if moved { self.moved(file) } else { self.place(file) };
+        match (place, &import.target) {
             (Place::Elsewhere, Target::Root(root)) => Place::Root(root.clone()),
             (place, _) => place,
         }

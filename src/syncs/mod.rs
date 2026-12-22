@@ -2,6 +2,7 @@
 //! folder alone may import every concept.
 
 mod agent_edits_entry;
+mod agent_names_something;
 mod check;
 mod claim_broken;
 mod claude_settings;

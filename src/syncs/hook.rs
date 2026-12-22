@@ -6,7 +6,7 @@ use std::io::Read;
 use serde_json::{Value, json};
 
 use super::agent_edits_entry::{self, Answer};
-use super::subagent_starts;
+use super::{agent_names_something, subagent_starts};
 use crate::shared::path::normalize;
 
 /// Answers one event of Claude Code, or says why its input does not read.
@@ -18,7 +18,14 @@ pub fn claude() -> Result<(), String> {
     let tool = |key: &str| input["tool_input"][key].as_str().unwrap_or_default();
     let here = std::env::current_dir().map_err(|error| format!("the current folder: {error}"))?;
     let folder = here.join(given("cwd"));
-    let edits = |file: &str| agent_edits_entry::edits(&normalize(&folder.join(file)));
+    let edits = |file: &str| {
+        let file = normalize(&folder.join(file));
+        match agent_edits_entry::edits(&file) {
+            Answer::Silent => agent_names_something::edits(&file, given("tool_name"), &input["tool_input"])
+                .map_or(Answer::Silent, Answer::Told),
+            answer => answer,
+        }
+    };
     let event = given("hook_event_name");
     let answer = match (event, given("tool_name")) {
         ("PreToolUse", "Edit" | "Write" | "MultiEdit") => edits(tool("file_path")),
