@@ -82,7 +82,7 @@ fn a_name_with_a_word_to_avoid_is_told_its_meaning() {
             "*Claim* avoids *rule*: a claim is to be broken, not obeyed; *Claim*: find where a definition is at \
                       odds with itself (src/claim/).",
         ),
-        ("Layer", "*Wall* avoids *layer*: give each concept one place (src/wall/)."),
+        ("Layer", "*Wall* avoids *layer*; *Wall*: give each concept one place (src/wall/)."),
     ] {
         // Wherever the file lies, the item's own folder included.
         let folders = [Place::Item("Run"), Place::Item("Claim"), Place::Synchronizations, Place::Shared];
@@ -104,7 +104,11 @@ fn a_word_owned_elsewhere_is_told_outside_its_folder() {
         assert!(on_the_page(&given[0].replace(file, "src/importing/session.py")), "{given:?}");
     }
     let given = told("src/main.rs", Place::Elsewhere, "mod walls {}\n");
-    assert!(given[0].starts_with("`walls` (src/main.rs): *Wall* is a word of *Wall*: give"), "{given:?}");
+    let own = "`walls` (src/main.rs) holds the name of the concept *Wall*: give each concept one place (src/wall/). If";
+    assert!(given[0].starts_with(own), "{given:?}");
+    // Its name may be among its words to use, in whatever case.
+    let given = told("src/main.rs", Place::Elsewhere, "struct Runs;\n");
+    assert!(given[0].starts_with("`Runs` (src/main.rs) holds the name of the concept *Run*: carry"), "{given:?}");
 }
 
 #[test]

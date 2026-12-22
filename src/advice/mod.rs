@@ -97,7 +97,7 @@ impl Meaning<'_> {
         let word = self.word;
         match self.avoided {
             None => format!("owns *{word}*:"),
-            Some((None, None)) => format!("avoids *{word}*:"),
+            Some((None, None)) => format!("avoids *{word}*; *{}*:", self.item.name),
             Some((None, Some(note))) => format!("avoids *{word}*: {note}; *{}*:", self.item.name),
             Some((Some(instead), None)) => format!("avoids *{word}*{and} *{instead}*:"),
             Some((Some(instead), Some(note))) => format!("avoids *{word}*{and} *{instead}*, {note}:"),
@@ -138,8 +138,12 @@ impl fmt::Display for Meaning<'_> {
 impl fmt::Display for Remark {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         let Remark { name, file, item, word, avoided, said } = self;
-        let speaks = if *avoided { format!("*{item}*") } else { format!("*{word}* is a word of *{item}*:") };
-        write!(f, "`{name}` ({file}): {speaks} {said}")
+        let speaks = match avoided {
+            true => format!(": *{item}*"),
+            false if same(&words(word), &words(item)) => format!(" holds the name of the concept *{item}*:"),
+            false => format!(": *{word}* is a word of *{item}*:"),
+        };
+        write!(f, "`{name}` ({file}){speaks} {said}")
     }
 }
 

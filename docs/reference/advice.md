@@ -90,7 +90,7 @@ What the entry says of a word to avoid comes with it:
 | `- result: say outcome` | *Run* avoids *result* and says *outcome*: | avoids *result*, says *outcome*: |
 | `- status: say outcome, once the run has ended` | *Run* avoids *status* and says *outcome*, once the run has ended: | avoids *status*, says *outcome*, once the run has ended: |
 | `- rule: a claim is to be broken, not obeyed` | *Claim* avoids *rule*: a claim is to be broken, not obeyed; *Claim*: | avoids *rule*: a claim is to be broken, not obeyed; *Claim*: |
-| `- layer` | *Wall* avoids *layer*: | avoids *layer*: |
+| `- layer` | *Wall* avoids *layer*; *Wall*: | avoids *layer*; *Wall*: |
 
 ## A remark on a name
 
@@ -112,6 +112,12 @@ the declared folders, which are those of the concepts, of the synchronizations a
 
 ```text
 `ImportOutcome` (src/importing/session.py): *outcome* is a word of *Run*: carry out a piece of work and say how it ended, so that nobody has to guess whether it was done (src/run/). If it means that, it belongs in src/run/ or, for a reaction, in src/syncs/; if it means something else, choose another word.
+```
+
+When the word is the concept's own name, the remark begins otherwise, and goes on in the same way:
+
+```text
+`RunReport` (src/importing/session.py) holds the name of the concept *Run*: ...
 ```
 
 There is no remark on:
