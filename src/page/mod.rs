@@ -130,6 +130,7 @@ impl Page {
     /// What differs between this page and the one that a host text holds; nothing when they are in step.
     pub fn verify(&self, host: &str) -> Result<OutOfStep, Unpaired> {
         let written = place(host)?.map_or("", |place| &host[place]).replace("\r\n", "\n");
+        let in_step = written == self.to_string();
         // The sentence above the lines comes and goes with them, so that it is compared with those written there.
         let headed = written.contains(ABOVE) == written.lines().any(|line| named(line).is_some());
         let (given, written) = (self.to_string().replacen(ABOVE, "", 1), written.replacen(ABOVE, "", 1));
@@ -138,10 +139,11 @@ impl Page {
             from.iter().filter(|line| other.contains(line) == common).map(|line| (*line).to_owned()).collect()
         };
         let differing = [pick(&given, &written, false), pick(&written, &given, false)].concat();
-        let names = differing.iter().filter_map(|line| named(line)).map(str::to_owned).collect();
+        let names: BTreeSet<String> = differing.iter().filter_map(|line| named(line)).map(str::to_owned).collect();
         let opening = !headed
             || differing.iter().any(|line| named(line).is_none())
-            || pick(&given, &written, true) != pick(&written, &given, true);
+            || pick(&given, &written, true) != pick(&written, &given, true)
+            || (names.is_empty() && !in_step);
         Ok(OutOfStep { opening, names })
     }
 }
