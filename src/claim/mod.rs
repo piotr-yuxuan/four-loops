@@ -86,8 +86,8 @@ struct Checker {
 }
 
 impl Checker {
-    /// The report on an item, from the cache unless it is `fresh`. A report with a command left
-    /// undecided is never cached. Alloy reads the text alone, in a folder that holds nothing else: claims
+    /// The report on an item, from the cache unless it is `fresh`. A report that lacks a
+    /// verdict is never cached. Alloy reads the text alone, in a folder that holds nothing else: claims
     /// open no file but those of Alloy's own library.
     fn report(&mut self, item: &Item, fresh: bool) -> Result<Report, Failure> {
         let setup = &self.setup;
@@ -122,7 +122,7 @@ impl Checker {
             }
             other => other,
         })?;
-        if report.undecided == 0 {
+        if !report.undecided() {
             let text = serde_json::to_string(&report).expect("a report serializes");
             put(&kept, text.as_bytes()).map_err(|error| format!("{}: {error}", kept.display()))?;
         }
@@ -184,7 +184,7 @@ mod tests {
     fn the_example_of_static_sql_lineage_keeps_its_verdicts() {
         let text = include_str!("../../tests/fixtures/static-sql-lineage.als");
         let report = report(text, &Settings { timeout: 120, ..Settings::default() });
-        assert_eq!((failed(&report), report.verdicts.len(), report.undecided), (vec![], 41, 0));
+        assert_eq!((failed(&report), report.verdicts.len(), report.undecided()), (vec![], 41, false));
         let runs = |kind: Kind| report.runs.get(kind.word()).copied().unwrap_or(0);
         assert_eq!([Kind::Consistent, Kind::NotVacuous, Kind::Independent, Kind::Asserted].map(runs), [1, 1, 28, 10]);
         assert_eq!(report.pairs, 8);
@@ -215,6 +215,25 @@ mod tests {
             ("Story", Some(line("run Story")), Some(story)),
         ];
         assert_eq!(claims, expected);
+    }
+
+    /// `f` and `g` can each be non-empty; both at once ask for twelve pigeons in eleven holes, which no search settles
+    /// in time. Only the shortcut that asks for both is then without an answer.
+    #[test]
+    fn a_shortcut_past_its_deadline_leaves_no_verdict_missing() {
+        let ones = |name: &str, count: usize| (0..count).map(|n| format!("{name}{n}")).collect::<Vec<_>>().join(", ");
+        let text = format!(
+            "abstract sig Pigeon {{}}\none sig {} extends Pigeon {{}}\nabstract sig Hole {{}}\n\
+             one sig {} extends Hole {{}}\none sig Loft {{ nests: Pigeon -> lone Hole }}\n\
+             sig A {{ f, g: set Pigeon }}\n\
+             fact {{ (some f and some g) implies (all p: Pigeon | one Loft.nests[p]) and \
+             (all h: Hole | lone Loft.nests.h) }}\n",
+            ones("P", 12),
+            ones("H", 11)
+        );
+        let report = report(&text, &Settings { timeout: 3, ..Settings::default() });
+        assert_eq!((failed(&report), report.undecided()), (vec![], false));
+        assert!(report.runs[Kind::NotVacuous.word()] > 1, "both at once were settled in time: {:?}", report.runs);
     }
 
     #[test]

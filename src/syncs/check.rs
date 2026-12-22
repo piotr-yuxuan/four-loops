@@ -319,7 +319,7 @@ impl Checked {
         if let Some(warning) = &report.warning {
             self.found(Level::Note, "claim", warning.clone());
         }
-        self.undecided += usize::from(report.undecided > 0);
+        self.undecided += usize::from(report.undecided());
         report.verdicts.iter().filter(|verdict| verdict.outcome == claim::Outcome::Passed).count()
     }
 

@@ -273,4 +273,5 @@ The verdicts on a file are kept in [the user's cache](environment.md), under a d
 decides them: the text of the claims, the settings, the code of the checks, the jar and the solvers.
 They hold lines and no path, so that the same text has the same verdicts wherever it lies. A check in
 which nothing of this changed starts no JVM, in any worktree or clone. `four-loops check --fresh` asks
-Alloy again. The verdicts on a file of which a command passed its deadline are never kept.
+Alloy again. The verdicts on a file are not kept when a command that passed its deadline left one of them
+missing.

@@ -118,8 +118,6 @@ pub struct Report {
     pub pairs: usize,
     /// Pairs of candidates that an instance found for another check told apart.
     pub reused: usize,
-    /// Commands past their deadline.
-    pub undecided: usize,
     /// Clauses of every translation to SAT, added up: what symbolic bounds inflate.
     pub clauses: u64,
     /// The solver that ran, and how its native library was built.
@@ -130,6 +128,11 @@ pub struct Report {
 }
 
 impl Report {
+    /// Whether some check has no verdict, for a command that passed its deadline.
+    pub fn undecided(&self) -> bool {
+        self.verdicts.iter().any(|verdict| verdict.outcome == Outcome::Undecided)
+    }
+
     /// The same report for the claims of this path, which the facts in conflict are named by.
     pub fn at(mut self, path: &str) -> Report {
         for verdict in self.verdicts.iter_mut().filter(|verdict| !verdict.conflicts.is_empty()) {
@@ -308,7 +311,6 @@ impl<'a> Checks<'a> {
                 Ok(Some(answer))
             }
             Err(Failure::Deadline) => {
-                self.report.undecided += 1;
                 self.restart()?;
                 Ok(None)
             }
@@ -627,7 +629,6 @@ impl<'a> Checks<'a> {
             let answer = match self.runner.command("main", index) {
                 Ok(answer) => answer,
                 Err(Failure::Deadline) => {
-                    self.report.undecided += 1;
                     let detail = self.undecided();
                     let verdict = self.verdict(Kind::Asserted, command.label.clone(), Outcome::Undecided, detail);
                     (verdict.line, verdict.claim) = (Some(line), claim(None));
