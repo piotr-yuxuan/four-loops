@@ -172,6 +172,19 @@ mod tests {
         }
     }
 
+    /// The line `claims:` says `with optimised natives`, without which no measure of Alloy counts.
+    #[test]
+    fn natives_are_optimised_once_both_are_there() {
+        let folder = tempfile::tempdir().unwrap();
+        let setup = Setup::from_environment(&Settings::default()).expect("run in `nix develop`");
+        let setup = Setup { native: Some(folder.path().to_owned()), ..setup };
+        let file = |name: &str| fs::write(folder.path().join(name), "").unwrap();
+        file("libminisat.so");
+        assert!(!setup.optimised(), "Glucose is the jar's");
+        file("libglucose.so");
+        assert!(setup.optimised());
+    }
+
     /// The checks that failed, each with its subject.
     fn failed(report: &Report) -> Vec<(Kind, &str)> {
         let failed = report.verdicts.iter().filter(|verdict| verdict.outcome != Outcome::Passed);
