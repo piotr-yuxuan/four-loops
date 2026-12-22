@@ -102,13 +102,14 @@ U+2069; the separators U+2028 and U+2029; the marks of annotations, U+FFF9 to U+
 
 A line that is shown is a line of the text, which ends at `\n` alone. A carriage return right before it is
 Windows' and changes nothing: a proposal that differs only by these shows `(no line changes)`. Anywhere else it
-stays inside its line, as `\u{d}`.
+stays inside its line, as `\u{d}`. Alloy ends a line there too, and would obey what the owner takes for the rest of a
+comment: claims that hold such a carriage return [are refused](claims.md#the-file).
 
 A concept is not put to the owner, and the reason is printed, when its entry does not read, when Alloy
-[refuses its claims](claims.md#how-a-finding-is-written), such as those that do not parse, or when a
-proposal gives it the name of another concept, or of one that is gone until the owner ends its
-acceptance. Of two proposals of one name, the first that the owner accepts takes it, and the other is
-then refused. `four-loops decline` still removes such a proposal.
+[refuses its claims](claims.md#how-a-finding-is-written), such as those that do not parse, when they hold a
+carriage return alone, or when a proposal gives it the name of another concept, or of one that is gone until the
+owner ends its acceptance. Of two proposals of one name, the first that the owner accepts takes it, and the other
+is then refused. `four-loops decline` still removes such a proposal.
 
 When the entry that is accepted holds the sentence that the owner chose in [an answer](questions.md), that
 answer is marked as followed.

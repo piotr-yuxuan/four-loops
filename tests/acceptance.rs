@@ -269,6 +269,29 @@ fn accept_refuses_claims_that_do_not_read() {
     assert!(!exists(&project, "src/shelf/CONCEPT.proposed.als"));
 }
 
+/// Alloy ends a line, and so a comment, at a carriage return alone, where the owner sees one line go on: they would
+/// take for a comment what Alloy obeys. No Alloy is needed to know it.
+#[test]
+fn accept_refuses_claims_that_hold_a_carriage_return_alone() {
+    let mut project = project();
+    project.without_alloy = true;
+    let hiding = "sig Shelf {}\n// a note\rfact Cheat { no Shelf }\n";
+    let refused = |file: &str| {
+        let before = changes(&project);
+        let run = project.at_terminal(&["accept"], "", &["yes"]);
+        assert_eq!((run.code(), changes(&project)), (1, before), "{}", run.stdout());
+        assert!(run.stdout().contains(&format!("error: claim: src/shelf/{file}:2:10: ")), "{}", run.stdout());
+        assert!(!run.stdout().contains("\n> "), "the owner is asked nothing: {}", run.stdout());
+    };
+    project.write("src/shelf/CONCEPT.als", hiding);
+    refused("CONCEPT.als");
+    project.write("src/shelf/CONCEPT.als", "sig Shelf {}\r\n// a note\r\n");
+    accept(&project, &[], "yes");
+    assert!(project.read(RECORD).contains("CONCEPT.als"), "the ends of lines of Windows are accepted");
+    project.write("src/shelf/CONCEPT.proposed.als", hiding);
+    refused("CONCEPT.proposed.als");
+}
+
 /// Where no Alloy can be asked, nobody knows whether they read, and the owner still has the last word.
 #[test]
 fn claims_that_nobody_can_check_do_not_prevent_accepting() {
