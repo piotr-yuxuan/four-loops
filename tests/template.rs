@@ -348,6 +348,23 @@ fn a_second_init_changes_nothing() {
     }
 }
 
+/// `init` leaves a skill that is there: the guide on updating has each removed, so that each gets its new text.
+#[test]
+fn the_guide_on_updating_removes_every_skill() {
+    let guide = include_str!("../docs/how-to/update-what-init-gave.md");
+    let remove = guide.lines().find(|line| line.starts_with("$ rm -r ")).expect("the guide removes the skills");
+    let mut removed: Vec<&str> = remove.split_whitespace().skip(3).collect();
+    let beginning = |file: &&str| file.starts_with(".claude/skills/") || file.starts_with(".claude/agents/");
+    let folder = |file: &'static str| {
+        let (skill, _) = file.rsplit_once('/').unwrap();
+        if skill == ".claude/agents" { file } else { skill }
+    };
+    let mut given: Vec<&str> = COMMON.into_iter().filter(beginning).map(folder).collect();
+    given.dedup();
+    removed.sort_unstable();
+    assert_eq!(removed, given);
+}
+
 /// The first run may itself ask for the second, before anything is committed.
 #[test]
 fn the_line_for_git_of_a_second_init_keeps_what_the_first_one_made() {
