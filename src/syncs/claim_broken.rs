@@ -89,9 +89,10 @@ pub fn known(project: &Project, named: &str) -> Result<Known, Stop> {
     }
 }
 
-/// The claim whose break raised a question, by its name, when one did.
+/// The claim whose break raised a question, by its name, when one did: a name is one word, where whoever asks may
+/// write a sentence that begins as this does.
 pub fn raised(question: &Question) -> Option<&str> {
-    question.from.strip_prefix(&from(""))
+    question.from.strip_prefix(&from("")).filter(|name| !name.contains(char::is_whitespace))
 }
 
 /// What the journal is to say of a claim, once its verdict is known: that it breaks, with its counterexample, or
