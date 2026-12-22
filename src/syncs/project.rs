@@ -195,18 +195,24 @@ impl Project {
     }
 }
 
-/// The files that four-loops keeps in a folder, each read, by its name without `.toml`.
+/// The files that four-loops keeps in a folder, each read, by its name without `.toml`. They are read whatever
+/// git ignores: a line in `.git/info/exclude` would else hide from the owner what they accepted or are asked.
 fn kept<T>(
     root: &Path,
     folder: &str,
     read: fn(&str) -> Result<T, String>,
 ) -> Result<BTreeMap<String, Result<T, String>>, String> {
     let folder = root.join(folder);
-    let files = if folder.is_dir() { file::below(&folder)? } else { Vec::new() };
-    let records = files.iter().filter(|file| file.extension().is_some_and(|extension| extension == "toml"));
-    let named = records.map(|file| {
-        let name = path::relative(&folder, &file.with_extension(""));
-        Ok((name, read(&file::read(file)?)))
-    });
-    named.collect()
+    if !folder.is_dir() {
+        return Ok(BTreeMap::new());
+    }
+    let fails = |error: std::io::Error| format!("{}: {error}", folder.display());
+    let mut kept = BTreeMap::new();
+    for entry in std::fs::read_dir(&folder).map_err(fails)? {
+        let file = entry.map_err(fails)?.path();
+        if file.extension().is_some_and(|extension| extension == "toml") {
+            kept.insert(path::relative(&folder, &file.with_extension("")), read(&file::read(&file)?));
+        }
+    }
+    Ok(kept)
 }

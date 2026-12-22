@@ -134,6 +134,14 @@ fn not_yet_leaves_the_question_open() {
 }
 
 #[test]
+fn a_question_that_git_ignores_still_awaits_the_owner() {
+    let project = project();
+    project.write(".git/info/exclude", "one-shelf.toml\n");
+    assert_eq!(said(&project), ["awaiting the owner: question: one-shelf, about Shelf, is open"]);
+    assert!(project.ok(&["question", "show"]).contains(ID));
+}
+
+#[test]
 fn an_answer_without_a_terminal_or_a_choice_is_refused() {
     let project = project();
     let run = project.run(&["question", "answer", ID], "1\n");

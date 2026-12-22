@@ -395,6 +395,17 @@ fn an_accepted_concept_whose_entry_is_gone_awaits_the_owner() {
     assert_eq!(awaiting(&project), Vec::<String>::new());
 }
 
+/// A line that makes git ignore a file, in a place that git shows nobody, hides nothing of what the owner accepted.
+#[test]
+fn a_record_that_git_ignores_still_tells_what_the_owner_accepted() {
+    let project = accepted();
+    project.write(ENTRY, &entry("Shelf").replace("Keep books", "Burn books"));
+    project.write(".git/info/exclude", RECORD);
+    assert_eq!(awaiting(&project), [format!("acceptance: Shelf changed since {}: {ENTRY}", today(&project))]);
+    project.write(".git/info/exclude", &format!("{RECORD}\nsrc/shelf/\n"));
+    assert_eq!(awaiting(&project), [format!("acceptance: Shelf is gone, accepted on {}", today(&project))]);
+}
+
 /// Two branches that accept the same text on two days conflict on the day, and git leaves its marks.
 #[test]
 fn a_record_that_does_not_read_is_mended_by_accepting_again() {
