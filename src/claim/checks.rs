@@ -421,7 +421,7 @@ impl<'a> Checks<'a> {
                 core: false,
             };
             if self.ask(&ask)?.as_ref().is_some_and(satisfiable) {
-                self.verdict(Kind::NotVacuous, format!("{} concepts at once", subjects.len()), Outcome::Passed, "");
+                self.verdict(Kind::NotVacuous, format!("{} declarations at once", subjects.len()), Outcome::Passed, "");
                 return Ok(());
             }
         }
@@ -469,10 +469,7 @@ impl<'a> Checks<'a> {
             let (outcome, detail) = match decided {
                 true => (
                     Outcome::Failed,
-                    format!(
-                        "no instance tells them apart, up to scope {}: one concept is defined twice",
-                        self.reached()
-                    ),
+                    format!("no instance tells them apart, up to scope {}: one idea is declared twice", self.reached()),
                 ),
                 false => (Outcome::Undecided, self.undecided()),
             };
@@ -543,7 +540,7 @@ impl<'a> Checks<'a> {
             let detail = match found {
                 Some(true) => "not shown derivable".into(),
                 Some(false) => format!(
-                    "fixed by the other concepts up to scope {}: make it a derived term, a function, or give it a fact of its own",
+                    "fixed by the other declarations up to scope {}: make it a derived term, a function, or give it a fact of its own",
                     self.reached()
                 ),
                 None => self.undecided(),

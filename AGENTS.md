@@ -65,8 +65,10 @@ Every change follows the skill `workflow:plans`: load it before the first edit. 
   commit.
 - A decision about the tool whose reasons will be asked for again is a page of `docs/decisions/`, in
   MADR's short form.
-- After a merge that changes the binary, run `make install`: the hook runs the `four-loops` on
-  `PATH`. If the hook blocks every edit, that binary is missing or broken: `make install` mends it.
+- Do not run `make install` until the tree has the command `hook` again, which plan 033 brings. The hook
+  of `.claude/settings.json` runs the `four-loops` on `PATH`; one without that command blocks every
+  edit. Version 0.1.0, already installed, serves this repository meanwhile. If the hook blocks every
+  edit, put the kept copy back: `cp ~/.local/bin/four-loops-0.1.0 ~/.local/bin/four-loops`.
 
 Write en-US in code, comments and entries. clippy's `cognitive_complexity` at 10 stands for the
 owner's McCabe limit of 10; a flat dispatch of the command line's verbs is the one exception.
@@ -172,7 +174,7 @@ src/shared/          values without meaning: days, digests, paths, lines typed, 
                      found and written, the syntax trees of sources
 docs/                tutorials, how-to guides, reference, explanation (Diátaxis), and the
                      decisions about the tool; `book/` is the design of the two books
-tests/               integration tests, and the specification of a real project as a fixture
+tests/               integration tests, and the claims of a real project as a fixture
 scripts/             the build of optimised native solvers
 scripts/minisat/     the JNI wrapper of MiniSat that the build compiles, which runs
                      variable elimination past a budget, and its check
