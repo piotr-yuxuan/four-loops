@@ -293,8 +293,9 @@ fn two_that_append_at_once_lose_no_line() {
 }
 
 #[test]
-fn a_journal_that_cannot_be_written_says_so() {
+fn a_journal_that_cannot_be_written_or_read_says_so() {
     let folder = tempfile::tempdir().unwrap();
     fs::write(folder.path().join("four-loops"), "a file in the folder's place").unwrap();
     assert!(append(folder.path(), &event(What::WordAsked)).is_err());
+    assert!(read(folder.path()).is_err(), "it is not an empty one");
 }
