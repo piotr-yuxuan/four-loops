@@ -129,9 +129,12 @@ fn a_glob_or_an_alias_of_the_crates_root_crosses() {
         ("use crate as root;\n", "1 crate"),
         ("use super::super::*;\n", "1 super::super::*"),
         ("use crate::{self as root};\n", "1 crate"),
+        ("extern crate self as root;\n", "1 crate"),
+        ("\npub(crate) extern crate self as root;\n", "2 crate"),
     ] {
         assert_eq!(rust(text), [crossing], "{text}");
     }
+    assert_eq!(rust("extern crate serde as root;\n"), [""; 0], "another crate");
 }
 
 #[test]

@@ -29,14 +29,14 @@ proposed has no folder yet, as far as the walls go.
 **The root** is the `lib.rs` or the `main.rs` of a crate, or the `__init__.py` of the topmost package.
 What it holds itself, its own or passed on, is reached by `crate::Outcome` or `from photos import Outcome`.
 The root as a whole counts too, since everything else comes in through it: `use crate::*`,
-`use crate as root`, `import photos`, `from photos import *`.
+`use crate as root`, `extern crate self as root`, `import photos`, `from photos import *`.
 
 Test code counts as any other.
 
 ## What is read
 
 **In Rust**: the paths that begin with `crate`, `self` or `super`, in the trees of `use`, in types and
-expressions, and among the tokens of a macro, `$crate` included.
+expressions, and among the tokens of a macro, `$crate` included; and `extern crate self as <name>`.
 
 - The crate's root is in the nearest folder above the file that holds a `lib.rs` or a `main.rs`. A file with
   none above it is in no crate, and has no import.
