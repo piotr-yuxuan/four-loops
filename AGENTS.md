@@ -21,7 +21,8 @@ By concept, not by layer:
 - A value with meaning stays in the concept whose actions produce it. Another concept reaches it
   only through `src/syncs/`.
 
-The folders are filled one plan after another: *Layout*, at the end, gives the tree as it is.
+The folders are filled one plan after another: *Layout*, at the end, gives the tree as it is. A folder
+that holds its entry alone still waits for its code.
 
 ## Before you write
 
@@ -56,7 +57,7 @@ Write en-US in code, comments and entries. clippy's `cognitive_complexity` at 10
 owner's McCabe limit of 10; a flat dispatch of the command line's verbs is the one exception.
 
 Try a command of four-loops in a scratch project under `/var/tmp`, never by `cargo run -- <command>`
-here, which would act on this repository.
+here, which would act on this repository. `check` alone writes nothing: `make concepts` runs it here.
 
 ## Tools, and when to use each
 
@@ -97,7 +98,7 @@ To judge the tests of a concept:
 - Alloy is fast only with the optimised solvers. `make natives` builds them, once per machine for
   these sources; `nix develop` exports them, or says that they are missing. Enter the shell again
   after building them.
-- Measure Alloy only when the line `alloy:` of `four-loops check --fresh` reads "with optimised
+- Measure Alloy only when the line `claims:` of `four-loops check --fresh` reads "with optimised
   natives".
 - After a change to `scripts/minisat/`, run `make natives`, which checks it before installing it. A
   change of its budget, 16 propagations per literal, which no test checks, comes with new
@@ -105,28 +106,42 @@ To judge the tests of a concept:
 
 ## Its own concepts
 
-The store `.concepts/` holds four-loops' own concepts as the code was before it was organised by
-concept. Leave it alone until it is retired: the hook of the installed `four-loops` guards it, and
-`make check` no longer reads it, so that its advice on homes says nothing of the code below.
+four-loops' own concepts are the entries of `src/<concept>/CONCEPT.md`, which `four-loops.toml` names
+and `make check` checks with the binary under development. Only the owner settles a meaning, and only
+the owner accepts an entry.
 
-Only the owner settles a meaning, opens the store or adds to the baseline. Never run `four-loops
-decision accept` or `four-loops open` in their place: give them the command.
+`.concepts/` is the old store of the same concepts, as the code was before it was organised by concept.
+Leave it alone until it is retired: the hook of the installed `four-loops` guards it and speaks of it, and
+nothing in the tree reads it, so that its advice on homes says nothing of the code below. Never run
+`four-loops decision accept` or `four-loops open` in the owner's place: give them the command.
 
 ## Layout
 
 ```
-.concepts/           four-loops' own concepts: their entries, homes and baseline
+four-loops.toml      where four-loops finds the concepts of this repository
+.concepts/           the old store, which waits to be retired
 src/main.rs          the entry point, which only calls `syncs`
-src/syncs/           the synchronizations, of which the command line is made
-src/shared/          values without meaning: digests, paths, files written whole
-src/claim/           all that runs Alloy: a file of claims checked, its report cached
+src/concept/         Concept: the format of an entry, read, with all that is wrong with one
+src/claim/           Claim: all that runs Alloy, an item's claims checked, the report cached
 src/claim/checks.rs  the checks: consistent, not vacuous, distinct, independent, asserted;
                      instances reused, failures confirmed, deadlines
 src/claim/alloy.rs   the Java runner: finding Java and the jar, compiling, the protocol
 src/claim/description.rs
                      a file of claims as the runner describes it
+src/claim/settings.rs
+                     the table `[claims]` of `four-loops.toml`
 src/claim/java/      the runner, one Java file embedded in the binary, and Kodkod's
                      MiniSat prover as upstream fixed it
+src/acceptance/      Acceptance, Question, Page, Wall, Advice and Journal: their entries,
+src/question/        without code yet
+src/page/
+src/wall/
+src/advice/
+src/journal/
+src/syncs/           the synchronizations, one file per reaction: `check.rs`, all that is wrong
+                     with a project's concepts; `project.rs`, its settings and its concepts,
+                     read once; `command_line.rs`, the verbs
+src/shared/          values without meaning: digests, paths, files read, found and written
 docs/                tutorials, how-to guides, reference, explanation (Diátaxis), and the
                      decisions about the tool; `book/` is the design of the two books
 tests/               integration tests, and the specification of a real project as a fixture

@@ -5,9 +5,9 @@
 CARGO_JOBS ?= 4
 TEST_THREADS ?= 4
 
-.PHONY: check fmt clippy dashes test install natives book
+.PHONY: check fmt clippy dashes test concepts install natives book
 
-check: fmt clippy dashes test
+check: fmt clippy dashes test concepts
 
 fmt:
 	@cargo fmt --check
@@ -23,6 +23,10 @@ dashes:
 
 test:
 	@cargo test --locked -j $(CARGO_JOBS) -- --test-threads=$(TEST_THREADS)
+
+# four-loops' own concepts, in src/, checked by the binary under development.
+concepts:
+	@cargo run --locked -q -j $(CARGO_JOBS) -- check
 
 # The binary where the `four-loops` first on PATH stands, which the edit hook runs, taken
 # to be `<root>/bin/four-loops` as cargo installs it; else in cargo's own root.
