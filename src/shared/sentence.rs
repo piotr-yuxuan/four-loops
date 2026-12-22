@@ -1,5 +1,10 @@
 //! Sentences, cut from a text that a person wrote.
 
+/// A text on one line, each run of spaces and ends of lines one space.
+pub fn on_one_line(text: &str) -> String {
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
 /// A text on one line, as a clause that goes on after a colon: its first letter in lower case, unless its first
 /// word holds another capital.
 pub fn clause(text: &str) -> String {

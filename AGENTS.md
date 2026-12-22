@@ -140,7 +140,8 @@ An entry and its claims are the owner's, here as in any project of four-loops: t
 them, in every worktree. Write the whole new text to `CONCEPT.proposed.md` or
 `CONCEPT.proposed.als` beside the file, say in the plan what it changes and why, and commit it: `check` then
 reads the claims as proposed, and says that the proposal awaits the owner. Never run `four-loops accept`,
-`decline`, or `question answer` without `--choice`, in their place: give them the command. When a proposal changes
+`decline`, or `question answer` without `--choice`, in their place: give them the command. A question is put to them by the
+skill `open-questions`, in Claude's dialog, where the hook keeps what they pick. When a proposal changes
 a text that `tests/own_claims.rs` plants a fault in, make the test hold with the text as it is and as proposed.
 
 ## Layout
@@ -185,7 +186,7 @@ src/syncs/           the synchronizations, one file per reaction: `check.rs`, al
                      follows from an acceptance; `kept_in_git.rs`, what git is asked, and the line that
                      keeps there what the owner accepted; `claim_broken.rs`, what the check says of a
                      claim that breaks, and the question that it raises; `question_answered.rs`,
-                     `question`;
+                     `question`, and a question put and answered in Claude's dialog;
                      `agent_edits_entry.rs`, the edits and the commands that an agent is refused;
                      `agent_names_something.rs`, `ask`, and what an agent is told of the names that an
                      edit adds;

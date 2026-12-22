@@ -1001,7 +1001,7 @@ fn a_broken_claim_is_asked_as_a_question() {
     assert_eq!((question["about"].as_str(), question["from"].as_str()), (Some("Run"), Some("claim EndsOnce")));
     let told: Vec<&str> = case[1..case.len() - 1].iter().map(|line| line.trim_start()).collect();
     assert_eq!(
-        question["case"].as_str().unwrap().lines().collect::<Vec<_>>(),
+        question["case"].as_str().unwrap().split("\n\n").collect::<Vec<_>>(),
         [vec!["EndsOnce breaks: \"A run ends once.\""], told].concat()
     );
     let endings = question["ending"].as_array().unwrap().iter().map(|ending| ending["happens"].as_str().unwrap());

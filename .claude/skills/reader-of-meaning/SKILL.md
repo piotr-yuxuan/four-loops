@@ -95,8 +95,8 @@ Give it this text whole, with the project's root for `<root>` and the first agen
 
    Tell it by what that person sees or types. Name no type and no file in the case. Hold the recommendation back: put
    it under `[recommendation]`, and say nowhere else that you have one. Never answer a question yourself.
-4. **Tell the owner**, in a few lines: the ids of the questions, and that `four-loops question answer <id>` answers one;
-   what you mended; how many findings fell; and what stood beyond the five, one line each.
+4. **Tell the owner**, in a few lines: the ids of the questions, and that `/open-questions` puts them one after another, or
+   `four-loops question answer <id>` one at a terminal; what you mended; how many findings fell; and what stood beyond the five, one line each.
 
 ## Where no agent can be started
 
