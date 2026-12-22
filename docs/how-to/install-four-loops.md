@@ -56,13 +56,18 @@ install` made, so with Nix these two serve to try another Alloy or another JDK.
 
 ```console
 $ four-loops --version
+four-loops 0.1.0
 ```
 
-Then follow [the tutorial](../research/the-tool-at-0.1/tutorials/getting-started.md), whose first checks run Alloy. If a
-check says that the jar or a JDK is missing, run `make install` again or, without Nix, set the variable that
-it names where you run the check.
+Then follow a tutorial, whose checks run Alloy: [a new project in Python](../tutorials/a-new-project-in-python.md) or [an
+existing project in Rust](../tutorials/an-existing-project-in-rust.md). If a check says `undecided`, because the jar or
+a JDK is missing, run `make install` again or, without Nix, set the variable that it names where you run the check.
 
 ## Next
 
-[Adopt four-loops in an existing project](../research/the-tool-at-0.1/how-to/adopt-in-an-existing-project.md), then [install the hook
-in Claude Code](../research/the-tool-at-0.1/how-to/install-the-hook.md). After each update of your clone, run `make install` again.
+In your own project, run `four-loops init rust` or `four-loops init python`: it gives [all that four-loops
+needs](../reference/template.md) there, [the hook](../reference/hook.md) of Claude Code included, and replaces nothing. Then
+[find the project's concepts](find-a-projects-concepts.md).
+
+After each update of your clone, run `make install` again, then [update what `init` gave](update-what-init-gave.md) each
+project.

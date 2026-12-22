@@ -12,11 +12,23 @@ The question was asked, answered and checked with the commands shown, and their 
 
 ## Before you begin
 
-The project needs two things: a [`four-loops.toml`](../reference/settings.md) at its root, which says
-where its concepts are to live, and the skills `concept-design` and `cold-reader` in
-`.claude/skills/`, with the agent `cold-reader` in `.claude/agents/`.
+Give the project what four-loops needs, from its root. It replaces none of your files:
 
-<!-- To complete with plan 033: `four-loops init` gives both. -->
+```console
+$ four-loops init python
+created: .claude/agents/cold-reader.md
+created: .claude/settings.json
+...
+completed: AGENTS.md
+...
+created: four-loops.toml
+...
+Next, start Claude Code here and ask for the skill concept-design: it leads you to the project's own concepts.
+```
+
+For a project in Rust, it is `four-loops init rust`. Among [what it gives](../reference/template.md) are the settings, which
+say where the concepts are to live, and the two skills of this sitting: `concept-design`, which leads it, and
+`cold-reader`, which reads its outcome. Commit them with the line that `init` prints.
 
 ## Start the sitting
 
