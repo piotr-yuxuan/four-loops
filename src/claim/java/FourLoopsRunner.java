@@ -22,6 +22,7 @@ import edu.mit.csail.sdg.ast.Sig.Field;
 import edu.mit.csail.sdg.ast.Sig.SubsetSig;
 import edu.mit.csail.sdg.ast.VisitQuery;
 import edu.mit.csail.sdg.parser.CompModule;
+import edu.mit.csail.sdg.parser.CompModule.Open;
 import edu.mit.csail.sdg.parser.CompUtil;
 import edu.mit.csail.sdg.translator.A4Options;
 import edu.mit.csail.sdg.translator.A4Solution;
@@ -32,6 +33,7 @@ import kodkod.engine.satlab.SATFactory;
 
 import java.io.BufferedReader;
 import java.io.FileDescriptor;
+import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.InputStreamReader;
 import java.io.PrintStream;
@@ -157,16 +159,26 @@ public final class FourLoopsRunner {
         };
     }
 
-    /** The message in one line, without the path that no reader knows. */
     private static String oneLine(Err e) {
-        return e.msg.replace('\n', ' ').replace(ROOT, "the claims").trim();
+        return e.msg.replace('\n', ' ').trim();
     }
 
     /** Parses a text of claims, which may open the modules of Alloy's own library and no other file. */
     private static CompModule parse(String text, A4Reporter reporter) throws Err {
         Version.experimental = true;
         Map<String, String> files = new HashMap<>(Map.of(ROOT, text));
-        CompModule world = CompUtil.parseEverything_fromFile(reporter, files, ROOT);
+        CompModule world;
+        try {
+            world = CompUtil.parseEverything_fromFile(reporter, files, ROOT);
+        } catch (Err e) {
+            if (!(e.getCause() instanceof FileNotFoundException)) throw e;
+            // Alloy gives neither the place nor the name of the module, but a path that nobody wrote.
+            for (Open open : CompUtil.parseOneModule(text).getOpens())
+                if (Util.class.getResource("/models/" + open.filename + ".als") == null)
+                    throw new ErrorFatal(new Pos(ROOT, open.pos.x, open.pos.y),
+                            "claims open no module but those of Alloy's own library, and `" + open.filename + "` is not one of them");
+            throw e;
+        }
         for (String file : files.keySet())
             if (!file.equals(ROOT) && !file.startsWith(Util.jarPrefix()))
                 throw new ErrorFatal("claims open no file but those of Alloy's own library, and not " + file);

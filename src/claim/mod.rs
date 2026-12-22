@@ -63,7 +63,7 @@ impl Item {
     /// A refusal of these claims, by their path and by the line and the column in them, where there is one.
     fn refused(&self, at: Option<(usize, usize)>, reason: &str) -> Failure {
         let place = at.map(|(line, column)| format!(":{line}:{column}")).unwrap_or_default();
-        Failure::Refused(None, format!("{}{place}: {reason}", self.path))
+        Failure::Refused(None, format!("{}{place}: {}", self.path, reason.replace(alloy::PLACE, &self.path)))
     }
 }
 

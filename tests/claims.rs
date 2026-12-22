@@ -396,12 +396,11 @@ fn claims_that_do_not_parse_are_an_error_with_its_place() {
     assert!(run.stdout().lines().any(named), "{}", run.stdout());
 }
 
-/// Alloy names the file in this message, by a path at which nothing lies.
 #[test]
-fn a_message_that_names_the_file_says_the_claims() {
+fn a_message_that_names_the_file_gives_its_path() {
     let found = found("sig A {}\nsig B, C in A { x: lone A }\n");
     let [one] = found.as_slice() else { panic!("one error: {found:#?}") };
-    assert!(one.contains("Two overlapping signatures") && one.ends_with("filename=the claims"), "{one}");
+    assert!(one.contains("Two overlapping signatures") && one.ends_with("filename=src/shelf/CONCEPT.als"), "{one}");
 }
 
 /// Alloy would end the comment at the carriage return, and obey the fact that a reader sees in the comment.
@@ -632,12 +631,18 @@ fn a_second_worktree_reuses_the_verdicts_of_the_first() {
 
 #[test]
 fn claims_open_no_file_of_the_project() {
-    let project = project("open loan\nsig Shelf {}\n", "");
-    project.write("src/shelf/loan.als", "sig Loan {}\n");
-    let run = project.run(&["check"], "");
-    assert_eq!(run.code(), 1, "{}", run.stdout());
-    let refused = |line: &str| line.starts_with("error: claim: src/shelf/CONCEPT.als");
-    assert!(run.stdout().lines().any(refused), "{}", run.stdout());
+    for (claims, place, module) in [
+        ("open loan\nsig Shelf {}\n", "1:1", "loan"),
+        ("module src/shelf\nopen util/ordering[Shelf] as o\n  open src/loan as l\nsig Shelf {}\n", "3:3", "src/loan"),
+        ("open util/ordering[Shelf]\nopen loan/ordering[Shelf]\nsig Shelf {}\n", "2:1", "loan/ordering"),
+    ] {
+        let project = project(claims, "");
+        project.write("src/shelf/loan.als", "sig Loan {}\n");
+        let said = format!(
+            "{place}: claims open no module but those of Alloy's own library, and `{module}` is not one of them"
+        );
+        assert_eq!(findings(&project.run(&["check"], "")), [said]);
+    }
 }
 
 /// A line `module` with a path tells Alloy how far above the claims to look for what they open: here, from the root of

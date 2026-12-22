@@ -27,6 +27,8 @@ const SOURCE: &str = include_str!("java/FourLoopsRunner.java");
 /// as a change to the runner may.
 const PROTOCOL: &str = include_str!("alloy.rs");
 const CLASS: &str = "FourLoopsRunner";
+/// The path by which Alloy knows the claims, and may name them in a refusal; no file is there.
+pub const PLACE: &str = "/claims/CONCEPT.als";
 /// The native solvers that Alloy 6.2 loads from a file named by `alloy.native.lib.<name>`.
 const NATIVES: [&str; 2] = ["minisat", "glucose"];
 

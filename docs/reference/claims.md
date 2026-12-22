@@ -167,6 +167,14 @@ has a verdict:
 error: claim: src/run/CONCEPT.als:4:21: The name "Wrok" cannot be found.
 ```
 
+A module that is not in Alloy's own library is refused at the line that opens it, by the name that stands there:
+
+```console
+error: claim: src/shelf/CONCEPT.als:1:1: claims open no module but those of Alloy's own library, and `loan` is not one of them
+```
+
+Where a message of Alloy names the file, it gives the path of the claims from the project's root.
+
 Where a word that Alloy keeps for itself, such as `since`, `set` or `open`, stands as a name, the finding names the
 word before it gives Alloy's message, which says only which marks could stand there:
 
