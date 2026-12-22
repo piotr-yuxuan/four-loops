@@ -4,6 +4,7 @@
 mod check;
 mod command_line;
 mod entry_accepted;
+mod entry_revised;
 mod project;
 mod question_answered;
 mod terminal;

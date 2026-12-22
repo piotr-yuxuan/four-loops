@@ -1,0 +1,95 @@
+# The page of concepts
+
+The page gives every agent the project's words before it writes. It stands in `AGENTS.md`, at the
+project's root, which coding agents read when a session starts. Beside it, a `CLAUDE.md` in each
+concept's folder gives an agent the concept's whole [entry](entry.md) when it opens a file there.
+
+`four-loops page` writes both from the entries, and `four-loops check` compares them with what it would
+write, so that neither can drift from the entries. Nobody edits them by hand.
+
+## Where the page stands
+
+The page stands between two marks, each on a line of its own:
+
+```markdown
+<!-- four-loops:page: written by `four-loops page` from the CONCEPT.md files; edit those, not this -->
+...
+<!-- /four-loops:page -->
+```
+
+The opening mark is a line that begins with `<!-- four-loops:page`, whatever follows. The closing one is
+the line `<!-- /four-loops:page -->`.
+
+| `AGENTS.md` | What `four-loops page` does |
+|---|---|
+| holds one pair of marks | writes the page in its place, marks included; every other byte stays as it was |
+| holds no mark | adds the page at its end, after a blank line |
+| does not exist | creates it, with the page alone |
+| is a link to another file of the project | does the same in that file, and the link stays |
+| holds one mark without the other, or more than one pair | writes nothing, and names the line of the mark that is out of place; `check` gives an error |
+
+When a `CONCEPT.md` does not read, `four-loops page` writes nothing at all, and gives what is wrong with it.
+`check` then compares every line but that one's.
+
+## The opening
+
+The page opens with what an agent does with the words: use each for what it means here; look for the
+concept that already holds an idea before adding to the code; keep to [the walls](walls.md); propose a
+change of an entry rather than make it; run `four-loops check` before each commit. The folders that it
+names, that of the synchronizations and that of the shared values, come from [the settings](settings.md).
+
+## The line of a concept
+
+After the opening comes one line for each concept that has a `CONCEPT.md`, sorted by folder:
+
+```markdown
+- **Run** (`src/run/`): carry out a piece of work and say how it ended, so that nobody has to guess whether it was done. Avoid: result (say outcome), job (say run), status (say outcome, once the run has ended). Done only there: deciding how a piece of work ended.
+```
+
+| Part | Comes from |
+|---|---|
+| The name | the entry's title |
+| The folder | where the entry lies, from the project's root |
+| What it is for | the first sentence of *Purpose*, which ends at the first full stop, question mark or exclamation mark that a space or the end follows |
+| `Avoid:` | *Words to avoid*, in their order; left out when there is none |
+| `Done only there:` | *Done here and nowhere else*, whole |
+
+The texts are put on one line. Their first letter is put in lower case, unless the first word holds
+another capital, as `SQL` does.
+
+A word to avoid is followed, in brackets, by what to say instead and by the note, where the entry gives
+some: `job (say run)`, `status (say outcome, once the run has ended)`, `rule (a claim is to be broken, not
+obeyed)`, or `layer` alone.
+
+A concept that is only proposed has no line until its entry is accepted.
+
+## The file of a folder
+
+The `CLAUDE.md` of each concept's folder holds two lines: a comment that says who writes it, and the
+import of the entry.
+
+```markdown
+<!-- Written by `four-loops page`: an edit here is lost; the owner edits CONCEPT.md. -->
+@CONCEPT.md
+```
+
+A `CLAUDE.md` that lies there already is replaced: what it says of the concept belongs in the entry, and
+the rest in the `AGENTS.md` of the root.
+
+## Out of step
+
+`four-loops check` compares the page line by line:
+
+- the opening, the marks and the order of the lines must be what `four-loops page` would write;
+- so must the line of each concept: it is out of step when it differs, when it is missing, and when it is
+  left over from a concept that is gone.
+
+```text
+error: page: AGENTS.md is out of step with the entries: `four-loops page` writes it again
+awaiting the owner: page: AGENTS.md is out of step with an entry that awaits them: their `accept` writes it again, as `four-loops page` does
+```
+
+A concept whose entry awaits the owner, because it is new, was edited in place or is gone, may put its own line and
+its folder's file out of step. That is said as awaiting the owner, and fails nothing. Anything else that is
+out of step is an error, which `four-loops page` mends. For a concept that awaits, a line edited by hand
+cannot be told from a line that waits, since only digests of the accepted text are kept.

@@ -36,7 +36,7 @@ fn accept(project: &Project, named: &[&str], line: &str) -> Run {
 
 /// The lines of a check that await the owner.
 fn awaiting(project: &Project) -> Vec<String> {
-    let lines = project.run(&["check"], "").lines(0).into_iter();
+    let lines = project.check(0).into_iter();
     lines.filter_map(|line| line.strip_prefix("awaiting the owner: ").map(str::to_owned)).collect()
 }
 
@@ -62,7 +62,7 @@ fn passed(project: &Project, awaiting: &str, command: &str) -> String {
 #[test]
 fn an_entry_never_accepted_awaits_the_owner_and_passes() {
     let project = project();
-    let lines = project.run(&["check"], "").lines(0);
+    let lines = project.check(0);
     let verdict = passed(&project, "1 awaits", "accept");
     assert_eq!(lines, ["awaiting the owner: acceptance: Shelf was never accepted", "claims: none", &verdict]);
 }
@@ -70,13 +70,14 @@ fn an_entry_never_accepted_awaits_the_owner_and_passes() {
 #[test]
 fn an_entry_changed_since_awaits_the_owner_and_passes() {
     let project = accepted();
-    assert_eq!(project.run(&["check"], "").lines(0), ["claims: none", "passed"]);
+    assert_eq!(project.check(0), ["claims: none", "passed"]);
     project.write(ENTRY, &entry("Shelf").replace("A catalogue.", "A catalogue, nor a room."));
     let changed = format!("acceptance: Shelf changed since {}: {ENTRY}", today(&project));
     assert_eq!(awaiting(&project), [changed]);
     project.write(ENTRY, &entry("Shelf"));
     assert_eq!(awaiting(&project), Vec::<String>::new(), "it counts again as last accepted");
     project.git(&["mv", "src/shelf", "src/furniture"]);
+    project.ok(&["page"]);
     assert_eq!(awaiting(&project), Vec::<String>::new(), "a folder that moves asks nothing");
 }
 
@@ -85,7 +86,7 @@ fn a_first_proposal_awaits_the_owner_who_makes_it_the_entry() {
     let project = Project::new();
     project.configure("");
     project.write(PROPOSAL, "# Shelf\n");
-    assert_eq!(project.run(&["check"], "").lines(1).len(), 6 + 2, "each of the six sections required is missing");
+    assert_eq!(project.check(1).len(), 6 + 2, "each of the six sections required is missing");
     project.write(PROPOSAL, &entry("Shelf"));
     assert_eq!(awaiting(&project), [format!("acceptance: Shelf has a proposal: {PROPOSAL}")]);
     accept(&project, &["src/shelf"], "yes");
@@ -175,7 +176,7 @@ fn a_proposal_that_renames_a_concept_takes_one_yes() {
     let run = accept(&project, &["shelf"], "yes");
     assert!(run.stdout().contains("- # Shelf\n+ # Book case\n"), "{}", run.stdout());
     assert_eq!((exists(&project, RECORD), exists(&project, ".four-loops/accepted/book-case.toml")), (false, true));
-    assert_eq!(project.run(&["check"], "").lines(0), ["claims: none", "passed"]);
+    assert_eq!(project.check(0), ["claims: none", "passed"]);
 }
 
 /// A second concept under a name in use would share its record.
@@ -205,7 +206,7 @@ fn a_proposal_takes_the_name_of_a_gone_concept_once_the_owner_ended_it() {
     assert_eq!(run.code(), 0, "{}", run.stdout());
     assert!(run.stdout().contains("Ended: the acceptance of Loan."), "{}", run.stdout());
     assert!(run.stdout().contains("Accepted: Loan."), "{}", run.stdout());
-    assert_eq!(project.run(&["check"], "").lines(0), ["claims: none", "passed"]);
+    assert_eq!(project.check(0), ["claims: none", "passed"]);
 }
 
 /// The first of two proposals of one name takes it, and the second is then refused, in the same round.
@@ -236,7 +237,7 @@ fn a_name_that_a_concept_leaves_is_free_for_the_next() {
     project.write(PROPOSAL, &entry("Loan"));
     let run = project.at_terminal(&["accept"], "", &["yes", "yes"]);
     assert_eq!(run.code(), 0, "{}", run.stdout());
-    assert_eq!(project.run(&["check"], "").lines(0), ["claims: none", "passed"]);
+    assert_eq!(project.check(0), ["claims: none", "passed"]);
     assert_eq!(project.shell(run.stdout().lines().last().unwrap()).code(), 0, "{}", run.stdout());
     assert_eq!(changes(&project), "");
 }
@@ -315,7 +316,7 @@ fn an_open_question_awaits_the_owner_and_passes() {
     common::ask(&project, "one-shelf");
     let verdict = passed(&project, "1 awaits", "question answer one-shelf");
     let open = "awaiting the owner: question: one-shelf, about Shelf, is open";
-    assert_eq!(project.run(&["check"], "").lines(0), [open, "claims: none", &verdict]);
+    assert_eq!(project.check(0), [open, "claims: none", &verdict]);
 }
 
 #[test]
@@ -324,7 +325,7 @@ fn the_last_line_of_check_gives_the_command_that_answers_what_awaits() {
     for id in ["two-shelves", "one-shelf"] {
         common::ask(&project, id);
     }
-    let last = |status: i32| project.run(&["check"], "").lines(status).pop().unwrap();
+    let last = |status: i32| project.check(status).pop().unwrap();
     assert_eq!(last(0), passed(&project, "3 await", "accept"));
     // The command answers from any folder, as the line gives it.
     let command = last(0).split('`').nth(1).unwrap().to_owned();
@@ -545,7 +546,7 @@ fn a_record_that_does_not_read_is_mended_by_accepting_again() {
     let project = accepted();
     let record = project.read(RECORD);
     project.write(RECORD, &format!("<<<<<<< HEAD\n{record}"));
-    let lines = project.run(&["check"], "").lines(1);
+    let lines = project.check(1);
     assert!(lines[0].starts_with(&format!("error: acceptance: {RECORD} does not read: ")), "{lines:#?}");
     assert!(lines[0].contains("`four-loops accept shelf`"), "{lines:#?}");
     let run = accept(&project, &["shelf"], "yes");
@@ -605,7 +606,15 @@ fn a_round_that_an_error_ends_still_gives_its_commit() {
     let kept = project.git(&["show", "--format=%s", "--name-only", "HEAD"]);
     assert_eq!(
         kept.lines().collect::<Vec<_>>(),
-        ["Accept Loan", "", ".four-loops/accepted/loan.toml", "src/loan/CONCEPT.md"]
+        [
+            "Accept Loan",
+            "",
+            ".four-loops/accepted/loan.toml",
+            "AGENTS.md",
+            "src/loan/CLAUDE.md",
+            "src/loan/CONCEPT.md",
+            "src/reader/CLAUDE.md",
+        ]
     );
 }
 
@@ -674,14 +683,14 @@ fn accept_mends_a_record_in_a_merge_under_way() {
             project.commit(&format!("Accept in {branch}"));
         }
         assert_ne!(project.shell(&format!("git {joining} one")).code(), 0, "the two records conflict");
-        assert!(project.run(&["check"], "").lines(1)[0].contains("`four-loops accept shelf`"));
+        assert!(project.check(1)[0].contains("`four-loops accept shelf`"));
         let line = accept(&project, &["shelf"], "yes, three").lines(0).pop().unwrap();
         let run = project.shell(&format!("(cd / && {line}) && GIT_EDITOR=true git {ending}"));
         assert_eq!(run.code(), 0, "{line}\n{}", run.stderr());
         assert_eq!(changes(&project), "");
         assert_eq!(project.git(&["show", "-s", "--format=%s", "HEAD"]).trim_end(), title, "{line}");
         assert!(project.git(&["show", &format!("HEAD:{RECORD}")]).contains("words = \"three\""));
-        assert_eq!(project.run(&["check"], "").lines(0), ["claims: none", "passed"]);
+        assert_eq!(project.check(0), ["claims: none", "passed"]);
     }
 }
 
@@ -696,5 +705,5 @@ fn two_branches_that_accept_different_concepts_merge() {
         assert_eq!(project.shell(&line).code(), 0, "{line}");
     }
     project.git(&["merge", "-q", "--no-edit", "shelf"]);
-    assert_eq!(project.run(&["check"], "").lines(0), ["claims: none", "passed"]);
+    assert_eq!(project.check(0), ["claims: none", "passed"]);
 }

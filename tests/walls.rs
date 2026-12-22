@@ -1,0 +1,201 @@
+//! The walls as `four-loops check` finds them crossed, and their configuration for other tools, written by
+//! `four-loops page`. Expectations come from `docs/reference/walls.md`; each form of an import is a unit test of
+//! `src/wall/`.
+
+mod common;
+
+use common::{Project, entry};
+
+const RULES: &str = ".four-loops/walls/ast-grep.yml";
+const CONTRACTS: &str = ".four-loops/walls/import-linter.ini";
+
+/// A project with these files, whose concepts *Run* and *Importing* the owner accepted in these folders of `src/`.
+fn project(folders: [&str; 2], files: &[(&str, &str)]) -> Project {
+    let project = Project::new();
+    project.configure("");
+    for (path, text) in files {
+        project.write(path, text);
+    }
+    for (folder, name) in folders.into_iter().zip(["Run", "Importing"]) {
+        project.concept(folder, &entry(name), None);
+    }
+    let run = project.at_terminal(&["accept"], "", &["yes", "yes"]);
+    assert_eq!(run.code(), 0, "{}", run.stdout());
+    project
+}
+
+/// A crate whose *importing* imports what is given.
+fn rust(imports: &str) -> Project {
+    project(
+        ["run", "importing"],
+        &[
+            ("src/main.rs", "mod importing;\nmod run;\nmod shared;\nmod syncs;\npub struct Held;\n"),
+            ("src/run/mod.rs", "pub struct Outcome;\n"),
+            ("src/importing/mod.rs", imports),
+            ("src/shared/mod.rs", "pub fn day() {}\n"),
+            ("src/syncs/mod.rs", "use crate::{importing, run::Outcome};\n"),
+        ],
+    )
+}
+
+/// What a check says of the walls, with the line of its counts, once its exit status is the one expected.
+fn said(project: &Project, status: i32) -> Vec<String> {
+    let lines = project.run(&["check"], "").lines(status);
+    lines.into_iter().filter(|line| line.contains(": wall: ") || line.starts_with("walls: ")).collect()
+}
+
+fn stale(file: &str) -> String {
+    format!("error: wall: {file} is out of step with the entries: `four-loops page` writes it again")
+}
+
+#[test]
+fn check_fails_on_an_import_that_crosses_and_says_where_it_belongs() {
+    let project = rust("//! The import.\n\nuse crate::run::Outcome;\n");
+    assert_eq!(
+        said(&project, 1),
+        [
+            "error: wall: src/importing/mod.rs:3: `crate::run::Outcome` crosses the wall between importing and run. \
+             If this is a reaction of one to the other, it belongs in src/syncs/; if it is a name or a value without \
+             meaning, in src/shared/. Do not copy the type.",
+            "walls: 5 files and 3 imports read, 1 file in no concept's folder",
+        ]
+    );
+}
+
+#[test]
+fn what_lies_in_no_folder_of_the_settings_is_not_read() {
+    let project = rust("use crate::shared::day;\n");
+    project.write("tests/importing.rs", "use crate::run::Outcome;\n");
+    project.write("src/built/mod.rs", "use crate::run::Outcome;\n");
+    project.write(".gitignore", "built/\n");
+    assert_eq!(said(&project, 0), ["walls: 5 files and 3 imports read, 1 file in no concept's folder"]);
+}
+
+#[test]
+fn a_source_in_another_encoding_is_read() {
+    let project = project(["gallery/run", "gallery/importing"], &[("src/gallery/run/__init__.py", "")]);
+    let source = b"# -*- coding: latin-1 -*-\n# \xe9t\xe9\nfrom gallery.run import Outcome\n";
+    std::fs::write(project.root().join("src/gallery/importing/session.py"), source).unwrap();
+    let found = said(&project, 1);
+    assert!(found[0].starts_with("error: wall: src/gallery/importing/session.py:3: "), "{found:#?}");
+}
+
+#[test]
+fn code_beside_its_folder_is_noted_and_does_not_fail() {
+    let project = project(
+        ["run", "importing"],
+        &[
+            ("src/main.rs", "mod importing;\nmod run;\n"),
+            ("src/run.rs", "use crate::importing::Session;\n"),
+            ("src/importing.rs", "use crate::run::Outcome;\nuse std::fmt;\n"),
+        ],
+    );
+    assert_eq!(
+        said(&project, 0),
+        [
+            "note: wall: src/importing.rs: the code of importing is not in its folder yet: 1 of its imports will cross \
+             a wall once it is src/importing/mod.rs",
+            "note: wall: src/run.rs: the code of run is not in its folder yet: 1 of its imports will cross a wall once \
+             it is src/run/mod.rs",
+            "walls: 3 files and 2 imports read, 3 files in no concept's folder",
+        ]
+    );
+}
+
+#[test]
+fn python_code_beside_its_folder_is_noted_and_does_not_fail() {
+    let project = project(
+        ["gallery/run", "gallery/importing"],
+        &[
+            ("src/gallery/__init__.py", ""),
+            ("src/gallery/run.py", "class Outcome: ...\n"),
+            ("src/gallery/importing.py", "import json\nfrom gallery.run import Outcome\n"),
+        ],
+    );
+    let found = said(&project, 0);
+    let note = "note: wall: src/gallery/importing.py: the code of importing is not in its folder yet: 1 of its \
+                imports will cross a wall once it is src/gallery/importing/__init__.py";
+    assert_eq!(found[0], note, "{found:#?}");
+    assert_eq!(found.len(), 3, "a note for each file, then the counts: {found:#?}");
+}
+
+#[test]
+fn the_configuration_is_written_for_the_languages_of_the_concepts() {
+    let exists = |project: &Project, file: &str| project.root().join(file).exists();
+    let crossing = rust("use crate::run::Outcome;\n");
+    assert_eq!((exists(&crossing, RULES), exists(&crossing, CONTRACTS)), (true, false));
+    let packages = [("src/gallery/run/__init__.py", ""), ("src/gallery/importing/__init__.py", "")];
+    let python = project(["gallery/run", "gallery/importing"], &packages);
+    assert_eq!((exists(&python, RULES), exists(&python, CONTRACTS)), (false, true));
+}
+
+#[test]
+fn a_configuration_edited_by_hand_is_out_of_step() {
+    let project = rust("use crate::shared::day;\n");
+    let whole = project.read(RULES);
+    for edited in [whole.replace("severity: error", "severity: off"), String::new()] {
+        project.write(RULES, &edited);
+        assert_eq!(said(&project, 1)[0], stale(RULES), "{edited}");
+        project.ok(&["page"]);
+        assert_eq!(project.read(RULES), whole);
+    }
+}
+
+#[test]
+fn a_configuration_that_lacks_what_awaits_the_owner_does_not_fail() {
+    let project = rust("use crate::shared::day;\n");
+    project.write("src/late/mod.rs", "");
+    project.concept("late", &entry("Late loan"), None);
+    let awaits = format!(
+        "awaiting the owner: wall: {RULES} is out of step with an entry that awaits them: their `accept` writes it \
+         again, as `four-loops page` does"
+    );
+    assert_eq!(said(&project, 0)[0], awaits);
+    assert_eq!(project.at_terminal(&["accept"], "", &["yes"]).code(), 0);
+    assert_eq!(said(&project, 0).len(), 1, "the counts alone");
+    // An accepted concept that moves awaits nobody.
+    project.git(&["add", "-A"]);
+    project.git(&["mv", "src/late", "src/overdue"]);
+    assert_eq!(said(&project, 1)[0], stale(RULES));
+}
+
+#[test]
+fn a_configuration_of_a_concept_that_is_gone_awaits_the_owner() {
+    let project = rust("use crate::shared::day;\n");
+    std::fs::remove_dir_all(project.root().join("src/run")).unwrap();
+    let found = said(&project, 0);
+    assert!(found[0].starts_with(&format!("awaiting the owner: wall: {RULES} is out of step")), "{found:#?}");
+}
+
+#[test]
+fn a_configuration_that_would_hold_no_rule_is_removed() {
+    let packages = [("src/gallery/run/__init__.py", ""), ("src/gallery/importing/__init__.py", "")];
+    let project = project(["gallery/run", "gallery/importing"], &packages);
+    for (file, _) in packages {
+        std::fs::remove_file(project.root().join(file)).unwrap();
+    }
+    assert_eq!(said(&project, 1)[0], stale(CONTRACTS));
+    assert_eq!(project.ok(&["page"]), format!("removed: {CONTRACTS}\n"));
+    assert!(!project.root().join(CONTRACTS).exists());
+    assert_eq!(said(&project, 0).len(), 1, "the counts alone");
+    project.write(CONTRACTS, "[importlinter]\n");
+    assert_eq!(said(&project, 0).len(), 1, "a file that four-loops did not write");
+    project.ok(&["page"]);
+    assert_eq!(project.read(CONTRACTS), "[importlinter]\n");
+}
+
+/// The last concept is gone: once the owner says so, its walls go too, and the line for git knows it.
+#[test]
+fn accept_removes_a_configuration_that_would_hold_no_rule() {
+    let project = rust("use crate::shared::day;\n");
+    project.commit("Define run and importing");
+    std::fs::remove_dir_all(project.root().join("src/run")).unwrap();
+    std::fs::remove_dir_all(project.root().join("src/importing")).unwrap();
+    let found = said(&project, 0);
+    assert!(found[0].starts_with(&format!("awaiting the owner: wall: {RULES} is out of step")), "{found:#?}");
+    let run = project.at_terminal(&["accept"], "", &["yes", "yes"]);
+    assert_eq!(run.code(), 0, "{}", run.stdout());
+    assert!(!project.root().join(RULES).exists());
+    assert_eq!(project.shell(run.stdout().lines().last().unwrap()).code(), 0, "{}", run.stdout());
+    assert_eq!(project.git(&["ls-files", ".four-loops"]), "");
+}

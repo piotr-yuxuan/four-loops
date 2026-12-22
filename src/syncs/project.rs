@@ -186,6 +186,12 @@ impl Project {
         Ok(Project { root: root.to_owned(), settings, concepts, gone: gone.collect(), questions })
     }
 
+    /// The text of a file, none when it does not exist. The path is from the root.
+    pub fn text(&self, file: &str) -> Result<Option<String>, String> {
+        let place = self.root.join(file);
+        if place.exists() { file::read(&place).map(Some) } else { Ok(None) }
+    }
+
     /// Writes a file whole, its folder made when it is missing. The path is from the root.
     pub fn write(&self, file: &str, text: &str) -> Result<(), String> {
         let place = self.root.join(file);
