@@ -103,6 +103,12 @@ fn follow(page: &str) {
 }
 
 #[test]
+fn a_new_project_in_python_runs_as_written() {
+    common::alloy();
+    follow(include_str!("../docs/tutorials/a-new-project-in-python.md"));
+}
+
+#[test]
 fn a_page_is_followed_file_by_file_and_command_by_command() {
     let entry = common::entry("Shelf");
     let page = format!(
