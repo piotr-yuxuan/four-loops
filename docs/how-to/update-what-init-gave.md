@@ -23,7 +23,8 @@ and the walls' configuration again, and completes the settings.
 
 Do so in each project, even where `check` passes. The new version tells an agent what its names mean once an edit is made,
 which the settings of the first 0.2.0 do not ask for: until `init` has completed them, agents there are told nothing of the
-names that they add.
+names that they add. It also asks you its questions in Claude's own dialog, by the skill `open-questions`, which `init` brings with the
+settings that the dialog needs: until then, you [answer them](answer-a-question.md) at a terminal or in conversation.
 
 One thing `init` cannot put right: an entry that no longer reads. A new version may refuse what an older one lost without a
 word, such as two words in one bullet, `- rack, stand: say shelf`. `check` names the line, and the mending is a change like any
@@ -39,16 +40,19 @@ First see that git holds every change that you made to these files. What was nev
 $ git status --short --ignored .claude
 ```
 
-If that prints anything, commit it. A line that begins with `!!` is a file that git ignores: keep a copy of it yourself. Then:
+If that prints anything, commit it. A line that begins with `!!` is a file that git ignores: keep a copy of it yourself. Then
+remove them. `rm` says of a skill that your project never had, as `open-questions` may be, that there is no such folder, and removes the
+others:
 
 ```console
-$ rm -r .claude/skills/concept-design .claude/skills/cold-reader .claude/skills/reader-of-meaning .claude/agents/cold-reader.md
+$ rm -r .claude/skills/concept-design .claude/skills/cold-reader .claude/skills/open-questions .claude/skills/reader-of-meaning .claude/agents/cold-reader.md
 $ four-loops init python
 created: .claude/agents/cold-reader.md
 completed: .claude/settings.json
 created: .claude/skills/cold-reader/SKILL.md
 created: .claude/skills/concept-design/SKILL.md
 ...
+created: .claude/skills/open-questions/SKILL.md
 created: .claude/skills/reader-of-meaning/SKILL.md
 completed: AGENTS.md
 left as it is: CLAUDE.md
