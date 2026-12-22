@@ -7,7 +7,7 @@ use super::command_line::Stop;
 use super::project::{Found, Project};
 use super::terminal;
 use crate::acceptance::{self, Standing};
-use crate::shared::path;
+use crate::shared::{file, path};
 use crate::{concept, page, wall};
 
 /// A file made from the entries that is not what they give.
@@ -42,8 +42,8 @@ pub fn write(project: &Project) -> Result<Vec<OutOfStep>, Stop> {
     Ok(files)
 }
 
-/// All that is to be written again; nothing while an entry does not read, or while the page or a folder's file has no
-/// place.
+/// All that is to be written again; nothing while an entry does not read, while the page or a folder's file has no
+/// place, or while a link stands on the way to a file.
 pub fn out_of_step(project: &Project) -> Result<Vec<OutOfStep>, Stop> {
     let unread = |found: &Found| -> String {
         let problems = found.written.iter().filter_map(|entry| entry.as_ref().err()).flatten();
@@ -59,6 +59,8 @@ pub fn out_of_step(project: &Project) -> Result<Vec<OutOfStep>, Stop> {
         unable => unable,
     })?;
     files.extend(configurations(project, &project.walls()?)?);
+    let linked = files.iter().try_for_each(|made| file::unlinked(&project.root, &made.file));
+    linked.map_err(|reason| Stop::Refused(format!("nothing is written: {reason}")))?;
     Ok(files)
 }
 

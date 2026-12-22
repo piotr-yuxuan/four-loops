@@ -31,6 +31,18 @@ pub fn below(folder: &Path) -> Result<Vec<PathBuf>, String> {
     Ok(files)
 }
 
+/// Refuses, with the reason, a file that is to change and that is reached through a link, from this folder on: what the
+/// link leads to may serve others.
+pub fn unlinked(folder: &Path, file: &str) -> Result<(), String> {
+    let mut parts = Path::new(file).ancestors().filter(|part| !part.as_os_str().is_empty());
+    parts.find(|part| folder.join(part).is_symlink()).map_or(Ok(()), |link| {
+        Err(format!(
+            "{} is a link, and it lacks what four-loops needs there. Put a file or a folder in its place",
+            link.display()
+        ))
+    })
+}
+
 /// Replaces a file's content through a temporary file in its folder and a rename, so that no
 /// reader ever sees it half written. The folder is made when it is missing. A file replaced keeps its
 /// permissions, and a new one has those that the user's mask leaves to any file.

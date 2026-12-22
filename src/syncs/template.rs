@@ -282,16 +282,9 @@ impl Given {
         }
     }
 
-    /// Writes a file whole, or removes one that is to have no text, unless it is reached through a link: what the link
-    /// leads to may serve others.
+    /// Writes a file whole, or removes one that is to have no text, unless it is reached through a link.
     fn write(&self, file: &str, text: Option<&str>) -> Result<(), String> {
-        let parts = Path::new(file).ancestors().filter(|part| !part.as_os_str().is_empty());
-        if let Some(link) = parts.into_iter().find(|part| self.root.join(part).is_symlink()) {
-            return Err(format!(
-                "{} is a link, and it lacks what four-loops needs there. Put a file or a folder in its place",
-                link.display()
-            ));
-        }
+        file::unlinked(&self.root, file)?;
         let place = self.root.join(file);
         let done = text.map_or_else(|| std::fs::remove_file(&place), |text| file::put(&place, text.as_bytes()));
         done.map_err(|error| error.to_string())

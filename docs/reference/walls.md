@@ -169,4 +169,5 @@ is, and lacks only the folders of concepts that await the owner, or has too many
 and fails nothing. A folder that holds no entry any more counts as one of these while some concept that the
 owner accepted is gone, since what they accepted does not say in which folder it was.
 
-Out of step in anything else is an error, which `four-loops page` mends.
+Out of step in anything else is an error, which `four-loops page` mends, but for a file that is a link or
+lies in a folder that is one: it then [writes nothing](commands.md#page), and names the link.

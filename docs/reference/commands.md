@@ -126,5 +126,6 @@ alone; when all are, it says so. `four-loops accept` does the same after each ac
 a concept that was only proposed.
 
 It writes nothing at all, says why and exits 1 when a `CONCEPT.md` does not read, when the markers of the
-page are [not one pair](page.md#where-the-page-stands), or when a link stands [where it would
-write](page.md#the-file-of-a-folder).
+page are [not one pair](page.md#where-the-page-stands), or when a file that it would write or remove is a link or lies
+in a folder that is one: what a link leads to may serve other projects. An `AGENTS.md` that leads to another file of the
+project [is no such case](page.md#where-the-page-stands).

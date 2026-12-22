@@ -285,6 +285,35 @@ fn a_configuration_that_would_hold_no_rule_is_removed() {
     assert_eq!(project.read(CONTRACTS), "[importlinter]\n");
 }
 
+/// What a link leads to may serve other projects.
+#[test]
+fn a_configuration_reached_through_a_link_is_neither_written_nor_removed() {
+    for (link, file) in [(RULES, "ast-grep.yml"), (".four-loops/walls", "rules/ast-grep.yml")] {
+        let project = rust("use crate::shared::day;\n");
+        let place = project.root().join(link);
+        project.shell(&format!("mkdir ours && mv {link} ours/{}", file.split('/').next().unwrap())).lines(0);
+        let ours = project.root().join("ours").join(file.split('/').next().unwrap());
+        std::os::unix::fs::symlink(&ours, &place).unwrap();
+        assert_eq!(project.ok(&["page"]), "Everything is in step with the entries: nothing is written.\n");
+        let (ours, edited) = (format!("ours/{file}"), "# Written by hand\n");
+        project.write(&ours, edited);
+        std::fs::remove_file(project.root().join("src/run/CLAUDE.md")).unwrap();
+        assert_eq!(said(&project, 1)[0], stale(RULES));
+        let refusal = format!("{link} is a link, and it lacks what four-loops needs there.");
+        let page = project.run(&["page"], "");
+        assert_eq!((page.code(), page.stdout()), (1, String::new()));
+        assert!(page.stderr().starts_with(&format!("error: nothing is written: {refusal}")), "{}", page.stderr());
+        // An acceptance stands all the same, and says it.
+        project.concept("late", &entry("Late loan"), None);
+        let screen = project.at_terminal(&["accept"], "", &["yes"]).stdout();
+        assert!(screen.contains("Accepted: Late loan.") && screen.contains(&refusal), "{screen}");
+        let init = project.run(&["init", "rust"], "");
+        assert!(init.code() == 1 && init.stderr().contains(&refusal), "{}", init.stderr());
+        assert!(place.is_symlink() && project.read(&ours) == edited, "{link}");
+        assert!(!project.root().join("src/run/CLAUDE.md").exists(), "nothing at all is written");
+    }
+}
+
 /// The last concept is gone: once the owner says so, its walls go too, and the line for git knows it.
 #[test]
 fn accept_removes_a_configuration_that_would_hold_no_rule() {
