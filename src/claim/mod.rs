@@ -16,7 +16,7 @@ use crate::shared::file::put;
 pub use alloy::Failure;
 use alloy::{Runner, Setup};
 pub use checks::{Claim, Kind, Outcome, Report, Verdict};
-pub use counterexample::{Atom, Counterexample, Variable};
+pub use counterexample::Counterexample;
 pub use settings::Settings;
 
 /// The name of the file of a concept's claims, in its folder.
@@ -125,6 +125,7 @@ impl Checker {
 
 #[cfg(test)]
 mod tests {
+    use super::checks::Kind;
     use super::*;
 
     /// The report of a text of claims under these settings, checked in a cache of its own.

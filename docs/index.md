@@ -27,10 +27,12 @@ thing, to look something up, and to understand why.
 - [Acceptance](reference/acceptance.md): what awaits the owner, how they accept or decline it, and what is recorded.
 - [Questions](reference/questions.md): a decision put to the owner as a case with two endings, and their answer.
 - [Commands](reference/commands.md): what each prints, and its exit statuses.
+- [The template](reference/template.md): what `four-loops init` gives a project, and what it does to a file that is there.
 - [The page of concepts](reference/page.md): what every agent is given before it writes, and from what.
 - [The walls between concepts](reference/walls.md): what may import what, and what a crossing says.
+- [The hook](reference/hook.md): what an agent of Claude Code is refused, and what a subagent is given.
 - [Settings](reference/settings.md): `four-loops.toml`, and where a project's concepts are found.
-- [Environment](reference/environment.md): the variables that four-loops reads.
+- [Environment](reference/environment.md): the variables that four-loops reads, and where it looks for Alloy.
 
 ## Understand why
 

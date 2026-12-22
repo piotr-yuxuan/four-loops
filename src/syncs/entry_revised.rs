@@ -43,9 +43,29 @@ pub fn page(project: &Project) -> Result<u8, Stop> {
 }
 
 /// Writes each file made from the entries that is not what they give, removes what they give no more, and gives
-/// these files. It changes none at all while an entry does not read, while the marks of the page are no pair, or
-/// while a text that somebody wrote would be lost.
+/// these files.
 pub fn write(project: &Project) -> Result<Mended, Stop> {
+    let Given { differing, removed } = given(project)?;
+    for (file, text) in &differing {
+        project.write(file, text)?;
+    }
+    for file in &removed {
+        project.remove(file)?;
+    }
+    Ok(Mended { written: differing.into_iter().map(|(file, _)| file).collect(), removed })
+}
+
+/// What the entries ask of the files made from them, from the root.
+pub struct Given {
+    /// Each file that is not what they give, with the text that they give.
+    pub differing: Vec<(String, String)>,
+    /// Those for which they give nothing any more.
+    pub removed: Vec<String>,
+}
+
+/// What the entries ask of the files made from them; nothing while an entry does not read, or while the marks of the
+/// page are no pair.
+pub fn given(project: &Project) -> Result<Given, Stop> {
     let unread = |found: &Found| -> String {
         let problems = found.written.iter().filter_map(|entry| entry.as_ref().err()).flatten();
         let file = format!("{}/{}", found.concept.folder, concept::FILE);
@@ -59,36 +79,27 @@ pub fn write(project: &Project) -> Result<Mended, Stop> {
     let text = project.text(&host)?.unwrap_or_default();
     let put = words(project).put(&text);
     let put = put.map_err(|mark| Stop::Refused(format!("nothing is written: {host}:{}: {mark}", mark.line)))?;
-    let lost =
-        |file: &String| matches!(project.text(file), Ok(Some(text)) if page::by_hand(&text)) && !project.in_git(file);
-    if let Some(file) = folder_files(project).map(|(_, file)| file).find(lost) {
-        return Err(Stop::Refused(format!(
-            "nothing is written: {file} holds a text that would be lost, since git does not hold it: move what it says \
-             into the entry or into {host}, and remove it, or commit it"
-        )));
-    }
     let mut files = vec![(host, put)];
-    files.extend(folder_files(project).map(|(_, file)| (file, page::folder_file(concept::FILE))));
+    for (_, file) in folder_files(project) {
+        let text = page::folder_file(concept::FILE, &project.text(&file)?.unwrap_or_default());
+        files.push((file, text));
+    }
     let (walls, _) = walls(project)?;
-    let mut mended = Mended::default();
+    let mut given = Given { differing: Vec::new(), removed: Vec::new() };
     for tool in wall::Tool::ALL {
         let file = tool.file().to_owned();
         match walls.configuration(tool) {
             Some(text) => files.push((file, text)),
-            None if walls.out_of_step(tool, project.text(&file)?.as_deref()).is_some() => mended.removed.push(file),
+            None if walls.out_of_step(tool, project.text(&file)?.as_deref()).is_some() => given.removed.push(file),
             None => {}
         }
     }
     for (file, text) in files {
         if !holds(project, &file, &text)? {
-            project.write(&file, &text)?;
-            mended.written.push(file);
+            given.differing.push((file, text));
         }
     }
-    for file in &mended.removed {
-        project.remove(file)?;
-    }
-    Ok(mended)
+    Ok(given)
 }
 
 /// Compares the page and the folders' files with the entries, but the line of an entry that does not read; or says
@@ -112,7 +123,8 @@ pub fn verify_page(project: &Project) -> Result<Vec<OutOfStep>, String> {
         files.push(OutOfStep { file: host, awaits: !differs.opening && names.iter().all(awaits) });
     }
     for (found, file) in folder_files(project) {
-        if !holds(project, &file, &page::folder_file(concept::FILE))? {
+        let written = project.text(&file)?.unwrap_or_default();
+        if page::folder_file(concept::FILE, &written) != written {
             files.push(OutOfStep { file, awaits: revised(found) });
         }
     }
