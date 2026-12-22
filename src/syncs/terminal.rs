@@ -10,15 +10,26 @@ pub fn attended(who: &str) -> Result<(), Stop> {
     if std::io::stdin().is_terminal() { Ok(()) } else { Err(Stop::Refused(who.to_owned())) }
 }
 
-/// Prints a text to whoever is to judge it. A character that the terminal would obey, or that shows nothing or
-/// reorders a line, could hide what they judge: it is written as `\u{1b}`. The end of a line is `\n` or `\r\n`.
+/// Prints a text to whoever is to judge it, with nothing hidden.
 pub fn show(text: &str) {
+    print!("{}", escaped(text));
+}
+
+/// A text as a terminal is to have it. A character that the terminal would obey, or that shows nothing or
+/// reorders a line, could hide what the reader judges: it is written as `\u{1b}`. These are the control
+/// characters but the newline and the tab, what Unicode lists as `Default_Ignorable_Code_Point`, the separators
+/// U+2028 and U+2029, the marks of direction and those of annotations. The end of a line is `\n` or `\r\n`.
+pub fn escaped(text: &str) -> String {
     let hides = |c: char| {
-        (c.is_control() && !['\n', '\t'].contains(&c))
-            || matches!(c, '\u{61c}' | '\u{200b}'..='\u{200f}' | '\u{2028}'..='\u{202e}' | '\u{2060}'..='\u{2069}' | '\u{feff}')
+        let listed = matches!(c,
+            '\u{ad}' | '\u{34f}' | '\u{61c}' | '\u{115f}'..='\u{1160}' | '\u{17b4}'..='\u{17b5}'
+            | '\u{180b}'..='\u{180f}' | '\u{200b}'..='\u{200f}' | '\u{2028}'..='\u{202e}' | '\u{2060}'..='\u{206f}'
+            | '\u{3164}' | '\u{fe00}'..='\u{fe0f}' | '\u{feff}' | '\u{ffa0}' | '\u{fff0}'..='\u{fffb}'
+            | '\u{1bca0}'..='\u{1bca3}' | '\u{1d173}'..='\u{1d17a}' | '\u{e0000}'..='\u{e0fff}');
+        listed || (c.is_control() && !['\n', '\t'].contains(&c))
     };
     let seen = |c: char| if hides(c) { c.escape_unicode().to_string() } else { c.to_string() };
-    print!("{}", text.replace("\r\n", "\n").chars().map(seen).collect::<String>());
+    text.replace("\r\n", "\n").chars().map(seen).collect()
 }
 
 /// Asks for a line, at a prompt at the start of one, and gives it; none at the end of the input.

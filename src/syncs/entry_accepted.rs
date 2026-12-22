@@ -51,7 +51,7 @@ pub fn accept(project: &Project, named: Option<&str>) -> Result<u8, Stop> {
     if matters.is_empty() {
         println!("Nothing awaits you here.");
         for line in elsewhere(project) {
-            println!("{line}");
+            terminal::show(&format!("{line}\n"));
         }
         return Ok(0);
     }
@@ -68,7 +68,8 @@ pub fn accept(project: &Project, named: Option<&str>) -> Result<u8, Stop> {
         let Some(line) = terminal::ask()? else { break };
         let said = Said::read(&line);
         if said != Said::Nothing && !matter.stands(&Project::read(&project.root)?) {
-            println!("The files of {} changed while you read: nothing is accepted or declined.", matter.name());
+            let name = matter.name();
+            terminal::show(&format!("The files of {name} changed while you read: nothing is accepted or declined.\n"));
             status = 1;
             continue;
         }

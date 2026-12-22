@@ -292,6 +292,40 @@ fn a_control_character_is_shown_escaped() {
     assert!(screen.contains(shown), "{screen}");
 }
 
+/// A sentence in the characters that Unicode calls tags reaches whoever reads the text, and no screen.
+#[test]
+fn a_character_that_shows_nothing_is_shown_escaped() {
+    let project = project();
+    let tags: String = "yes".chars().map(|c| char::from_u32(0xe0000 + u32::from(c)).unwrap()).collect();
+    let hidden = format!("A catalogue.{tags}\u{ad}\u{34f}\u{115f}\u{180e}\u{206a}\u{3164}\u{fe0f}\u{ffa0}\u{e0100}");
+    project.write(ENTRY, &entry("Shelf").replace("A catalogue.", &hidden));
+    let screen = accept(&project, &[], "").stdout();
+    let shown = r"A catalogue.\u{e0079}\u{e0065}\u{e0073}\u{ad}\u{34f}\u{115f}\u{180e}\u{206a}\u{3164}\u{fe0f}\u{ffa0}\u{e0100}";
+    assert!(screen.contains(shown), "{screen}");
+}
+
+/// A title is an agent's to write, and could draw another line over the one that holds it.
+#[test]
+fn a_title_reaches_no_terminal_unescaped() {
+    let (title, shown) = ("Shelf\u{1b}[2K\u{1b}[1G", r"Shelf\u{1b}[2K\u{1b}[1G");
+    let project = accepted();
+    project.git(&["worktree", "add", "-q", ".worktree/busy"]);
+    let other = project.root().join(".worktree/busy").join(ENTRY);
+    std::fs::write(&other, entry(title)).unwrap();
+    project.write(".four-loops/questions/one.toml", "\"\\u001b[2K\" = 1\n");
+    let screens = [
+        accept(&project, &[], "").stdout(),
+        project.shell("cd .worktree/busy && four-loops check").stdout(),
+        project.run(&["question", "show", "one"], "").stderr(),
+    ];
+    for (screen, shown) in screens.iter().zip([shown, shown, r"\u{1b}[2K"]) {
+        assert!(screen.contains(shown) && !screen.contains('\u{1b}'), "{screen:?}");
+    }
+    project.write(ENTRY, &entry(title));
+    let changed = project.at_terminal(&["accept"], &format!("echo 'And more.' >> {ENTRY}"), &["yes"]).stdout();
+    assert!(changed.contains("changed while you read") && !changed.contains('\u{1b}'), "{changed:?}");
+}
+
 #[test]
 fn a_file_changed_while_the_owner_reads_is_not_accepted() {
     let project = accepted();

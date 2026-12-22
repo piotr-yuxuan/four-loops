@@ -87,8 +87,10 @@ What the owner was shown is what is accepted: when a file of the concept changed
 accepted or declined, and they are told so.
 
 A character that a terminal would obey, that shows nothing or that reorders a line is shown as
-`\u{1b}`: every control character but the newline and the tab, and U+061C, U+200B to U+200F,
-U+2028 to U+202E, U+2060 to U+2069 and U+FEFF.
+`\u{1b}`, here and in all that `check` and the refusals print: every control character but the newline and
+the tab; those that show nothing, which Unicode lists as `Default_Ignorable_Code_Point`, such as
+the soft hyphen, the variation selectors and the tags; the marks of direction, U+202A to U+202E and U+2066 to
+U+2069; the separators U+2028 and U+2029; the marks of annotations, U+FFF9 to U+FFFB.
 
 A concept is not put to the owner, and the reason is printed, when its entry does not read or when a
 proposal gives it the name of another concept. `four-loops decline` still removes such a proposal.
