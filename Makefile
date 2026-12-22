@@ -30,6 +30,7 @@ concepts:
 
 # The binary where the `four-loops` first on PATH stands, which the edit hook runs, taken
 # to be `<root>/bin/four-loops` as cargo installs it; else in cargo's own root.
+# Not to be run before the binary has the command `hook` again: see AGENTS.md, *Workflow*.
 install:
 	@bin=$$(command -v four-loops); \
 	cargo install --locked --force --path . $${bin:+--root "$$(dirname "$$(dirname "$$bin")")"}

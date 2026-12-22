@@ -341,6 +341,18 @@ mod tests {
     }
 
     #[test]
+    fn the_entries_that_the_skills_show_read_whole() {
+        for (skill, name) in [
+            (include_str!("../../.claude/skills/concept-design/criteria.md"), "Run"),
+            (include_str!("../../.claude/skills/concept-design/example.md"), "Wall"),
+        ] {
+            let shown = skill.split("```markdown\n").skip(1).filter_map(|rest| rest.split("\n```").next());
+            let names: Vec<String> = shown.map(|entry| Entry::read(entry).unwrap().name).collect();
+            assert_eq!(names, [name]);
+        }
+    }
+
+    #[test]
     fn sections_come_in_any_order_and_three_may_be_left_out() {
         let text = "# Shelf\n## Done here and nowhere else\nd\n## What it is not\nn\n## Actions\na\n## State\ns\n\
                     ## Generic over\ng\n## Operational principle\no\n## Purpose\np\n";

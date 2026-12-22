@@ -112,6 +112,7 @@ them.
   since a small scope may lack the atoms that would let it pass.
 - A **consistency check that fails stops the rest**: with no instance at all, every other verdict
   would be empty.
+- A failure of *distinct* means that one idea is declared twice: keep one of the two declarations.
 - **An action that can never happen** makes every claim about it hold for nothing, which is why a
   predicate is checked too. One that a `run` names, as `run finish for 6` does, is left to that
   command and to its scope: a story of six moments does not fit in five. A predicate that a `run`
