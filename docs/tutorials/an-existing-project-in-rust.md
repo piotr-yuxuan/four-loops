@@ -455,10 +455,10 @@ goes on with the other pictures and, after the last one, says that the run is do
 holidays ended.
 
 1. It failed, because of beach.jpg. What was said after that is refused.
-   The entry of Run would then say: "A run ends once, and what it says after is refused."
+   The entry would then say: "A run ends once, and what it says after is refused."
 
 2. It is done. The last word counts.
-   The entry of Run would then say: "A run may end again, and its last outcome counts."
+   The entry would then say: "A run may end again, and its last outcome counts."
 
 Answer `1`, `2` or `neither`, with words after it if you like, or `not yet`. Anything else changes nothing.
 > 1, a missing picture must show

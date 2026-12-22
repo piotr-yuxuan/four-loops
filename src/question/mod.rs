@@ -180,7 +180,7 @@ impl Question {
         for (number, ending) in (1..).zip(&self.endings) {
             shown.push_str(&format!("\n{number}. {}\n", ending.happens.trim()));
             if let Some(says) = &ending.says {
-                shown.push_str(&format!("   The entry of {} would then say: \"{}\"\n", self.about, says.trim()));
+                shown.push_str(&format!("   The entry would then say: \"{}\"\n", says.trim()));
             }
         }
         shown
@@ -306,8 +306,8 @@ mod tests {
             Ending { happens: "The book waits.".into(), says: Some("A book waits for its reader.\n".into()) },
             Ending { happens: "The book goes back.".into(), says: None },
         ];
-        let before = Question { about: "Queue".into(), endings, ..asked() }.before();
-        let shown = "\n1. The book waits.\n   The entry of Queue would then say: \"A book waits for its reader.\"\n\
+        let before = Question { about: "how long a book waits".into(), endings, ..asked() }.before();
+        let shown = "\n1. The book waits.\n   The entry would then say: \"A book waits for its reader.\"\n\
                      \n2. The book goes back.\n";
         assert!(before.ends_with(shown), "{before}");
     }

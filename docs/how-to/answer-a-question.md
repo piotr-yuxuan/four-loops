@@ -36,10 +36,10 @@ Ada puts ten pictures in the album Holidays, and chooses the one of the beach as
 beach out of the album. She opens the list of albums.
 
 1. Holidays is there without a cover, until she chooses another.
-   The entry of Album would then say: "An album whose cover is taken out has no cover, until another is chosen."
+   The entry would then say: "An album whose cover is taken out has no cover, until another is chosen."
 
 2. Holidays still shows the beach.
-   The entry of Album would then say: "The cover of an album stays when its picture is taken out."
+   The entry would then say: "The cover of an album stays when its picture is taken out."
 
 Answer `1`, `2` or `neither`, with words after it if you like, or `not yet`. Anything else changes nothing.
 >

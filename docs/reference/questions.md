@@ -89,7 +89,7 @@ followed = 2026-12-24
 ## show
 
 `four-loops question show <id>` prints the case and its endings, each with the sentence that it says, if any: `The entry
-of Run would then say: "A run ends once, and what it says after is refused."` It says nothing of the recommendation, not even that
+would then say: "A run ends once, and what it says after is refused."` It says nothing of the recommendation, not even that
 there is one, until the question is answered; then it prints the answer and the recommendation too. While the question
 [awaits the owner](#what-follows-from-an-answer), it ends with the whole command by which they answer it. Without an id,
 it prints each open question so.
