@@ -142,16 +142,21 @@ src/claim/settings.rs
                      the table `[claims]` of `four-loops.toml`
 src/claim/java/      the runner, one Java file embedded in the binary, and Kodkod's
                      MiniSat prover as upstream fixed it
-src/acceptance/      Acceptance, Question, Page, Wall, Advice and Journal: their entries,
-src/question/        without code yet
-src/page/
+src/acceptance/      Acceptance: the record of what the owner accepted, how an item stands against it,
+                     the lines that a proposal changes
+src/question/        Question: a case with its two endings, the recommendation held back, the answer
+src/page/            Page, Wall, Advice and Journal: their entries, without code yet
 src/wall/
 src/advice/
 src/journal/
 src/syncs/           the synchronizations, one file per reaction: `check.rs`, all that is wrong
-                     with a project's concepts; `project.rs`, its settings and its concepts,
-                     read once; `command_line.rs`, the verbs
-src/shared/          values without meaning: digests, paths, files read, found and written
+                     with a project's concepts and what awaits the owner; `project.rs`, its
+                     settings, its concepts as proposed and as accepted, and its questions, read
+                     once; `entry_accepted.rs`, `accept` and `decline`, and `after`, all that
+                     follows from an acceptance; `question_answered.rs`, `question`;
+                     `terminal.rs`, the owner's prompt; `command_line.rs`, the verbs
+src/shared/          values without meaning: days, digests, paths, lines typed, files read,
+                     found and written
 docs/                tutorials, how-to guides, reference, explanation (Diátaxis), and the
                      decisions about the tool; `book/` is the design of the two books
 tests/               integration tests, and the claims of a real project as a fixture

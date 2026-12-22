@@ -54,7 +54,7 @@ run Story {
   like any other, but nobody can ask about it by name.
 - An assertion that no command checks is an error: it was never asked, and would look like one that
   held.
-- A concept that is only proposed has its claims in `CONCEPT.proposed.als`.
+- Where a `CONCEPT.proposed.als` waits for the owner's [acceptance](acceptance.md), its claims are the ones checked.
 
 ## The sentence of a claim
 

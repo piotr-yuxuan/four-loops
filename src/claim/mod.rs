@@ -42,6 +42,12 @@ pub struct Item {
     pub text: String,
 }
 
+/// Whether a line of a file of claims may decide to what the lines below it belong: it holds a brace, which opens or
+/// closes a claim, or a mark that opens or closes a comment.
+pub fn divides(line: &str) -> bool {
+    ["{", "}", "/*", "*/"].iter().any(|mark| line.contains(mark))
+}
+
 /// Checks the claims of each item, in order, in one JVM, which starts only for those that the cache
 /// does not know, or for all when `fresh` asks for Alloy again. What stops one item costs no other its
 /// verdicts.
