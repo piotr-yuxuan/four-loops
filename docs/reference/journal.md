@@ -64,7 +64,7 @@ The first word of `what` is the part of the tool by which the journal counts.
 | `question asked` | [A question](questions.md) is put to the owner, or an answer is taken back by `not yet`; `name` is its id, `concept` its subject, `said` where it came from. |
 | `question answered` | The owner answered; `said` is their words. Another answer to the same question is another line. |
 | `question withdrawn` | The question was removed. |
-| `entry proposed` | An agent writes, with an editing tool, [a proposal](acceptance.md) where there was none; `file` is the proposal. One written by a shell command is not recorded. |
+| `entry proposed` | An agent writes, with an editing tool, [a proposal](acceptance.md) where there was none; `file` is the proposal. One written by a shell command is not recorded, nor is one that begins as a copy of the entry made in a shell: the editing tool then finds a proposal there. |
 | `entry accepted` | The owner accepted the text of a concept; `said` is their words. |
 | `entry declined` | The owner declined it; `said` is their words. |
 | `wall crossed` | An import crosses [a wall](walls.md) that it did not cross before; `name` is what is imported, and `concept` the one whose folder holds the file or, for a file of the shared folder, the one imported. |

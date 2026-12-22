@@ -65,6 +65,15 @@ $ git diff .claude/settings.json
 If you see there a rule that you do not want, take it out again. Take care with those under `deny`: they are what keeps an
 agent from changing [your entries](../explanation/why-only-you-accept.md#what-stops-an-agent-and-what-does-not).
 
+`init` only adds, so it also leaves what an earlier version wrote and the new one does without. In a project that the first
+0.2.0 set up, take these out by hand:
+
+- under `deny`, the two rules with `/**/` before the file, `Edit(**/src/photos/**/CONCEPT.md)` and
+  `Edit(**/src/photos/**/CONCEPT.als)` here. They refuse the copy, `cp CONCEPT.md CONCEPT.proposed.md`, by which an agent
+  begins a proposal. The two that `init` added, with `/*/`, stay;
+- under `PreToolUse`, the entry whose `matcher` is `Edit|Write|MultiEdit|NotebookEdit|Bash`. The one that `init` added names
+  every tool that the hook answers, and this one serves no more.
+
 ## Commit
 
 Run the line for git that `init` printed, check once more, and commit:
