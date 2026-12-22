@@ -189,6 +189,25 @@ fn an_import_of_a_written_concept_by_a_proposed_one_is_told() {
     );
 }
 
+/// Its imports cross nothing before the acceptance nor after it, so that no crossing is to be told of.
+#[test]
+fn code_beside_the_folder_of_a_proposed_concept_is_told_once_it_is_accepted() {
+    let project = Project::new();
+    project.configure("");
+    project.write("src/tools/__init__.py", "");
+    project.write("src/tools/loan/__init__.py", "class Loans: ...\n");
+    project.write("src/tools/queue.py", "from tools.loan import Loans\n");
+    project.write("src/tools/loan/CONCEPT.proposed.md", &entry("Loan"));
+    project.write("src/tools/queue/CONCEPT.proposed.md", &entry("Queue"));
+    assert_eq!(said(&project, 0).len(), 1, "the counts alone");
+    assert_eq!(project.at_terminal(&["accept"], "", &["yes", "yes"]).code(), 0);
+    assert_eq!(
+        said(&project, 0)[0],
+        "note: wall: src/tools/queue.py: the code of queue is not in its folder yet: 1 of its imports will cross a wall \
+         once it is src/tools/queue/__init__.py"
+    );
+}
+
 #[test]
 fn the_configuration_is_written_for_the_languages_of_the_concepts() {
     let exists = |project: &Project, file: &str| project.root().join(file).exists();

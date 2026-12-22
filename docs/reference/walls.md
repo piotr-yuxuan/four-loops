@@ -108,6 +108,9 @@ The number is counted as if every concept's code already lay in its folder. In P
 `run/` is the same case for as long as `run/` holds no `__init__.py`: Python itself then loads `run.py`. A
 `syncs.rs` or a `shared.rs` beside its folder gives the same note.
 
+Code beside the folder of a concept that is only proposed gives no note yet. The owner's acceptance brings the
+note, and makes nothing fail, since such code still lies elsewhere.
+
 So a flat project comes under its walls one concept at a time.
 
 ## The counts
