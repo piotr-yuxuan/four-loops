@@ -54,31 +54,39 @@ pub fn accept(project: &Project, named: Option<&str>) -> Result<u8, Stop> {
         terminal::show(&format!("Nothing awaits you here.\n{}", elsewhere(project)));
         return Ok(0);
     }
-    let (mut changed, mut status) = (Changed::default(), 0);
-    for (number, place) in (1..).zip(&places) {
-        let project = Project::read(&project.root)?;
-        let Some(matter) = waiting(&project).into_iter().find(|matter| matter.place() == place) else { continue };
-        terminal::show(&format!("\n{} ({number} of {})\n\n", matter.title(), places.len()));
-        match matter.shown(&project) {
-            Ok(shown) => terminal::show(&format!("{shown}\n{}\n", matter.answers())),
-            Err(refusal) => {
-                terminal::show(&format!("It cannot be accepted: {refusal}\n"));
+    let mut changed = Changed::default();
+    let mut round = || -> Result<u8, Stop> {
+        let mut status = 0;
+        for (number, place) in (1..).zip(&places) {
+            let project = Project::read(&project.root)?;
+            let Some(matter) = waiting(&project).into_iter().find(|matter| matter.place() == place) else { continue };
+            terminal::show(&format!("\n{} ({number} of {})\n\n", matter.title(), places.len()));
+            match matter.shown(&project) {
+                Ok(shown) => terminal::show(&format!("{shown}\n{}\n", matter.answers())),
+                Err(refusal) => {
+                    terminal::show(&format!("It cannot be accepted: {refusal}\n"));
+                    status = 1;
+                    continue;
+                }
+            }
+            let Some(line) = terminal::ask()? else { break };
+            let (said, now) = (Said::read(&line), Project::read(&project.root)?);
+            if said != Said::Nothing && !matter.stands(&now) {
+                let name = matter.name();
+                terminal::show(&format!(
+                    "The files of {name} changed while you read: nothing is accepted or declined.\n"
+                ));
                 status = 1;
                 continue;
             }
+            changed.said(&now, matter, said)?;
         }
-        let Some(line) = terminal::ask()? else { break };
-        let (said, now) = (Said::read(&line), Project::read(&project.root)?);
-        if said != Said::Nothing && !matter.stands(&now) {
-            let name = matter.name();
-            terminal::show(&format!("The files of {name} changed while you read: nothing is accepted or declined.\n"));
-            status = 1;
-            continue;
-        }
-        changed.said(&now, matter, said)?;
-    }
+        Ok(status)
+    };
+    // An error ends the round, and what the owner accepted before it is kept all the same.
+    let status = round();
     changed.kept(&project.root);
-    Ok(status)
+    status
 }
 
 /// Declines the proposal of a concept.
@@ -288,24 +296,25 @@ impl Changed {
     fn accepted(&mut self, project: &Project, found: &Found, words: Option<String>) -> Result<(), String> {
         let Ok(entry) = &found.concept.entry else { return Err(format!("{} does not read", found.file)) };
         let within = |file: &str| format!("{}/{file}", found.concept.folder);
-        if let Standing::Changed { files, .. } = found.standing() {
-            let gone = files.iter().filter(|file| !found.item.files.contains_key(*file));
-            self.removed.extend(gone.map(|file| within(file)));
-        }
         for (file, text) in &found.item.proposal {
             project.write(&within(file), text)?;
         }
         let (record, former) = (acceptance::path(&entry.name), acceptance::path(&found.item.name));
         project.write(&record, &found.item.accept(&entry.name, today(), words).text())?;
+        // From here on the concept is accepted, and the line for git holds it whatever fails below.
+        self.accepted.push(entry.name.clone());
         self.written.extend(found.item.as_proposed().keys().map(|file| within(file)));
         self.written.insert(record.clone());
+        if let Standing::Changed { files, .. } = found.standing() {
+            let gone = files.iter().filter(|file| !found.item.files.contains_key(*file));
+            self.removed.extend(gone.map(|file| within(file)));
+        }
         if former != record && found.accepted.is_some() {
             project.remove(&former)?;
             self.removed.insert(former);
         }
         self.remove_proposal(project, found)?;
         self.written.extend(question_answered::follow(project, found)?);
-        self.accepted.push(entry.name.clone());
         terminal::show(&format!("Accepted: {}.\n", entry.name));
         self.followed(project)
     }
@@ -342,11 +351,10 @@ impl Changed {
     }
 
     fn remove_proposal(&mut self, project: &Project, found: &Found) -> Result<(), String> {
-        for file in found.item.proposal.keys() {
-            let proposal = format!("{}/{}", found.concept.folder, acceptance::proposal_of(file));
-            project.remove(&proposal)?;
-            self.removed.insert(proposal);
-        }
+        let proposal = |file: &String| format!("{}/{}", found.concept.folder, acceptance::proposal_of(file));
+        let proposals: Vec<String> = found.item.proposal.keys().map(proposal).collect();
+        proposals.iter().try_for_each(|proposal| project.remove(proposal))?;
+        self.removed.extend(proposals);
         Ok(())
     }
 

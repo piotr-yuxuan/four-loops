@@ -111,8 +111,9 @@ answer is marked as followed.
 
 It ends with the line that keeps in git what was accepted, and nothing else, whatever is
 staged. Until that is committed, no other worktree has it. For several concepts, the title of the commit
-counts them and its body names them. While a merge, a rebase or a cherry-pick is under way, the line adds
-what was accepted to it and commits nothing: the commit that ends it keeps it.
+counts them and its body names them. The line is given too when an error ends the round. While a merge,
+a rebase or a cherry-pick is under way, the line adds what was accepted to it and commits nothing: the
+commit that ends it keeps it.
 
 ```console
 $ four-loops accept

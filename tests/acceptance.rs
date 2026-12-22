@@ -589,6 +589,42 @@ fn accept_ends_with_the_commit_that_keeps_it() {
     }
 }
 
+/// A file that no longer reads stops the round, and what the owner accepted before it is still kept.
+#[test]
+fn a_round_that_an_error_ends_still_gives_its_commit() {
+    let project = accepted();
+    project.concept("loan", &entry("Loan"), None);
+    project.concept("reader", &entry("Reader"), None);
+    let spoil = "if [ $prompt = 2 ]; then printf '\\377' > src/reader/CONCEPT.md; fi";
+    let run = project.at_terminal(&["accept"], spoil, &["yes", "yes"]);
+    assert_eq!(run.code(), 2, "{}", run.stdout());
+    let screen = run.stdout();
+    assert!(screen.contains("src/reader/CONCEPT.md: "), "the error is said: {screen}");
+    let line = screen.lines().find(|line| line.starts_with("git -C ")).expect("the line for git");
+    assert_eq!(project.shell(line).code(), 0, "{line}");
+    let kept = project.git(&["show", "--format=%s", "--name-only", "HEAD"]);
+    assert_eq!(
+        kept.lines().collect::<Vec<_>>(),
+        ["Accept Loan", "", ".four-loops/accepted/loan.toml", "src/loan/CONCEPT.md"]
+    );
+}
+
+/// What could not be recorded was not accepted, and there is nothing to keep of it.
+#[test]
+fn an_acceptance_that_cannot_be_written_gives_no_commit() {
+    let mut project = project();
+    project.without_alloy = true;
+    project.write("src/shelf/CONCEPT.als", "sig Shelf {}\n");
+    accept(&project, &[], "yes");
+    project.commit("Accept");
+    std::fs::remove_file(project.root().join("src/shelf/CONCEPT.als")).unwrap();
+    let run = project.at_terminal(&["accept"], "chmod a-w .four-loops/accepted", &["yes"]);
+    project.shell("chmod u+w .four-loops/accepted");
+    assert_eq!(run.code(), 2, "{}", run.stdout());
+    assert!(run.stdout().contains(RECORD) && !run.stdout().contains("git -C"), "{}", run.stdout());
+    assert_eq!(awaiting(&project).len(), 1, "it still awaits the owner");
+}
+
 /// The title keeps to the 50 characters that git shows whole, and the body names each concept.
 #[test]
 fn accept_keeps_several_concepts_under_a_short_title() {
