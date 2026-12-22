@@ -61,6 +61,19 @@ longer() {
 print(json.dumps({"file_path": path, "content": open(path, encoding="utf-8").read() + line + "\n"}))' "$1" "$2"
 }
 
+# fill <journal>: adds 5,000 events of the shape of its first, the remark that an edit was given: 2,500 remarks on other
+# names, each given and then mended.
+fill() {
+  python3 -I -c 'import json, sys
+with open(sys.argv[1], "r+", encoding="utf-8") as journal:
+    first = json.loads(journal.read().split("\n")[1])
+    for name in (f"TicketResult{n}" for n in range(2500)):
+        given = first | {"name": name}
+        mended = {key: value for key, value in given.items() if key != "said"} | {"what": "remark mended"}
+        for event in (given, mended):
+            journal.write("\n" + json.dumps(event, ensure_ascii=False, separators=(",", ":")))' "$1"
+}
+
 for project in ours made; do
   cd "$folder/$project"
   # The budgets are for this repository.
@@ -80,6 +93,13 @@ for project in ours made; do
   measure $project "hook, a shell command" $hook "${budgets[@]:0:2}" "$folder/shell.json" hook claude
   measure $project "check, every verdict cached" $cached "${budgets[@]:2:2}" /dev/null check
   measure $project "check --fresh" $fresh "${budgets[4]}" - /dev/null check --fresh
+  # The journal only ever grows, and the edits above left a line or three in it.
+  fill "$folder/$project/.git/four-loops/journal.jsonl"
+  "$folder/four-loops" journal >"$folder/$project.journal.txt"
+  grep -qE '^since .*: 500[0-9] events$' "$folder/$project.journal.txt"
+  measure $project "hook, an edit that adds a name, 5,000 events more in the journal" $hook "${budgets[@]:0:2}" \
+    "$folder/named.json" hook claude
+  measure $project "check, every verdict cached, 5,000 events more in the journal" $cached "${budgets[@]:2:2}" /dev/null check
 done
 
 echo "Machine: $(sed -n 's/^model name.*: //p;T;q' /proc/cpuinfo), $(nproc) threads, $(uname -sr)"
