@@ -66,7 +66,8 @@ command that mends it. It accepts nothing: `accept` shows the whole text again a
 
 `four-loops accept [<concept>]`, for the owner, at a terminal. It goes through all that awaits them,
 one concept after another, those that are gone first, or through one concept, named by its title or by its
-folder, whose last part will do, in any case: `Run`, `run`, `src/run`.
+folder, whose last part will do, in any case: `Run`, `run`, `src/run`. A folder comes before a title, and a title
+before the last part of a folder. A name that several concepts bear is refused, with the folder of each.
 
 For each, it shows in this order:
 
@@ -149,7 +150,7 @@ Accepted: Run.
 
 This line keeps it in git, without which no other worktree has it:
 
-git -C '/home/me/photos' add -- '.four-loops/accepted/run.toml' 'src/run/CONCEPT.md' && git -C '/home/me/photos' commit -m 'Accept Run' -- '.four-loops/accepted/run.toml' 'src/run/CONCEPT.md' 'src/run/CONCEPT.proposed.md'
+git -C '/home/me/photos' add -- '.four-loops/accepted/run.toml' 'AGENTS.md' 'src/run/CONCEPT.md' && git -C '/home/me/photos' commit -m 'Accept Run' -- '.four-loops/accepted/run.toml' 'AGENTS.md' 'src/run/CONCEPT.md' 'src/run/CONCEPT.proposed.md'
 ```
 
 When nothing awaits the owner here, it says so, and names each other worktree of the repository in which
@@ -167,4 +168,4 @@ changes nothing and says how the concept stands.
 |---|---|
 | 0 | Whatever the owner types, and when nothing awaits them. |
 | 1 | Standard input is no terminal: nothing is shown and nothing changes. Or a concept could not be put to the owner, or changed while they read. |
-| 2 | The project has no concept of that name or in that folder, or there is no project. |
+| 2 | The project has no concept of that name or in that folder, or several, or there is no project. |

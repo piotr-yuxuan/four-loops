@@ -158,6 +158,23 @@ fn a_new_python_project_passes_and_checks() {
     assert!(read(SETTINGS).contains(&format!("\"Edit(**/{package}/**/CONCEPT.md)\"")));
 }
 
+/// Each of these names would shadow what the example's own tests use, or be no name in a `use` or an `import`.
+#[test]
+fn a_name_that_the_language_keeps_still_gives_a_project_that_passes_its_tests() {
+    let python = "PYTHONPATH=src python3 -m unittest discover -s tests 2>&1";
+    for (language, folder, tests) in [
+        ("rust", "test", "cargo test 2>&1"),
+        ("rust", "Type", "cargo test 2>&1"),
+        ("python", "async", python),
+        ("python", "types", python),
+    ] {
+        let project = Project::new();
+        at(&project, folder, &format!("four-loops init {language}")).lines(0);
+        let run = at(&project, folder, tests);
+        assert_eq!(run.code(), 0, "{language}, {folder}: {}", run.stdout());
+    }
+}
+
 /// The three folders of a `four-loops.toml`: the concepts', the synchronizations', the shared one.
 fn folders(settings: &str) -> [String; 3] {
     let settings: toml::Table = toml::from_str(settings).unwrap();
@@ -350,19 +367,59 @@ fn a_package_that_cannot_be_told_is_left_to_be_set() {
     }
 }
 
-/// Such as a workspace of cargo, whose crates have each a `src/` of their own.
+/// Such as a workspace of cargo, whose crates have each a `src/` of their own, or a package of Python at the root.
 #[test]
 fn a_project_without_src_is_told_what_to_set() {
+    for (language, manifest, source, folder) in [
+        ("rust", "Cargo.toml", "crates/photos/src/lib.rs", "crates/photos/src"),
+        ("python", "pyproject.toml", "photos/__init__.py", "photos"),
+    ] {
+        let project = Project::new();
+        project.write(manifest, "");
+        project.write(source, "");
+        let run = project.run(&["init", language], "");
+        assert_eq!(run.code(), 1, "there is no folder for the page to read yet");
+        let stdout = run.stdout();
+        for (key, below) in [("concepts", ""), ("syncs", "/syncs"), ("shared", "/shared")] {
+            assert!(stdout.contains(&format!("`{key} = \"{folder}{below}\"`")), "{stdout}");
+        }
+        assert!(run.stderr().contains("concepts = \"src\" names no folder"), "{}", run.stderr());
+        let settings = project.read("four-loops.toml").replace("\"src", &format!("\"{folder}"));
+        project.write("four-loops.toml", &settings);
+        assert_eq!(told(&project.ok(&["init", language]), "created"), ["AGENTS.md"]);
+    }
+}
+
+#[test]
+fn a_makefile_that_was_there_is_to_be_given_the_line_of_the_check() {
     let project = Project::new();
-    project.write("Cargo.toml", "[workspace]\nmembers = [\"crates/*\"]\n");
-    project.write("crates/photos/src/lib.rs", "");
-    let run = project.run(&["init", "rust"], "");
-    assert_eq!(run.code(), 1, "there is no folder for the page to read yet");
-    assert!(run.stdout().contains("`concepts = \"src/photos\"`"), "{}", run.stdout());
-    assert!(run.stderr().contains("concepts = \"src\" names no folder"), "{}", run.stderr());
-    let settings = project.read("four-loops.toml").replace("\"src", "\"crates/photos/src");
-    project.write("four-loops.toml", &settings);
-    assert_eq!(told(&project.ok(&["init", "rust"]), "created"), ["AGENTS.md"]);
+    project.write("Makefile", "check:\n\ttrue\n");
+    let stdout = project.ok(&["init", "rust"]);
+    assert!(told(&stdout, "created").contains(&"Cargo.toml"), "it is a new project: {stdout}");
+    assert_eq!(told(&stdout, "left as it is"), ["Makefile"]);
+    assert!(stdout.contains("\nif command -v four-loops >/dev/null; then four-loops check; else echo "), "{stdout}");
+}
+
+/// Cargo refuses to build a crate below a workspace that does not know of it.
+#[test]
+fn a_new_rust_project_below_a_workspace_is_told_to_enter_it() {
+    let project = Project::new();
+    project.write("Cargo.toml", "[workspace]\nmembers = []\n");
+    let stdout = at(&project, "services/photos", "four-loops init rust").stdout();
+    let manifest = project.root().canonicalize().unwrap().join("Cargo.toml");
+    let line = stdout.lines().find(|line| line.contains(&manifest.display().to_string())).expect("a line for cargo");
+    assert!(line.contains("add `\"services/photos\"` to its `members`"), "{line}");
+    project.write("Cargo.toml", "[workspace]\nmembers = [\"services/photos\"]\n");
+    let tests = at(&project, "services/photos", "cargo test 2>&1");
+    assert_eq!(tests.code(), 0, "{}", tests.stdout());
+
+    // Neither a package without a workspace above it, nor a project in Python, has any to enter.
+    project.write("Cargo.toml", "[package]\nname = \"photos\"\n");
+    let stdout = at(&project, "services/albums", "four-loops init rust").stdout();
+    assert!(!stdout.contains("`members`"), "{stdout}");
+    project.write("Cargo.toml", "[workspace]\n");
+    let stdout = at(&project, "services/films", "four-loops init python").stdout();
+    assert!(!stdout.contains("`members`"), "{stdout}");
 }
 
 #[test]

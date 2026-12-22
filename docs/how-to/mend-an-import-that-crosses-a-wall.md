@@ -12,7 +12,7 @@ Each mending is shown in Python, then in Rust.
 
 ```console
 $ four-loops check
-error: wall: src/photos/album/album.py:3: `photos.importing.picture_id.picture_id` crosses the wall between album and importing. If this is a reaction of one to the other, it belongs in src/photos/syncs/; if it is a name or a value without meaning, in src/photos/shared/. Do not copy the type.
+error: wall: src/photos/album/album.py:3: `photos.importing.picture_id.picture_id` crosses the wall between album and importing. If this is a reaction of one to the other, it belongs in src/photos/syncs/; if it is a name or a value without meaning, in src/photos/shared/. A value with a meaning stays where it is, and a synchronization hands it over. Do not copy the type.
 error: wall: src/photos/importing/screen.py:3: `photos.run.outcome.Outcome` crosses the wall between importing and run. ...
 error: wall: src/photos/importing/session.py:5: `photos.run.runs` crosses the wall between importing and run. ...
 ...
@@ -88,6 +88,11 @@ pub fn import_pictures(folder: &Path) -> Run {
 }
 ```
 
+Here `finish` takes the list of reasons, and the run has failed when there are any. If yours takes an `Outcome`, choose it
+in this file, as the one in Python does: `Outcome::Done` when the list is empty, `Outcome::Failed` with the list
+otherwise. If this is the first synchronization, declare it too: `mod syncs;` in the crate's root, and
+`pub mod import_is_a_run;` in `src/syncs/mod.rs`.
+
 Whoever called `bring_in`, the command line for instance, now calls `import_pictures`.
 
 ## A name
@@ -118,6 +123,9 @@ In Rust, `use crate::importing::PictureId;` becomes, once the type is in `src/sh
 // src/album/mod.rs
 use crate::shared::picture_id::PictureId;
 ```
+
+If it is the first file there, declare the two modules: `mod shared;` in the crate's root, and `pub mod picture_id;` in
+`src/shared/mod.rs`.
 
 Take care that nothing with a meaning slips in with it. If you would have to look in an entry to explain
 a value, it is not for the shared folder.
@@ -179,7 +187,7 @@ probably in the wrong folder. Move it whole into the synchronizations.
 
 ## Check again
 
-A new folder that holds code, such as `shared/` with its first file, changes the walls' configuration.
+In Python, a new folder that holds code, such as `shared/` with its first file, changes the walls' configuration.
 `four-loops page` writes it again:
 
 ```console
@@ -192,6 +200,15 @@ passed
 ```
 
 Commit that file with the code.
+
+In Rust the configuration is another file, `.four-loops/walls/ast-grep.yml`. It changes when the code of a concept moves
+into its folder, and not for a new file in `syncs/` or in `shared/`. So after such a mending there may be nothing to
+write, and `four-loops page` says so:
+
+```console
+$ four-loops page
+Everything is in step with the entries: nothing is written.
+```
 
 ## See also
 

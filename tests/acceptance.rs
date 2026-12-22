@@ -309,10 +309,10 @@ fn decline_removes_a_proposal_at_a_terminal() {
     let project = accepted();
     project.write(PROPOSAL, &entry("Shelf").replace("A catalogue.", "A room."));
     project.write("src/shelf/CONCEPT.proposed.als", "sig Shelf {}\n");
-    assert_eq!(project.at_terminal(&["decline", "shelf"], "", &[]).code(), 0);
-    assert_eq!(changes(&project), "");
+    let run = project.at_terminal(&["decline", "shelf"], "", &[]);
+    assert_eq!((run.code(), changes(&project)), (0, String::new()), "{}\n{}", run.stdout(), run.stderr());
     let again = project.at_terminal(&["decline", "src/shelf/"], "", &[]);
-    assert_eq!((again.code(), changes(&project)), (0, String::new()));
+    assert_eq!((again.code(), changes(&project)), (0, String::new()), "{}\n{}", again.stdout(), again.stderr());
     assert!(again.stdout().contains("no proposal"), "{}", again.stdout());
 }
 

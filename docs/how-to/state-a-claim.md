@@ -2,7 +2,7 @@
 
 This guide takes one sentence of an [entry](../reference/entry.md), states it in Alloy so that a
 program can try to break it, and makes sure that it could break. It is for whoever writes the claims,
-an agent or you. You need [Java and Alloy](install-four-loops.md#tell-it-where-alloy-is).
+an agent or you. You need [Java and Alloy](install-four-loops.md).
 
 The example is the concept *Album* of a small program, `photos`. Its entry gives three actions: a
 picture is put in an album, taken out of it, or chosen as its cover.

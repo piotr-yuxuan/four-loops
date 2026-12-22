@@ -14,7 +14,8 @@ Tell the agent what should be true, in your own words:
 
 > A file that is still being written is not an error. Leave it out, and let the next import take it.
 
-An agent may not edit `CONCEPT.md`. It writes the whole new text beside it, in
+An agent may not edit `CONCEPT.md`: Claude Code refuses it, by the settings and [the hook](../reference/hook.md) that
+`four-loops init` gave the project. It writes the whole new text beside it, in
 `src/photos/importing/CONCEPT.proposed.md`. If the concept has [claims](../reference/claims.md) and the
 change touches them, it writes `CONCEPT.proposed.als` too. Then it runs the check:
 

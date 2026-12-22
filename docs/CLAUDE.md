@@ -16,5 +16,6 @@ These pages are for people: the owner reads them to understand, not to skim.
   another.
 - In the output that a page shows, `...` stands for what varies or is left out, and a line `> ...` is
   typed by the owner at a terminal.
-- `tests/tutorials.rs` runs every command of the pages of `tutorials/`, and compares what they print.
+- `tests/tutorials.rs` runs every command of the two tutorials, `tutorials/a-new-project-in-python.md` and
+  `tutorials/an-existing-project-in-rust.md`, and compares what they print.
 - See the result with `make book`.

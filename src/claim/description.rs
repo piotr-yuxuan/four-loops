@@ -71,6 +71,8 @@ pub struct CommandInfo {
     pub check: bool,
     /// Alloy's `expect`: 1 for an instance, 0 for none, -1 when not given.
     pub expects: i32,
+    /// Its own scope, such as `for 4 but 5 State`.
+    pub scope: String,
     pub span: Span,
 }
 

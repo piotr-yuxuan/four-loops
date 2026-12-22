@@ -4,14 +4,16 @@
 all that four-loops needs. The project may be new or have years of code.
 
 `init` replaces nothing. It creates a file that is missing, completes four files that it knows how to complete, and
-leaves every other file as it is. It can be run again: a second time, it changes nothing.
+leaves every other file as it is. It can be run again: a second time, it changes nothing, and
+after an update of four-loops it gives what is missing ([update a project](../how-to/update-what-init-gave.md)).
 
 ## A new project, or one that has code
 
 A project is new when it has no `four-loops.toml` and git sees no source in it, in Rust or in Python, and none of the
 manifests `Cargo.toml`, `pyproject.toml` and `setup.py`. A folder that holds a README, a licence or a `.git` alone is new.
 
-- A new project gets a project that builds and whose tests pass, with one example concept, *Run*.
+- A new project gets a project that builds and whose tests pass, with one example concept, *Run*. Below a workspace of
+  cargo, it builds once [the workspace lists it](#what-it-prints).
 - A project that has code gets neither the example nor the files that build it: *Run* on its page of concepts would mislead
   every agent there. The skill `concept-design` finds its own concepts instead.
 
@@ -41,6 +43,13 @@ The skills are left even when a later four-loops brings others: remove one, then
 The name of a new project is that of its folder in lower case, where each run of characters other than ASCII letters
 and digits becomes one `-`, or one `_` in the name of the package. `project` comes first when a digit would:
 `2026 Photos` gives `project-2026-photos` and `project_2026_photos`. A name with no such letter or digit is `project`.
+
+`project` also comes before a name that the language keeps for itself, since the new project would not build, or would
+hide a part of the language from its own code:
+
+- in Rust, a keyword, or one of `alloc`, `core`, `proc_macro`, `std` and `test`: a folder `test` gives `project-test`;
+- in Python, a keyword, or a module of the standard library of Python 3.14: a folder `calendar` gives `project-calendar`
+  and the package `project_calendar`.
 
 ### four-loops.toml
 
@@ -80,7 +89,7 @@ code. The claims pass, and the owner has not accepted it, so that the first `fou
 ```console
 $ four-loops check
 awaiting the owner: acceptance: Run was never accepted
-claims: 10 of 10 checks passed in 272 ms, minisat with optimised natives, Alloy 6.2.0, ran
+claims: 14 of 14 checks passed in 209 ms, minisat with optimised natives, Alloy 6.2.0.202501090817, ran
 walls: 4 files and 0 imports read, 1 file in no concept's folder
 passed; 1 awaits the owner: `cd '/home/me/photos' && four-loops accept`
 ```
@@ -103,13 +112,17 @@ Then, each when there is something to say:
 - the files that git ignores, each with the rule that does it: no worktree or clone will have them;
 - the `git add` that keeps in git what was created or completed, without the files that git ignores; it begins with
   `git init &&` where there is no repository;
-- in a project that has code, the line to add to the project's own check:
+- in a project that has code, or whose `Makefile` was left as it is, the line to add to the project's own check:
 
   ```bash
   if command -v four-loops >/dev/null; then four-loops check; else echo "four-loops is not installed: entries and walls not checked"; fi
   ```
 
-- the three paths to set in `four-loops.toml`, when it cannot be told which folder holds the code;
+- in a new project in Rust below a workspace of cargo, the path to add to the `members` of that workspace, unless its
+  `members` or its `exclude` cover it: cargo builds no crate below a workspace that knows nothing of it. `init` changes no
+  file outside its folder;
+- the three paths to set in `four-loops.toml`, when it cannot be told which folder holds the code, for a folder such as
+  this project may have: `src/photos` or, where nothing is in `src/`, `crates/photos/src` in Rust and `photos` in Python;
 - the next step, the skill `concept-design`;
 - in a folder that is not the root of its git repository, where to start: `Claude Code reads .claude/settings.json only
   in a session that starts in <folder>`. In another session [nothing is refused](hook.md#beside-the-deny-rules).
@@ -122,6 +135,6 @@ Then, each when there is something to say:
   that is a link is left as it is, and named when it lacks something. Two cases need nothing: a `CLAUDE.md` that leads to
   `AGENTS.md`, and an `AGENTS.md` that leads to another file of the project, in which the page is written;
 - a `.claude/settings.json` that is no JSON, or whose lists are none, is left as it is;
-- the page is not written while an entry does not read, while its marks are no pair, or where `concepts` names no folder.
+- the page is not written while an entry does not read, while its markers are no pair, or where `concepts` names no folder.
 
 Where `four-loops.toml` exists and does not read, `init` writes nothing, and [exits 2](commands.md#exit-statuses).

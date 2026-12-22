@@ -62,7 +62,7 @@ pub struct Given {
     pub removed: Vec<String>,
 }
 
-/// What the entries ask of the files made from them; nothing while an entry does not read, or while the marks of the
+/// What the entries ask of the files made from them; nothing while an entry does not read, or while the markers of the
 /// page are no pair.
 pub fn given(project: &Project) -> Result<Given, Stop> {
     let unread = |found: &Found| -> String {
@@ -77,7 +77,7 @@ pub fn given(project: &Project) -> Result<Given, Stop> {
     let host = host(project);
     let text = project.text(&host)?.unwrap_or_default();
     let put = words(project).put(&text);
-    let put = put.map_err(|mark| Stop::Refused(format!("nothing is written: {host}:{}: {mark}", mark.line)))?;
+    let put = put.map_err(|marker| Stop::Refused(format!("nothing is written: {host}:{}: {marker}", marker.line)))?;
     let mut files = vec![(host, put)];
     for (_, file) in folder_files(project) {
         let text = page::folder_file(concept::FILE, &project.text(&file)?.unwrap_or_default());
@@ -106,7 +106,7 @@ pub fn given(project: &Project) -> Result<Given, Stop> {
 pub fn verify_page(project: &Project) -> Result<Vec<OutOfStep>, String> {
     let host = host(project);
     let text = project.text(&host)?.unwrap_or_default();
-    let differs = words(project).verify(&text).map_err(|mark| format!("{host}:{}: {mark}", mark.line))?;
+    let differs = words(project).verify(&text).map_err(|marker| format!("{host}:{}: {marker}", marker.line))?;
     let named = |name: &str| {
         let key = acceptance::key(name);
         project.concepts.iter().filter(move |found| acceptance::key(&found.item.name) == key)

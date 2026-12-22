@@ -65,7 +65,8 @@ assert CounterexampleIsReal {
 check CounterexampleIsReal for 4
 
 -- "a claim is kept, whether it holds or breaks, until its sentence changes"
--- What is said to hold does, and is said to hold still.
+-- What is said to hold does, and is said to hold still. This claims the first part of the sentence alone: no action here
+-- changes a sentence, so that a claim kept after its sentence changed would break nothing.
 assert ClaimsAreKept {
   all pre, post: State |
     sound[pre] and step[pre, post] implies sound[post] and pre.held in post.held and pre.stated in post.stated
