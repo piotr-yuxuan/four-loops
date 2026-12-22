@@ -71,14 +71,17 @@ pub fn proposed(proposal: &Path, before: &str, proposed: Event) {
     recorded::record(&root, Event { file: Some(place), concept: Some(concept), ..proposed });
 }
 
-/// The answer to a shell's command line run in this folder. A word counts by its name alone, since a
-/// command may have changed the folder.
+/// The answer to a shell's command line run in this folder. A word that is no whole path counts by its name alone,
+/// since a command may have changed the folder.
 pub fn runs(line: &str, folder: &Path) -> Answer {
     if let Err(answer) = guarded(folder) {
         return answer;
     }
     let owners = |word: &str| {
         let word = Path::new(word);
+        if word.is_absolute() {
+            return matches!(edits(&path::normalize(word)), Answer::Refused(_));
+        }
         kept(word) || word.file_name().is_some_and(|name| owned(&name.to_string_lossy()))
     };
     let commands = Simple::read(line);

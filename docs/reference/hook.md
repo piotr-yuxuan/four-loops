@@ -43,9 +43,10 @@ The file's name and its place decide, whether the file exists or not. A link is 
 
 The settings that [`four-loops init`](template.md#claudesettingsjson) writes name the same files in Claude Code's own
 deny rules, which hold even where `four-loops` is not installed. Two things differ. An entry or claims that do not lie
-in a folder right below `concepts`, as `src/photos/album/CONCEPT.md`, are guarded by the hook alone. And the rules also hold for the
-shell commands in which Claude Code sees a file written: redirections, `tee`, `rm`, `mv`, `cp`, `touch` and `sed`. On `Edit` and `Write`, Claude Code applies such a rule
-before it asks any hook. In such a project an agent therefore sees Claude Code's own words, and not the reason above:
+in a folder right below `concepts`, as `src/photos/album/CONCEPT.md`, are guarded by the hook alone. And the rules also hold for
+the shell commands in which Claude Code sees a file written: redirections, `tee`, `rm`, `mv`, `cp`, `touch` and `sed`. On
+`Edit` and `Write`, Claude Code applies such a rule before it asks any hook. In such a project an agent therefore sees Claude
+Code's own words, and not the reason above:
 
 ```text
 File is in a directory that is denied by your permission settings.
@@ -82,13 +83,14 @@ bodies of heredocs are left out. A command is refused when it writes one of the 
 | Command | Refused when one of the owner's files is |
 |---|---|
 | any, with `>`, `>>`, <code>>&#124;</code>, `&>`, `&>>` or `>&` | what the redirection writes |
-| `tee`, `rm`, `touch`, `truncate` | an argument |
-| `cp`, `mv`, `install`, `ln` | the last argument that is no option |
-| `sed` with `-i` or `--in-place` | an argument |
-| `git checkout`, `git restore` | an argument, or the folder that `-C` or `--work-tree` names |
+| `tee`, `rm`, `mv`, `touch`, `truncate` | an argument |
+| `cp`, `install`, `ln` | the last argument that is no option |
+| `sed` and `perl`, with `-i` or `--in-place` | an argument |
+| `git checkout`, `git restore`, `git mv`, `git rm` | an argument, or the folder that `-C` or `--work-tree` names; but for `git restore --staged` without `--worktree`, which leaves the file as it is |
 
-A command names a file from a folder that the hook does not know, as in `cd src/run && echo x >
-CONCEPT.md`. So its place does not count here: a word is one of the owner's files when its last part is
+A word that is a whole path, from `/`, is one of the owner's files as [an edited file is](#what-an-editing-tool-is-refused),
+by its place in its own project. Any other names a file from a folder that the hook does not know, as in `cd src/run && echo x >
+CONCEPT.md`. So its place does not count: it is one of the owner's files when its last part is
 `CONCEPT.md` or `CONCEPT.als`, or when one of its parts is `.four-loops`.
 
 `four-loops accept`, `four-loops decline` and `four-loops journal mark` are refused too: they are the owner's. Every command that
@@ -117,8 +119,8 @@ for.`, since only its last message reaches whoever started it.
 Some agents give their answer by a call, and end with it: `StructuredOutput`, for an agent that is to answer in a form, such as
 one of a workflow with a schema, or a session under `claude -p --json-schema`; and `SubagentHandback`, by which a
 subagent hands in its report in auto mode. Whatever holds such an agent at its end comes too late, since its answer is then
-given. It is therefore asked before that call (`PreToolUse`, with its `session_id` and its `agent_id`): the call is refused with the same request as its reason, and the
-next one goes through.
+given. It is therefore asked before that call (`PreToolUse`, with its `session_id` and its `agent_id`): the call is refused with
+the same request as its reason, and the next one goes through.
 
 A remark is asked about once. `stop_hook_active` is not read: it is true when any hook has kept the agent at work, which
 says nothing of this one. The journal says what was asked: when it cannot be written, or when the project has none, the
