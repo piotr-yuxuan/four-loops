@@ -261,9 +261,9 @@ impl Changed {
     /// Does what the owner said of one matter.
     fn said(&mut self, project: &Project, matter: Matter, said: Said) -> Result<(), String> {
         match (said, matter) {
-            (Said::Yes(words), Matter::Concept(found)) => self.accepted(project, found, words)?,
-            (Said::Yes(_), Matter::Gone(gone)) => self.ended(project, gone)?,
-            (Said::No(reason), Matter::Concept(found)) => self.declined(project, found, reason.as_deref())?,
+            (Said::Yes(words), Matter::Concept(found)) => self.accept(project, found, words)?,
+            (Said::Yes(_), Matter::Gone(gone)) => self.end(project, gone)?,
+            (Said::No(reason), Matter::Concept(found)) => self.decline(project, found, reason.as_deref())?,
             (Said::No(_), Matter::Gone(_)) => terminal::show("There is no proposal to decline: it still awaits you.\n"),
             (Said::Nothing, _) => terminal::show("Neither yes nor no: nothing changed, and it still awaits you.\n"),
         }
@@ -273,7 +273,7 @@ impl Changed {
     /// Accepts a concept as it was shown: each proposal takes the place of its file, then the digests are
     /// recorded, so that an interruption leaves it awaiting the owner. The files accepted are kept with
     /// their record, which says nothing without them.
-    fn accepted(&mut self, project: &Project, found: &Found, words: Option<String>) -> Result<(), String> {
+    fn accept(&mut self, project: &Project, found: &Found, words: Option<String>) -> Result<(), String> {
         let Ok(entry) = &found.entry else { return Err(format!("{} does not read", found.file)) };
         let within = |file: &str| format!("{}/{file}", found.folder);
         for (file, text) in &found.item.proposal {
@@ -303,7 +303,7 @@ impl Changed {
 
     /// Ends the acceptance of a concept whose entry is gone, or removes a record that does not read, which accepts
     /// nothing.
-    fn ended(&mut self, project: &Project, gone: &Gone) -> Result<(), String> {
+    fn end(&mut self, project: &Project, gone: &Gone) -> Result<(), String> {
         project.remove(&gone.file)?;
         self.removed.insert(gone.file.clone());
         if gone.accepted.is_ok() {
@@ -318,7 +318,7 @@ impl Changed {
 
     /// Declines a proposal, which is removed; where none waits, nothing changes. The reason is printed back, and
     /// no file of the project keeps it: the journal does.
-    fn declined(&mut self, project: &Project, found: &Found, reason: Option<&str>) -> Result<(), String> {
+    fn decline(&mut self, project: &Project, found: &Found, reason: Option<&str>) -> Result<(), String> {
         let name = &found.name;
         let still = if found.standing() == Standing::Accepted {
             "it stands as you last accepted it"
