@@ -67,12 +67,23 @@ never bear the same name, whatever its case.
 
 The sections come in any order. Each is there once and holds something. Their headings are written
 as above, after `##`, capitals included. No other heading is read, of whatever level: a section has
-no section of its own. A heading inside a fenced block is text.
+no section of its own. A line that holds the name of a section and nothing else is no text of the section above it, but a
+heading written wrong, such as `**State**` or `##State`. In a bullet, such as `* state`, and inside a fenced block, it is
+text.
 
 ## The words
 
 A bullet begins with `- ` or `* ` at the start of its line, and goes on over the indented lines that
-follow it. Emphasis and code marks in it are dropped.
+follow it. Emphasis and code marks in it are dropped. A bullet has no bullet of its own.
+
+Each bullet gives one word or one phrase, up to its first colon: letters, digits and spaces, and inside a word a hyphen, an
+apostrophe, a dot or an underscore. It may stand between double quotation marks. Any other sign is refused, since
+no name would ever be found to hold it, and the finding names the first one. A word such as *I/O* is written as a name
+would write it, `- io`; two words, such as *result, status*, are two bullets:
+
+```console
+error: entry: src/run/CONCEPT.md:29: "result, status" holds "," where no name can: write it as a name would, or give each word its own bullet, with what to say of it after a colon
+```
 
 A **word to use** has one of these forms:
 
@@ -109,8 +120,9 @@ once, each with its line:
 | A section is there twice | the second one's |
 | A section holds nothing | its heading's |
 | A required section is missing | the title's |
-| A line of a section of words is in no bullet | that line's |
-| A bullet does not read: no word, or nothing after the colon or the comma | the bullet's |
+| A line holds the name of a section, and is no heading | that line's |
+| A line of a section of words is in no bullet, or begins a bullet inside another | that line's |
+| A bullet does not read: no word, a sign that no name holds, or nothing after the colon or the comma | the bullet's |
 
 ```console
 $ four-loops check

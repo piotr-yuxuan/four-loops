@@ -43,16 +43,22 @@ expressions, and among the tokens of a macro, `$crate` included; and `extern cra
 - A path is followed through the files, `name.rs` or `name/mod.rs`, as deep as its names go. It leads to
   the last file found: `crate::run::session::Session` to `src/run/session.rs`. A path that leads to no file
   names what the root holds.
+- A module written in the file with its body, such as `mod tests { ... }`, is one more step for `super`, among the tokens
+  of a macro too.
 - Each name that a tree of `use` brings in is one import, at the line where that name begins.
 
 **In Python**: `import` and `from ... import`, wherever they stand, relative ones and those under
 `TYPE_CHECKING` included.
 
 - Absolute imports are found from the nearest `src/` above the file that holds no `__init__.py`; where there
-  is none, from the folder above the topmost package that the file is in; else from the project's root. An
-  import whose first name is not found there is another library's, and is left out.
+  is none, from the folder above the topmost package that the file is in. One whose first name is not found there is
+  found from the project's root, as in `from src.photos.run import Outcome`; one whose first name is not there either is
+  another library's, and is left out.
 - A module leads to its `__init__.py`, else to its file, else to its folder, which may do without an
   `__init__.py`.
+- What stands after `import`, or between `from` and `import`, is a module. One that git does not see, such as a
+  `_version.py` that is generated or a compiled `.so`, lies where its path says. A name after `from photos import` that
+  is no module seen by git is one that `photos` holds.
 
 **Not read**, in either language:
 
@@ -150,8 +156,8 @@ Where the tools see less than `check`, `check` is the judge:
   submodule of that name, `super::run::start()`, or another item of that name in a `use`, `use super::run`.
   It leaves alone a call of the file's own `super::run()`, and what a module written in the file, such as
   `mod tests`, brings in from that file by one `super` in a `use`.
-- **import-linter** does not see a folder without an `__init__.py`, and refuses a contract between a
-  concept and one whose folder lies in its own.
+- **import-linter** does not see a folder without an `__init__.py`, nor an import that is found from the project's root
+  alone, `src.photos.run`, and refuses a contract between a concept and one whose folder lies in its own.
 
 A concept whose code still lies beside its folder is forbidden to nobody in these files either.
 
@@ -163,4 +169,5 @@ is, and lacks only the folders of concepts that await the owner, or has too many
 and fails nothing. A folder that holds no entry any more counts as one of these while some concept that the
 owner accepted is gone, since what they accepted does not say in which folder it was.
 
-Out of step in anything else is an error, which `four-loops page` mends.
+Out of step in anything else is an error, which `four-loops page` mends, but for a file that is a link or
+lies in a folder that is one: it then [writes nothing](commands.md#page), and names the link.

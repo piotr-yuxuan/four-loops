@@ -1,6 +1,6 @@
 # Environment
 
-four-loops reads these variables. `nix develop` in this repository sets the first three,
+four-loops reads these variables. `nix develop` in this repository sets the first two,
 and `FOUR_LOOPS_ALLOY_NATIVE` once `make natives` has built the solvers for its sources. Outside it,
 none is needed where `make install` has linked [Alloy beside the binary](#where-alloy-is-looked-for).
 
@@ -9,7 +9,7 @@ none is needed where `make install` has linked [Alloy beside the binary](#where-
 | `FOUR_LOOPS_ALLOY_JAR` | `check`, `accept` and `question ask --claim`, for a concept that has [claims](claims.md) | The Alloy 6.2 jar, such as `.../share/alloy/alloy6.jar` of nixpkgs' `alloy6`. |
 | `JAVA_HOME` | the same three | A JDK 17 or later: four-loops compiles its runner with its `javac`. |
 | `LD_LIBRARY_PATH` | the native solvers, on some JDKs | Alloy's JNI solvers link `libstdc++`. nixpkgs' JDK 21 finds it by itself; others, such as Temurin on NixOS, need its folder here. |
-| `FOUR_LOOPS_ALLOY_NATIVE` | faster solving | A folder holding `libminisat.so`, `libglucose.so` and `libminisatprover.so` built with optimisation, as `scripts/build-native-solvers.sh` builds them; its MiniSat also runs variable elimination, MiniSat's preprocessing, on a problem that a plain search does not decide within a budget. Each file that exists replaces the jar's own build, which is compiled without optimisation and never preprocesses. In four-loops' repository, `make natives` builds them into the folder of their sources in the user's cache, `~/.cache/four-loops/natives/<key>`, and `nix develop` sets this variable to it ([speed up Alloy](../how-to/speed-up-alloy.md)). |
+| `FOUR_LOOPS_ALLOY_NATIVE` | faster solving | A folder holding `libminisat.so` and `libglucose.so` built with optimisation, as `scripts/build-native-solvers.sh` builds them; its MiniSat also runs variable elimination, MiniSat's preprocessing, on a problem that a plain search does not decide within a budget. Each file that exists replaces the jar's own build, which is compiled without optimisation and never preprocesses. In four-loops' repository, `make natives` builds them into the folder of their sources in the user's cache, `~/.cache/four-loops/natives/<key>`, and `nix develop` sets this variable to it ([speed up Alloy](../how-to/speed-up-alloy.md)). |
 | `FOUR_LOOPS_CACHE` | the same three | The folder of the compiled runner and of the verdicts on claims, which every project and worktree shares. Without it, `four-loops/` in `XDG_CACHE_HOME`, or else in `~/.cache/`. |
 | `XDG_DATA_HOME` | the same three | The user's data folder, which holds the links below. What it does not hold is looked for in `~/.local/share/`. |
 
@@ -34,14 +34,22 @@ cache are those of the jar and the solvers that the links lead to, so that a new
 with the verdicts of another Alloy.
 
 Without an Alloy to ask, a concept's claims have no verdict, and `check` says `undecided`
-([exit statuses](commands.md#exit-statuses)); a `FOUR_LOOPS_ALLOY_NATIVE` that names no folder counts as that. The reason names
-the variable, and each folder that was looked in:
+([exit statuses](commands.md#exit-statuses)); a `FOUR_LOOPS_ALLOY_NATIVE` that names no folder counts as that, and so do a
+jar that is not Alloy 6.2's and a JDK older than 17. The reason is said once, whatever the number of concepts. It names
+the variable and each folder that was looked in or, when the runner does not compile, both the JDK and the jar, with the
+first error of `javac`:
 
 ```text
 FOUR_LOOPS_ALLOY_JAR does not name the Alloy 6.2 jar, and `make install` of four-loops has linked none in /home/me/photos/.data/four-loops or in /home/me/.local/share/four-loops
+/opt/jdk-11/bin/javac cannot compile the runner against /opt/alloy6.jar; four-loops needs a JDK 17 or later and the jar of Alloy 6.2: release version 17 not supported
 ```
 
 Entries are checked all the same, and a project without claims needs none of this.
 
-Alloy's home and temporary files go to a folder that each runner creates under the cache and
-removes when it ends.
+Where the native solver does not load, for want of `LD_LIBRARY_PATH` for instance, SAT4J runs in its place and a
+note says so. Its verdicts are not kept, so that the solver runs as soon as it can load: until then, each check of
+claims asks Alloy again. `solver = "sat4j"` in [the settings](settings.md) asks for SAT4J itself, whose verdicts are
+kept, and there is no note.
+
+Alloy's home and temporary files, and the report of a Java that crashes, go to a folder `runner-...` that each
+check creates under the cache and removes when it ends. A check that is killed leaves it there: it may be deleted.

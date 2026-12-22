@@ -45,6 +45,12 @@ fn changes(project: &Project) -> String {
     project.git(&["status", "--porcelain", "-uall"])
 }
 
+/// The last commit: the lines of its message, then its files.
+fn commit(project: &Project) -> Vec<String> {
+    let shown = project.git(&["show", "--format=%B", "--name-only", "HEAD"]);
+    shown.lines().filter(|line| !line.is_empty()).map(str::to_owned).collect()
+}
+
 fn exists(project: &Project, file: &str) -> bool {
     project.root().join(file).exists()
 }
@@ -452,6 +458,23 @@ fn a_proposal_over_an_accepted_entry_shows_the_lines_that_change() {
     assert!(!screen.contains("- rack") && !screen.contains("## Purpose"), "the changed lines alone: {screen}");
 }
 
+/// Neither a comment in a fenced block nor a line that only begins with `#` is a heading.
+#[test]
+fn a_changed_line_stands_under_the_heading_of_its_section() {
+    let state = "- For each shelf: its books.\n";
+    for above in ["```sh\n# list the books\nls shelf\n```\n\n", "#1 is the first shelf of the hall.\n\n"] {
+        let project = Project::new();
+        project.configure("");
+        let text = entry("Shelf").replace(state, &format!("{above}{state}"));
+        project.concept("shelf", &text, None);
+        accept(&project, &[], "yes");
+        project.write(PROPOSAL, &text.replace("its books.", "its books, in order."));
+        let screen = accept(&project, &[], "").stdout();
+        let shown = "\n---- CONCEPT.md\n  ## State\n- - For each shelf: its books.\n+ - For each shelf: its books, in order.\n\n";
+        assert!(screen.contains(shown), "{screen}");
+    }
+}
+
 /// A line that stays may come to belong elsewhere when a heading moves: the owner is shown it too.
 #[test]
 fn a_heading_that_moves_shows_the_whole_text_after_the_lines() {
@@ -542,7 +565,7 @@ fn a_character_that_shows_nothing_is_shown_escaped() {
 fn a_carriage_return_alone_is_shown_in_a_changed_line() {
     let project = Project::new();
     project.configure("");
-    let using = |bullet: &str| format!("{}\n## Words to use\n\n- shelf\n{bullet}", entry("Shelf"));
+    let using = |bullet: &str| format!("{}\n## Generic over\n\n- books\n{bullet}", entry("Shelf"));
     project.concept("shelf", &using("- board\n"), None);
     accept(&project, &[], "yes");
     let unended = "   (the text ends here, without an end of line)";
@@ -554,7 +577,7 @@ fn a_carriage_return_alone_is_shown_in_a_changed_line() {
     for (bullet, shown, end) in bullets {
         project.write(PROPOSAL, &using(bullet));
         let screen = accept(&project, &[], "").stdout();
-        let lines = format!("\n---- CONCEPT.md\n  ## Words to use\n- - board\n+ {shown}{end}\n\n");
+        let lines = format!("\n---- CONCEPT.md\n  ## Generic over\n- - board\n+ {shown}{end}\n\n");
         assert!(screen.contains(&lines), "{bullet:?}\n{screen}");
     }
     std::fs::remove_file(project.root().join(RECORD)).unwrap();
@@ -664,7 +687,8 @@ fn an_accepted_concept_whose_entry_is_gone_awaits_the_owner() {
     let project = accepted();
     std::fs::remove_file(project.root().join(ENTRY)).unwrap();
     assert_eq!(awaiting(&project), [format!("acceptance: Shelf is gone, accepted on {}", today(&project))]);
-    accept(&project, &["shelf"], "yes");
+    let screen = accept(&project, &["shelf"], "yes").stdout();
+    assert!(screen.contains("\nEnded: the acceptance of Shelf.\n"), "{screen}");
     assert!(!exists(&project, RECORD));
     assert_eq!(awaiting(&project), Vec::<String>::new());
 }
@@ -705,6 +729,26 @@ fn claims_that_went_are_told_and_go_with_the_acceptance() {
     assert_eq!(changes(&project), "");
 }
 
+/// The entry and the claims went, and a proposal brings the entry alone back.
+#[test]
+fn claims_that_went_with_their_entry_are_told_and_go_with_the_acceptance() {
+    let mut project = project();
+    project.without_alloy = true;
+    project.write("src/shelf/CONCEPT.als", "sig Shelf {}\n");
+    accept(&project, &[], "yes");
+    project.commit("Accept");
+    std::fs::remove_dir_all(project.root().join("src/shelf")).unwrap();
+    project.write(PROPOSAL, &entry("Shelf"));
+    let screen = accept(&project, &[], "yes").lines(0);
+    let changed = format!("It changed since you accepted it on {}: CONCEPT.als, CONCEPT.md.", today(&project));
+    for told in [changed.as_str(), "CONCEPT.als is no longer there.", "CONCEPT.md is no longer there."] {
+        assert!(screen.iter().any(|line| line == told), "{told}: {screen:#?}");
+    }
+    let line = screen.last().unwrap();
+    assert_eq!(project.shell(line).code(), 0, "{line}");
+    assert_eq!(changes(&project), "");
+}
+
 /// A line that makes git ignore a file, in a place that git shows nobody, hides nothing of what the owner accepted.
 #[test]
 fn a_record_that_git_ignores_still_tells_what_the_owner_accepted() {
@@ -728,6 +772,49 @@ fn the_lock_of_an_editor_is_no_record_and_no_question() {
     assert_eq!(awaiting(&project), ["question: one-shelf, about Shelf, is open"]);
 }
 
+/// Dropbox leaves such a file where two machines wrote one record.
+#[test]
+fn a_copy_of_a_record_is_an_error_that_the_owner_removes() {
+    let project = accepted();
+    // The second name is one that four-loops could give, to the record of another concept.
+    for copy in ["shelf (conflicted copy 2026-12-22)", "shelf-1"] {
+        let file = format!(".four-loops/accepted/{copy}.toml");
+        project.write(&file, &project.read(RECORD));
+        let lines = project.check(1);
+        assert!(lines[0].starts_with(&format!("error: acceptance: {file} does not read: ")), "{lines:#?}");
+        let named = if copy.contains(' ') { format!("'{copy}'") } else { copy.to_owned() };
+        assert!(lines[0].contains(RECORD), "{lines:#?}");
+        assert!(lines[0].ends_with(&format!(": `four-loops accept {named}` removes it")), "{lines:#?}");
+        assert_eq!(lines[1..], ["claims: none", "failed: 1 error"]);
+        let screen = accept(&project, &[copy], "yes").stdout();
+        assert!(screen.contains(&format!("{file} does not read: ")), "{screen}");
+        let said = "\nNo concept bears its name, and it accepts nothing.\n\n`yes` removes this file. Anything else \
+                    changes nothing.\n> yes\n";
+        assert!(screen.contains(&format!("{said}Removed: {file}.\n")), "{screen}");
+        assert_eq!((changes(&project), project.check(0).pop().unwrap()), (String::new(), "passed".into()));
+    }
+}
+
+/// Copies are no concepts, whose number the title of the commit gives.
+#[test]
+fn the_commit_says_of_a_copy_that_a_record_is_removed() {
+    let project = accepted();
+    for copy in ["shelf-1", "shelf-2"] {
+        project.write(&format!(".four-loops/accepted/{copy}.toml"), &project.read(RECORD));
+    }
+    project.write(PROPOSAL, &entry("Shelf").replace("A catalogue.", "A room."));
+    project.commit("Synchronize");
+    let line = project.at_terminal(&["accept"], "", &["yes", "yes", "yes"]).lines(0).pop().unwrap();
+    assert_eq!(project.shell(&line).code(), 0, "{line}");
+    assert_eq!(commit(&project)[..2], ["Accept Shelf", "Remove 2 records that do not read"]);
+    project.write(".four-loops/accepted/shelf-1.toml", &project.read(RECORD));
+    project.commit("Synchronize again");
+    let line = accept(&project, &[], "yes").lines(0).pop().unwrap();
+    assert_eq!(project.shell(&line).code(), 0, "{line}");
+    assert_eq!(commit(&project), ["Remove a record that does not read", ".four-loops/accepted/shelf-1.toml"]);
+    assert_eq!(changes(&project), "");
+}
+
 /// Two branches that accept the same text on two days conflict on the day, and git leaves its marks.
 #[test]
 fn a_record_that_does_not_read_is_mended_by_accepting_again() {
@@ -737,9 +824,20 @@ fn a_record_that_does_not_read_is_mended_by_accepting_again() {
     let lines = project.check(1);
     assert!(lines[0].starts_with(&format!("error: acceptance: {RECORD} does not read: ")), "{lines:#?}");
     assert!(lines[0].contains("`four-loops accept shelf`"), "{lines:#?}");
+    let again = "awaiting the owner: acceptance: Shelf is to be accepted again: its record does not read";
+    let verdict = passed(&project, "1 awaits", "accept").replace("passed;", "failed: 1 error;");
+    assert_eq!(lines[1..], [again, "claims: none", &verdict]);
     let run = accept(&project, &["shelf"], "yes");
+    assert!(run.stdout().contains("\nThe record of your acceptance does not read.\n"), "{}", run.stdout());
     assert!(run.stdout().contains(&entry("Shelf")), "the whole text: {}", run.stdout());
     assert_eq!((project.read(RECORD), changes(&project).as_str()), (record, ""));
+}
+
+#[test]
+fn accept_says_of_one_concept_alone_that_nothing_of_it_awaits() {
+    let project = accepted();
+    project.concept("loan", &entry("Loan"), None);
+    assert_eq!(accept(&project, &["src/shelf"], "yes").stdout(), "Nothing of Shelf awaits you here.\n");
 }
 
 #[test]
@@ -781,6 +879,109 @@ fn accept_ends_with_the_commit_that_keeps_it() {
     }
 }
 
+/// The page that an acceptance writes names every concept, those that no commit holds yet included: the check passes
+/// in a clone of what the line keeps, and the others await the owner there too.
+#[test]
+fn the_line_keeps_what_the_page_names() {
+    common::alloy();
+    for staged in [false, true] {
+        let project = accepted();
+        project.write("src/loan/CONCEPT.proposed.md", &entry("Loan"));
+        project.write("src/queue/CONCEPT.proposed.md", &entry("Queue"));
+        project.concept("reader", &entry("Reader"), Some("sig Reader {}\n"));
+        // The page says nothing of a proposal that changes an entry.
+        project.write(PROPOSAL, &entry("Shelf").replace("A catalogue.", "A room."));
+        if staged {
+            project.git(&["add", "-A"]);
+        }
+        let line = accept(&project, &["loan"], "yes").lines(0).pop().unwrap();
+        assert_eq!(project.shell(&line).code(), 0, "{line}");
+        let kept = [
+            "Accept Loan",
+            "Add what the page names too: Queue, Reader",
+            ".four-loops/accepted/loan.toml",
+            "AGENTS.md",
+            "src/loan/CLAUDE.md",
+            "src/loan/CONCEPT.md",
+            "src/queue/CONCEPT.proposed.md",
+            "src/reader/CLAUDE.md",
+            "src/reader/CONCEPT.als",
+            "src/reader/CONCEPT.md",
+        ];
+        assert_eq!(commit(&project), kept, "staged: {staged}");
+        assert!(changes(&project).ends_with(&format!(" {PROPOSAL}\n")), "{}", changes(&project));
+        let clone = project.shell("git clone -q . .home/clone && cd .home/clone && four-loops check").lines(0);
+        let awaits = |line: &&String| line.starts_with("awaiting the owner: acceptance: ");
+        assert_eq!(clone.iter().filter(awaits).count(), 2, "{clone:#?}");
+    }
+}
+
+/// Of two concepts that the page names, the owner accepts the second after the first: its proposal is there no more.
+#[test]
+fn the_line_keeps_a_concept_accepted_later_as_accepted() {
+    for staged in [false, true] {
+        let project = accepted();
+        for name in ["loan", "queue"] {
+            project.write(&format!("src/{name}/CONCEPT.proposed.md"), &entry(name));
+        }
+        if staged {
+            project.git(&["add", "-A"]);
+        }
+        let line = project.at_terminal(&["accept"], "", &["yes", "yes"]).lines(0).pop().unwrap();
+        assert_eq!(project.shell(&line).code(), 0, "{line}");
+        let kept = project.git(&["show", "-s", "--format=%B", "HEAD"]);
+        assert_eq!(kept.trim_end(), "Accept 2 concepts\n\nAccept loan, queue", "staged: {staged}");
+        assert_eq!((changes(&project).as_str(), project.check(0).pop().unwrap()), ("", "passed".into()));
+    }
+}
+
+/// The page stays as it was once another entry stops reading, and still speaks of the second concept as proposed.
+#[test]
+fn the_line_leaves_out_a_proposal_that_went_since_the_page_was_written() {
+    let project = accepted();
+    for name in ["loan", "queue"] {
+        project.write(&format!("src/{name}/CONCEPT.proposed.md"), &entry(name));
+    }
+    project.git(&["add", "-A"]);
+    let spoil = format!("if [ $prompt = 2 ]; then echo '## Nothing' >> {ENTRY}; fi");
+    let screen = project.at_terminal(&["accept"], &spoil, &["yes", "yes"]).lines(0);
+    assert!(screen.iter().any(|line| line.starts_with("The page and the walls stay as they were")), "{screen:#?}");
+    let line = screen.last().unwrap();
+    assert_eq!(project.shell(line).code(), 0, "{line}");
+    assert_eq!(commit(&project)[..2], ["Accept 2 concepts", "Accept loan, queue"]);
+}
+
+/// The project may lie below the root of its repository, from which git gives some paths.
+#[test]
+fn the_line_keeps_what_the_page_names_below_the_repository_s_root() {
+    let mut project = Project::new();
+    project.write("library/four-loops.toml", "concepts = \"src\"\nsyncs = \"src/syncs\"\nshared = \"src/shared\"\n");
+    project.within = "library".into();
+    for (folder, name) in [("loan", "Loan"), ("queue", "Queue"), ("reader", "Reader")] {
+        project.write(&format!("library/src/{folder}/CONCEPT.proposed.md"), &entry(name));
+    }
+    project.git(&["add", "src/queue"]);
+    let line = accept(&project, &["loan"], "yes").lines(0).pop().unwrap();
+    assert_eq!(project.shell(&line).code(), 0, "{line}");
+    let kept = commit(&project);
+    assert_eq!(kept[..2], ["Accept Loan", "Add what the page names too: Queue, Reader"]);
+    for folder in ["queue", "reader"] {
+        assert!(kept.contains(&format!("library/src/{folder}/CONCEPT.proposed.md")), "{kept:#?}");
+    }
+}
+
+/// The page that stands already is no part of an acceptance that leaves it as it is, nor what it names.
+#[test]
+fn the_line_leaves_out_what_waits_where_the_page_is_not_written() {
+    let project = accepted();
+    project.write("src/queue/CONCEPT.proposed.md", &entry("Queue"));
+    project.ok(&["page"]);
+    project.write(ENTRY, &entry("Shelf").replace("A catalogue.", "A room."));
+    let line = accept(&project, &["shelf"], "yes").lines(0).pop().unwrap();
+    assert_eq!(project.shell(&line).code(), 0, "{line}");
+    assert_eq!(commit(&project), ["Accept Shelf", RECORD, ENTRY]);
+}
+
 /// A file that no longer reads stops the round, and what the owner accepted before it is still kept.
 #[test]
 fn a_round_that_an_error_ends_still_gives_its_commit() {
@@ -805,6 +1006,7 @@ fn a_round_that_an_error_ends_still_gives_its_commit() {
             "src/loan/CLAUDE.md",
             "src/loan/CONCEPT.md",
             "src/reader/CLAUDE.md",
+            "src/reader/CONCEPT.md",
         ]
     );
 }

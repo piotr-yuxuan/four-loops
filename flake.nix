@@ -29,8 +29,6 @@
         # The jar that four-loops drives, found without any setting.
         FOUR_LOOPS_ALLOY_JAR = "${pkgs.alloy6}/share/alloy/alloy6.jar";
         JAVA_HOME = "${pkgs.jdk21_headless}";
-        # The JNI solvers bundled in the jar, MiniSat and Glucose, link libstdc++.
-        LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath [ pkgs.stdenv.cc.cc.lib ];
         # The optimised native solvers of these sources, in the user's cache, once
         # `make natives` has built them (scripts/build-native-solvers.sh --where). A value
         # outside that cache is the user's and kept; outside four-loops, nothing is said.
@@ -45,7 +43,7 @@
                 else
                   unset FOUR_LOOPS_ALLOY_NATIVE
                   echo "four-loops: Alloy's optimised solvers are not built for these sources;" \
-                    "make natives builds them, several times faster; then enter the shell again." >&2
+                    "make natives builds them, several times faster on large claims; then enter the shell again." >&2
                 fi
               fi
               ;;

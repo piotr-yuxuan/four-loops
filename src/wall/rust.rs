@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use tree_sitter::Node;
 
 use super::{Import, Target};
-use crate::shared::source::Language;
+use crate::shared::source::{self, Language};
 
 /// The imports of a file that lead inside its crate. A file that is in no crate has none.
 pub fn imports(sources: &BTreeSet<PathBuf>, file: &Path, text: &str) -> Vec<Import> {
@@ -27,12 +27,9 @@ pub fn root(sources: &BTreeSet<PathBuf>, file: &Path) -> Option<PathBuf> {
 /// The names of the module that a file or a folder of a crate is, from the crate's root. The root itself is
 /// in no walled folder: where its own paths lead decides nothing.
 pub fn module(root: &Path, file: &Path) -> Vec<String> {
-    let below = file.strip_prefix(root.with_file_name("")).unwrap_or(file).with_extension("");
-    let mut names: Vec<String> = below.iter().map(|name| name.to_string_lossy().into_owned()).collect();
-    if names.last().is_some_and(|name| name == "mod") {
-        names.pop();
-    }
-    names
+    let module = source::module(file);
+    let below = module.strip_prefix(root.with_file_name("")).unwrap_or(&module);
+    below.iter().map(|name| name.to_string_lossy().into_owned()).collect()
 }
 
 struct Reader<'t> {
@@ -112,7 +109,9 @@ impl Reader<'_> {
         }
         for (at, token) in tokens.iter().enumerate() {
             if ["token_tree", "token_repetition"].contains(&token.kind()) {
-                self.tokens(*token, module);
+                // A module written among the tokens is one more step, as it is outside them.
+                let inner = (at > 1 && kind(at - 2) == "mod").then(|| [module, &[self.word(tokens[at - 1])]].concat());
+                self.tokens(*token, inner.as_deref().unwrap_or(module));
             }
             if !BEGINNINGS.contains(&self.word(*token).as_str()) || kind(at.wrapping_sub(1)) == "::" {
                 continue;

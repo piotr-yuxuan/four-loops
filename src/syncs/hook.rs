@@ -22,33 +22,29 @@ pub fn claude() -> Result<(), String> {
     let known = |key: &str| Some(given(key).to_owned()).filter(|text| !text.is_empty());
     // An event of the journal, by the session and the subagent that Claude Code names.
     let event_of = |what| Event { session: known("session_id"), agent: known("agent_id"), ..recorded::event(what) };
-    let edits = |file: &str| {
-        let file = normalize(&folder.join(file));
-        match agent_edits_entry::edits(&file) {
-            Answer::Silent => {
-                agent_edits_entry::proposes(&file, tool("content"), event_of(What::EntryProposed));
-                let remarks = event_of(What::RemarkGiven);
-                agent_names_something::edits(&file, given("tool_name"), &input["tool_input"], &remarks)
-                    .map_or(Answer::Silent, Answer::Told)
-            }
-            answer => answer,
-        }
+    let file = normalize(&folder.join(tool("file_path")));
+    let edited = || {
+        // What the file held before the edit, null or empty for one that the edit created.
+        let before = input["tool_response"].get("originalFile")?.as_str().unwrap_or_default();
+        agent_edits_entry::proposed(&file, before, event_of(What::EntryProposed));
+        agent_names_something::edited(&file, before, &event_of(What::RemarkGiven))
     };
-    let ends = |agent: Option<&str>| {
-        let session = known("session_id");
-        let asked = session.and_then(|session| turn_ends::follow_up(&folder, &session, agent));
-        asked.map_or(Answer::Silent, Answer::Held)
+    let ends = |held: fn(String) -> Answer| {
+        let agent = known("agent_id");
+        let asked = known("session_id").and_then(|session| turn_ends::follow_up(&folder, &session, agent.as_deref()));
+        asked.map_or(Answer::Silent, held)
     };
     let event = given("hook_event_name");
     let answer = match (event, given("tool_name")) {
-        ("PreToolUse", "Edit" | "Write" | "MultiEdit") => edits(tool("file_path")),
-        ("PreToolUse", "NotebookEdit") => edits(tool("notebook_path")),
+        ("PreToolUse", "Edit" | "Write") => agent_edits_entry::edits(&file),
+        ("PostToolUse", "Edit" | "Write") => edited().map_or(Answer::Silent, Answer::Told),
         ("PreToolUse", "Bash") => agent_edits_entry::runs(tool("command"), &folder),
         ("SubagentStart", _) if ["Explore", "Plan"].contains(&given("agent_type")) => {
             subagent_starts::page(&folder).map_or(Answer::Silent, Answer::Told)
         }
-        ("Stop", _) => ends(None),
-        ("SubagentStop", _) => known("agent_id").map_or(Answer::Silent, |agent| ends(Some(&agent))),
+        ("Stop" | "SubagentStop", _) => ends(Answer::Held),
+        // Once such a call is made the agent has given its answer, and nothing that holds its end changes it.
+        ("PreToolUse", "StructuredOutput" | "SubagentHandback") => ends(Answer::Refused),
         _ => Answer::Silent,
     };
     let output = match answer {

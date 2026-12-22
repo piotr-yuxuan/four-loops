@@ -32,12 +32,12 @@ Paths are from the project's root. A command that is not here writes nothing in 
 |---|---|---|
 | `init` | [the files of the template](template.md#the-files), none in the place of another | |
 | `page` | `AGENTS.md`, the `CLAUDE.md` of each concept's folder, `.four-loops/walls/` | a file of `.four-loops/walls/` that would hold no rule any more |
-| `accept` | `CONCEPT.md` and `CONCEPT.als` from their proposals, `.four-loops/accepted/`, the day on which an answer was followed, and all that `page` writes | the proposals accepted or declined; the record of a concept that is gone |
+| `accept` | `CONCEPT.md` and `CONCEPT.als` from their proposals, `.four-loops/accepted/`, the day on which an answer was followed, and all that `page` writes | the proposals accepted or declined; the record of a concept that is gone, the former one of a concept that a proposal renames, and a copy of a record; what `page` removes |
 | `decline` | for a concept that was only proposed, all that `page` writes | the proposals of the concept |
 | `question ask`, `question answer` | `.four-loops/questions/<id>.toml` | |
 | `question withdraw` | | that file |
 
-`ask`, `keep`, `check`, `accept`, `decline`, `journal mark` and the commands of `question` but `show` also add [what
+`ask`, `keep`, `check`, `accept`, `decline`, `journal mark`, `hook` and the commands of `question` but `show` also add [what
 happened](journal.md#what-is-recorded) to the journal, which lies in git's own folder and not in the project's tree.
 
 `check`, `accept` and `question ask --claim` may ask Alloy, whose verdicts are kept outside the project, in [the user's
@@ -49,7 +49,7 @@ cache](environment.md).
 |---|---|
 | 0 | Passed, or done, also when something awaits the owner. |
 | 1 | The check found an error, or a command refused what was asked of it. |
-| 2 | The command cannot run: no `four-loops.toml`, settings that do not read, a name that nothing bears, or arguments that do not read. The reason is on standard error, and nothing on standard output. |
+| 2 | The command cannot run: no `four-loops.toml`, settings that do not read, a name that nothing bears, or arguments that do not read. The reason is on standard error, and nothing on standard output, but for what `accept`, `decline` or `question answer` showed the owner before the error. |
 | 3 | Undecided: `check` found no error, but some claims have [no verdict](claims.md#no-verdict). |
 
 An error comes first: with errors and claims without a verdict, the status is 1. `hook` alone never exits with
@@ -125,5 +125,7 @@ The line begins with `removed:` for a configuration that would hold no rule any 
 alone; when all are, it says so. `four-loops accept` does the same after each acceptance, and so does the owner's no to
 a concept that was only proposed.
 
-It writes nothing at all, says why and exits 1 when a `CONCEPT.md` does not read, or when the markers of the
-page are [not one pair](page.md#where-the-page-stands).
+It writes nothing at all, says why and exits 1 when a `CONCEPT.md` does not read, when the markers of the
+page are [not one pair](page.md#where-the-page-stands), or when a file that it would write or remove is a link or lies
+in a folder that is one: what a link leads to may serve other projects. An `AGENTS.md` that leads to another file of the
+project [is no such case](page.md#where-the-page-stands).

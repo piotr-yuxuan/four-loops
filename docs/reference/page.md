@@ -26,6 +26,7 @@ the line `<!-- /four-loops:page -->`.
 | holds no marker | adds the page at its end, after a blank line |
 | does not exist | creates it, with the page alone |
 | is a link to another file of the project | does the same in that file, and the link stays |
+| is a link that leads out of the project, or nowhere | writes nothing, since other projects may read what it leads to; `check` gives an error, until a file stands in its place |
 | holds one marker without the other, or more than one pair | writes nothing, and names the line of the marker that is out of place; `check` gives an error |
 
 When a `CONCEPT.md` does not read, `four-loops page` writes nothing at all, and gives what is wrong with it.
@@ -74,9 +75,9 @@ waits:
 ```
 
 It says nothing of what the text says, which is not the owner's yet. The line stands only as long as the proposal
-does: commit the page together with the proposals that it names, and run `four-loops page` after deleting one. In a clone
-that has the page without the proposal, `check` gives an error. A proposal that changes an entry changes nothing on
-the page before it is accepted.
+does: commit the page together with the proposals that it names, as [the line that `accept` gives](acceptance.md#accept)
+does, and run `four-loops page` after deleting one. In a clone that has the page without the proposal, `check` gives an
+error. A proposal that changes an entry changes nothing on the page before it is accepted.
 
 ## The file of a folder
 
@@ -90,6 +91,13 @@ of two lines, a comment that says who wrote it and the import:
 
 A `CLAUDE.md` that somebody wrote keeps its text. It is in step when one of its lines is `@CONCEPT.md` and
 nothing else; `four-loops page` adds that line at the end of one that lacks it.
+
+A `CLAUDE.md` that is a link is never replaced, nor what it leads to written. Where it lacks the line, `four-loops page`
+writes nothing, and `check` gives an error, until a file stands in its place:
+
+```text
+error: page: src/run/CLAUDE.md is a link, and lacks the line `@CONCEPT.md`: put a file in its place
+```
 
 ## Out of step
 

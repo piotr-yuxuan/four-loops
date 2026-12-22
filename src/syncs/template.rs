@@ -9,8 +9,10 @@ use clap::ValueEnum;
 use include_dir::{Dir, File, include_dir};
 
 use super::command_line::Stop;
-use super::project::{Project, SETTINGS, Settings, git};
-use super::{claude_settings, entry_revised, terminal};
+use super::entry_revised::{self, OutOfStep};
+use super::kept_in_git::git;
+use super::project::{Project, SETTINGS, Settings};
+use super::{claude_settings, terminal};
 use crate::page;
 use crate::shared::source::Language;
 use crate::shared::{file, path};
@@ -64,6 +66,7 @@ const PYTHON_KEEPS: &str = "
 enum Fate {
     Created,
     Completed,
+    Removed,
     Left,
 }
 
@@ -72,6 +75,7 @@ impl fmt::Display for Fate {
         f.write_str(match self {
             Fate::Created => "created",
             Fate::Completed => "completed",
+            Fate::Removed => "removed",
             Fate::Left => "left as it is",
         })
     }
@@ -108,14 +112,34 @@ pub fn init(language: Language) -> Result<u8, Stop> {
         false => concepts(language, verb, new, &package, &files),
     };
     let within = if concepts.is_empty() { String::new() } else { format!("{concepts}/") };
+    // A Makefile that was there may hold no such target.
+    let make = if root.join("Makefile").exists() { "" } else { "`make check`: " };
     let fill = |text: &str| {
         let text = text.replace("{{concepts}}/", &within).replace("{{concepts}}", &concepts);
         let text = text.replace("{{name}}", &named(language, &name, "-"));
-        text.replace("{{package}}", &package).replace("{{check}}", CHECK)
+        text.replace("{{package}}", &package).replace("{{check}}", CHECK).replace("{{make}}", make)
     };
     let mut given = Given { root, files: BTreeMap::new(), problems: Vec::new() };
-    let parts: &[&str] = if new { &["common", "new", verb] } else { &["common"] };
-    given.template(parts, fill);
+    if new {
+        given.template(&["new", verb], fill);
+        // With half of them there, the next run would find sources, and take the project for one that has code.
+        if !given.problems.is_empty() {
+            for (file, _) in given.files.iter().filter(|(_, fate)| **fate == Fate::Created) {
+                std::fs::remove_file(given.root.join(file)).map_err(|error| format!("{file}: {error}"))?;
+            }
+            return Err(given.to_mend("Nothing is given, and each file that was created is removed. ", verb));
+        }
+        // Instructions that somebody wrote say nothing of the example, which the page will show beside their own ideas.
+        if given.files.get(page::HOST) == Some(&Fate::Left)
+            && let Ok(host) = entry_revised::host(&given.root)
+        {
+            let text = TEMPLATE.get_file("new/AGENTS.md.tmpl").and_then(File::contents_utf8);
+            let list = text.and_then(|text| text.find("\n- ").map(|start| fill(text[start..].trim())));
+            let list = list.expect("the template's instructions hold a list");
+            given.give(&host, "", Some(&|written| Ok(page::added(written, &list))));
+        }
+    }
+    given.template(&["common"], fill);
     given.instructions();
     given.say(verb, new, &folders)
 }
@@ -181,8 +205,8 @@ fn embedded(folder: &'static Dir) -> Vec<&'static File<'static>> {
 }
 
 impl Given {
-    /// Gives the files of these parts of the template, filled in, the skills and their agent. The pages of
-    /// `docs/` are for a project that has no such folder.
+    /// Gives the files of these parts of the template, filled in. The pages of `docs/` are for a project that has no
+    /// such folder.
     fn template(&mut self, parts: &[&str], fill: impl Fn(&str) -> String) {
         let documented = self.root.join("docs").exists();
         for part in parts {
@@ -195,22 +219,24 @@ impl Given {
                 if place == CLAUDE_SETTINGS {
                     self.give(&place, &text, Some(&|written: &str| claude_settings::completed(written, &text)));
                 } else if documented && place.starts_with("docs/") {
-                    self.files.insert("docs/".into(), Fate::Left);
+                    // One that is as an earlier run gave it is named, for the line for git.
+                    let given = file::read(&self.root.join(&place)).is_ok_and(|written| written == text);
+                    self.files.insert(if given { place } else { "docs/".into() }, Fate::Left);
                 } else {
                     self.give(&place, &text, None);
                 }
             }
         }
+    }
+
+    /// Gives an agent the skills and the agent that one of them starts; the page and the folders' files, made from the
+    /// entries that are there; and `CLAUDE.md`, through which Claude Code reads the page.
+    fn instructions(&mut self) {
         for skill in embedded(&SKILLS) {
             let place = format!(".claude/skills/{}", path::relative(Path::new(""), skill.path()));
             self.give(&place, skill.contents_utf8().expect("a skill is text"), None);
         }
         self.give(".claude/agents/cold-reader.md", READER, None);
-    }
-
-    /// Gives an agent the page and the folders' files, made from the entries that are there, and `CLAUDE.md`,
-    /// through which Claude Code reads the page.
-    fn instructions(&mut self) {
         if let Err(Stop::Refused(reason) | Stop::Unable(reason)) = self.page() {
             self.problems.push(reason);
         }
@@ -223,20 +249,14 @@ impl Given {
         self.give(page::FOLDER_FILE, &page::importing(page::HOST, ""), Some(&import));
     }
 
-    /// Writes what is made from the entries, as `four-loops page` does, but through no link that leads out of
-    /// the project.
+    /// Writes what is made from the entries, as `four-loops page` does.
     fn page(&mut self) -> Result<(), Stop> {
-        let host = self.root.join(page::HOST);
-        let root = self.root.canonicalize().map_err(|error| format!("{}: {error}", self.root.display()))?;
-        if host.is_symlink() && !host.canonicalize().is_ok_and(|file| file.starts_with(root)) {
-            self.files.insert(page::HOST.into(), Fate::Left);
-            return Err(Stop::Refused(format!("{} is left as it is: it is a link out of the project", page::HOST)));
-        }
-        for (file, text) in entry_revised::given(&Project::read(&self.root)?)?.differing {
+        for OutOfStep { file, text, .. } in entry_revised::out_of_step(&Project::read(&self.root)?)? {
             let there = self.root.join(&file).exists();
-            self.write(&file, &text).map_err(|reason| format!("{file} is not written: {reason}"))?;
+            self.write(&file, text.as_deref()).map_err(|reason| format!("{file} is not written: {reason}"))?;
             if self.files.get(&file) != Some(&Fate::Created) {
-                self.files.insert(file, if there { Fate::Completed } else { Fate::Created });
+                let written = if there { Fate::Completed } else { Fate::Created };
+                self.files.insert(file, text.map_or(Fate::Removed, |_| written));
             }
         }
         self.files.entry(page::HOST.into()).or_insert(Fate::Left);
@@ -248,11 +268,11 @@ impl Given {
         let place = self.root.join(file);
         let there = place.exists();
         let fate = match completed {
-            _ if !there => self.write(file, whole).map(|()| Fate::Created),
+            _ if !there => self.write(file, Some(whole)).map(|()| Fate::Created),
             None => Ok(Fate::Left),
             Some(completed) => file::read(&place).and_then(|written| match completed(&written)? {
                 text if text == written => Ok(Fate::Left),
-                text => self.write(file, &text).map(|()| Fate::Completed),
+                text => self.write(file, Some(&text)).map(|()| Fate::Completed),
             }),
         };
         if there || fate.is_ok() {
@@ -264,16 +284,12 @@ impl Given {
         }
     }
 
-    /// Writes a file whole, unless it is reached through a link: what the link leads to may serve others.
-    fn write(&self, file: &str, text: &str) -> Result<(), String> {
-        let parts = Path::new(file).ancestors().filter(|part| !part.as_os_str().is_empty());
-        if let Some(link) = parts.into_iter().find(|part| self.root.join(part).is_symlink()) {
-            return Err(format!(
-                "{} is a link, and it lacks what four-loops needs there. Put a file or a folder in its place",
-                link.display()
-            ));
-        }
-        file::put(&self.root.join(file), text.as_bytes()).map_err(|error| error.to_string())
+    /// Writes a file whole, or removes one that is to have no text, unless it is reached through a link.
+    fn write(&self, file: &str, text: Option<&str>) -> Result<(), String> {
+        file::unlinked(&self.root, file)?;
+        let place = self.root.join(file);
+        let done = text.map_or_else(|| std::fs::remove_file(&place), |text| file::put(&place, text.as_bytes()));
+        done.map_err(|error| error.to_string())
     }
 
     /// What there is to know for git, the root of whose repository is this: the files that it ignores, and the
@@ -294,25 +310,28 @@ impl Given {
             said +=
                 &format!("git ignores {file}, by `{rule}` in {from}, line {line}: no worktree or clone will have it\n");
         }
-        let kept = |(file, fate): &(&String, &Fate)| {
-            **fate != Fate::Left && !ignored.iter().any(|(ignored, ..)| ignored == file)
+        // What git does not hold as it is, of these places: another run may have made it, or somebody.
+        let lacks = |places: &[&str]| {
+            let asked = [&["ls-files", "-z", "--others", "--modified", "--exclude-standard", "--"], places].concat();
+            let answer = git(&self.root, &asked).unwrap_or_default();
+            answer.split_terminator('\0').map(str::to_owned).collect::<Vec<String>>()
         };
-        let written: Vec<&String> = self.files.iter().filter(kept).map(|(file, _)| file).collect();
+        let files: Vec<&str> = files.into_iter().filter(|file| *file != "docs/").collect();
+        let written = match repository {
+            Some(_) => lacks(&files),
+            None => files.into_iter().filter(|file| self.root.join(file).exists()).map(str::to_owned).collect(),
+        };
         if !written.is_empty() {
             let (begin, alone) = if repository.is_none() {
                 // Links and other repositories too, which `file::below` leaves out: git would add them.
                 let mut there = ignore::WalkBuilder::new(&self.root).standard_filters(false).build();
                 let is_new = |entry: ignore::DirEntry| {
                     entry.file_type().is_some_and(|kind| kind.is_dir())
-                        || written.contains(&&path::relative(&self.root, entry.path()))
+                        || written.contains(&path::relative(&self.root, entry.path()))
                 };
                 ("git init && ", there.all(|entry| entry.is_ok_and(is_new)))
             } else {
-                let others: Vec<String> = written.iter().map(|file| format!(":(exclude,literal){file}")).collect();
-                let others: Vec<&str> = others.iter().map(String::as_str).collect();
-                let asked = [&["status", "--porcelain", "-uall", "--", ":/"], others.as_slice()].concat();
-                let waits = git(&self.root, &asked);
-                ("", waits.is_some_and(|waits| waits.is_empty()))
+                ("", lacks(&[":/"]).len() == written.len())
             };
             let listed = || written.iter().map(|file| format!(" {}", terminal::quoted(file))).collect::<String>();
             let added = if alone && ignored.is_empty() { " -A".into() } else { listed() };
@@ -327,7 +346,8 @@ impl Given {
         let mut said: String = self.files.iter().map(|(file, fate)| format!("{fate}: {file}\n")).collect();
         let repository = self.root.ancestors().find(|folder| folder.join(".git").exists());
         said += &self.for_git(repository);
-        if !new || self.files.get("Makefile") == Some(&Fate::Left) {
+        let first = self.files.get(SETTINGS) == Some(&Fate::Created);
+        if first && (!new || self.files.get("Makefile") == Some(&Fate::Left)) {
             said += &format!("\nAdd this line to the project's own check, if it is not there yet:\n\n{CHECK}\n");
         }
         // Cargo looks for a workspace in every folder above a crate, past the root of a git repository.
@@ -346,8 +366,10 @@ impl Given {
             );
         }
         said += folders;
-        said += "\nNext, start Claude Code here and ask for the skill concept-design: it leads you to the project's own \
-                 concepts.\n";
+        if first {
+            said += "\nNext, start Claude Code here and ask for the skill concept-design: it leads you to the project's \
+                     own concepts.\n";
+        }
         if repository.is_some_and(|repository| repository != self.root) {
             let root = self.root.display();
             said += &format!("\nClaude Code reads {CLAUDE_SETTINGS} only in a session that starts in {root}\n");
@@ -356,8 +378,13 @@ impl Given {
         if self.problems.is_empty() {
             return Ok(0);
         }
+        Err(self.to_mend("", verb))
+    }
+
+    /// The refusal that names each problem, says this of what was done, and asks for another run.
+    fn to_mend(&self, done: &str, verb: &str) -> Stop {
         let problems = self.problems.join("\nerror: ");
-        Err(Stop::Refused(format!("{problems}\nMend this, then run `four-loops init {verb}` again.")))
+        Stop::Refused(format!("{problems}\n{done}Mend this, then run `four-loops init {verb}` again."))
     }
 }
 

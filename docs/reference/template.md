@@ -27,7 +27,7 @@ Paths are from the project's root. `<concepts>` is the folder of [the settings](
 | `.claude/settings.json` | every project | [completed](#claudesettingsjson) |
 | `.claude/skills/concept-design/`, `.claude/skills/cold-reader/`, `.claude/skills/reader-of-meaning/` | every project | each file left |
 | `.claude/agents/cold-reader.md` | every project | left |
-| `AGENTS.md` | every project, with [the page of concepts](page.md); a new one with a few lines above it | completed: the page is written in its place or, where there is none, at the end |
+| `AGENTS.md` | every project, with [the page of concepts](page.md); a new one with a few lines above it | completed: the page is written in its place or, where there is none, at the end; in a new project, the lines that call *Run* an example and say what to run before each commit come before it |
 | `CLAUDE.md` | every project: the line `@AGENTS.md` | completed: that line is added at the end, unless it is there |
 | `<concepts>/<concept>/CLAUDE.md`, `.four-loops/walls/` | as [`four-loops page`](commands.md#page) writes them | as `four-loops page` does |
 | `docs/index.md`, and an `index.md` in `docs/tutorials/`, `docs/how-to/`, `docs/reference/` and `docs/explanation/` | a project without a folder `docs/` | the whole folder is left |
@@ -67,12 +67,18 @@ hide a part of the language from its own code:
 | Key | Holds |
 |---|---|
 | `permissions.allow` | the commands that an agent runs without asking and that decide nothing: `four-loops check`, `page`, `ask`, `keep`, and `question ask`, `show` and `answer` |
-| `permissions.deny` | what only the owner does: `Edit(**/<concepts>/**/CONCEPT.md)`, `Edit(**/<concepts>/**/CONCEPT.als)`, `Edit(**/.four-loops/**)`, `Bash(four-loops accept*)`, `Bash(four-loops decline*)`, `Bash(four-loops journal mark*)` |
-| `hooks.PreToolUse` | [the hook](hook.md), `four-loops hook claude`, for `Edit`, `Write`, `MultiEdit`, `NotebookEdit` and `Bash` |
+| `permissions.deny` | what only the owner does: `Edit(**/<concepts>/*/CONCEPT.md)`, `Edit(**/<concepts>/*/CONCEPT.als)`, `Edit(**/.four-loops/**)`, `Bash(four-loops accept*)`, `Bash(four-loops decline*)`, `Bash(four-loops journal mark*)` |
+| `hooks.PreToolUse` | [the hook](hook.md), `four-loops hook claude`, for `Edit`, `Write`, `Bash`, `StructuredOutput` and `SubagentHandback` |
+| `hooks.PostToolUse` | the same command, for `Edit` and `Write` |
 | `hooks.SubagentStart` | the same command, for `Explore` and `Plan` |
 | `hooks.Stop`, `hooks.SubagentStop` | the same command, with no matcher |
 
-The deny rules begin with `**/` so that they also cover the worktrees that lie in the project. Without `question ask`
+The deny rules begin with `**/` so that they also cover the worktrees that lie in the project. Those on an entry and its
+claims name one folder below `concepts`, and not any depth: before `cp src/run/CONCEPT.md src/run/CONCEPT.proposed.md`, by
+which an agent begins a proposal, Claude Code also asks whether `src/run/CONCEPT.proposed.md/CONCEPT.md` may be written, in
+case the target is a folder, and a rule for any depth would refuse the copy. An entry that lies deeper is guarded by [the
+hook](hook.md#beside-the-deny-rules) alone. A project that has the former rules, with `/**/` before the file, keeps them
+until somebody takes them out. Without `question ask`
 among what is allowed, Claude Code would show the owner that command, and in it the recommendation that they are to see only
 after they have answered. Without `keep`, the owner would have to approve each reason that an agent gives [at the end of
 its turn](advice.md#at-the-end-of-a-turn). Claude Code applies what is allowed once the owner has said that they trust the
@@ -99,11 +105,13 @@ passed; 1 awaits the owner: `cd '/home/me/photos' && four-loops accept`
 ```
 
 `make check` runs the project's tests, `cargo test` or Python's `unittest`, then `four-loops check` where four-loops is
-installed. Where it is not, such as in CI, it says so and passes.
+installed. Where it is not, such as in CI, it says so and passes. `AGENTS.md` tells agents to run it before each commit; in
+a project that had a `Makefile`, which may hold no such target, it names the tests and `four-loops check` instead.
 
 ## What it prints
 
-One line for each file, sorted by path:
+One line for each file, sorted by path. It begins with `removed:` for a configuration of the walls that would hold no
+rule any more, as that of [`four-loops page`](commands.md#page) does:
 
 ```text
 created: four-loops.toml
@@ -114,10 +122,10 @@ left as it is: .claude/skills/cold-reader/SKILL.md
 Then, each when there is something to say:
 
 - the files that git ignores, each with the rule that does it: no worktree or clone will have them;
-- the line that keeps in git what was created or completed: `git add -A` where nothing else in the repository waits to be
-  added and git ignores none of these files, else a `git add` that names each of them but the ignored ones; it begins
-  with `git init &&` where there is no repository;
-- in a project that has code, or whose `Makefile` was left as it is, the line to add to the project's own check:
+- the line that keeps in git each file of this list that git does not hold as it is, one that an earlier `init` made
+  included: `git add -A` where nothing else in the repository waits to be added and git ignores none of these files, else
+  a `git add` that names each of them but the ignored ones; it begins with `git init &&` where there is no repository;
+- the first time, in a project that has code, or whose `Makefile` was left as it is, the line to add to the project's own check:
 
   ```bash
   if command -v four-loops >/dev/null; then four-loops check; else echo "four-loops is not installed: entries and walls not checked"; fi
@@ -135,7 +143,7 @@ Then, each when there is something to say:
 
 - in its place, the three paths to set in `four-loops.toml`, when it cannot be told which folder holds the code, for a folder such as
   this project may have: `src/photos` or, where nothing is in `src/`, `crates/photos/src` in Rust and `photos` in Python;
-- the next step, the skill `concept-design`;
+- the first time, the next step, the skill `concept-design`;
 - in a folder that is not the root of its git repository, where to start: `Claude Code reads .claude/settings.json only
   in a session that starts in <folder>`. In another session [nothing is refused](hook.md#beside-the-deny-rules).
 
@@ -147,6 +155,9 @@ Then, each when there is something to say:
   that is a link is left as it is, and named when it lacks something. Two cases need nothing: a `CLAUDE.md` that leads to
   `AGENTS.md`, and an `AGENTS.md` that leads to another file of the project, in which the page is written;
 - a `.claude/settings.json` that is no JSON, or whose lists are none, is left as it is;
+- a new project is given whole or not at all. When a file that a new project alone is given cannot be created, such as
+  `tests/run.rs` where a file is named `tests`, `init` removes each file that it has just created and completes none: with
+  half of them there, the next run would take the project for one that has code;
 - the page is not written while an entry does not read, while its markers are no pair, or where `concepts` names no folder.
 
 Where `four-loops.toml` exists and does not read, `init` writes nothing, and [exits 2](commands.md#exit-statuses).

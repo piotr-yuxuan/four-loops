@@ -39,14 +39,13 @@ pub fn left(project: &Project, question: &Question) -> Left {
         let unseen = || Left::Owner(" was answered through an agent".into());
         return if answer.relayed { unseen() } else { Left::Nothing };
     }
-    let waiting = |sentence: &&str| !project.concepts.iter().any(|found| holds(&found.concept.entry, sentence));
+    let waiting = |sentence: &&str| !project.concepts.iter().any(|found| holds(&found.entry, sentence));
     sentence.filter(waiting).map_or(Left::Nothing, |sentence| Left::Sentence(sentence.to_owned()))
 }
 
 /// The first open question about a concept, which names it in any of the ways that a command does.
 pub fn open_about<'p>(project: &'p Project, found: &Found) -> Option<&'p str> {
-    let own = |about: &Found| about.concept.folder == found.concept.folder;
-    let open = |question: &Question| question.answer.is_none() && project.concept(&question.about).is_ok_and(own);
+    let open = |question: &Question| question.answer.is_none() && project.is_named(found, &question.about);
     let mut questions = project.questions.iter();
     questions.find(|(_, question)| question.as_ref().is_ok_and(open)).map(|(id, _)| id.as_str())
 }
@@ -61,7 +60,7 @@ pub fn follow(project: &Project, found: &Found) -> Result<Vec<String>, String> {
         let Ok(question) = question else { continue };
         let (Some(answer), Some(sentence)) = (&question.answer, question.sentence()) else { continue };
         let shown = !answer.relayed || !stood(found, sentence);
-        if answer.followed.is_none() && shown && holds(&found.concept.entry, sentence) {
+        if answer.followed.is_none() && shown && holds(&found.entry, sentence) {
             let answer = Some(Answer { followed: Some(today()), ..answer.clone() });
             project.write(&question::path(id), &Question { answer, ..question.clone() }.text())?;
             written.push(question::path(id));
@@ -87,15 +86,16 @@ pub fn ask(project: &Project, id: &str, claim: Option<&str>) -> Result<u8, Stop>
             "{id:?} names no question: write a letter or a digit, then letters, digits, `.`, `_` and `-`"
         )));
     }
-    let file = question::path(id);
-    if project.root.join(&file).exists() {
-        return Err(Stop::Refused(format!("{file} is there already: give this question another name")));
-    }
     let known = claim.map(|claim| claim_broken::known(project, claim)).transpose()?;
     let mut text = String::new();
     std::io::stdin().read_to_string(&mut text).map_err(|error| format!("standard input: {error}"))?;
     let question = Question::ask(&text, known, today());
     let question = question.map_err(|reason| Stop::Refused(format!("not asked: {reason}")))?;
+    let file = question::path(id);
+    // Alloy and whoever writes the question may take minutes, in which another asker takes the name.
+    if project.root.join(&file).exists() {
+        return Err(Stop::Refused(format!("{file} is there already: give this question another name")));
+    }
     project.write(&file, &question.text())?;
     record(project, id, &question, What::QuestionAsked, Some(question.from.clone()));
     terminal::show(&format!("asked, in {file}\n{}\n", answered_with(project, id)));
@@ -155,7 +155,12 @@ pub fn answer(project: &Project, id: &str) -> Result<u8, Stop> {
         Ok(match Said::read(&terminal::ask()?.unwrap_or_default()) {
             Said::Nothing => None,
             Said::NotYet => Some(Question { answer: None, ..question.clone() }),
-            Said::Chosen(choice, words) => Some(answered(project, question, choice, words, false)),
+            Said::Chosen(choice, words) => {
+                // The same choice without words confirms the answer kept, words included.
+                let former = question.answer.as_ref().filter(|former| former.choice == choice);
+                let words = words.or_else(|| former?.words.clone());
+                Some(answered(project, question, choice, words, false))
+            }
         })
     };
     let Some(mut kept) = typed(question)? else {
@@ -166,12 +171,7 @@ pub fn answer(project: &Project, id: &str) -> Result<u8, Stop> {
     if let Some(recommendation) = question.after().filter(|_| kept.answer.is_some()) {
         terminal::show(&format!("\nYour answer is kept. {recommendation}"));
         terminal::show("\nEnter keeps your answer; another one replaces it, and `not yet` opens the question again.\n");
-        // The same choice without words agrees with the answer kept, words included.
-        let agrees = |again: &Question| match (&again.answer, &kept.answer) {
-            (Some(again), Some(kept)) => again.choice == kept.choice && again.words.is_none(),
-            _ => false,
-        };
-        if let Some(again) = typed(question)?.filter(|again| !agrees(again)) {
+        if let Some(again) = typed(&kept)?.filter(|again| *again != kept) {
             keep(project, id, &kept, &again)?;
             kept = again;
         }
@@ -211,8 +211,7 @@ pub fn withdraw(project: &Project, id: &str) -> Result<u8, Stop> {
     project.remove(&question::path(id))?;
     let about = question.as_ref().ok().map(|question| question.about.clone());
     let withdrawn = Event { name: Some(id.into()), concept: about, ..recorded::event(What::QuestionWithdrawn) };
-    // The question is gone, whether the journal can say so or not.
-    recorded::record(&project.root, withdrawn).ok();
+    recorded::record(&project.root, withdrawn);
     terminal::show(&format!("withdrawn: {id}\n"));
     Ok(0)
 }
@@ -263,10 +262,10 @@ fn keep(project: &Project, id: &str, read: &Question, kept: &Question) -> Result
     Ok(())
 }
 
-/// Records what happened to a question, which stands whether the journal can say so or not.
+/// Records what happened to a question.
 fn record(project: &Project, id: &str, question: &Question, what: What, said: Option<String>) {
     let (name, concept) = (Some(id.to_owned()), Some(question.about.clone()));
-    recorded::record(&project.root, Event { name, concept, said, ..recorded::event(what) }).ok();
+    recorded::record(&project.root, Event { name, concept, said, ..recorded::event(what) });
 }
 
 /// What follows from an answer, in the words of whoever is to do it.

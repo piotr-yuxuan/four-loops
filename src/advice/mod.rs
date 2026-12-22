@@ -4,9 +4,9 @@
 use std::fmt;
 use std::path::Path;
 
-use crate::shared::name::{position, same, words};
+use crate::shared::name::{holds, same, words};
 use crate::shared::sentence;
-use crate::shared::source::{Kind, Name};
+use crate::shared::source::{Kind, Name, module};
 
 /// The remarks that one edit gets at most, and the new types that are shown their nearest items.
 const REMARKS: usize = 3;
@@ -216,10 +216,7 @@ pub fn remarks(items: &[Item], edited: Edited, added: &[Name]) -> Vec<Remark> {
         Place::Synchronizations | Place::Shared => false,
         Place::Elsewhere => true,
     };
-    // The folder that the file's name stands for, when it stands for one: `src/run/mod.rs`, or `src/run.rs`.
-    let file = Path::new(edited.file);
-    let within = file.file_stem().is_some_and(|stem| stem == "mod" || stem == "__init__");
-    let folder = if within { file.parent().unwrap_or(file).to_owned() } else { file.with_extension("") };
+    let folder = module(Path::new(edited.file));
     let mut declared = items.iter().map(|item| item.folder.as_str()).chain([edited.syncs, edited.shared]);
     let declared = declared.any(|declared| folder == Path::new(declared));
     let mut told: Vec<Vec<String>> = Vec::new();
@@ -253,12 +250,12 @@ pub fn nearest<'a>(items: &'a [Item], place: Place, added: &Name) -> Vec<&'a Ite
 /// The items that share some of these words, `least` of them or more, in their name, their words, their
 /// state or their actions, the nearest first. A word that many items hold counts for nothing.
 fn near<'a>(items: &'a [Item], given: &[String], least: usize) -> Vec<&'a Item> {
-    let holds = |item: &Item| -> Vec<String> {
+    let words_of = |item: &Item| -> Vec<String> {
         let avoided = item.avoided.iter().map(|(word, ..)| word);
         let texts = [&item.name, &item.text].into_iter().chain(item.words.iter().map(|(word, _)| word)).chain(avoided);
         texts.flat_map(|text| words(text)).collect()
     };
-    let held: Vec<(&Item, Vec<String>)> = items.iter().map(|item| (item, holds(item))).collect();
+    let held: Vec<(&Item, Vec<String>)> = items.iter().map(|item| (item, words_of(item))).collect();
     let same = |one: &String, other: &String| same(std::slice::from_ref(one), std::slice::from_ref(other));
     let mut shared = vec![0; items.len()];
     for (at, word) in given.iter().enumerate() {
@@ -286,9 +283,9 @@ pub fn asked<'a>(items: &'a [Item], phrase: &str) -> Vec<Meaning<'a>> {
 
 /// What an item says of the first of its words that a phrase holds: one to avoid before one of its own.
 fn meant<'a>(item: &'a Item, phrase: &[String]) -> Option<Meaning<'a>> {
-    let held = |word: &str| position(phrase, &words(word)).is_some();
+    let held = |word: &str| holds(phrase, &words(word));
     let own = |word: &str| {
-        let bullet = item.words.iter().find(|(own, _)| position(&words(word), &words(own)).is_some());
+        let bullet = item.words.iter().find(|(own, _)| holds(&words(word), &words(own)));
         bullet.and_then(|(_, meaning)| meaning.clone()).unwrap_or_else(|| sentence::first(&item.purpose))
     };
     if let Some((word, instead, note)) = item.avoided.iter().find(|(word, ..)| held(word)) {
@@ -304,8 +301,7 @@ fn meant<'a>(item: &'a Item, phrase: &[String]) -> Option<Meaning<'a>> {
 /// hold it and, when there is neither, the items that are nearest.
 pub fn answer(items: &[Item], phrase: &str, names: &[Holder]) -> String {
     let given = words(phrase);
-    let holders: Vec<&Holder> =
-        names.iter().filter(|holder| position(&words(&holder.name.name), &given).is_some()).collect();
+    let holders: Vec<&Holder> = names.iter().filter(|holder| holds(&words(&holder.name.name), &given)).collect();
     let mut lines: Vec<String> = asked(items, phrase).iter().map(Meaning::to_string).collect();
     if !holders.is_empty() {
         lines.push("names that hold it:".into());

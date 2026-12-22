@@ -146,7 +146,10 @@ impl Question {
         }
         let said = [("about", &self.about), ("from", &self.from), ("case", &self.case)];
         let happens = self.endings.iter().map(|ending| ("happens", &ending.happens));
-        if let Some((key, _)) = said.into_iter().chain(happens).find(|(_, text)| text.trim().is_empty()) {
+        let says = self.endings.iter().filter_map(|ending| Some(("says", ending.says.as_ref()?)));
+        let because = self.recommendation.iter().map(|recommendation| ("because", &recommendation.because));
+        let mute = said.into_iter().chain(happens).chain(says).chain(because).find(|(_, text)| text.trim().is_empty());
+        if let Some((key, _)) = mute {
             return Err(format!("`{key}` says nothing"));
         }
         match &self.recommendation {
@@ -289,6 +292,11 @@ mod tests {
             (format!("asked = 2026-12-22\n{}", example()), "asked"),
             (format!("urgent = true\n{}", example()), "urgent"),
             (format!("{}{ending}{ending}", head.replace("A case.", " ")), "`case` says nothing"),
+            (
+                example().replace("says = \"A run ends once, and what it says after is refused.\"", "says = \"\""),
+                "`says` says nothing",
+            ),
+            (format!("{head}{ending}{ending}{recommendation}because = \" \"\n"), "`because` says nothing"),
             (format!("{ending}{ending}"), "about"),
         ] {
             assert!(refused(&text).contains(said), "{said}: {}", refused(&text));

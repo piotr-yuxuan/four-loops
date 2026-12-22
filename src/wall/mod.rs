@@ -118,6 +118,11 @@ impl Walls {
         }
     }
 
+    /// The paths of the sources.
+    pub fn sources(&self) -> impl Iterator<Item = &PathBuf> {
+        self.sources.iter()
+    }
+
     /// Adds the folders of the concepts that are only proposed.
     pub fn proposing(self, proposed: impl IntoIterator<Item = PathBuf>) -> Walls {
         Walls { proposed: proposed.into_iter().collect(), ..self }
@@ -160,7 +165,7 @@ impl Walls {
                 let to = self.target(import, false);
                 let (later, there) = (accepted.place(file), accepted.target(import, false));
                 let crossing = |from: &Place, to: &Place| {
-                    let said = format!("`{}` {}", import.path, self.advice(from, to));
+                    let said = format!("`{}` {}", import.path, self.says(from, to));
                     let concept = match (from, to) {
                         (Place::Concept(folder), _) | (_, Place::Concept(folder)) => Some(folder.clone()),
                         _ => None,
@@ -222,7 +227,7 @@ impl Walls {
     }
 
     /// What an import from one place to another does, and where the thing belongs instead.
-    fn advice(&self, from: &Place, to: &Place) -> String {
+    fn says(&self, from: &Place, to: &Place) -> String {
         let folder = |folder: &Path| format!("{}/", slashed(folder));
         let (syncs, shared) = (folder(&self.syncs), folder(&self.shared));
         let (one, other) = (self.name(from), self.name(to));

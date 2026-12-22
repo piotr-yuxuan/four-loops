@@ -3,9 +3,8 @@
 
 use super::check::Level;
 use super::command_line::Stop;
-use super::project::{Found, Project};
+use super::project::{Found, Project, last};
 use super::{recorded, terminal};
-use crate::acceptance;
 use crate::claim::{self, Kind, Outcome, Verdict};
 use crate::journal::{Event, What};
 use crate::question::{Ending, Known, Question};
@@ -28,11 +27,9 @@ const NOTHING_BROKEN: &str = "remove `expect 1`, or mend the assertion";
 const TOLD_BY_ITS_ASKER: &str = "to ask the owner instead, write the case and its two endings in case.toml: ";
 
 /// What the check says of a claim that breaks, from its line on.
-pub fn told(project: &Project, found: &Found, item: &claim::Item, verdict: &Verdict) -> (Level, String) {
+pub fn told(project: &Project, found: &Found, verdict: &Verdict) -> (Level, String) {
     let about = |question: &Question| {
-        question.answer.is_none()
-            && question.from == from(&verdict.subject)
-            && acceptance::key(&question.about) == acceptance::key(&found.item.name)
+        question.answer.is_none() && question.from == from(&verdict.subject) && project.is_named(found, &question.about)
     };
     let mut questions = project.questions.iter();
     if let Some((id, _)) = questions.find(|(_, question)| question.as_ref().is_ok_and(about)) {
@@ -49,8 +46,7 @@ pub fn told(project: &Project, found: &Found, item: &claim::Item, verdict: &Verd
         Some((command, _)) => format!("name it, as `{command} <name> {{ ... }}`, to put it to the owner as a question"),
         None => {
             // The last part of a folder may name another concept, or several.
-            let own = |concept: &Found| concept.concept.folder == found.concept.folder;
-            let named = if project.concept(&item.name).is_ok_and(own) { &item.name } else { &found.concept.folder };
+            let named = Some(last(&found.folder)).filter(|last| project.is_named(found, last)).unwrap_or(&found.folder);
             let claim = format!("{named}.{}", verdict.subject);
             let plain = claim.chars().all(|c| c.is_ascii_alphanumeric() || "/._-".contains(c));
             let claim = if plain { claim } else { terminal::quoted(&claim) };
@@ -65,7 +61,7 @@ pub fn known(project: &Project, named: &str) -> Result<Known, Stop> {
     let unnamed = || Stop::Unable(format!("--claim {named:?} names no claim: write one such as `run.EndsOnce`"));
     let (concept, label) = named.rsplit_once('.').ok_or_else(unnamed)?;
     let found = project.concept(concept)?;
-    let none = || Stop::Unable(format!("{} has no claim named {label:?} that the check tries", found.item.name));
+    let none = || Stop::Unable(format!("{} has no claim named {label:?} that the check tries", found.name));
     let item = found.claims.as_ref().ok_or_else(none)?;
     let report = claim::check(std::slice::from_ref(item), &project.settings.claims, false).remove(0);
     let report = report.map_err(|failure| Stop::Refused(format!("nothing is known of {named}: {failure}")))?;
@@ -85,7 +81,7 @@ pub fn known(project: &Project, named: &str) -> Result<Known, Stop> {
     let endings = ENDINGS.map(|happens| Ending { happens: happens.into(), says: None });
     let endings = if case.is_some() { endings.into() } else { Vec::new() };
     match verdict.outcome {
-        Outcome::Failed => Ok(Known { about: found.item.name.clone(), from: from(label), case, endings }),
+        Outcome::Failed => Ok(Known { about: found.name.clone(), from: from(label), case, endings }),
         Outcome::Passed => Err(Stop::Refused(format!("{named} does not break: there is nothing to ask"))),
         Outcome::Undecided | Outcome::Unaskable => {
             Err(Stop::Refused(format!("nobody knows whether {named} breaks: {}", verdict.detail)))
@@ -93,9 +89,10 @@ pub fn known(project: &Project, named: &str) -> Result<Known, Stop> {
     }
 }
 
-/// The claim whose break raised a question, by its name, when one did.
+/// The claim whose break raised a question, by its name, when one did: a name is one word, where whoever asks may
+/// write a sentence that begins as this does.
 pub fn raised(question: &Question) -> Option<&str> {
-    question.from.strip_prefix(&from(""))
+    question.from.strip_prefix(&from("")).filter(|name| !name.contains(char::is_whitespace))
 }
 
 /// What the journal is to say of a claim, once its verdict is known: that it breaks, with its counterexample, or
@@ -110,7 +107,7 @@ pub fn event(found: &Found, verdict: &Verdict) -> Option<Event> {
         }
         Outcome::Undecided | Outcome::Unaskable => return None,
     };
-    let (name, concept) = (Some(name(verdict)), Some(found.item.name.clone()));
+    let (name, concept) = (Some(name(verdict)), Some(found.name.clone()));
     Some(Event { name, concept, said, ..recorded::event(what) })
 }
 
@@ -135,5 +132,5 @@ fn breaks(verdict: &Verdict) -> String {
 
 /// The lines of the case that breaks a claim; none for one that breaks because it finds nothing.
 fn case(verdict: &Verdict) -> Option<Vec<String>> {
-    verdict.claim.as_ref()?.counterexample.as_ref().map(claim::Counterexample::lines)
+    verdict.claim.as_ref()?.counterexample.clone()
 }

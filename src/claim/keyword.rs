@@ -13,10 +13,10 @@ const DECLARING: [&str; 10] = ["assert", "check", "enum", "fact", "fun", "let", 
 /// After one of these, a name or a list of names is declared, which a colon or a comma then follows.
 const QUANTIFYING: [&str; 9] = ["all", "disj", "lone", "no", "one", "private", "some", "sum", "var"];
 
-/// The reason why Alloy refuses a text of claims, `<path>:<line>:<column>: <message>`, with the keyword named first
+/// The reason why Alloy refuses a text of claims at a line and a column, with the keyword named first
 /// when one stands as a name where Alloy stopped reading: at the word, at what follows it or, after a quantifier, at
 /// what comes before.
-pub fn explained(text: &str, path: &str, reason: String) -> String {
+pub fn explained(text: &str, (line, column): (usize, usize), message: String) -> String {
     let apart = |c: char| !(c.is_alphanumeric() || c == '_');
     // Where the word that ends a text begins, and where the one that begins at a place of a line ends.
     let last = |text: &str| text.rfind(apart).map_or(0, |at| at + text[at..].chars().next().map_or(0, char::len_utf8));
@@ -29,23 +29,18 @@ pub fn explained(text: &str, path: &str, reason: String) -> String {
         let listed = begins && after.starts_with([':', ',', '=']);
         KEYWORDS.split_whitespace().any(|kept| kept == &line[from..to]) && (declared || listed || before.ends_with('.'))
     };
-    let named = || {
-        let (number, rest) = reason.strip_prefix(path)?.strip_prefix(':')?.split_once(':')?;
-        let (column, message) = rest.split_once(": ").filter(|(_, message)| message.contains("possible tokens"))?;
-        let line = text.lines().nth(number.parse::<usize>().ok()?.checked_sub(1)?)?;
-        let at = line.char_indices().nth(column.parse::<usize>().ok()?.checked_sub(1)?);
-        let at = at.map_or(line.len(), |(at, _)| at);
-        let before = line[..at].trim_end();
-        let next = line.len() - line[ends(line, at)..].trim_start().len();
-        let words = [(at, ends(line, at)), (last(before), before.len()), (next, ends(line, next))];
-        let (from, to) = words.into_iter().find(|&word| is_name(line, word))?;
-        Some(format!(
-            "{path}:{number}:{column}: `{}` is a word that Alloy keeps for itself: choose another name. Alloy says: \
-             {message}",
+    let line = text.lines().nth(line.saturating_sub(1)).unwrap_or_default();
+    let at = line.char_indices().nth(column.saturating_sub(1)).map_or(line.len(), |(at, _)| at);
+    let before = line[..at].trim_end();
+    let next = line.len() - line[ends(line, at)..].trim_start().len();
+    let words = [(at, ends(line, at)), (last(before), before.len()), (next, ends(line, next))];
+    match words.into_iter().find(|&word| message.contains("possible tokens") && is_name(line, word)) {
+        Some((from, to)) => format!(
+            "`{}` is a word that Alloy keeps for itself: choose another name. Alloy says: {message}",
             &line[from..to]
-        ))
-    };
-    named().unwrap_or(reason)
+        ),
+        None => message,
+    }
 }
 
 #[cfg(test)]
@@ -54,8 +49,8 @@ mod tests {
 
     /// What is said of a second line at which Alloy stopped at this column.
     fn said(line: &str, column: usize) -> String {
-        let reason = format!("CONCEPT.als:2:{column}: There are 1 possible tokens that can appear here: }}");
-        explained(&format!("sig B {{}}\n{line}\n"), "CONCEPT.als", reason)
+        let message = "There are 1 possible tokens that can appear here: }".into();
+        explained(&format!("sig B {{}}\n{line}\n"), (2, column), message)
     }
 
     /// The places are those that Alloy 6.2 gave for these lines.
@@ -79,7 +74,7 @@ mod tests {
             ("module run", 8, "run"),
         ] {
             let expected = format!(
-                "CONCEPT.als:2:{column}: `{word}` is a word that Alloy keeps for itself: choose another name. Alloy \
+                "`{word}` is a word that Alloy keeps for itself: choose another name. Alloy \
                  says: There are 1 possible tokens that can appear here: }}"
             );
             assert_eq!(said(line, column), expected, "{line}");
@@ -106,12 +101,11 @@ mod tests {
             ("fact { all b: B | some }", 24),
             ("", 1),
         ] {
-            let expected = format!("CONCEPT.als:2:{column}: There are 1 possible tokens that can appear here: }}");
+            let expected = "There are 1 possible tokens that can appear here: }";
             assert_eq!(said(line, column), expected, "{line}");
         }
         // Alloy read this one, and says what is wrong in its own words.
-        for reason in ["CONCEPT.als:1:11: The name \"this\" cannot be found.", "no place at all"] {
-            assert_eq!(explained("fact { B.this }", "CONCEPT.als", reason.into()), reason);
-        }
+        let reason = "The name \"this\" cannot be found.";
+        assert_eq!(explained("fact { B.this }", (1, 11), reason.into()), reason);
     }
 }

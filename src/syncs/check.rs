@@ -6,8 +6,9 @@ use std::fmt;
 use std::path::Path;
 
 use super::claim_broken;
+use super::command_line::Stop;
 use super::entry_revised::{self, OutOfStep};
-use super::project::{Found, Project};
+use super::project::{Found, Gone, Project};
 use super::question_answered::{self, Left};
 use super::{recorded, terminal};
 use crate::acceptance::{self, Standing};
@@ -117,8 +118,9 @@ impl Checked {
             for problem in found.problems() {
                 self.found(Level::Error, "entry", problem);
             }
-            let Ok(entry) = &found.concept.entry else { continue };
-            if let Some(first) = named.insert(acceptance::key(&entry.name), &found.file) {
+            let Ok(entry) = &found.entry else { continue };
+            let first = *named.entry(acceptance::key(&entry.name)).or_insert(&found.file);
+            if first != found.file {
                 let message = format!("{}: a second concept named {}: the first is {first}", found.file, entry.name);
                 self.found(Level::Error, "entry", message);
             }
@@ -128,18 +130,17 @@ impl Checked {
     /// How each concept stands against what the owner accepted. An entry that does not read awaits nobody
     /// yet: it is an error first.
     fn acceptances(&mut self, project: &Project) {
-        let records = project.concepts.iter().map(|found| (acceptance::path(&found.item.name), &found.accepted));
-        let unread = records.filter_map(|(file, accepted)| Some((file, accepted.as_ref()?.as_ref().err()?)));
-        let gone = project.gone.iter().filter_map(|gone| Some((gone.file.clone(), gone.accepted.as_ref().err()?)));
-        for (file, reason) in unread.chain(gone) {
-            let key = file.rsplit('/').next().unwrap_or_default().trim_end_matches(".toml");
-            let message = format!("{file} does not read: {reason}: `four-loops accept {key}` mends it");
-            self.found(Level::Error, "acceptance", message);
+        for found in &project.concepts {
+            if let Some(Err(reason)) = &found.accepted {
+                let (file, key) = (acceptance::path(&found.name), acceptance::key(&found.name));
+                let message = format!("{file} does not read: {reason}: `four-loops accept {key}` mends it");
+                self.found(Level::Error, "acceptance", message);
+            }
         }
-        for found in project.concepts.iter().filter(|found| found.awaits() && found.concept.entry.is_ok()) {
-            let (name, item) = (&found.item.name, &found.item);
+        for found in project.concepts.iter().filter(|found| found.awaits() && found.entry.is_ok()) {
+            let (name, item) = (&found.name, &found.item);
             let within = |files: Vec<String>| {
-                files.iter().map(|file| format!("{}/{file}", found.concept.folder)).collect::<Vec<_>>().join(", ")
+                files.iter().map(|file| format!("{}/{file}", found.folder)).collect::<Vec<_>>().join(", ")
             };
             let message = match found.standing() {
                 _ if !item.proposal.is_empty() => {
@@ -147,29 +148,42 @@ impl Checked {
                     format!("{name} has a proposal: {}", within(files))
                 }
                 Standing::Changed { since, files } => format!("{name} changed since {since}: {}", within(files)),
+                _ if found.accepted.is_some() => format!("{name} is to be accepted again: its record does not read"),
                 _ => format!("{name} was never accepted"),
             };
             self.found(Level::Awaiting, "acceptance", message);
         }
-        for gone in &project.gone {
-            if let Ok(accepted) = &gone.accepted {
-                let message = format!("{} is gone, accepted on {}", gone.name, accepted.on);
-                self.found(Level::Awaiting, "acceptance", message);
-            }
+        for Gone { name, file, accepted } in &project.gone {
+            let (level, message) = match accepted {
+                Ok(accepted) => (Level::Awaiting, format!("{name} is gone, accepted on {}", accepted.on)),
+                Err(reason) => {
+                    // The name of a file that four-loops did not write may hold anything.
+                    let named = if acceptance::key(name) == *name { name.clone() } else { terminal::quoted(name) };
+                    let removes = format!("`four-loops accept {named}` removes it");
+                    (Level::Error, format!("{file} does not read: {reason}: {removes}"))
+                }
+            };
+            self.found(level, "acceptance", message);
         }
     }
 
     /// The page and the folders' files that are not what the entries give.
     fn page(&mut self, project: &Project) {
-        match entry_revised::verify_page(project) {
+        match entry_revised::pages(project) {
             Ok(files) => self.out_of_step("page", files),
-            Err(reason) => self.found(Level::Error, "page", reason),
+            Err(Stop::Refused(reason) | Stop::Unable(reason)) => self.found(Level::Error, "page", reason),
         }
     }
 
     /// The imports that cross a wall, the code that is beside its folder, and the walls' configuration.
     fn walls(&mut self, project: &Project) {
-        let (verified, files) = match entry_revised::verify_walls(project) {
+        let read = || -> Result<_, String> {
+            let walls = project.walls()?;
+            let sources = project.sources(&walls, |file| project.settings.reads(file))?;
+            let verified = walls.verify(sources.iter().map(|(file, text)| (file.as_path(), text.as_str())));
+            Ok((verified, entry_revised::configurations(project, &walls)?))
+        };
+        let (verified, files) = match read() {
             Ok(verified) => verified,
             Err(reason) => {
                 self.found(Level::Error, "wall", reason);
@@ -181,8 +195,8 @@ impl Checked {
         for crossing in &verified.crossings {
             self.found(Level::Error, "wall", crossing.to_string());
             let (file, line, name) = (Some(crossing.file.clone()), Some(crossing.line), Some(crossing.path.clone()));
-            let of = |found: &&Found| crossing.concept.as_deref() == Some(Path::new(&found.concept.folder));
-            let concept = project.concepts.iter().find(of).map(|found| found.item.name.clone());
+            let of = |found: &&Found| crossing.concept.as_deref() == Some(Path::new(&found.folder));
+            let concept = project.concepts.iter().find(of).map(|found| found.name.clone());
             let crossed = Event { file, line, name, concept, ..recorded::event(What::WallCrossed) };
             self.crossings.get_or_insert_default().push(crossed);
         }
@@ -194,7 +208,7 @@ impl Checked {
     }
 
     fn out_of_step(&mut self, area: &'static str, files: Vec<OutOfStep>) {
-        for OutOfStep { file, awaits } in files {
+        for OutOfStep { file, awaits, .. } in files {
             let (level, by) = if awaits {
                 (
                     Level::Awaiting,
@@ -271,12 +285,7 @@ impl Checked {
                     solver = Some(report.solver);
                     ran |= !report.cached;
                 }
-                Err(Failure::Refused(reason)) => {
-                    // Alloy says where, but for what lies in no place of the text.
-                    let placed = reason.starts_with(&item.path);
-                    let message = if placed { reason } else { format!("{}: {reason}", item.path) };
-                    self.found(Level::Error, "claim", message);
-                }
+                Err(refused @ Failure::Refused(..)) => self.found(Level::Error, "claim", refused.to_string()),
                 Err(Failure::Missing(reason)) => {
                     self.undecided += 1;
                     self.found(Level::Note, "claim", format!("undecided: {reason}"));
@@ -306,7 +315,7 @@ impl Checked {
                 claim::Outcome::Passed => continue,
                 claim::Outcome::Failed if verdict.claim.is_some() => {
                     self.broken.push(claim_broken::name(verdict));
-                    claim_broken::told(project, found, item, verdict)
+                    claim_broken::told(project, found, verdict)
                 }
                 outcome => {
                     let level = if outcome == claim::Outcome::Failed { Level::Error } else { Level::Note };
@@ -315,17 +324,20 @@ impl Checked {
             };
             self.found(level, "claim", format!("{place}: {said}"));
         }
+        for claim::Warning { line, column, message } in &report.warned {
+            self.found(Level::Note, "claim", format!("{}:{line}:{column}: Alloy warns: {message}", item.path));
+        }
         if let Some(warning) = &report.warning {
             self.found(Level::Note, "claim", warning.clone());
         }
-        self.undecided += usize::from(report.undecided > 0);
+        self.undecided += usize::from(report.undecided());
         report.verdicts.iter().filter(|verdict| verdict.outcome == claim::Outcome::Passed).count()
     }
 
     /// Holds a claim, named by its place, to the entry as proposed, where the sentence that it quotes must stand. A
     /// sentence that only a proposal changes fails nothing: the claims are to follow it.
     fn sentence(&mut self, found: &Found, claimed: &str, claim: &claim::Claim) {
-        let Ok(entry) = &found.concept.entry else { return };
+        let Ok(entry) = &found.entry else { return };
         let Some(sentence) = &claim.sentence else {
             if claim.check {
                 let message =

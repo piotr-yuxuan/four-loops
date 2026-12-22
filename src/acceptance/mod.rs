@@ -1,5 +1,5 @@
 //! Acceptance: an item counts as the owner last accepted it. Whether one is as they accepted it is
-//! decided here and nowhere else. An item is a name and the texts of its files; its record holds
+//! decided here and nowhere else. An item is the texts of its files; its record holds
 //! their digests, as `docs/reference/acceptance.md` gives it. Nothing here touches the disk.
 
 use std::collections::BTreeMap;
@@ -24,7 +24,6 @@ pub type Texts = BTreeMap<String, String>;
 /// An item as its files stand.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Item {
-    pub name: String,
     pub files: Texts,
     /// The proposal that waits: each text by the name of the file whose place it is to take.
     pub proposal: Texts,
@@ -53,10 +52,6 @@ pub enum Standing {
         since: Day,
         files: Vec<String>,
     },
-    /// Accepted on that day, and no file is left.
-    Gone {
-        since: Day,
-    },
 }
 
 /// What the owner says of an item that awaits them, with the words that they add.
@@ -78,10 +73,6 @@ impl Item {
 
     pub fn standing(&self, accepted: Option<&Acceptance>) -> Standing {
         let Some(accepted) = accepted else { return Standing::Never };
-        let since = accepted.on;
-        if self.files.is_empty() {
-            return Standing::Gone { since };
-        }
         let mut names: Vec<&String> = self.files.keys().chain(accepted.files.keys()).collect();
         names.sort();
         names.dedup();
@@ -89,7 +80,7 @@ impl Item {
             self.files.get(name).map(|text| digest(text.as_bytes())) == accepted.files.get(name).cloned()
         };
         let files: Vec<String> = names.into_iter().filter(|name| !as_accepted(name)).cloned().collect();
-        if files.is_empty() { Standing::Accepted } else { Standing::Changed { since, files } }
+        if files.is_empty() { Standing::Accepted } else { Standing::Changed { since: accepted.on, files } }
     }
 
     /// Whether the owner has something to say of the item.
@@ -151,31 +142,32 @@ pub fn proposal_of(file: &str) -> String {
 }
 
 /// The lines that change from a text to another, `- ` before each that goes and `+ ` before each that
-/// comes. Each group of them stands under the line that `heads` it: the last one above it, in the
-/// text that the changed line is of, for which `heads` holds. A line ends at `\n` or `\r\n`, and holds any
-/// other carriage return: each is given without its end, so that whoever shows it can show what it holds.
-pub fn changes(from: &str, to: &str, heads: fn(&str) -> bool) -> Vec<String> {
+/// comes. Each group of them stands under the line that heads it: the last one above it, in the text that the
+/// changed line is of, among those whose ranks `heads` gives of that text, from 0. A line ends at `\n` or `\r\n`,
+/// and holds any other carriage return: each is given without its end, so that whoever shows it can show what it
+/// holds.
+pub fn changes(from: &str, to: &str, heads: fn(&str) -> Vec<usize>) -> Vec<String> {
     let texts = [from, to].map(|text| text.replace("\r\n", "\n"));
+    let heads = texts.each_ref().map(|text| heads(text));
     let [from, to] = texts.each_ref().map(|text| text.split_inclusive('\n').collect::<Vec<_>>());
     let mut shown = Vec::new();
     // The heading of each side, and the one that stands above the line to come.
     let (mut headings, mut above): ([Option<String>; 2], Option<String>) = ([None, None], None);
     for change in TextDiff::from_slices(&from, &to).iter_all_changes() {
         let line = change.value().trim_end_matches('\n');
-        let heading = heads(line).then(|| line.to_owned());
+        let ranks = [change.old_index(), change.new_index()];
+        let heading = |side: usize| ranks[side].filter(|rank| heads[side].contains(rank)).map(|_| line.to_owned());
         let (side, mark) = match change.tag() {
             ChangeTag::Equal => {
                 above = None;
-                if heading.is_some() {
-                    headings = [heading.clone(), heading];
-                }
+                headings = [0, 1].map(|side| heading(side).or(headings[side].take()));
                 continue;
             }
             ChangeTag::Delete => (0, '-'),
             ChangeTag::Insert => (1, '+'),
         };
-        if heading.is_some() {
-            headings[side] = heading;
+        if let Some(heading) = heading(side) {
+            headings[side] = Some(heading);
         } else if headings[side] != above {
             shown.extend(headings[side].iter().map(|heading| format!("  {heading}")));
         }
@@ -196,7 +188,7 @@ mod tests {
     }
 
     fn item(files: &[(&str, &str)], proposal: &[(&str, &str)]) -> Item {
-        Item { name: "Run".into(), files: texts(files), proposal: texts(proposal) }
+        Item { files: texts(files), proposal: texts(proposal) }
     }
 
     fn day(text: &str) -> Day {
@@ -216,7 +208,7 @@ mod tests {
         assert_eq!(standing(&[both[0], ("CONCEPT.md", "# Run\r\n")]), Standing::Accepted, "a checkout on Windows");
         assert_eq!(standing(&[both[0], ("CONCEPT.md", "# Run.\n")]), changed(&["CONCEPT.md"]));
         assert_eq!(standing(&both[1..]), changed(&["CONCEPT.als"]), "claims removed");
-        assert_eq!(standing(&[]), Standing::Gone { since });
+        assert_eq!(standing(&[]), changed(&["CONCEPT.als", "CONCEPT.md"]), "no file is left");
         let entry_alone = item(&both[1..], &[]).accept("Run", since, None);
         assert_eq!(item(&both, &[]).standing(Some(&entry_alone)), changed(&["CONCEPT.als"]), "claims added");
     }
@@ -229,7 +221,7 @@ mod tests {
         assert_eq!(proposed.standing(Some(&before)), Standing::Accepted, "the files stand, whatever is proposed");
         assert!(proposed.awaits(Some(&before)));
         let after = proposed.accept("Session", day("2026-12-23"), None);
-        let taken = Item { name: "Session".into(), files: proposed.as_proposed(), proposal: Texts::new() };
+        let taken = Item { files: proposed.as_proposed(), proposal: Texts::new() };
         assert!(!taken.awaits(Some(&after)));
         assert_eq!(taken.files, texts(&[("CONCEPT.md", "# Session\n"), ("CONCEPT.als", "sig A {}\n")]));
     }
@@ -287,9 +279,13 @@ mod tests {
         }
     }
 
+    /// The ranks of the lines that begin with `#`.
+    fn heads(text: &str) -> Vec<usize> {
+        (0..).zip(text.lines()).filter(|(_, line)| line.starts_with('#')).map(|(rank, _)| rank).collect()
+    }
+
     #[test]
     fn each_group_of_changed_lines_stands_under_its_heading() {
-        let heads = |line: &str| line.starts_with('#');
         let entry = |using: &str, avoiding: &str| {
             format!(
                 "# Run\n\n## Words to use\n\n- run\n{using}- outcome\n\n## Words to avoid\n\n- job\n{avoiding}- result\n"
@@ -314,7 +310,6 @@ mod tests {
 
     #[test]
     fn a_new_section_is_shown_as_its_own_heading() {
-        let heads = |line: &str| line.starts_with('#');
         assert_eq!(changes("# A\n1\n", "# A\n1\n# B\n2\n", heads), ["+ # B", "+ 2"]);
     }
 }

@@ -31,21 +31,24 @@ pub fn words(name: &str) -> Vec<String> {
     words
 }
 
-/// Where a phrase stands first in a name, both given by their words, and whether its last word is in the
-/// plural there: `s`, `es`, or a `y` turned into `ies`.
-pub fn position(name: &[String], phrase: &[String]) -> Option<(usize, bool)> {
-    let (last, init) = phrase.split_last()?;
-    name.windows(phrase.len()).enumerate().find_map(|(at, window)| {
+/// Whether a name holds a phrase, both given by their words: one after the other, the last in either number on both
+/// sides, the plural being `s`, `es` where English adds it, or a `y` turned into `ies`.
+pub fn holds(name: &[String], phrase: &[String]) -> bool {
+    let Some((last, init)) = phrase.split_last() else { return false };
+    let plural = |one: &str, many: &str| {
+        let takes_es = ["s", "x", "z", "ch", "sh", "o"].iter().any(|end| one.ends_with(end));
+        many.strip_prefix(one).is_some_and(|end| end == "s" || (end == "es" && takes_es))
+            || one.strip_suffix('y').is_some_and(|stem| many.strip_prefix(stem) == Some("ies"))
+    };
+    name.windows(phrase.len()).any(|window| {
         let word = &window[init.len()];
-        let plural = word.strip_prefix(last.as_str()).is_some_and(|end| ["s", "es"].contains(&end))
-            || last.strip_suffix('y').is_some_and(|stem| word.strip_prefix(stem) == Some("ies"));
-        (window[..init.len()] == *init && (word == last || plural)).then_some((at, plural))
+        window[..init.len()] == *init && (word == last || plural(last, word) || plural(word, last))
     })
 }
 
 /// Whether two phrases, given by their words, are one, the last word in either number.
 pub fn same(one: &[String], other: &[String]) -> bool {
-    one.len() == other.len() && (position(one, other).is_some() || position(other, one).is_some())
+    one.len() == other.len() && holds(one, other)
 }
 
 #[cfg(test)]
@@ -81,23 +84,36 @@ mod tests {
 
     #[test]
     fn a_phrase_stands_in_a_name_by_whole_words_in_either_number() {
-        for (name, phrase, found) in [
-            ("ImportResult", "result", Some((1, false))),
-            ("run_results", "result", Some((1, true))),
-            ("Boxes", "box", Some((0, true))),
-            ("JobIDs", "ID", Some((1, true))),
-            ("PublicAPIs", "API", Some((1, true))),
-            ("entries_of", "entry", Some((0, true))),
-            ("definition_files", "definition file", Some((0, true))),
-            ("file_definition", "definition file", None),
-            ("definitions_file", "definition file", None),
-            ("resulting", "result", None),
-            ("resultset", "result", None),
-            ("result", "results", None),
-            ("result", "", None),
-            ("", "result", None),
+        for (name, phrase, held) in [
+            ("ImportResult", "result", true),
+            ("run_results", "result", true),
+            ("Boxes", "box", true),
+            ("JobIDs", "ID", true),
+            ("PublicAPIs", "API", true),
+            ("entries_of", "entry", true),
+            ("definition_files", "definition file", true),
+            ("file_definition", "definition file", false),
+            ("definitions_file", "definition file", false),
+            ("resulting", "result", false),
+            ("resultset", "result", false),
+            ("result", "results", true),
+            ("Entry", "entries", true),
+            ("Box", "boxes", true),
+            ("run_process", "processes", true),
+            ("Match", "matches", true),
+            ("heroes", "hero", true),
+            ("Dish", "dishes", true),
+            ("Topazes", "topaz", true),
+            ("Note", "notes", true),
+            ("NotFound", "notes", false),
+            ("Plan", "planes", false),
+            ("planes", "plan", false),
+            ("DefinitionFile", "definition files", true),
+            ("DefinitionFile", "definitions file", false),
+            ("result", "", false),
+            ("", "result", false),
         ] {
-            assert_eq!(position(&words(name), &words(phrase)), found, "{phrase} in {name}");
+            assert_eq!(holds(&words(name), &words(phrase)), held, "{phrase} in {name}");
         }
     }
 }

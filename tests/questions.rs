@@ -214,6 +214,21 @@ fn a_name_already_in_use_is_refused() {
     assert_eq!(project.git(&["status", "--porcelain"]), "");
 }
 
+/// Another asker takes the name, and is answered, while the first one still writes the question.
+#[test]
+fn a_name_taken_while_the_question_is_written_is_refused() {
+    let project = project();
+    project.write("late.toml", &QUESTION.replace("Bob", "Eve"));
+    project.write("asked.toml", QUESTION);
+    let meanwhile =
+        "four-loops question ask two < asked.toml && four-loops question answer two --choice 1 --words One.";
+    let run = project
+        .shell(&format!("{{ sleep 0.5; {{ {meanwhile}; }} >&2; cat late.toml; }} | four-loops question ask two"));
+    assert_eq!(run.code(), 1, "{}\n{}", run.stdout(), run.stderr());
+    let kept = project.read(".four-loops/questions/two.toml");
+    assert!(kept.contains("words = \"One.\"") && !kept.contains("Eve"), "{kept}");
+}
+
 /// What standard input gives is refused with a reason that holds this text, and nothing is written.
 fn refused(input: &str, reason: &str) {
     let project = project();
@@ -286,6 +301,10 @@ fn the_owner_confirms_a_relayed_answer() {
     let screen = answer(&project, &["2"]).stdout();
     assert!(screen.contains("Two copies."), "they see what was recorded in their name: {screen}");
     assert_eq!((kept(&project).unwrap().contains_key("relayed"), said(&project)), (false, vec![]));
+    assert_eq!(choice(&project), Some(("2".into(), Some("Two copies.".into()))), "the words that they confirm");
+    // Their other choice is another answer, to which these words do not belong, even once they come back to the first.
+    answer(&project, &["1", "2"]);
+    assert_eq!(choice(&project), Some(("2".into(), None)));
 }
 
 #[test]
@@ -309,6 +328,18 @@ fn an_ending_without_a_sentence_leaves_no_note() {
     let screen = answer(&project, &["2"]).stdout();
     assert!(screen.contains("The code is to"), "what follows is printed once: {screen}");
     assert_eq!(said(&project), Vec::<String>::new());
+}
+
+/// Where a question comes from is free text, which may begin as that of a claim that breaks does.
+#[test]
+fn a_question_from_no_claim_that_breaks_asks_for_no_claim_to_be_mended() {
+    let project = project();
+    let asked = QUESTION.replace("two readers", "claim in the README that a book is never lost");
+    assert_eq!(project.run(&["question", "ask", "readme"], &asked).code(), 0);
+    let follows = project.ok(&["question", "answer", "readme", "--choice", "2"]);
+    assert!(follows.contains("no entry changes. The code is to"), "{follows}");
+    let answered = project.journal().pop().unwrap();
+    assert_eq!((answered["what"].as_str(), answered.get("claim")), (Some("question answered"), None), "{answered}");
 }
 
 #[test]
@@ -383,6 +414,21 @@ fn a_relayed_answer_that_proposes_nothing_awaits_the_owner() {
     assert_eq!(said(&project_c), through);
     answer(&project_c, &["1"]);
     assert_eq!(said(&project_c), Vec::<String>::new());
+}
+
+/// Dropbox leaves such a file where two machines wrote one question.
+#[test]
+fn a_copy_of_a_question_is_an_error_that_the_owner_removes() {
+    let project = project();
+    let copy = "one-shelf (conflicted copy 2026-12-22)";
+    let file = format!(".four-loops/questions/{copy}.toml");
+    project.write(&file, &project.read(FILE));
+    let lines = project.run(&["check"], "").lines(1);
+    assert!(lines[1].starts_with(&format!("error: question: {file} does not read: ")), "{lines:#?}");
+    assert!(lines[1].contains(&format!("`four-loops question withdraw '{copy}'`")), "{lines:#?}");
+    assert!(lines.last().unwrap().ends_with("&& four-loops question answer one-shelf`"), "{lines:#?}");
+    assert_eq!(project.at_terminal(&["question", "withdraw", copy], "", &[]).code(), 0);
+    assert_eq!(project.git(&["status", "--porcelain", "-uall"]), "");
 }
 
 #[test]

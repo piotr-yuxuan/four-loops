@@ -39,8 +39,10 @@ Which sources are read depends on who asks:
 
 A name is split into words where its case changes, at its underscores and around its digits:
 `ImportResult`, `import_result` and `IMPORT_RESULT` hold *import* and *result*. A name holds a word when
-that word is one of its own, in the singular or in the plural, whatever the case; it holds a phrase when the words of
-the phrase follow one another in it. So `run_results` holds *result*, and `resulting` does not. An acronym is one word, in
+that word is one of its own, whatever the case, and each of the two may be in the singular or in the plural; it holds a
+phrase when the words of the phrase follow one another in it, the last in either number. So `run_results`
+holds *result*, `ImportResult` holds *results*, and `resulting` holds neither. A plural ends in `s`; in `es` after `s`, `x`,
+`z`, `ch`, `sh` or `o`; or in `ies` for a `y`: `NotFound` does not hold *notes*. An acronym is one word, in
 the plural too: `JobIDs` holds *ID*. An acronym right before `As` or `Is` is therefore read as a plural: `JOBAsText` holds
 *text* and not *JOB*. `JobAsText` holds *job*.
 
@@ -132,11 +134,11 @@ What the entry says of a word to avoid comes with it:
 ## A remark on a name
 
 An edit adds a name when the file holds it after the edit and did not hold it before. A name that the edit
-moves within the file, or that it leaves, is not added. The file's own name is added when the file is new. A remark is
-made on the name of a type, of a module or of a file.
+moves within the file, or that it leaves, is not added. The file's own name is added when the file is new, or held nothing
+before. A remark is made on the name of a type, of a module or of a file.
 
-[The hook](hook.md#what-an-editing-tool-is-told) gives the remarks, before the edit is made; the agent reads them beside
-the edit's result. They never refuse it.
+[The hook](hook.md#what-an-editing-tool-is-told) gives the remarks once the edit is made, and the agent reads them beside
+the edit's result. An edit that was not made gets none.
 
 A name that holds a word that a concept avoids gets a remark, in whatever folder its file lies:
 
@@ -174,7 +176,8 @@ gets three remarks at most, those on words to avoid first.
 ### At the end of a turn
 
 A remark stands until the name is mended or the agent says why it stays. When the agent ends its turn with a remark that
-stands, [the hook](hook.md#the-end-of-a-turn) keeps it at work, once for each remark, and asks:
+stands, or is about to give its answer by a call, [the hook](hook.md#the-end-of-a-turn) keeps it at work, once for each
+remark, and asks:
 
 ```text
 1 remark still stands. Rename it, or say why it stays:
@@ -192,7 +195,6 @@ not. [The journal](journal.md#what-is-recorded) keeps it:
 | In the file | The remark is |
 |---|---|
 | the name is gone, or the file is | *mended* |
-| the name is gone or was never there, and the file was not written since the remark | *dropped*: the edit was never made, as when somebody refused it, and the remark counts for nothing |
 | the name is there, and the agent, or another before it, said why | *kept* |
 | the name is there, and the agent was not asked yet | *asked*, and the turn goes on |
 | the name is there, and the agent was asked before | *unanswered*, and the turn ends |
@@ -202,12 +204,9 @@ end of the turn. A remark is that of the agent that was given it: the end of the
 a subagent was told, which is asked at its own end. Nothing is asked in a project that is gone, or whose settings do not read, nor
 of a file that cannot be read, or that lies in another repository than the session's folder: the remark then stays open.
 
-Four mistakes remain, since the file tells what became of a name, and not who did it:
+Two mistakes remain, since the file tells what became of a name, and not who did it:
 
-- When an edit is refused and the agent then makes another one in the same file, the first remark counts as mended.
 - A file that is moved takes its names out of the place that the remark gives, which counts as mended too.
-- When an edit is refused and another session then writes the same name in the same file, the agent whose edit was refused
-  is asked about a name that it did not write. It can keep the name, and say that another wrote it.
 - When a worktree is merged and removed before the turn ends, the remark stays open, and nobody is asked about the name that
   now stands in the other checkout.
 
@@ -236,19 +235,8 @@ a turn that ended with the remark unanswered; when the reason is empty; and when
 
 ### How often a remark is right
 
-The remarks were tried on every name that two real histories added, this repository's and that of static-sql-lineage,
-as if each had been added alone. In the first trial, the 12 remarks on functions were all wrong, and are no longer made.
-On types, modules and files there are four, and one is right:
-
-| Name | Remark | Judgement |
-|---|---|---|
-| `SpecSettings`, in this repository | *Concept* avoids *spec* | right: the type has since been renamed |
-| `Response`, in static-sql-lineage | *Answer* avoids *response* | wrong: it is what the program sends to an editor, and no answer about lineage |
-| `Engine`, in static-sql-lineage | *Dialect* avoids *engine* | wrong: it is the program that parses, which the entry itself tells from a dialect |
-| `Outputs`, in static-sql-lineage | *Answer* avoids *output* | wrong: they are the columns that a write gives to its target |
-
-The nearest entries, below, were right for 3 types of the 18 for which some were shown. Neither meets the bound that the
-project sets itself, one wrong in ten. So a remark is a meaning to weigh, not an order.
+A remark is a meaning to weigh, not an order: on two real histories, [one in four was
+right](../explanation/how-good-it-is.md#how-often-is-a-remark-right).
 
 ## The nearest entries of a new type
 

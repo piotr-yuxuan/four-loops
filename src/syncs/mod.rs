@@ -11,6 +11,7 @@ mod entry_accepted;
 mod entry_revised;
 mod event_marked;
 mod hook;
+mod kept_in_git;
 mod project;
 mod question_answered;
 mod recorded;

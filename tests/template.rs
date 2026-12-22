@@ -156,7 +156,7 @@ fn a_new_python_project_passes_and_checks() {
     let package = "src/project_2026_photos";
     let [concepts, syncs, shared] = folders(&read("four-loops.toml"));
     assert_eq!([concepts, syncs, shared], [package, &format!("{package}/syncs"), &format!("{package}/shared")]);
-    assert!(read(SETTINGS).contains(&format!("\"Edit(**/{package}/**/CONCEPT.md)\"")));
+    assert!(read(SETTINGS).contains(&format!("\"Edit(**/{package}/*/CONCEPT.md)\"")));
 }
 
 /// Each of these names would shadow what the example's own tests use, or be no name in a `use` or an `import`.
@@ -314,7 +314,7 @@ fn settings_that_are_completed_keep_every_line_in_its_order() {
     }
     let settings: Value = serde_json::from_str(&settings).unwrap();
     let deny = &settings["permissions"]["deny"];
-    let rules = ["Edit(**/src/photos/**/CONCEPT.md)", "Edit(**/src/photos/**/CONCEPT.als)"];
+    let rules = ["Edit(**/src/photos/*/CONCEPT.md)", "Edit(**/src/photos/*/CONCEPT.als)"];
     let owners = ["accept*", "decline*", "journal mark*"].map(|command| format!("Bash(four-loops {command})"));
     let owners = owners.each_ref().map(String::as_str);
     let expected = [&["Read(.env)", "Edit(**/.four-loops/**)"], &rules[..], &owners[..]].concat();
@@ -337,12 +337,73 @@ fn settings_that_are_completed_keep_every_line_in_its_order() {
 fn a_second_init_changes_nothing() {
     for (project, language) in [(with_code(), "python"), (Project::new(), "rust"), (Project::new(), "python")] {
         project.ok(&["init", language]);
+        project.commit("Take four-loops up");
         let before = files(&project);
         let stdout = project.ok(&["init", language]);
         assert_eq!(files(&project), before);
         assert!(!stdout.contains("created: ") && !stdout.contains("completed: "), "{stdout}");
-        assert!(!stdout.contains("git add"), "{stdout}");
+        for once in ["git add", "own check", "Next, "] {
+            assert!(!stdout.contains(once), "{once}: {stdout}");
+        }
     }
+}
+
+/// `init` leaves a skill that is there: the guide on updating has each removed, so that each gets its new text.
+#[test]
+fn the_guide_on_updating_removes_every_skill() {
+    let guide = include_str!("../docs/how-to/update-what-init-gave.md");
+    let remove = guide.lines().find(|line| line.starts_with("$ rm -r ")).expect("the guide removes the skills");
+    let mut removed: Vec<&str> = remove.split_whitespace().skip(3).collect();
+    let beginning = |file: &&str| file.starts_with(".claude/skills/") || file.starts_with(".claude/agents/");
+    let folder = |file: &'static str| {
+        let (skill, _) = file.rsplit_once('/').unwrap();
+        if skill == ".claude/agents" { file } else { skill }
+    };
+    let mut given: Vec<&str> = COMMON.into_iter().filter(beginning).map(folder).collect();
+    given.dedup();
+    removed.sort_unstable();
+    assert_eq!(removed, given);
+}
+
+/// The first run may itself ask for the second, before anything is committed.
+#[test]
+fn the_line_for_git_of_a_second_init_keeps_what_the_first_one_made() {
+    for (file, whole) in [("README.md", true), ("notes.txt", false)] {
+        let project = Project::new();
+        project.write("src/photos/__init__.py", "");
+        project.commit("Some code");
+        project.ok(&["init", "python"]);
+        project.write(file, "A project.\n");
+        let settings = project.read("four-loops.toml").replace("src/photos/syncs", "src/photos/use_cases");
+        project.write("four-loops.toml", &settings);
+        let stdout = project.ok(&["init", "python"]);
+        assert_eq!(told(&stdout, "completed"), ["AGENTS.md"]);
+        let line = stdout.lines().find(|line| line.starts_with("git add ")).expect("a line for git");
+        assert_eq!(line == "git add -A", whole, "{line}");
+        project.shell(line).lines(0);
+        let kept = project.git(&["ls-files"]);
+        for given in COMMON {
+            assert!(kept.lines().any(|file| file == given), "{given}: {line}");
+        }
+        assert!(!kept.contains("notes.txt"), "{line}");
+    }
+}
+
+/// Such as when the three paths are set anew, to a folder that has no concept yet.
+#[test]
+fn a_second_init_leaves_nothing_out_of_step_with_the_entries() {
+    let project = Project::new();
+    project.ok(&["init", "rust"]);
+    project.commit("Take four-loops up");
+    let settings = project.read("four-loops.toml").replace("\"src", "\"lib");
+    project.write("four-loops.toml", &settings);
+    project.write("lib/README.md", "The concepts to come.\n");
+    let stdout = project.ok(&["init", "rust"]);
+    let walls = ".four-loops/walls/ast-grep.yml";
+    assert_eq!(told(&stdout, "removed"), [walls]);
+    assert_eq!(project.run(&["check"], "").code(), 0);
+    project.shell(stdout.lines().find(|line| line.starts_with("git add ")).expect("a line for git")).lines(0);
+    assert!(!project.git(&["ls-files"]).contains(walls));
 }
 
 /// `docs/reference/template.md`, *What it prints*, whose paragraph is held word for word.
@@ -389,7 +450,7 @@ fn a_package_that_cannot_be_told_is_left_to_be_set() {
         let settings = project.read("four-loops.toml").replace("\"src", "\"src/photos");
         project.write("four-loops.toml", &settings);
         project.ok(&["init", "python"]);
-        assert!(project.read(SETTINGS).contains("Edit(**/src/photos/**/CONCEPT.md)"));
+        assert!(project.read(SETTINGS).contains("Edit(**/src/photos/*/CONCEPT.md)"));
         assert_eq!(project.read("four-loops.toml"), settings);
     }
 }
@@ -437,6 +498,23 @@ fn a_makefile_that_was_there_is_to_be_given_the_line_of_the_check() {
     assert!(told(&stdout, "created").contains(&"Cargo.toml"), "it is a new project: {stdout}");
     assert_eq!(told(&stdout, "left as it is"), ["Makefile"]);
     assert!(stdout.contains("\nif command -v four-loops >/dev/null; then four-loops check; else echo "), "{stdout}");
+}
+
+/// It may have no such target, and an agent would obey.
+#[test]
+fn the_instructions_name_make_check_where_the_makefile_is_the_one_given() {
+    let named = "Before each commit, run `make check`: the tests, then `four-loops check`.\n";
+    let plain = "Before each commit, run the tests, then `four-loops check`.\n";
+    for (makefile, agents, said) in
+        [(false, false, named), (false, true, named), (true, false, plain), (true, true, plain)]
+    {
+        let project = Project::new();
+        for (file, _) in [("Makefile", makefile), ("AGENTS.md", agents)].iter().filter(|(_, there)| *there) {
+            project.write(file, "all:\n");
+        }
+        project.ok(&["init", "rust"]);
+        assert!(project.read("AGENTS.md").contains(said), "Makefile: {makefile}, AGENTS.md: {agents}");
+    }
 }
 
 /// Cargo refuses to build a crate below a workspace that does not know of it.
@@ -559,6 +637,34 @@ fn lacks(project: &Project, file: &str, reason: &str) {
     assert!(told(&run.stdout(), "created").contains(&"four-loops.toml"), "the rest is done: {}", run.stdout());
 }
 
+/// Else the second run, which the first one asks for, would find sources, and give no more what is missing.
+#[test]
+fn a_new_project_is_given_whole_or_not_at_all() {
+    for (language, blocked) in [("python", "tests/test_run.py"), ("rust", "tests/run.rs")] {
+        let project = Project::new();
+        project.write("tests", "Notes on the tests.\n");
+        project.write("CLAUDE.md", "Speak French.\n");
+        let before = files(&project);
+        let run = project.run(&["init", language], "");
+        assert_eq!((run.code(), run.stdout()), (1, String::new()));
+        let error = run.stderr();
+        assert!(error.starts_with(&format!("error: {blocked} is not created: ")), "{error}");
+        let end = format!(
+            "\nNothing is given, and each file that was created is removed. Mend this, then run `four-loops init \
+             {language}` again.\n"
+        );
+        assert!(error.ends_with(&end), "{error}");
+        assert_eq!(files(&project), before);
+
+        std::fs::remove_file(project.root().join("tests")).unwrap();
+        let stdout = project.ok(&["init", language]);
+        let created = told(&stdout, "created");
+        for file in [blocked, "Makefile", "docs/index.md", "four-loops.toml"] {
+            assert!(created.contains(&file), "{file}: {stdout}");
+        }
+    }
+}
+
 #[test]
 fn settings_that_do_not_parse_and_links_are_left_as_they_are() {
     for (settings, reason) in [("// Ours\n{}\n", "line 1"), ("{ \"hooks\": [] }\n", "`hooks` is no object")] {
@@ -573,8 +679,11 @@ fn settings_that_do_not_parse_and_links_are_left_as_they_are() {
         ("AGENTS.md", "../elsewhere.md", "AGENTS.md"),
         (SETTINGS, "../elsewhere/mine.json", SETTINGS),
         (".claude", "elsewhere", SETTINGS),
+        ("src/run/CLAUDE.md", "../../elsewhere/mine.md", "src/run/CLAUDE.md"),
     ] {
         let project = Project::new();
+        project.write("src/lib.rs", "pub mod run;\n");
+        project.concept("run", &common::entry("Run"), None);
         project.write("elsewhere/mine.md", "Mine.\n");
         project.write("elsewhere/mine.json", "{}\n");
         std::fs::create_dir_all(project.root().join(link).parent().unwrap()).unwrap();
@@ -590,6 +699,23 @@ fn settings_that_do_not_parse_and_links_are_left_as_they_are() {
     }
 }
 
+/// Else the page would show every agent the example as one of the project's own ideas.
+#[test]
+fn instructions_that_were_there_say_that_run_is_an_example() {
+    let project = Project::new();
+    project.write("AGENTS.md", "# Photos\n\nSpeak French.\n");
+    let stdout = project.ok(&["init", "python"]);
+    assert_eq!(told(&stdout, "completed"), ["AGENTS.md"]);
+    let text = project.read("AGENTS.md");
+    assert!(text.starts_with("# Photos\n\nSpeak French.\n\n- The concept *Run* is an example"), "{text}");
+    let (lines, page) = text.split_once("\n\n<!-- four-loops:page").expect("the page, after a blank line");
+    assert!(lines.contains("run `make check`") && page.contains("- **Run** (`src/"), "{text}");
+    let given = Project::new();
+    given.ok(&["init", "python"]);
+    let end = lines.split_once("- The concept").unwrap().1;
+    assert!(given.read("AGENTS.md").contains(end), "the same lines as where there was nothing: {end}");
+}
+
 /// Between `CLAUDE.md` and `AGENTS.md`, a link says already what the import would.
 #[test]
 fn a_link_between_the_two_instructions_needs_nothing() {
@@ -600,7 +726,7 @@ fn a_link_between_the_two_instructions_needs_nothing() {
         project.ok(&["init", "rust"]);
         assert_eq!(std::fs::read_link(project.root().join(link)).unwrap(), Path::new(to));
         let text = project.read(to);
-        assert!(text.starts_with("# Photos\n\n<!-- four-loops:page"), "{text}");
+        assert!(text.starts_with("# Photos\n\n- The concept *Run* is an example"), "{text}");
         assert!(text.ends_with("<!-- /four-loops:page -->\n"), "no import of itself: {text}");
     }
 }
@@ -619,10 +745,8 @@ fn settings_of_four_loops_that_do_not_read_stop_init() {
 
 /// Whether the hook refuses a call of a tool.
 fn refused(project: &Project, tool: &str, tool_input: Value) -> bool {
-    let input = json!({
-        "cwd": project.root(), "hook_event_name": "PreToolUse", "tool_name": tool, "tool_input": tool_input
-    });
-    project.run(&["hook", "claude"], &input.to_string()).stdout().contains("\"deny\"")
+    let answer = project.hook(&project.call(tool, tool_input));
+    answer.is_some_and(|answer| answer["hookSpecificOutput"]["permissionDecision"] == "deny")
 }
 
 /// An agent that must wait for the owner's approval of `keep` could not answer what the end of its turn asks.
@@ -642,8 +766,50 @@ fn the_settings_let_an_agent_ask_and_keep() {
     }
 }
 
-/// Claude Code reads the rules of files as git reads its own patterns, from the folder where the session starts,
-/// and those of commands as a beginning before `*`.
+/// Claude Code asks the hook of the tools that a matcher names, and of no other.
+#[test]
+fn the_settings_ask_the_hook_of_each_tool_that_it_answers() {
+    let project = Project::new();
+    project.ok(&["init", "rust"]);
+    let settings: Value = serde_json::from_str(&project.read(SETTINGS)).unwrap();
+    for (event, tools) in
+        [("PreToolUse", "Edit|Write|Bash|StructuredOutput|SubagentHandback"), ("PostToolUse", "Edit|Write")]
+    {
+        let entry = &settings["hooks"][event][0];
+        let found = (&entry["matcher"], &entry["hooks"][0]["command"]);
+        assert_eq!(found, (&json!(tools), &json!("four-loops hook claude")), "{event}");
+    }
+}
+
+/// The files that these rules name: Claude Code reads them as git reads its own patterns, from the folder where the
+/// session starts.
+fn patterns(project: &Project, rules: &[&str]) -> ignore::gitignore::Gitignore {
+    let mut patterns = ignore::gitignore::GitignoreBuilder::new(project.root());
+    for rule in rules {
+        patterns.add_line(None, rule).unwrap();
+    }
+    patterns.build().unwrap()
+}
+
+/// Claude Code asks its rules about the file that a copy would make if its target were a folder.
+#[test]
+fn the_deny_rules_let_the_copy_that_begins_a_proposal() {
+    let project = Project::new();
+    project.ok(&["init", "rust"]);
+    let settings = project.read(SETTINGS);
+    let rules = ["**/src/*/CONCEPT.md", "**/src/*/CONCEPT.als"];
+    assert!(rules.iter().all(|rule| settings.contains(&format!("\"Edit({rule})\""))), "{settings}");
+    let patterns = patterns(&project, &rules);
+    for proposal in ["src/run/CONCEPT.proposed.md/CONCEPT.md", "src/run/CONCEPT.proposed.als/CONCEPT.als"] {
+        assert!(!patterns.matched(proposal, false).is_ignore(), "{proposal}");
+    }
+    // For that, an entry that lies deeper is guarded by the hook alone.
+    let deeper = "src/photos/album/CONCEPT.md";
+    assert!(!patterns.matched(deeper, false).is_ignore());
+    assert!(refused(&project, "Edit", json!({ "file_path": project.root().join(deeper) })));
+}
+
+/// Claude Code reads the rules of commands as a beginning before `*`.
 #[test]
 fn the_deny_rules_and_the_hook_name_the_same() {
     let project = Project::new();
@@ -659,15 +825,10 @@ fn the_deny_rules_and_the_hook_name_the_same() {
     };
     assert_eq!(named("Edit").len() + named("Bash").len(), rules.len());
 
-    let mut patterns = ignore::gitignore::GitignoreBuilder::new(project.root());
-    for pattern in named("Edit") {
-        patterns.add_line(None, pattern).unwrap();
-    }
-    let patterns = patterns.build().unwrap();
+    let patterns = patterns(&project, &named("Edit"));
     for (file, owners) in [
         ("src/run/CONCEPT.md", true),
         ("src/run/CONCEPT.als", true),
-        ("src/photos/album/CONCEPT.md", true),
         (".four-loops/accepted/run.toml", true),
         (".four-loops/questions/run-ends-once.toml", true),
         ("src/run/CONCEPT.proposed.md", false),

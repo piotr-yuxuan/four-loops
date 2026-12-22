@@ -84,19 +84,17 @@ impl Walls {
     /// its own.
     pub fn out_of_step(&self, tool: Tool, written: Option<&str>) -> Option<OutOfStep> {
         let written = written.unwrap_or_default().replace("\r\n", "\n");
-        if self.configuration(tool).is_none() && !written.lines().any(|line| line == WRITTEN) {
-            return None;
+        match self.configuration(tool) {
+            Some(given) if given == written => return None,
+            None if !written.lines().any(|line| line == WRITTEN) => return None,
+            _ => {}
         }
         let folders = written.lines().find_map(|line| line.strip_prefix(FOLDERS)).unwrap_or_default();
         let concepts: BTreeSet<PathBuf> =
             folders.split(", ").filter(|folder| !folder.is_empty()).map(PathBuf::from).collect();
         let differing: Vec<PathBuf> = self.concepts.symmetric_difference(&concepts).cloned().collect();
         let given = Walls { concepts, ..self.clone() }.configuration(tool).unwrap_or_default();
-        match (given == written, differing.is_empty()) {
-            (false, _) => Some(OutOfStep::Otherwise),
-            (true, false) => Some(OutOfStep::Folders(differing)),
-            (true, true) => None,
-        }
+        Some(if given == written { OutOfStep::Folders(differing) } else { OutOfStep::Otherwise })
     }
 
     /// The folders whose files the walls hold back, those of the concepts and the shared one, each with its

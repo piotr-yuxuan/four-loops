@@ -5,6 +5,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::ops::Range;
 
+use crate::shared::sentence;
+
 /// The file that holds the page, at the project's root.
 pub const HOST: &str = "AGENTS.md";
 
@@ -29,17 +31,12 @@ impl Line {
     /// The line of an item in its folder, a path from the project's root: the first sentence of its
     /// purpose, and what is done there and nowhere else.
     pub fn new(name: &str, folder: &str, purpose: &str, done_here: &str) -> Line {
-        let purpose = clause(purpose);
-        let ends = |&(at, mark): &(usize, char)| {
-            ['.', '?', '!'].contains(&mark) && [None, Some(' ')].contains(&purpose[at + 1..].chars().next())
-        };
-        let end = purpose.char_indices().find(ends).map_or(purpose.len(), |(at, _)| at + 1);
         Line {
             name: name.to_owned(),
             folder: folder.to_owned(),
-            purpose: ended(&purpose[..end]),
+            purpose: ended(&sentence::first(purpose)),
             avoided: Vec::new(),
-            done_here: ended(&clause(done_here)),
+            done_here: ended(&sentence::clause(done_here)),
         }
     }
 
@@ -59,19 +56,6 @@ impl fmt::Display for Line {
             write!(f, " Avoid: {}.", self.avoided.join(", "))?;
         }
         write!(f, " Done only there: {}", self.done_here)
-    }
-}
-
-/// A text on one line, its first letter in lower case unless its first word holds another capital.
-fn clause(text: &str) -> String {
-    let words: Vec<&str> = text.split_whitespace().collect();
-    let text = words.join(" ");
-    let mut letters = text.chars();
-    match letters.next() {
-        Some(first) if !words[0].chars().skip(1).any(char::is_uppercase) => {
-            first.to_lowercase().chain(letters).collect()
-        }
-        _ => text,
     }
 }
 
@@ -146,6 +130,7 @@ impl Page {
     /// What differs between this page and the one that a host text holds; nothing when they are in step.
     pub fn verify(&self, host: &str) -> Result<OutOfStep, Unpaired> {
         let written = place(host)?.map_or("", |place| &host[place]).replace("\r\n", "\n");
+        let in_step = written == self.to_string();
         // The sentence above the lines comes and goes with them, so that it is compared with those written there.
         let headed = written.contains(ABOVE) == written.lines().any(|line| named(line).is_some());
         let (given, written) = (self.to_string().replacen(ABOVE, "", 1), written.replacen(ABOVE, "", 1));
@@ -154,10 +139,11 @@ impl Page {
             from.iter().filter(|line| other.contains(line) == common).map(|line| (*line).to_owned()).collect()
         };
         let differing = [pick(&given, &written, false), pick(&written, &given, false)].concat();
-        let names = differing.iter().filter_map(|line| named(line)).map(str::to_owned).collect();
+        let names: BTreeSet<String> = differing.iter().filter_map(|line| named(line)).map(str::to_owned).collect();
         let opening = !headed
             || differing.iter().any(|line| named(line).is_none())
-            || pick(&given, &written, true) != pick(&written, &given, true);
+            || pick(&given, &written, true) != pick(&written, &given, true)
+            || (names.is_empty() && !in_step);
         Ok(OutOfStep { opening, names })
     }
 }
@@ -209,7 +195,7 @@ fn place(host: &str) -> Result<Option<Range<usize>>, Unpaired> {
 }
 
 /// A text with more lines at its end, after a blank one.
-fn added(text: &str, lines: &str) -> String {
+pub fn added(text: &str, lines: &str) -> String {
     let gap = match text {
         "" => "",
         _ if text.ends_with("\n\n") => "",

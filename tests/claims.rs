@@ -13,6 +13,10 @@ use common::{CountedJava, Project, Run};
 /// The settings of a deadline of one second, the scopes given.
 const HURRIED: &str = "\n[claims]\nscope = 3\ntimeout = 1\n";
 
+/// Claims whose command takes many seconds, longer than any deadline here.
+const HEAVY: &str = "sig A { r: set A }\n\
+                     run Heavy { some a: A | a not in a.^r and #A = 40 and all b: A | some b.r } for 80 but 7 int\n";
+
 /// A project with one concept, whose claims are these, and its settings under `[claims]`, if any.
 fn project(claims: &str, settings: &str) -> Project {
     common::alloy();
@@ -64,6 +68,78 @@ fn a_contradiction_is_found_and_its_facts_named_by_their_lines() {
     }
 }
 
+/// The facts named are those that conflict, and each is needed: the declarations and the other facts take no part.
+#[test]
+fn the_facts_that_take_no_part_in_a_contradiction_are_not_named() {
+    let found = found(
+        "sig Book {}\nsig Shelf { holds: set Book }\nfact Books { some Book }\n\
+         fact Lent {\n  all b: Book | lone holds.b\n  some Shelf\n}\nfact None { no Shelf }\n",
+    );
+    assert_eq!(
+        found,
+        ["consistent: the claims: no instance satisfies every fact up to scope 5; with the declarations, these \
+          conflict: src/shelf/CONCEPT.als:6 some Shelf; src/shelf/CONCEPT.als:8 no Shelf"]
+    );
+}
+
+/// `util/ordering` holds a signature to the very scope, so that three days exist at scope 3 and not at 5. Four atoms exist
+/// at 5 and not at 3. Neither scope alone tells that such a fact takes no part.
+#[test]
+fn a_fact_that_only_one_scope_refuses_takes_no_part_in_a_contradiction() {
+    let week = "open util/ordering[Day]\nsig Day {}\nsig Book { due: one Day }\none sig Mon, Tue, Wed in Day {}\n\
+                fact { some Book }\nfact { no Book }\nfact { Day = Mon + Tue + Wed }\n";
+    let four = "sig Day {}\nsig Loan {}\nsig Shelf {}\nsig Book {}\n\
+                fact { some Book }\nfact { no Book }\nfact { #Day = 4 }\n";
+    for claims in [week, four] {
+        assert_eq!(
+            found(claims),
+            ["consistent: the claims: no instance satisfies every fact up to scope 5; with the declarations, these \
+              conflict: src/shelf/CONCEPT.als:5 some Book; src/shelf/CONCEPT.als:6 no Book"]
+        );
+    }
+}
+
+/// Alloy adds signatures of its own to claims that speak of the fields of one, `A$f`: they stand nowhere in the text.
+#[test]
+fn claims_that_speak_of_their_own_declarations_are_checked() {
+    let found = found("sig A { f: set A }\nassert Loop { all a: A | a in a.f }\ncheck Loop\nrun Named { some A$f }\n");
+    let [broken] = found.as_slice() else { panic!("Loop alone: {found:#?}") };
+    assert!(broken.starts_with("2: Loop breaks"), "{broken}");
+}
+
+#[test]
+fn declarations_that_allow_nothing_are_told_so() {
+    assert_eq!(
+        found("sig B {}\none sig A { f: one B } { no f }\nfact { lone B }\n"),
+        ["consistent: the claims: no instance satisfies every fact up to scope 5; the declarations alone allow none"]
+    );
+}
+
+/// Twelve pigeons in eleven holes: no search settles in time whether they fit.
+fn pigeons() -> String {
+    let ones = |name: &str, count: usize| (0..count).map(|n| format!("{name}{n}")).collect::<Vec<_>>().join(", ");
+    let (pigeons, holes) = (ones("P", 12), ones("H", 11));
+    format!(
+        "abstract sig Pigeon {{}}\none sig {pigeons} extends Pigeon {{}}\nabstract sig Hole {{}}\n\
+         one sig {holes} extends Hole {{}}\none sig Loft {{ nests: Pigeon -> lone Hole }}\n\
+         pred fit {{ (all p: Pigeon | one Loft.nests[p]) and (all h: Hole | lone Loft.nests.h) }}\n"
+    )
+}
+
+/// The contradiction is seen at once; which facts make it asks whether the pigeons fit, which is not known in time.
+#[test]
+fn a_contradiction_stays_one_when_its_facts_are_not_found_in_time() {
+    let claims = format!("{}sig A {{}}\nfact {{ some A }}\nfact {{ no A }}\nfact {{ fit }}\n", pigeons());
+    let project = project(&claims, "\n[claims]\ntimeout = 3\n");
+    let said = "consistent: the claims: no instance satisfies every fact up to scope 5; which facts conflict was not \
+                found in time";
+    for _ in 0..2 {
+        let run = project.run(&["check"], "");
+        assert_eq!(findings(&run), [said]);
+        assert!(summary(&run).ends_with(", ran"), "a longer search may find them: {}", run.stdout());
+    }
+}
+
 #[test]
 fn a_vacuous_signature_is_named() {
     let found = found("sig A {}\nsig B { f: set A }\nfact { no B }\n");
@@ -80,14 +156,15 @@ fn a_signature_that_needs_more_atoms_than_the_scope_is_not_vacuous() {
 
 #[test]
 fn an_idea_declared_twice_is_found_and_only_it() {
-    let found = found(
-        "sig A { f, g: set A }\n\
-         fun reach: A -> A { ^f }\nfun reachAgain: A -> A { f + f.^f }\n",
-    );
-    let distinct: Vec<&String> = found.iter().filter(|line| line.starts_with("distinct:")).collect();
-    assert_eq!(distinct.len(), 1, "{found:#?}");
-    assert!(distinct[0].starts_with("distinct: reach and reachAgain: no instance tells them apart"), "{found:#?}");
-    assert!(distinct[0].ends_with(": one idea is declared twice"), "{found:#?}");
+    let functions = "sig A { f, g: set A }\nfun reach: A -> A { ^f }\nfun reachAgain: A -> A { f + f.^f }\n";
+    let subsets = "sig Book {}\nsig Lent, Away, Lost in Book {}\nfact { Lent = Away }\n";
+    for (claims, twice) in [(functions, "reach and reachAgain"), (subsets, "Lent and Away")] {
+        let found = found(claims);
+        let distinct: Vec<&String> = found.iter().filter(|line| line.starts_with("distinct:")).collect();
+        let [distinct] = distinct.as_slice() else { panic!("{twice} alone: {found:#?}") };
+        assert!(distinct.starts_with(&format!("distinct: {twice}: no instance tells them apart")), "{found:#?}");
+        assert!(distinct.ends_with(": one idea is declared twice"), "{found:#?}");
+    }
 }
 
 #[test]
@@ -104,6 +181,19 @@ fn a_subset_signature_that_a_fact_fixes_is_derivable() {
     let found = found("sig C {}\nsig B { r: set C }\nsig A in B {}\nfact Defined { A = r.C }\n");
     assert!(found.iter().any(|line| line.starts_with("independent: A: fixed by the other declarations")), "{found:#?}");
     assert!(!found.iter().any(|line| line.starts_with("independent: B.r")), "{found:#?}");
+}
+
+/// A book that is no longer lent has no reader either: `to` goes with `Lent`, which it does not fix, though each is
+/// still held to the others.
+#[test]
+fn a_subset_signature_whose_atoms_must_have_a_field_is_not_derivable() {
+    let lent = "sig Reader {}\nsig Book { by: set Reader }\nsig Lent in Book { to: one Reader }\n";
+    assert_eq!(found(lent), Vec::<String>::new());
+    let fixed = found(&format!("{lent}fact {{ Lent = by.Reader }}\n"));
+    let [fixed] = fixed.as_slice() else { panic!("Lent alone: {fixed:#?}") };
+    let says = "independent: Lent: fixed by the other declarations up to scope 5: make it a function, or loosen the \
+                fact that fixes it";
+    assert_eq!(fixed, says);
 }
 
 #[test]
@@ -238,9 +328,7 @@ fn a_labelled_check_asks_its_assertion() {
 
 #[test]
 fn a_command_past_its_deadline_is_undecided_and_never_cached() {
-    let claims = "sig A { r: set A }\n\
-                  run Heavy { some a: A | a not in a.^r and #A = 40 and all b: A | some b.r } for 80 but 7 int\n";
-    let project = project(claims, HURRIED);
+    let project = project(HEAVY, HURRIED);
     for _ in 0..2 {
         let run = project.run(&["check"], "");
         let output = run.stdout();
@@ -255,13 +343,14 @@ fn a_command_past_its_deadline_is_undecided_and_never_cached() {
 
 #[test]
 fn a_subset_signature_whose_name_starts_like_the_keyword_is_still_checked() {
-    assert_eq!(found("sig B {}\nsig signal in B {}\nsig sigma in B {}\n"), Vec::<String>::new());
+    assert_eq!(found("sig B {}\nsig signal in B {}\nsig/* a */sigma in B {}\n"), Vec::<String>::new());
 }
 
 #[test]
 fn facts_that_need_more_atoms_than_the_scope_are_not_a_contradiction() {
-    let found = found("sig A {}\nfact Four { #A = 4 }\n");
-    assert!(!found.iter().any(|line| line.contains("consistent")), "scope 5 holds four atoms: {found:#?}");
+    let run = project("sig A {}\nfact Four { #A = 4 }\n", "").run(&["check"], "");
+    let output = run.stdout();
+    assert_eq!(run.code(), 0, "scope 5 holds four atoms, and no command of the file asks for fewer:\n{output}");
 }
 
 /// The facts need four atoms, so scope 3 holds no instance; scope 80 holds one, but the closure
@@ -292,6 +381,46 @@ fn unchanged_claims_come_from_the_cache_and_a_changed_scope_misses_it() {
     assert_eq!(ending(&["check"]), "ran");
 }
 
+/// `docs/reference/environment.md`: a solver that does not load today may load tomorrow, with nothing changed that the
+/// cache knows of.
+#[test]
+fn the_verdicts_of_a_solver_in_place_of_another_are_not_kept() {
+    let project = project("sig A {}\n", "\n[claims]\nsolver = \"nonsense\"\n");
+    let note = "note: claim: the solver nonsense does not load here, so SAT4J runs instead";
+    for _ in 0..2 {
+        let run = project.run(&["check"], "");
+        assert!(run.stdout().lines().any(|line| line == note), "{}", run.stdout());
+        let summary = summary(&run);
+        assert!(summary.contains(", sat4j, ") && summary.ends_with(", ran"), "{summary}");
+    }
+    project.configure("\n[claims]\nsolver = \"sat4j\"\n");
+    project.run(&["check"], "");
+    let asked = project.run(&["check"], "");
+    assert!(!asked.stdout().contains("does not load") && summary(&asked).ends_with(", cached"), "{}", asked.stdout());
+}
+
+/// Java makes an empty file in the user's temporary folder, whatever folder it is given for its own, and removes it when
+/// it ends by itself.
+#[test]
+fn a_check_leaves_nothing_in_the_temporary_folder() {
+    let project = project("sig A {}\n", "");
+    let run = project.shell("mkdir passing && TMPDIR=\"$PWD/passing\" four-loops check >&2; ls -A passing");
+    assert!(run.stderr().contains("claims: 3 of 3 checks passed"), "{}", run.stderr());
+    assert_eq!(run.stdout(), "");
+}
+
+/// `docs/reference/environment.md`: each file of the folder of optimised solvers replaces the jar's own build. This one
+/// is empty, and so does not load.
+#[test]
+fn a_solver_of_the_folder_runs_in_place_of_the_jars() {
+    let project = project("sig A {}\n", "");
+    let run = project.shell(
+        "mkdir natives && : > natives/libminisat.so && FOUR_LOOPS_ALLOY_NATIVE=\"$PWD/natives\" four-loops check",
+    );
+    let note = "note: claim: the solver minisat does not load here, so SAT4J runs instead";
+    assert!(run.stdout().lines().any(|line| line == note), "the jar's own ran: {}", run.stdout());
+}
+
 /// The case met on 22 December 2026: `since`, as a field, gave no more than Alloy's message.
 #[test]
 fn a_name_that_alloy_keeps_for_itself_is_named() {
@@ -315,6 +444,13 @@ fn claims_that_do_not_parse_are_an_error_with_its_place() {
     assert!(run.stdout().lines().any(named), "{}", run.stdout());
 }
 
+#[test]
+fn a_message_that_names_the_file_gives_its_path() {
+    let found = found("sig A {}\nsig B, C in A { x: lone A }\n");
+    let [one] = found.as_slice() else { panic!("one error: {found:#?}") };
+    assert!(one.contains("Two overlapping signatures") && one.ends_with("filename=src/shelf/CONCEPT.als"), "{one}");
+}
+
 /// Alloy would end the comment at the carriage return, and obey the fact that a reader sees in the comment.
 #[test]
 fn claims_that_hold_a_carriage_return_alone_are_an_error_with_its_place() {
@@ -325,6 +461,26 @@ fn claims_that_hold_a_carriage_return_alone_are_an_error_with_its_place() {
     assert_eq!(errors.len(), 1, "Alloy is not asked: {output}");
     assert!(errors[0].starts_with("error: claim: src/shelf/CONCEPT.als:2:10: "), "{output}");
     assert_eq!(found("sig A {}\r\n// a note\r\nsig B {}\r\n"), Vec::<String>::new(), "the ends of lines of Windows");
+}
+
+#[test]
+fn another_separator_of_lines_is_an_error_with_its_place() {
+    for separator in ['\u{85}', '\u{2028}', '\u{2029}'] {
+        let said = found(&format!("sig B {{}}\n// a note{separator}that goes on\nsig A {{ f: set B }}\n"));
+        let code = u32::from(separator);
+        let expected =
+            format!("2:10: the character U+{code:04X}, where Alloy ends the line: write a newline, or remove it");
+        assert_eq!(said, [expected]);
+    }
+}
+
+/// `private` comes before what the independence check adds to its copy of the claims.
+#[test]
+fn a_private_declaration_is_checked_like_any_other() {
+    let claims = "sig B {}\nsig A { private f: set B, private disj g, h: set B }\nlone private sig C in A {}\n";
+    assert_eq!(found(claims), Vec::<String>::new());
+    let derived = found("sig B {}\nsig A { private f: set B, g: set B }\nfact { f = g }\n");
+    assert!(derived.iter().any(|line| line.starts_with("independent: A.f: fixed by the other declarations")));
 }
 
 /// Claims without an Alloy to check them are undecided, whichever part of it is missing.
@@ -341,6 +497,21 @@ fn claims_without_an_alloy_to_check_them_are_undecided() {
     }
 }
 
+/// `docs/reference/environment.md`: a jar of something else is said once, in a line, whatever the number of concepts.
+#[test]
+fn a_jar_that_is_not_alloy_is_said_once() {
+    let project = project("sig A {}\n", "");
+    project.concept("rack", &common::entry("Rack"), Some("sig A {}\n"));
+    let run = project.shell(
+        "\"$JAVA_HOME/bin/jar\" cf other.jar README.md && FOUR_LOOPS_ALLOY_JAR=\"$PWD/other.jar\" four-loops check",
+    );
+    assert_eq!(run.code(), 3, "{}", run.stdout());
+    let of_claims = run.stdout().lines().filter(|line| line.contains("claim: ")).map(str::to_owned).collect::<Vec<_>>();
+    let [said] = of_claims.as_slice() else { panic!("one line: {}", run.stdout()) };
+    assert!(said.starts_with("note: claim: undecided: ") && said.contains("other.jar"), "{said}");
+    assert!(run.stdout().lines().count() < 10, "javac's output is not quoted whole: {}", run.stdout());
+}
+
 /// `f` and `g` are one relation, which scope 3 cannot refute and which 80 atoms take too long to settle.
 #[test]
 fn a_pair_whose_confirming_run_passes_its_deadline_is_undecided() {
@@ -355,15 +526,72 @@ fn a_pair_whose_confirming_run_passes_its_deadline_is_undecided() {
 #[test]
 fn a_java_that_stops_is_quoted() {
     let project = project("sig Shelf {}\n", "");
-    project.write("jdk/bin/java", "#!/bin/sh\necho 'main INFO starting' >&2\necho 'Error: no room' >&2\nexit 1\n");
-    project.write("jdk/bin/javac", "#!/bin/sh\nexec \"$JAVAC\" \"$@\"\n");
-    let run = project
-        .shell("chmod +x jdk/bin/* && JAVAC=\"$JAVA_HOME/bin/javac\" JAVA_HOME=\"$PWD/jdk\" four-loops check --fresh");
+    let java = "echo 'main INFO starting' >&2\necho 'Error: no room' >&2\nexit 1";
+    let run = with_programs(&project, java, "exec \"$JAVAC\" \"$@\"", "four-loops check --fresh");
     assert_eq!(run.code(), 3, "{}", run.stdout());
     let undecided = "note: claim: src/shelf/CONCEPT.als: undecided: ";
     let note = run.stdout().lines().find_map(|line| line.strip_prefix(undecided).map(str::to_owned));
     let note = note.unwrap_or_else(|| panic!("{}", run.stdout()));
     assert!(note.contains("Error: no room") && !note.contains("INFO"), "{note}");
+}
+
+/// `docs/reference/environment.md`: what the `javac` of JDK 11, then that of JDK 8, says of the runner.
+#[test]
+fn a_jdk_that_is_too_old_is_named_beside_the_jar() {
+    let project = project("sig A {}\n", "");
+    for (said, first) in [
+        ("error: release version 17 not supported", "release version 17 not supported"),
+        ("javac: invalid flag: --release", "javac: invalid flag: --release"),
+    ] {
+        let javac = format!("echo '{said}\nUsage: javac <options> <source files>' >&2; exit 2");
+        let line = "FOUR_LOOPS_CACHE=\"$PWD/cache\" four-loops check; echo \"$PWD/jdk $FOUR_LOOPS_ALLOY_JAR\"";
+        let lines = with_programs(&project, "exit 1", &javac, line).lines(0);
+        let (jdk, jar) = lines.last().unwrap().split_once(' ').unwrap();
+        let expected = format!(
+            "note: claim: undecided: {jdk}/bin/javac cannot compile the runner against {jar}; four-loops needs a JDK \
+             17 or later and the jar of Alloy 6.2: {first}"
+        );
+        assert!(lines.contains(&expected), "{lines:#?}");
+    }
+}
+
+/// Puts these two programs in the project's `jdk/`, in place of Java's own, which `JAVA` and `JAVAC` then name, and runs
+/// this shell line.
+fn with_programs(project: &Project, java: &str, javac: &str, line: &str) -> Run {
+    project.write("jdk/bin/java", &format!("#!/bin/sh\n{java}\n"));
+    project.write("jdk/bin/javac", &format!("#!/bin/sh\n{javac}\n"));
+    project.shell(&format!(
+        "chmod +x jdk/bin/* && export JAVA=\"$JAVA_HOME/bin/java\" JAVAC=\"$JAVA_HOME/bin/javac\" \
+         JAVA_HOME=\"$PWD/jdk\" && {line}"
+    ))
+}
+
+/// `docs/reference/commands.md`: a check writes nothing in the tree, not even when Java crashes. Nor does Alloy unpack
+/// for each start the solvers that four-loops never asks.
+#[test]
+fn a_java_that_crashes_leaves_nothing_behind() {
+    let project = project(HEAVY, "");
+    let java = "for word; do case $word in -Djava.io.tmpdir=*) folder=${word#*=};; esac; done
+                (sleep 2; find \"$folder\" -type f -size +1000k > large; kill -SEGV $$) &
+                exec \"$JAVA\" \"$@\"";
+    let run = with_programs(&project, java, "exec \"$JAVAC\" \"$@\"", "four-loops check --fresh");
+    assert_eq!(run.code(), 3, "{}", run.stdout());
+    assert_eq!(project.read("large"), "", "files of more than a megabyte");
+    assert_eq!(project.shell("ls | grep hs_err").stdout(), "");
+}
+
+/// Each compiles the runner, and is not told until both have: one puts it in place, and the other finds it there.
+#[test]
+fn two_first_checks_at_once_leave_one_runner() {
+    let project = project("sig A {}\n", "");
+    let javac = "\"$JAVAC\" \"$@\" && touch compiled.$$
+                 for turn in $(seq 200); do [ $(ls compiled.* | wc -l) = 2 ] && exit; sleep 0.1; done; exit 1";
+    let line = "export FOUR_LOOPS_CACHE=\"$PWD/cache\"; four-loops check > other & four-loops check && wait $!";
+    let run = with_programs(&project, "exec \"$JAVA\" \"$@\"", javac, line);
+    assert_eq!(run.code(), 0, "{}\n{}", run.stdout(), project.read("other"));
+    let kept = project.shell("ls -A cache").stdout();
+    let kept: Vec<&str> = kept.lines().map(|name| name.split('-').next().unwrap()).collect();
+    assert_eq!(kept, ["report", "runner"]);
 }
 
 /// Runs `check --fresh` with none of the variables that name Alloy, after this shell line.
@@ -471,12 +699,37 @@ fn a_second_worktree_reuses_the_verdicts_of_the_first() {
 
 #[test]
 fn claims_open_no_file_of_the_project() {
-    let project = project("open loan\nsig Shelf {}\n", "");
-    project.write("src/shelf/loan.als", "sig Loan {}\n");
-    let run = project.run(&["check"], "");
-    assert_eq!(run.code(), 1, "{}", run.stdout());
-    let refused = |line: &str| line.starts_with("error: claim: src/shelf/CONCEPT.als");
-    assert!(run.stdout().lines().any(refused), "{}", run.stdout());
+    for (claims, place, module) in [
+        ("open loan\nsig Shelf {}\n", "1:1", "loan"),
+        ("module src/shelf\nopen util/ordering[Shelf] as o\n  open src/loan as l\nsig Shelf {}\n", "3:3", "src/loan"),
+        ("open util/ordering[Shelf]\nopen loan/ordering[Shelf]\nsig Shelf {}\n", "2:1", "loan/ordering"),
+    ] {
+        let project = project(claims, "");
+        project.write("src/shelf/loan.als", "sig Loan {}\n");
+        let said = format!(
+            "{place}: claims open no module but those of Alloy's own library, and `{module}` is not one of them"
+        );
+        assert_eq!(findings(&project.run(&["check"], "")), [said]);
+    }
+}
+
+/// A line `module` with a path tells Alloy how far above the claims to look for what they open: here, from the root of
+/// the disk. Alloy's names hold no dot, and so neither can the folders on the way.
+#[test]
+fn claims_open_no_file_elsewhere_on_the_disk() {
+    let folder = tempfile::Builder::new().prefix("claims").tempdir_in("/tmp").unwrap();
+    std::fs::write(folder.path().join("thing.als"), "sig Thing {}\n").unwrap();
+    let thing = folder.path().join("thing");
+    let opened = thing.to_str().unwrap().trim_start_matches('/');
+    let run =
+        project(&format!("module {}\nopen {opened}\nsig Shelf {{}}\n", ["up"; 20].join("/")), "").run(&["check"], "");
+    let output = run.stdout();
+    assert_eq!((run.code(), summary(&run).as_str()), (1, "claims: not checked"), "{output}");
+    let refused = format!(
+        "error: claim: src/shelf/CONCEPT.als: claims open no file but those of Alloy's own library, and not {}.als",
+        thing.display()
+    );
+    assert!(output.lines().any(|line| line == refused), "{output}");
 }
 
 #[test]
@@ -552,16 +805,12 @@ fn the_same_claims_in_two_folders_are_reported_each_under_its_own_path() {
 /// The entry and the claims of *Run* that the reference gives as its examples, some of the claims' text replaced.
 fn run_with(from: &str, to: &str) -> Project {
     common::alloy();
-    let block = |page: &str, opens: &str| {
-        let (_, text) = page.split_once(opens).unwrap();
-        text.split_once("```").unwrap().0.to_owned()
-    };
-    let entry = block(include_str!("../docs/reference/entry.md"), "```markdown\n");
-    let claims = block(include_str!("../docs/reference/claims.md"), "```alloy\n");
+    let entry = common::block(include_str!("../docs/reference/entry.md"), "markdown");
+    let claims = common::block(include_str!("../docs/reference/claims.md"), "alloy");
     assert!(claims.contains(from), "the example holds {from:?}");
     let project = Project::new();
     project.configure("");
-    project.concept("run", &entry, Some(&claims.replacen(from, to, 1)));
+    project.concept("run", entry, Some(&claims.replacen(from, to, 1)));
     project
 }
 
@@ -630,6 +879,22 @@ fn the_claims_are_checked_as_proposed() {
     project.write("src/run/CONCEPT.als", &claims.replace(" and no pre.outcome[r]", ""));
     project.write("src/run/CONCEPT.proposed.als", &claims);
     assert_eq!(told(&project, 0), Vec::<String>::new());
+}
+
+/// The slip of the reference: its claims, added to those of *Run*, pass.
+#[test]
+fn what_alloy_warns_of_is_a_note() {
+    let page = include_str!("../docs/reference/claims.md");
+    let (_, slip) = page.rsplit_once("```alloy\n").unwrap();
+    let (slip, _) = slip.split_once("```").unwrap();
+    let project = run_with("", "");
+    project.write("src/run/CONCEPT.als", &format!("{}\n{slip}", project.read("src/run/CONCEPT.als")));
+    for _ in 0..2 {
+        let notes: Vec<String> =
+            told(&project, 0).into_iter().filter(|line| !line.contains("quotes no sentence")).collect();
+        let [warned] = notes.as_slice() else { panic!("one warning, from the cache as from Alloy: {notes:#?}") };
+        assert!(page.contains(&format!("```console\n{warned}\n```")), "{warned}");
+    }
 }
 
 /// The solver chooses the atoms; the lines are those of the reference all the same.
@@ -878,6 +1143,20 @@ fn a_broken_claim_fails_until_its_question_is_open() {
     project.write("src/run/CONCEPT.proposed.md", &project.read("src/run/CONCEPT.md").replace("record", "note"));
     let screen = project.at_terminal(&["accept"], "", &[""]).stdout();
     assert!(screen.contains("Its claims do not all hold (EndsOnce): "), "{screen}");
+}
+
+/// A question names its concept as a command does, by its folder too, which stays when the title changes.
+#[test]
+fn a_broken_claim_awaits_the_owner_however_its_question_names_the_concept() {
+    for about in ["src/run", "Run"] {
+        let project = run_that_ends_twice();
+        let asked = common::QUESTION.replace("two readers", "claim EndsOnce").replace("Shelf", about);
+        project.run(&["question", "ask", "run-ends-once"], &asked).lines(0);
+        for title in ["# Run\n", "# Session\n"] {
+            project.write("src/run/CONCEPT.md", &project.read("src/run/CONCEPT.md").replace("# Run\n", title));
+            assert!(told(&project, 0)[0].ends_with(", asked in run-ends-once"), "{about}, {title}");
+        }
+    }
 }
 
 #[test]

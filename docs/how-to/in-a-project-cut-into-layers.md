@@ -123,8 +123,10 @@ $ four-loops page
 written: .four-loops/walls/import-linter.ini
 ```
 
-It is still `photos.domain.picture` for whoever imports it, so no import changes, and your test of the layers passes. Only the
-domain's part of *Picture* has moved. Reading a picture from the disk stays in `infrastructure/`.
+It is still `photos.domain.picture` for whoever imports it, so no import of it changes, and your test of the layers passes.
+The relative imports of the file itself, if it has any, each gain a dot: `from .shared import name` becomes
+`from ..shared import name`. Only the domain's part of *Picture* has moved. Reading a picture from the disk stays in
+`infrastructure/`.
 
 *Album* comes next, and it has one import to mend:
 
