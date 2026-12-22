@@ -62,6 +62,9 @@ $ make natives    # optional, on Linux: faster solvers for Alloy
 $ make install
 ```
 
+This replaces the `four-loops` that you have. If that is version 0.1, [read first what becomes of the projects that it
+guards](docs/how-to/install-four-loops.md#if-you-have-the-former-version).
+
 Then learn it on an example, in less than an hour:
 
 - [A new project in Python](docs/tutorials/a-new-project-in-python.md), from an empty folder;
