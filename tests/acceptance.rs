@@ -129,7 +129,7 @@ fn a_line_that_is_neither_yes_nor_no_changes_nothing() {
     let project = project();
     project.write(PROPOSAL, &entry("Shelf").replace("A catalogue.", "A room."));
     let before = changes(&project);
-    for line in ["", "not yet", "yesterday's was better"] {
+    for line in ["", "not yet", "yesterday's was better", "yes?", "yes/no", "no?"] {
         let run = accept(&project, &[], line);
         assert!(run.stdout().contains("nothing changed"), "{}", run.stdout());
         assert_eq!(changes(&project), before, "{line:?}");

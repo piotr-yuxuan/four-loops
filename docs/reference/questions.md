@@ -71,7 +71,8 @@ prints each open question.
 ## answer
 
 `four-loops question answer <id>`, for the owner, at a terminal, shows the case and its endings, and takes one line: the
-choice, then words if they like, such as `1, I start things again quickly.`
+choice, then words if they like, such as `1, I start things again quickly.` What ends the choice is what ends the
+`yes` of [`accept`](acceptance.md#accept): `1?` is no answer.
 
 | Line | Does |
 |---|---|
