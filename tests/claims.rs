@@ -397,6 +397,16 @@ fn the_verdicts_of_a_solver_in_place_of_another_are_not_kept() {
     assert!(!asked.stdout().contains("does not load") && summary(&asked).ends_with(", cached"), "{}", asked.stdout());
 }
 
+/// Java makes an empty file in the user's temporary folder, whatever folder it is given for its own, and removes it when
+/// it ends by itself.
+#[test]
+fn a_check_leaves_nothing_in_the_temporary_folder() {
+    let project = project("sig A {}\n", "");
+    let run = project.shell("mkdir passing && TMPDIR=\"$PWD/passing\" four-loops check >&2; ls -A passing");
+    assert!(run.stderr().contains("claims: 3 of 3 checks passed"), "{}", run.stderr());
+    assert_eq!(run.stdout(), "");
+}
+
 /// `docs/reference/environment.md`: each file of the folder of optimised solvers replaces the jar's own build. This one
 /// is empty, and so does not load.
 #[test]

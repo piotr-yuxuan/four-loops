@@ -364,8 +364,17 @@ fn stamp(file: &Path) -> String {
 }
 
 impl Drop for Runner {
+    /// Lets Java end by itself, which removes a file that it makes in the user's temporary folder; kills it when it
+    /// has not after two seconds. Waited for, it is gone before the folder of the runner is removed.
     fn drop(&mut self) {
-        // Every answer has been read. Waited for, Java is gone before its temporary folder is removed.
+        let _ = writeln!(self.input, "quit").and_then(|()| self.input.flush());
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+        while std::time::Instant::now() < deadline {
+            if let Ok(Some(_)) = self.child.try_wait() {
+                return;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
         let _ = self.child.kill();
         let _ = self.child.wait();
     }
