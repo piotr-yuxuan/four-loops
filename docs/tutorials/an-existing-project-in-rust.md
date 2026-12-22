@@ -201,6 +201,10 @@ walls: 3 files and 2 imports read, 3 files in no concept's folder
 passed
 ```
 
+The first line counts the *claims*, the sentences that a solver has tried to break. You will write one below. The second
+speaks of the *walls*, which will stand between the ideas of the program and stop an import from one into another. There
+is none yet, so the check has read your imports and found nothing to say of them.
+
 *What you have gained:* a check that runs, and that has nothing yet to hold the code to.
 
 ## Find the ideas
@@ -328,7 +332,7 @@ beside the new folders. It can wait.
 
 The entry says: *A run ends once.* It sounds true. Is it, if everybody does what the entry says and no more? That
 question can be put to a solver, Alloy. You state the actions, then the sentence, and Alloy looks for a case in which
-the actions are followed and the sentence is false.
+the actions are followed and the sentence is false. A sentence stated so is called a **claim**.
 
 An agent usually writes this file. Today, put it beside the entry yourself, then read it from top to bottom:
 
