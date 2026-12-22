@@ -29,9 +29,12 @@ new project came with; `CONCEPTS.md`, `docs/concepts.md`, a kernel or a glossary
 
 - **A sitting was left unfinished**: a `CONCEPT.proposed.md` is there, `four-loops question show` prints an open
   question, or `four-loops check` notes an answer that no entry holds yet. Ask for no list; go on where these show it stopped.
-- **It does**: ask for no list. Carry each definition that no `CONCEPT.md` holds yet, in its own words, into the
-  proposal of its entry, and ask only about what these leave open, contradict or lack. A term that the others define
-  belongs in their entries, not in one of its own.
+- **It does**: ask for no list. That page counts until the owner's yes, and the entry after it. Carry each definition
+  that no `CONCEPT.md` holds yet, in its own words, into the proposal of its entry, and ask only about what these leave
+  open, contradict or lack. A term that the others define belongs in their entries, not in one of its own.
+  - Put what a thing is on the line of its word, under *Words to use*.
+  - Where the project never says what the concept is for, the purpose is your own sentence: tell the owner so.
+  - Leave lists of types or functions, and scenarios, where they are: an entry has no place for them.
 - **It does not**: read no further and show no name of yours. Ask, then wait:
 
   > Before I look any further: which five to ten words name what this project does for somebody? One line for
@@ -124,7 +127,8 @@ understand" is never a yes: record nothing, `four-loops question withdraw` it, a
 When no case left is worth their time, file the others for another sitting. Once `four-loops check` prints no error,
 have the skill `cold-reader` read each entry that is new or changed; put or file what it asks, and check again. Then
 tell the owner, in a page at most: the table as it stands, with its synchronizations; what each answer changed; your
-own sentences, which they were not asked about; what is still open. Then what only they can do, at a terminal:
+own sentences, which they were not asked about; each line of `AGENTS.md` that still leads to the old page; what is
+still open. Then what only they can do, at a terminal:
 
 - answer the open questions before they read the commit that holds them: each question's file shows in clear which
   ending you recommend;
@@ -135,4 +139,5 @@ own sentences, which they were not asked about; what is still open. Then what on
   `four-loops question answer <id>`, then `four-loops accept`.
 
 Say what comes next, and begin none of it unasked: the code moves into its folders one concept at a time,
-`four-loops check` naming what crosses a wall; the old page gives up what the entries hold; the example *Run* goes.
+`four-loops check` naming what crosses a wall; the old page gives up what the accepted entries hold, and
+those lines of `AGENTS.md` lead to it no more; the example *Run* goes.

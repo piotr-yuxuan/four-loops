@@ -8,7 +8,8 @@ The example is a small program in Python, `photos`, which imports folders of pic
 in albums. Agents wrote most of it, and nobody has said yet what its ideas are.
 
 If your project has its concepts already and lacks one, go to [add a concept to a project that has
-some](#add-a-concept-to-a-project-that-has-some).
+some](#add-a-concept-to-a-project-that-has-some). If a page of it states them already, such as `docs/concepts.md`,
+read the sitting below, then [what is different for you](#where-a-page-states-the-concepts-already).
 
 <!-- The conversation below was written from the skill `concept-design`, not recorded from a session.
 The question was asked, answered and checked with the commands shown, and their output is real. -->
@@ -37,8 +38,8 @@ say where the concepts are to live, and the two skills of this sitting: `concept
 ## Start the sitting
 
 Start Claude Code at the project's root and type `/concept-design`. The agent first looks whether the
-project states its ideas somewhere, in a glossary for instance. If it does, the agent begins from
-there. If not, it reads no further, and asks:
+project states its ideas somewhere, in a glossary for instance. If it does, the agent [begins from
+there](#where-a-page-states-the-concepts-already). If not, it reads no further, and asks:
 
 > Before I look any further: which five to ten words name what this project does for somebody? One
 > line for each, the word and what it is for. If you would rather see mine first, say so.
@@ -139,6 +140,30 @@ The entry comes after them, whole, in plain words. That is what you judge. Your 
 you mean. Read those that the agent called its own with the most care: nobody asked you about them.
 
 Then run the `git` line that the command prints at its end, so that your yes is kept.
+
+## Where a page states the concepts already
+
+Suppose that `photos` has a page, `docs/concepts.md`, which defines *import*, *album* and *run*, and that the first
+lines of `AGENTS.md` send every agent there. The agent does not ask you for a list. It carries each definition, in the
+page's words, into the proposal of an entry, and asks you only about what the page leaves open, contradicts or lacks.
+
+For some days there are then two texts on *run*. Only one counts at a time: the page until your yes, and the entry from
+then on.
+
+An entry is not laid out as such a page is, so look for each thing where it now stands:
+
+| The page holds | Where it goes |
+|---|---|
+| what a thing is: "a run is a piece of work that has begun" | on the line of its word, under *Words to use*: `- run: a piece of work that has begun` |
+| what it is for, often not said at all | under *Purpose*; where the page never said it, the sentence is the agent's own, and the agent tells you so |
+| a list of the types or functions of the code | it stays on the page: an entry has no place for it |
+| scenarios, one after the other | they stay on the page, but for the one story that the entry tells |
+
+Read the purposes with the most care: they may be new to you.
+
+The agent's last message names each line of `AGENTS.md` that still leads to the old page. Once you have accepted, have
+these lines changed, and the definitions taken off the page. Otherwise the next agent finds two answers to what a run
+is. Where a test of the project reads the page, change the test in the same commit.
 
 ## Add a concept to a project that has some
 
