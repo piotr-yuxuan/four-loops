@@ -9,7 +9,7 @@ use std::process::Command;
 use super::check::{Checked, NOT_CHECKED};
 use super::command_line::Stop;
 use super::project::{Found, Gone, Project, SETTINGS};
-use super::terminal;
+use super::{question_answered, terminal};
 use crate::acceptance::{self, Said, Standing};
 use crate::concept;
 use crate::shared::day::today;
@@ -284,6 +284,7 @@ impl Changed {
             self.removed.insert(former);
         }
         self.remove_proposal(project, found)?;
+        self.written.extend(question_answered::follow(project, found)?);
         self.acts.push(format!("accept {}", entry.name));
         terminal::show(&format!("Accepted: {}.\n", entry.name));
         self.followed(project)

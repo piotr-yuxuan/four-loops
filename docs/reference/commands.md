@@ -9,8 +9,12 @@ project is](settings.md#where-the-project-is)). `four-loops --help` lists the co
 | `check [--fresh]` | Says what is wrong with the project's concepts ([below](#check)). `--fresh` asks Alloy again what the cache already knows. |
 | `accept [<concept>]` | Shows the owner what awaits them, and takes `yes` or `no` ([acceptance](acceptance.md#accept)). |
 | `decline <concept>` | Removes, for the owner, the proposal of a concept ([acceptance](acceptance.md#decline)). |
+| `question ask <id>` | Asks the owner a question, read on standard input ([questions](questions.md#what-is-asked)). |
+| `question show [<id>]` | Shows a question, or each open one, without its recommendation ([questions](questions.md#show)). |
+| `question answer <id>` | Takes the owner's answer, or records one with `--choice` and `--words` ([questions](questions.md#answer)). |
+| `question withdraw <id>` | Removes a question that no longer matters ([questions](questions.md#withdraw)). |
 
-`accept` and `decline` are the owner's: they need a terminal, and refuse without one.
+`accept`, `decline` and `question answer` are the owner's: they need a terminal, and refuse without one.
 
 ## Exit statuses
 
@@ -26,8 +30,9 @@ An error comes first: with errors and claims without a verdict, the status is 1.
 ## check
 
 `four-loops check` reads the [entry](entry.md) of each concept, finds the concepts that share a
-name, compares each concept with what the owner [accepted](acceptance.md) of it, and checks the
-[claims](claims.md) of each concept that has some. It writes nothing in the project. Where a proposal waits, the entry and
+name, compares each concept with what the owner [accepted](acceptance.md) of it, checks the
+[claims](claims.md) of each concept that has some, and looks for the [questions](questions.md) of
+which something is left. It writes nothing in the project. Where a proposal waits, the entry and
 the claims are read as proposed.
 
 ```console
@@ -42,8 +47,8 @@ failed: 2 errors; 1 awaits the owner: `cd '/home/me/library' && four-loops accep
 It prints, in this order:
 
 1. One line per finding, `<level>: <area>: <message>`. The level is `error`, which fails the check,
-   `awaiting the owner`, or `note`; neither of these fails it. The area is `entry`, `acceptance` or
-   `claim`. A message on a file names it by its path from the project's root, with its line
+   `awaiting the owner`, or `note`; neither of these fails it. The area is `entry`, `acceptance`, `claim` or
+   `question`. A message on a file names it by its path from the project's root, with its line
    when it has one.
 2. One line on the claims of all the concepts: how many checks passed, the milliseconds that Alloy
    took for them, the solver, and `ran`, or `cached` when no claim had to be checked again. It reads
@@ -51,4 +56,5 @@ It prints, in this order:
    at all.
 3. The verdict: `passed`, `failed:` with the number of errors, or `undecided:` with the number of
    concepts of which some claim has no verdict. When something awaits the owner, how much follows, with the
-   whole command that answers it, from any folder.
+   whole command that answers it, from any folder: `accept` or, when only questions wait, `question
+   answer` with the first of them.

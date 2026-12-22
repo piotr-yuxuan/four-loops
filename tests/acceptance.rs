@@ -136,6 +136,7 @@ fn a_line_that_is_neither_yes_nor_no_changes_nothing() {
     }
     let ended = project.at_terminal(&["accept"], "", &[]);
     assert_eq!((ended.code(), changes(&project)), (0, before), "the end of the input");
+    assert!(ended.stdout().ends_with('\n'), "the owner's next prompt begins a line: {:?}", ended.stdout());
 }
 
 #[test]
@@ -226,6 +227,33 @@ fn accept_says_first_whether_the_claims_hold() {
     }
     assert_eq!(project.read("src/shelf/CONCEPT.als"), claims, "accepted, though a claim breaks");
     assert!(project.read(RECORD).contains("\"CONCEPT.als\" = \"sha256:"));
+}
+
+#[test]
+fn an_open_question_awaits_the_owner_and_passes() {
+    let project = accepted();
+    common::ask(&project, "one-shelf");
+    let verdict = passed(&project, "1 awaits", "question answer one-shelf");
+    let open = "awaiting the owner: question: one-shelf, about Shelf, is open";
+    assert_eq!(project.run(&["check"], "").lines(0), [open, "claims: none", &verdict]);
+}
+
+#[test]
+fn the_last_line_of_check_gives_the_command_that_answers_what_awaits() {
+    let project = project();
+    for id in ["two-shelves", "one-shelf"] {
+        common::ask(&project, id);
+    }
+    let last = |status: i32| project.run(&["check"], "").lines(status).pop().unwrap();
+    assert_eq!(last(0), passed(&project, "3 await", "accept"));
+    // The command answers from any folder, as the line gives it.
+    let command = last(0).split('`').nth(1).unwrap().to_owned();
+    let run = project.shell(&format!("cd / && {command}"));
+    assert_eq!(run.code(), 1, "it runs, and refuses for want of a terminal: {}", run.stderr());
+    accept(&project, &[], "yes");
+    assert_eq!(last(0), passed(&project, "2 await", "question answer one-shelf"));
+    project.write("src/loan/CONCEPT.md", "# Loan\n");
+    assert!(last(1).starts_with("failed: 6 errors; 2 await the owner: `cd "), "{}", last(1));
 }
 
 #[test]

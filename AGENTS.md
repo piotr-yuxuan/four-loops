@@ -141,8 +141,9 @@ src/advice/
 src/journal/
 src/syncs/           the synchronizations, one file per reaction: `check.rs`, all that is wrong
                      with a project's concepts and what awaits the owner; `project.rs`, its
-                     settings and its concepts as proposed and as accepted, read once; `entry_accepted.rs`, `accept` and `decline`, and `after`, all that
-                     follows from an acceptance;
+                     settings, its concepts as proposed and as accepted, and its questions, read
+                     once; `entry_accepted.rs`, `accept` and `decline`, and `after`, all that
+                     follows from an acceptance; `question_answered.rs`, `question`;
                      `terminal.rs`, the owner's prompt; `command_line.rs`, the verbs
 src/shared/          values without meaning: days, digests, paths, lines typed, files read,
                      found and written

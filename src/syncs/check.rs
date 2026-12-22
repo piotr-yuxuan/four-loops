@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 use std::fmt;
 
 use super::project::{Found, Project};
+use super::question_answered::{self, Left};
 use super::terminal;
 use crate::acceptance::{self, Standing};
 use crate::claim::{self, Failure};
@@ -23,7 +24,7 @@ pub enum Level {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Finding {
     pub level: Level,
-    /// The part of the project that it is about: `entry`, `acceptance` or `claim`.
+    /// The part of the project that it is about: `entry`, `acceptance`, `claim` or `question`.
     pub area: &'static str,
     pub message: String,
 }
@@ -62,6 +63,7 @@ impl Checked {
         checked.acceptances(project);
         let items: Vec<&claim::Item> = project.concepts.iter().filter_map(|found| found.claims.as_ref()).collect();
         checked.claims(&project.settings.claims, &items, fresh);
+        checked.questions(project);
         checked
     }
 
@@ -144,6 +146,33 @@ impl Checked {
             if let Ok(accepted) = &gone.accepted {
                 let message = format!("{} is gone, accepted on {}", gone.name, accepted.on);
                 self.awaits(project, "acceptance", message, "accept");
+            }
+        }
+    }
+
+    /// The questions that are open, and the answers from which something is still to follow.
+    fn questions(&mut self, project: &Project) {
+        for (id, question) in &project.questions {
+            let question = match question {
+                Ok(question) => question,
+                Err(reason) => {
+                    let message = format!("{} does not read: {reason}", crate::question::path(id));
+                    self.found(Level::Error, "question", message);
+                    continue;
+                }
+            };
+            match question_answered::left(project, question) {
+                Left::Nothing => {}
+                Left::Owner(reason) => {
+                    self.awaits(project, "question", format!("{id}{reason}"), &format!("question answer {id}"));
+                }
+                Left::Sentence(sentence) => {
+                    let message = format!(
+                        "{id} was answered, and no entry holds yet \"{sentence}\": write it in the proposal of \
+                         an entry, with the claim that states it"
+                    );
+                    self.found(Level::Note, "question", message);
+                }
             }
         }
     }

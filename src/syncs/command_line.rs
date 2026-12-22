@@ -5,8 +5,8 @@ use std::process::ExitCode;
 use clap::{Parser, Subcommand};
 
 use super::check::Checked;
-use super::entry_accepted;
 use super::project::Project;
+use super::{entry_accepted, question_answered};
 
 #[derive(Parser)]
 #[command(name = "four-loops", version, about = "Keep a project's concepts clean while coding agents write its code")]
@@ -33,6 +33,33 @@ enum Command {
         /// The name or the folder of the concept
         concept: String,
     },
+    /// Bring the owner a decision that is theirs, and keep their answer
+    #[command(subcommand)]
+    Question(Verb),
+}
+
+/// What is done with a question.
+#[derive(Subcommand)]
+enum Verb {
+    /// Ask the owner: a case and its two endings, in TOML on standard input
+    Ask {
+        /// A few words that name the question, such as `run-ends-once`
+        id: String,
+    },
+    /// Show a case and its endings, or every open question
+    Show { id: Option<String> },
+    /// Answer, as the owner and at a terminal; or record what they answered in conversation
+    Answer {
+        id: String,
+        /// What the owner chose in conversation: `1`, `2`, `neither` or `not yet`
+        #[arg(long)]
+        choice: Option<String>,
+        /// What they said, in their own words
+        #[arg(long, requires = "choice")]
+        words: Option<String>,
+    },
+    /// Remove a question that no longer matters
+    Withdraw { id: String },
 }
 
 /// Why a command stops before its end.
@@ -72,5 +99,12 @@ fn obey(command: Command) -> Result<u8, Stop> {
         }
         Command::Accept { concept } => entry_accepted::accept(&project, concept.as_deref()),
         Command::Decline { concept } => entry_accepted::decline(&project, &concept),
+        Command::Question(Verb::Ask { id }) => question_answered::ask(&project, &id),
+        Command::Question(Verb::Show { id }) => question_answered::show(&project, id.as_deref()),
+        Command::Question(Verb::Answer { id, choice, words }) => match choice {
+            Some(choice) => question_answered::relay(&project, &id, &choice, words),
+            None => question_answered::answer(&project, &id),
+        },
+        Command::Question(Verb::Withdraw { id }) => question_answered::withdraw(&project, &id),
     }
 }

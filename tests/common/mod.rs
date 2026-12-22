@@ -232,3 +232,28 @@ pub fn alloy() {
         "FOUR_LOOPS_ALLOY_JAR is not set: run the tests in `nix develop`, which provides the JDK and the Alloy jar"
     );
 }
+
+/// Asks a question about the concept *Shelf*, whose first ending says a sentence and which recommends that
+/// ending, while its second says none.
+pub fn ask(project: &Project, id: &str) {
+    let run = project.run(&["question", "ask", id], QUESTION);
+    assert_eq!(run.code(), 0, "{}", run.stderr());
+}
+
+/// The question that `ask` asks, as its asker writes it.
+pub const QUESTION: &str = r#"about = "Shelf"
+from = "two readers"
+case = """
+Ann puts a book on the shelf of the hall. Bob, who has not seen it, looks for it in the study."""
+
+[[ending]]
+happens = "Bob does not find it."
+says = "A book stands on one shelf at a time."
+
+[[ending]]
+happens = "Bob finds a second copy."
+
+[recommendation]
+ending = 1
+because = "A reader who is sent to two shelves trusts neither."
+"#;

@@ -1,5 +1,5 @@
-//! The project that a command works on: its settings, `four-loops.toml`, and its concepts, each with what
-//! the owner accepted of it, each file read once.
+//! The project that a command works on: its settings, `four-loops.toml`, its concepts, each with what the
+//! owner accepted of it, and the questions to the owner, each file read once.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Component, Path, PathBuf};
@@ -7,6 +7,7 @@ use std::path::{Component, Path, PathBuf};
 use serde::Deserialize;
 
 use crate::acceptance::{self, Acceptance, Item, Standing, Texts};
+use crate::question::{self, Question};
 use crate::shared::{file, path};
 use crate::{claim, concept};
 
@@ -35,6 +36,8 @@ pub struct Project {
     pub concepts: Vec<Found>,
     /// What the owner accepted and no concept bears the name of any more, sorted by record.
     pub gone: Vec<Gone>,
+    /// By id, answered or not; an error in one line for a file that does not read.
+    pub questions: BTreeMap<String, Result<Question, String>>,
 }
 
 /// A concept as its folder gives it.
@@ -174,7 +177,8 @@ impl Project {
             name: accepted.as_ref().map_or(key, |accepted| accepted.name.clone()),
             accepted,
         });
-        Ok(Project { root: root.to_owned(), settings, concepts, gone: gone.collect() })
+        let questions = kept(root, question::FOLDER, Question::read)?;
+        Ok(Project { root: root.to_owned(), settings, concepts, gone: gone.collect(), questions })
     }
 
     /// Writes a file whole, its folder made when it is missing. The path is from the root.
