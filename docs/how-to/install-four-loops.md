@@ -58,11 +58,24 @@ install` made, so with Nix these two serve to try another Alloy or another JDK.
 $ four-loops --version
 ```
 
-Then follow [the tutorial](../research/the-tool-at-0.1/tutorials/getting-started.md), whose first checks run Alloy. If a
-check says that the jar or a JDK is missing, run `make install` again or, without Nix, set the variable that
+Then give it a project, as below: a new one comes with an example concept, whose claims the first `four-loops check`
+runs. If a check says that the jar or a JDK is missing, run `make install` again or, without Nix, set the variable that
 it names where you run the check.
 
-## Next
+## Next, give it a project
 
-[Adopt four-loops in an existing project](../research/the-tool-at-0.1/how-to/adopt-in-an-existing-project.md), then [install the hook
-in Claude Code](../research/the-tool-at-0.1/how-to/install-the-hook.md). After each update of your clone, run `make install` again.
+Go to the folder that is, or will be, the root of the project, and name its language, `rust` or `python`:
+
+```console
+$ cd ~/photos
+$ four-loops init rust
+```
+
+The project may be new or have years of code: `init` replaces no file. It says what became of each one, then what is
+left for you to do. [The template](../reference/template.md) lists the files, among them the settings that install
+[the hook](../reference/hook.md) in Claude Code, by which only you change the meaning of a concept.
+
+Then start Claude Code in that folder and ask for the skill `concept-design`, which leads you to the project's own
+concepts.
+
+After each update of your clone, run `make install` again.
