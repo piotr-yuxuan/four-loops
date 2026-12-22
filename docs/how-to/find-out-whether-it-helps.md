@@ -12,8 +12,9 @@ The example is `photos`, a project in Python that has had its concepts for three
 There is nothing to start. Each command, and the hook of Claude Code, adds a line when something happens. The
 journal lies in git's own folder, `.git/four-loops/journal.jsonl`, so it is never committed, and nobody else has it.
 
-One thing may be missing: a project that was set up by an earlier four-loops has no hook for the end
-of a turn, and its journal never learns what became of a remark. Run `init` again, with the language
+One thing may be missing. An agent is told what a word means once it has written it, and is asked about it at the end of its
+turn: Claude Code must call the hook at both moments. A project that was set up by an earlier four-loops lacks one of
+them, or both, and its journal then holds no remark, or never learns what became of one. Run `init` again, with the language
 that you gave the first time. It adds what is missing, and changes nothing else:
 
 ```console

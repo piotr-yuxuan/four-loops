@@ -67,12 +67,18 @@ hide a part of the language from its own code:
 | Key | Holds |
 |---|---|
 | `permissions.allow` | the commands that an agent runs without asking and that decide nothing: `four-loops check`, `page`, `ask`, `keep`, and `question ask`, `show` and `answer` |
-| `permissions.deny` | what only the owner does: `Edit(**/<concepts>/**/CONCEPT.md)`, `Edit(**/<concepts>/**/CONCEPT.als)`, `Edit(**/.four-loops/**)`, `Bash(four-loops accept*)`, `Bash(four-loops decline*)`, `Bash(four-loops journal mark*)` |
-| `hooks.PreToolUse` | [the hook](hook.md), `four-loops hook claude`, for `Edit`, `Write`, `MultiEdit`, `NotebookEdit` and `Bash` |
+| `permissions.deny` | what only the owner does: `Edit(**/<concepts>/*/CONCEPT.md)`, `Edit(**/<concepts>/*/CONCEPT.als)`, `Edit(**/.four-loops/**)`, `Bash(four-loops accept*)`, `Bash(four-loops decline*)`, `Bash(four-loops journal mark*)` |
+| `hooks.PreToolUse` | [the hook](hook.md), `four-loops hook claude`, for `Edit`, `Write`, `Bash`, `StructuredOutput` and `SubagentHandback` |
+| `hooks.PostToolUse` | the same command, for `Edit` and `Write` |
 | `hooks.SubagentStart` | the same command, for `Explore` and `Plan` |
 | `hooks.Stop`, `hooks.SubagentStop` | the same command, with no matcher |
 
-The deny rules begin with `**/` so that they also cover the worktrees that lie in the project. Without `question ask`
+The deny rules begin with `**/` so that they also cover the worktrees that lie in the project. Those on an entry and its
+claims name one folder below `concepts`, and not any depth: before `cp src/run/CONCEPT.md src/run/CONCEPT.proposed.md`, by
+which an agent begins a proposal, Claude Code also asks whether `src/run/CONCEPT.proposed.md/CONCEPT.md` may be written, in
+case the target is a folder, and a rule for any depth would refuse the copy. An entry that lies deeper is guarded by [the
+hook](hook.md#beside-the-deny-rules) alone. A project that has the former rules, with `/**/` before the file, keeps them
+until somebody takes them out. Without `question ask`
 among what is allowed, Claude Code would show the owner that command, and in it the recommendation that they are to see only
 after they have answered. Without `keep`, the owner would have to approve each reason that an agent gives [at the end of
 its turn](advice.md#at-the-end-of-a-turn). Claude Code applies what is allowed once the owner has said that they trust the

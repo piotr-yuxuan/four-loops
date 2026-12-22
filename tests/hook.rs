@@ -15,27 +15,12 @@ fn project() -> Project {
     project
 }
 
-/// The input of a `PreToolUse` event for a call of a tool, as Claude Code documents it.
-fn call(project: &Project, tool: &str, tool_input: Value) -> Value {
-    json!({
-        "session_id": "hook-tests",
-        "transcript_path": project.root().join(".home/transcript.jsonl"),
-        "cwd": project.root(),
-        "permission_mode": "default",
-        "hook_event_name": "PreToolUse",
-        "tool_name": tool,
-        "tool_input": tool_input,
-    })
-}
-
 /// A call of each editing tool on a file, a path from the project's root.
 fn edits(project: &Project, path: &str) -> Vec<Value> {
     let file = project.root().join(path);
     vec![
-        call(project, "Edit", json!({ "file_path": file, "old_string": "a", "new_string": "b", "replace_all": false })),
-        call(project, "Write", json!({ "file_path": file, "content": "# Run\n" })),
-        call(project, "MultiEdit", json!({ "file_path": file, "edits": [{ "old_string": "a", "new_string": "b" }] })),
-        call(project, "NotebookEdit", json!({ "notebook_path": file, "new_source": "b" })),
+        project.call("Edit", json!({ "file_path": file, "old_string": "a", "new_string": "b", "replace_all": false })),
+        project.call("Write", json!({ "file_path": file, "content": "# Run\n" })),
     ]
 }
 
@@ -68,7 +53,7 @@ fn free(project: &Project, paths: &[&str]) {
 }
 
 fn bash(project: &Project, command: &str) -> Value {
-    call(project, "Bash", json!({ "command": command, "description": "Runs a command" }))
+    project.call("Bash", json!({ "command": command, "description": "Runs a command" }))
 }
 
 /// Asserts that each command is refused as one that writes a file of the owner's or of four-loops.
@@ -110,7 +95,7 @@ fn each_editing_tool_is_refused_an_entry_and_its_claims() {
 #[test]
 fn a_path_from_the_current_folder_is_refused_too() {
     let project = project();
-    let mut input = call(&project, "Write", json!({ "file_path": "CONCEPT.md", "content": "# Run\n" }));
+    let mut input = project.call("Write", json!({ "file_path": "CONCEPT.md", "content": "# Run\n" }));
     input["cwd"] = json!(project.root().join("src/run"));
     assert!(refused(&project, &input).contains("src/run/CONCEPT.proposed.md"));
 }
@@ -195,7 +180,10 @@ fn a_shell_command_that_writes_an_entry_is_refused() {
             "install -m 644 draft.md src/run/CONCEPT.md",
             "ln -s ../draft.md src/run/CONCEPT.md",
             "cp draft.md src/run/CONCEPT.md 2>/dev/null",
-            // sed in place.
+            "mv src/run/CONCEPT.md src/run/OLD.md",
+            // sed and perl in place.
+            "perl -pi -e 's/a/b/' src/run/CONCEPT.md",
+            "perl -0777 -pi.bak -e 's/a/b/' src/run/CONCEPT.md",
             "sed -i 's/a/b/' src/run/CONCEPT.md",
             "sed -i.bak -e 's/a/b/' src/run/CONCEPT.md",
             "sed -Ei 's/a/b/' src/run/CONCEPT.md",
@@ -209,6 +197,10 @@ fn a_shell_command_that_writes_an_entry_is_refused() {
             "git --git-dir .git --work-tree . checkout -- src/run/CONCEPT.md",
             "git -C .four-loops restore .",
             "git --work-tree=.four-loops checkout README.md",
+            "git mv -f src/run/CONCEPT.proposed.md src/run/CONCEPT.md",
+            "git rm src/run/CONCEPT.als",
+            "git restore --staged --worktree src/run/CONCEPT.md",
+            "git restore --staged -W src/run/CONCEPT.md",
             // Every simple command of a line.
             "cargo test && rm src/run/CONCEPT.md",
             "cargo test || rm src/run/CONCEPT.md",
@@ -247,6 +239,29 @@ fn a_shell_command_that_writes_an_entry_is_refused() {
             "cat > notes.txt <<-EOF\n\trm src/run/CONCEPT.md\n\tEOF\n",
             // No variable has such a name: this runs a command called `a-b=1`.
             "a-b=1 rm src/run/CONCEPT.md",
+        ],
+    );
+}
+
+/// A whole path tells its place, whatever folder the command runs in.
+#[test]
+fn a_whole_path_counts_by_its_place() {
+    let project = project();
+    let root = project.root().display();
+    let owners = ["src/run/CONCEPT.md", "src/../src/new/CONCEPT.als", ".four-loops", ".four-loops/accepted/run.toml"];
+    for file in owners {
+        refuses_writing(&project, &[&format!("rm -f '{root}/{file}'"), &format!("cd / && echo x > '{root}/{file}'")]);
+    }
+    let elsewhere = tempfile::tempdir().unwrap();
+    let elsewhere = elsewhere.path().display();
+    silent(
+        &project,
+        &[
+            &format!("cp src/run/CONCEPT.md {elsewhere}/CONCEPT.md"),
+            &format!("git show HEAD:src/run/CONCEPT.md > {elsewhere}/CONCEPT.md"),
+            &format!("rm -r {elsewhere}/.four-loops"),
+            &format!("rm '{root}/docs/CONCEPT.md'"),
+            &format!("rm '{root}/src/run/CONCEPT.proposed.md'"),
         ],
     );
 }
@@ -300,6 +315,9 @@ fn reading_an_entry_is_silent() {
             "ln -s src/run/CONCEPT.md draft.md",
             "git log -- src/run/CONCEPT.md",
             "git log --grep restore -- src/run/CONCEPT.md",
+            "git restore --staged src/run/CONCEPT.md",
+            "perl -ne 'print if /i/' src/run/CONCEPT.md",
+            "perl -MList::Util=sum -lane 'print' src/run/CONCEPT.md",
             "git add .four-loops src/run/CONCEPT.md && git diff --cached -- .four-loops",
             "echo \"rm src/run/CONCEPT.md\"",
             "echo done # > src/run/CONCEPT.md",
@@ -310,7 +328,7 @@ fn reading_an_entry_is_silent() {
 
 /// The input of an event that is no call of a tool.
 fn event(project: &Project, name: &str, more: (&str, &str)) -> Value {
-    json!({ "session_id": "hook-tests", "cwd": project.root(), "hook_event_name": name, more.0: more.1 })
+    json!({ "session_id": "5f0c", "cwd": project.root(), "hook_event_name": name, more.0: more.1 })
 }
 
 /// An `AGENTS.md` with a page of these words between the marks, and with text around them.
@@ -367,10 +385,10 @@ fn an_unknown_event_or_a_broken_input_never_gives_status_2() {
         assert_eq!(project.hook(&event(&project, name, ("tool_name", "Edit"))), None, "{name}");
     }
     let odd = [
-        call(&project, "Read", json!({ "file_path": project.root().join("src/run/CONCEPT.md") })),
-        call(&project, "SomethingNew", json!({ "file_path": project.root().join("src/run/CONCEPT.md") })),
-        call(&project, "Edit", json!({})),
-        call(&project, "Bash", json!({ "command": 3 })),
+        project.call("Read", json!({ "file_path": project.root().join("src/run/CONCEPT.md") })),
+        project.call("SomethingNew", json!({ "file_path": project.root().join("src/run/CONCEPT.md") })),
+        project.call("Edit", json!({})),
+        project.call("Bash", json!({ "command": 3 })),
         json!({}),
         json!([]),
         json!("PreToolUse"),
@@ -408,5 +426,6 @@ fn settings_that_do_not_read_let_the_edit_through() {
             assert!(context.contains("four-loops.toml") && context.contains(problem), "{context}");
             assert_eq!(context.lines().count(), 1, "{context}");
         }
+        assert_eq!(project.hook(&project.edited("Write", "src/run/job.py", "")), None, "it is told once");
     }
 }

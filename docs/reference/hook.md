@@ -2,10 +2,10 @@
 
 `four-loops hook claude` answers Claude Code's hooks. Before an agent changes a file, it refuses the
 change of an [entry](entry.md), of its [claims](claims.md) or of what four-loops keeps, since only the
-owner [accepts](acceptance.md) a meaning. When an edit adds a name, it tells the agent [what the words of that name mean
+owner [accepts](acceptance.md) a meaning. Once an edit has added a name, it tells the agent [what the words of that name mean
 here](advice.md), and at the end of its turn it asks about the names that still stand. It gives the project's page of
 concepts to the subagents that start without it. It reads one JSON object on standard input. To refuse, it reads the edit
-and `four-loops.toml` alone. To tell, it also reads the file that is edited and, only when the edit adds a name, the
+and `four-loops.toml` alone. To tell, it also reads the file that was edited and, only when the edit added a name, the
 entries. At the end of a turn it reads [the journal](journal.md) and the files that this names. It never starts Java or
 git.
 
@@ -13,24 +13,23 @@ git.
 
 | `hook_event_name` | Fields read | Answer |
 |---|---|---|
-| `PreToolUse` | `tool_name`, `tool_input`, `cwd` | a refusal ([below](#what-an-editing-tool-is-refused)), a context ([below](#what-an-editing-tool-is-told)), or silence |
+| `PreToolUse` | `tool_name`, `tool_input`, `cwd` | a refusal, [of an edit](#what-an-editing-tool-is-refused), [of a shell command](#what-a-shell-command-is-refused) or [of the call by which an agent answers](#the-end-of-a-turn), or silence |
+| `PostToolUse` | `tool_name`, `tool_input.file_path`, `tool_response.originalFile`, `cwd` | a context ([below](#what-an-editing-tool-is-told)), or silence |
 | `SubagentStart` | `agent_type`, `cwd` | the page, for `Explore` and `Plan` ([below](#the-page-that-a-subagent-is-given)) |
 | `Stop` | `session_id`, `cwd` | a request, which keeps the agent at work ([below](#the-end-of-a-turn)), or silence |
 | `SubagentStop` | `session_id`, `agent_id`, `cwd` | the same, for the subagent |
 | any other, `SessionStart` among them | none | silence |
 
 The project is that of the edited file or, for a shell command and a subagent, that of `cwd`, the
-process's own folder when it is absent ([where the project is](settings.md#where-the-project-is)). `PreToolUse` also reads
+process's own folder when it is absent ([where the project is](settings.md#where-the-project-is)). `PostToolUse` also reads
 `session_id` and `agent_id`, for [the journal](journal.md): it keeps each remark that is told, and each proposal that an
-editing tool is about to write where none is.
+editing tool wrote where none was.
 In a folder that is in no project of four-loops, every answer is silence.
 
 ## What an editing tool is refused
 
-| `tool_name` | The file is |
-|---|---|
-| `Edit`, `Write`, `MultiEdit` | `tool_input.file_path` |
-| `NotebookEdit` | `tool_input.notebook_path` |
+The file is the `tool_input.file_path` of an `Edit` or of a `Write`. `NotebookEdit` takes a notebook alone, which is never one
+of the files below, and the hook says nothing of it.
 
 | File | Decision |
 |---|---|
@@ -43,8 +42,11 @@ The file's name and its place decide, whether the file exists or not. A link is 
 ### Beside the deny rules
 
 The settings that [`four-loops init`](template.md#claudesettingsjson) writes name the same files in Claude Code's own
-deny rules, which hold even where `four-loops` is not installed. On `Edit` and `Write`, Claude Code applies such a rule
-before it asks any hook. In such a project an agent therefore sees Claude Code's own words, and not the reason above:
+deny rules, which hold even where `four-loops` is not installed. Two things differ. An entry or claims that do not lie
+in a folder right below `concepts`, as `src/photos/album/CONCEPT.md`, are guarded by the hook alone. And the rules also hold for
+the shell commands in which Claude Code sees a file written: redirections, `tee`, `rm`, `mv`, `cp`, `touch` and `sed`. On
+`Edit` and `Write`, Claude Code applies such a rule before it asks any hook. In such a project an agent therefore sees Claude
+Code's own words, and not the reason above:
 
 ```text
 File is in a directory that is denied by your permission settings.
@@ -60,27 +62,17 @@ finds the edit.
 
 ## What an editing tool is told
 
-An edit that is not refused may add a name to a source. The answer is then [the advice on that name](advice.md#a-remark-on-a-name):
-at most three remarks on the words that a concept owns or avoids, and the entries nearest to a new type. It is a
-context, which decides nothing: the edit is made whatever it says.
+An `Edit` or a `Write` may add a name to a source. Once it is made, the answer is [the advice on that
+name](advice.md#a-remark-on-a-name): at most three remarks on the words that a concept owns or avoids, and the entries nearest
+to a new type. It is a context, which decides nothing, and which the agent reads beside the result of its edit. Of an edit that
+was refused, by the hook, by Claude Code or by the owner, nothing is told: Claude Code then sends no `PostToolUse`.
 
-The hook answers before the edit is made. The agent reads the context beside the result of its edit, once the
-file has changed.
+The names added are those that the file holds now and did not hold before. The text before is `tool_response.originalFile`.
+Where that is `null` or empty, the file held nothing, and its own name counts as added too. Claude Code also gives `null` for a
+file of more than some 10 megabytes, whose names then all count as added.
 
-The names added are those that the file holds after the edit and did not hold before. The hook computes the text after
-from the file as it is and from the call:
-
-| `tool_name` | The text after the edit |
-|---|---|
-| `Write` | `content` |
-| `Edit` | the file, where `new_string` replaces `old_string`: its only occurrence or, with `replace_all`, each one |
-| `MultiEdit` | the same for each of `edits`, in their order |
-| `NotebookEdit` | not computed: the answer is silence |
-
-An empty `old_string` creates a file that does not exist. The answer is silence where Claude Code refuses the edit itself:
-`old_string` is not in the file, or it is there more than once without `replace_all`. It is silence too for a file that is
-[no source of the project](advice.md#which-names-are-read), for a test, for a file that cannot be read, and where nothing is
-to be said.
+The answer is silence without `tool_response.originalFile`, for a file that is [no source of the
+project](advice.md#which-names-are-read), for a test, for a file that cannot be read, and where nothing is to be said.
 
 ## What a shell command is refused
 
@@ -91,13 +83,14 @@ bodies of heredocs are left out. A command is refused when it writes one of the 
 | Command | Refused when one of the owner's files is |
 |---|---|
 | any, with `>`, `>>`, <code>>&#124;</code>, `&>`, `&>>` or `>&` | what the redirection writes |
-| `tee`, `rm`, `touch`, `truncate` | an argument |
-| `cp`, `mv`, `install`, `ln` | the last argument that is no option |
-| `sed` with `-i` or `--in-place` | an argument |
-| `git checkout`, `git restore` | an argument, or the folder that `-C` or `--work-tree` names |
+| `tee`, `rm`, `mv`, `touch`, `truncate` | an argument |
+| `cp`, `install`, `ln` | the last argument that is no option |
+| `sed` and `perl`, with `-i` or `--in-place` | an argument |
+| `git checkout`, `git restore`, `git mv`, `git rm` | an argument, or the folder that `-C` or `--work-tree` names; but for `git restore --staged` without `--worktree`, which leaves the file as it is |
 
-A command names a file from a folder that the hook does not know, as in `cd src/run && echo x >
-CONCEPT.md`. So its place does not count here: a word is one of the owner's files when its last part is
+A word that is a whole path, from `/`, is one of the owner's files as [an edited file is](#what-an-editing-tool-is-refused),
+by its place in its own project. Any other names a file from a folder that the hook does not know, as in `cd src/run && echo x >
+CONCEPT.md`. So its place does not count: it is one of the owner's files when its last part is
 `CONCEPT.md` or `CONCEPT.als`, or when one of its parts is `.four-loops`.
 
 `four-loops accept`, `four-loops decline` and `four-loops journal mark` are refused too: they are the owner's. Every command that
@@ -122,6 +115,12 @@ When the agent ends its turn (`Stop`), or a subagent its own (`SubagentStop`), e
 still stands is [asked about](advice.md#at-the-end-of-a-turn): mend the name, or say why it stays. Claude Code then lets
 the agent go on with that request. For a subagent it ends with `Then give your whole report again, in the form that you were asked
 for.`, since only its last message reaches whoever started it.
+
+Some agents give their answer by a call, and end with it: `StructuredOutput`, for an agent that is to answer in a form, such as
+one of a workflow with a schema, or a session under `claude -p --json-schema`; and `SubagentHandback`, by which a
+subagent hands in its report in auto mode. Whatever holds such an agent at its end comes too late, since its answer is then
+given. It is therefore asked before that call (`PreToolUse`, with its `session_id` and its `agent_id`): the call is refused with
+the same request as its reason, and the next one goes through.
 
 A remark is asked about once. `stop_hook_active` is not read: it is true when any hook has kept the agent at work, which
 says nothing of this one. The journal says what was asked: when it cannot be written, or when the project has none, the

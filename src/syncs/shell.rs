@@ -175,21 +175,21 @@ impl Simple {
     /// Whether the command writes a file, or into a folder, that `kept` tells of by its word.
     pub fn writes(&self, kept: impl Fn(&str) -> bool) -> bool {
         let (name, arguments) = self.called();
-        // `-i` or `--in-place`, or `i` among short options before one that takes a value.
+        // `-i` or `--in-place`, or `i` among short options before one that takes a value, of sed or of perl.
         let in_place = |word: &&str| {
             word.starts_with("--in-place")
                 || word.strip_prefix('-').is_some_and(|flags| {
-                    !flags.starts_with('-') && flags.chars().take_while(|c| !"efl".contains(*c)).any(|c| c == 'i')
+                    !flags.starts_with('-') && flags.chars().take_while(|c| !"eflMI".contains(*c)).any(|c| c == 'i')
                 })
         };
         let any = |words: &[&str]| words.iter().any(|word| kept(word));
         let writes = match name {
-            "tee" | "rm" | "touch" | "truncate" => any(&arguments),
+            "tee" | "rm" | "mv" | "touch" | "truncate" => any(&arguments),
             // Into the destination, the last operand.
-            "cp" | "mv" | "install" | "ln" => {
+            "cp" | "install" | "ln" => {
                 arguments.iter().rev().find(|argument| !argument.starts_with('-')).is_some_and(|last| kept(last))
             }
-            "sed" => arguments.iter().any(in_place) && any(&arguments),
+            "sed" | "perl" => arguments.iter().any(in_place) && any(&arguments),
             // Its pathspecs, and the folder that `-C` or `--work-tree` runs it in, given apart
             // or after `=`; not the values of `-c`, which are no paths.
             "git" => subcommand(&arguments, &GIT_VALUED).is_some_and(|at| {
@@ -197,7 +197,12 @@ impl Simple {
                 let apart =
                     options.windows(2).filter(|pair| matches!(pair[0], "-C" | "--work-tree")).map(|pair| pair[1]);
                 let mut folders = apart.chain(options.iter().filter_map(|option| option.strip_prefix("--work-tree=")));
-                matches!(arguments[at], "checkout" | "restore") && (any(&arguments[at + 1..]) || folders.any(&kept))
+                let given = |options: &[&str]| arguments[at..].iter().any(|argument| options.contains(argument));
+                // Taken off the index alone, a file stays as it is.
+                let index = arguments[at] == "restore" && given(&["--staged"]) && !given(&["--worktree", "-W"]);
+                matches!(arguments[at], "checkout" | "restore" | "mv" | "rm")
+                    && !index
+                    && (any(&arguments[at + 1..]) || folders.any(&kept))
             }),
             _ => false,
         };

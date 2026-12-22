@@ -133,11 +133,11 @@ What the entry says of a word to avoid comes with it:
 ## A remark on a name
 
 An edit adds a name when the file holds it after the edit and did not hold it before. A name that the edit
-moves within the file, or that it leaves, is not added. The file's own name is added when the file is new. A remark is
-made on the name of a type, of a module or of a file.
+moves within the file, or that it leaves, is not added. The file's own name is added when the file is new, or held nothing
+before. A remark is made on the name of a type, of a module or of a file.
 
-[The hook](hook.md#what-an-editing-tool-is-told) gives the remarks, before the edit is made; the agent reads them beside
-the edit's result. They never refuse it.
+[The hook](hook.md#what-an-editing-tool-is-told) gives the remarks once the edit is made, and the agent reads them beside
+the edit's result. An edit that was not made gets none.
 
 A name that holds a word that a concept avoids gets a remark, in whatever folder its file lies:
 
@@ -175,7 +175,8 @@ gets three remarks at most, those on words to avoid first.
 ### At the end of a turn
 
 A remark stands until the name is mended or the agent says why it stays. When the agent ends its turn with a remark that
-stands, [the hook](hook.md#the-end-of-a-turn) keeps it at work, once for each remark, and asks:
+stands, or is about to give its answer by a call, [the hook](hook.md#the-end-of-a-turn) keeps it at work, once for each
+remark, and asks:
 
 ```text
 1 remark still stands. Rename it, or say why it stays:
@@ -193,7 +194,6 @@ not. [The journal](journal.md#what-is-recorded) keeps it:
 | In the file | The remark is |
 |---|---|
 | the name is gone, or the file is | *mended* |
-| the name is gone or was never there, and the file was not written since the remark | *dropped*: the edit was never made, as when somebody refused it, and the remark counts for nothing |
 | the name is there, and the agent, or another before it, said why | *kept* |
 | the name is there, and the agent was not asked yet | *asked*, and the turn goes on |
 | the name is there, and the agent was asked before | *unanswered*, and the turn ends |
@@ -203,12 +203,9 @@ end of the turn. A remark is that of the agent that was given it: the end of the
 a subagent was told, which is asked at its own end. Nothing is asked in a project that is gone, or whose settings do not read, nor
 of a file that cannot be read, or that lies in another repository than the session's folder: the remark then stays open.
 
-Four mistakes remain, since the file tells what became of a name, and not who did it:
+Two mistakes remain, since the file tells what became of a name, and not who did it:
 
-- When an edit is refused and the agent then makes another one in the same file, the first remark counts as mended.
 - A file that is moved takes its names out of the place that the remark gives, which counts as mended too.
-- When an edit is refused and another session then writes the same name in the same file, the agent whose edit was refused
-  is asked about a name that it did not write. It can keep the name, and say that another wrote it.
 - When a worktree is merged and removed before the turn ends, the remark stays open, and nobody is asked about the name that
   now stands in the other checkout.
 

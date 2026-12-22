@@ -61,9 +61,6 @@ pub enum What {
     RemarkKept,
     #[serde(rename = "remark unanswered")]
     RemarkUnanswered,
-    /// The edit on which it was given was never made.
-    #[serde(rename = "remark dropped")]
-    RemarkDropped,
     #[serde(rename = "word asked")]
     WordAsked,
     #[serde(rename = "claim broken")]
@@ -155,7 +152,7 @@ pub struct Open<'a> {
 
 impl Open<'_> {
     /// Whether an event is about this remark, in the same place and by the same agent.
-    pub fn is_of(&self, event: &Event) -> bool {
+    fn is_of(&self, event: &Event) -> bool {
         let Event { root, session, agent, .. } = self.remark;
         self.remark.subject() == event.subject()
             && [root, session, agent] == [&event.root, &event.session, &event.agent]
@@ -179,7 +176,7 @@ pub fn open(events: &[Numbered]) -> Vec<Open<'_>> {
                 open.iter_mut().filter(|open| own(open)).for_each(|open| open.asked = true);
                 None
             }
-            What::RemarkMended | What::RemarkUnanswered | What::RemarkDropped => open.iter().position(own),
+            What::RemarkMended | What::RemarkUnanswered => open.iter().position(own),
             What::RemarkKept => open.iter().position(own).or_else(|| open.iter().position(same)),
             _ => None,
         };
@@ -240,11 +237,11 @@ type Counted = fn(&[Numbered]) -> String;
 /// said of them.
 const PARTS: [(&str, &str, Counted); 6] = [
     ("remark", "remarks", |events| {
-        let [given, dropped, mended, kept, unanswered] =
-            [What::RemarkGiven, What::RemarkDropped, What::RemarkMended, What::RemarkKept, What::RemarkUnanswered]
-                .map(|what| count(events, &what));
-        // A remark on an edit that was never made counts for nothing.
-        let (given, open) = (given.saturating_sub(dropped), open(events).len());
+        let [mended, kept, unanswered] =
+            [What::RemarkMended, What::RemarkKept, What::RemarkUnanswered].map(|what| count(events, &what));
+        let open = open(events).len();
+        // Not its lines: one given again before it ended is still one.
+        let given = mended + kept + unanswered + open;
         format!("{given} given, {mended} mended, {kept} kept, {unanswered} unanswered, {open} open")
     }),
     ("word", "words", |events| format!("{} asked", count(events, &What::WordAsked))),

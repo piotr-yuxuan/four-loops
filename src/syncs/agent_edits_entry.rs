@@ -50,12 +50,12 @@ pub fn edits(file: &Path) -> Answer {
     ))
 }
 
-/// Records the proposal that an agent is about to write in this file, a path without `.` or `..`, with this text,
-/// if the file is one and is not there yet.
-pub fn proposes(proposal: &Path, text: &str, proposed: Event) {
+/// Records the proposal that an agent wrote in this file, a path without `.` or `..`, if the file is one and held
+/// nothing before.
+pub fn proposed(proposal: &Path, before: &str, proposed: Event) {
     let (folder, name) = (proposal.parent().unwrap_or(proposal), proposal.file_name().unwrap_or_default());
     let proposes = |owned: &&str| *name == *acceptance::proposal_of(owned);
-    if ![concept::FILE, claim::FILE].iter().any(proposes) || proposal.exists() {
+    if ![concept::FILE, claim::FILE].iter().any(proposes) || !before.is_empty() {
         return;
     }
     let Ok((root, settings)) = guarded(folder) else { return };
@@ -63,22 +63,25 @@ pub fn proposes(proposal: &Path, text: &str, proposed: Event) {
     if !Path::new(&place).starts_with(&settings.concepts) {
         return;
     }
-    // The title is that of the entry, else that of its proposal, which may be this very text.
+    // The title is that of the entry, else that of its proposal, which may be this very file.
     let entries = [concept::FILE.to_owned(), acceptance::proposal_of(concept::FILE)];
-    let texts = entries.iter().filter_map(|entry| file::read(&folder.join(entry)).ok()).chain([text.to_owned()]);
+    let texts = entries.iter().filter_map(|entry| file::read(&folder.join(entry)).ok());
     let title = texts.filter_map(|text| concept::title(&text).map(str::to_owned)).next();
     let concept = title.unwrap_or_else(|| folder.file_name().unwrap_or_default().to_string_lossy().into_owned());
     recorded::record(&root, Event { file: Some(place), concept: Some(concept), ..proposed });
 }
 
-/// The answer to a shell's command line run in this folder. A word counts by its name alone, since a
-/// command may have changed the folder.
+/// The answer to a shell's command line run in this folder. A word that is no whole path counts by its name alone,
+/// since a command may have changed the folder.
 pub fn runs(line: &str, folder: &Path) -> Answer {
     if let Err(answer) = guarded(folder) {
         return answer;
     }
     let owners = |word: &str| {
         let word = Path::new(word);
+        if word.is_absolute() {
+            return matches!(edits(&path::normalize(word)), Answer::Refused(_));
+        }
         kept(word) || word.file_name().is_some_and(|name| owned(&name.to_string_lossy()))
     };
     let commands = Simple::read(line);

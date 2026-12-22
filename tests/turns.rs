@@ -4,8 +4,6 @@
 
 mod common;
 
-use std::time::{Duration, SystemTime};
-
 use common::Project;
 use serde_json::{Value, json};
 
@@ -24,20 +22,12 @@ fn event(project: &Project, name: &str, more: Value) -> Value {
     input
 }
 
-/// An agent is about to write a file, and is told of its names or not; more keys say which agent.
-fn about_to_write(project: &Project, file: &str, content: &str, more: &Value) -> Option<Value> {
-    let place = project.root().join(file);
-    let mut input = event(project, "PreToolUse", more.clone());
-    input["tool_name"] = json!("Write");
-    input["tool_input"] = json!({ "file_path": place, "content": content });
-    project.hook(&input)
-}
-
-/// An agent writes a file, and is told a remark on it.
+/// An agent writes a file, and is told a remark on it; more keys say which agent.
 #[track_caller]
 fn writes(project: &Project, file: &str, content: &str, more: &Value) {
-    assert!(about_to_write(project, file, content, more).is_some(), "{content}");
-    project.write(file, content);
+    let mut input = project.edited("Write", file, content);
+    input.as_object_mut().unwrap().extend(more.as_object().unwrap().clone());
+    assert!(project.hook(&input).is_some(), "{content}");
 }
 
 /// What the agent is asked as its turn ends; none when it ends.
@@ -58,12 +48,6 @@ fn stops(project: &Project) -> Option<String> {
 fn request() -> &'static str {
     let (_, section) = PAGE.split_once("### At the end of a turn").unwrap();
     common::block(section, "text")
-}
-
-/// Sets the time of a file or a folder to an hour ago.
-fn an_hour_old(project: &Project, place: &str) {
-    let place = std::fs::File::open(project.root().join(place)).unwrap();
-    place.set_modified(SystemTime::now() - Duration::from_secs(3600)).unwrap();
 }
 
 fn none() -> Value {
@@ -151,6 +135,30 @@ fn a_subagents_name_is_held_at_its_own_end() {
     assert_eq!(asked(&project, &end), None);
     assert_eq!(project.whats(), ["remark given", "remark asked", "remark unanswered"]);
     assert!(project.journal().iter().all(|line| line["agent"] == "a1"));
+}
+
+/// Claude Code ends such an agent once the call of its report or of its form is made, whatever a hook answers to its end.
+#[test]
+fn an_agent_that_ends_by_a_call_is_asked_before_it_is_made() {
+    for tool in ["StructuredOutput", "SubagentHandback"] {
+        let project = project();
+        let subagent = json!({ "agent_id": "a1", "agent_type": "workflow-subagent" });
+        writes(&project, SESSION, RESULT, &subagent);
+        let mut ends = project.call(tool, json!({ "message": "The import is written." }));
+        assert_eq!(project.hook(&ends), None, "nobody asks the session about it");
+        ends.as_object_mut().unwrap().extend(subagent.as_object().unwrap().clone());
+        let output = project.hook(&ends).unwrap()["hookSpecificOutput"].clone();
+        let again = "Then give your whole report again, in the form that you were asked for.";
+        let reason = format!("four-loops: {}\n{again}", request());
+        let refusal = json!({
+            "hookEventName": "PreToolUse", "permissionDecision": "deny", "permissionDecisionReason": reason,
+        });
+        assert_eq!(output, refusal, "{tool}");
+        // Its second call goes through, and so does its end.
+        assert_eq!(project.hook(&ends), None, "{tool}");
+        assert_eq!(asked(&project, &event(&project, "SubagentStop", subagent)), None, "{tool}");
+        assert_eq!(project.whats(), ["remark given", "remark asked", "remark unanswered"], "{tool}");
+    }
 }
 
 #[test]
@@ -266,22 +274,24 @@ fn a_reason_is_recorded_when_and_by_whom_it_is_given() {
     assert!(kept["at"].as_str() >= Some(&given), "{kept}");
 }
 
-/// Given twice before the turn ends, as when an edit is refused and tried again, a remark is one, but one in each
+/// Given twice before the turn ends, as when a name is taken out and written again, a remark is one, but one in each
 /// worktree.
 #[test]
 fn a_remark_given_again_is_asked_about_once() {
     let project = project();
     project.commit("Write the project");
     project.git(&["worktree", "add", "-q", ".worktree/loan", "-b", "loan"]);
-    assert!(about_to_write(&project, SESSION, RESULT, &none()).is_some());
+    writes(&project, SESSION, RESULT, &none());
+    project.write(SESSION, "");
     writes(&project, SESSION, RESULT, &none());
     assert_eq!(stops(&project).as_deref(), Some(request()));
-    // Taken out and written again while the turn is held, it was asked about already.
+    // Once more while the turn is held, it was asked about already.
     project.write(SESSION, "");
     writes(&project, SESSION, RESULT, &none());
     assert_eq!(stops(&project), None);
-    let ends = ["remark given", "remark asked", "remark unanswered"];
-    assert_eq!(project.whats(), ends);
+    let twice = ["remark given", "remark given", "remark asked", "remark given", "remark unanswered"];
+    assert_eq!(project.whats(), twice);
+    assert!(project.ok(&["journal"]).contains("\nremarks: 1 given, 0 mended, 0 kept, 1 unanswered, 0 open\n"));
     for place in ["", ".worktree/loan/"] {
         project.write(&format!("{place}{SESSION}"), "");
         writes(&project, &format!("{place}{SESSION}"), RESULT, &none());
@@ -317,17 +327,15 @@ fn a_reason_whose_line_is_cut_short_is_refused() {
     assert_eq!(stops(&project), None);
 }
 
+/// Somebody may refuse an edit after the hook let it through, and another agent then write the same name there.
 #[test]
-fn an_edit_that_was_never_made_counts_for_nothing() {
+fn an_edit_that_is_not_made_is_told_nothing() {
     let project = project();
-    an_hour_old(&project, SESSION);
-    assert!(about_to_write(&project, SESSION, RESULT, &none()).is_some());
-    // A new file, in a folder that the edit would have made.
-    an_hour_old(&project, "src/importing");
-    assert!(about_to_write(&project, "src/importing/deep/a.py", RESULT, &none()).is_some());
+    let input = json!({ "file_path": project.root().join(SESSION), "content": RESULT });
+    assert_eq!(project.hook(&project.call("Write", input)), None);
+    writes(&project, SESSION, RESULT, &json!({ "session_id": "another" }));
     assert_eq!(stops(&project), None);
-    let dropped = ["remark given", "remark given", "remark dropped", "remark dropped"];
-    assert_eq!(project.whats(), dropped);
+    assert_eq!(project.whats(), ["remark given"], "that of the edit that was made");
 }
 
 #[test]
@@ -374,8 +382,7 @@ fn a_session_above_the_project_is_given_the_whole_command() {
 fn a_turn_that_changed_no_name_is_free() {
     let project = project();
     assert_eq!(stops(&project), None);
-    assert_eq!(about_to_write(&project, SESSION, "a = 1\n", &none()), None);
-    project.write(SESSION, "a = 1\n");
+    assert_eq!(project.hook(&project.edited("Write", SESSION, "a = 1\n")), None);
     assert_eq!(stops(&project), None);
     assert_eq!(asked(&project, &event(&project, "SubagentStop", json!({ "agent_id": "a1" }))), None);
     assert!(!project.root().join(".git/four-loops").exists(), "nothing is recorded");
@@ -402,8 +409,7 @@ fn a_file_written_through_the_shell_is_told_nothing() {
     let project = project();
     project.write(SESSION, RESULT);
     let command = format!("echo 'class ImportResult: pass' > {SESSION}");
-    let input = json!({ "tool_name": "Bash", "tool_input": { "command": command } });
-    assert_eq!(project.hook(&event(&project, "PreToolUse", input)), None);
+    assert_eq!(project.hook(&project.call("Bash", json!({ "command": command }))), None);
     assert_eq!(stops(&project), None);
     assert!(project.journal().is_empty());
 }

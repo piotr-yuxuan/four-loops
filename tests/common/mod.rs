@@ -107,6 +107,39 @@ impl Project {
         self.journal().iter().map(|event| event["what"].as_str().unwrap().to_owned()).collect()
     }
 
+    /// Claude Code's event before an agent uses a tool with this input, in the session `5f0c`, from the project's root.
+    pub fn call(&self, tool: &str, input: serde_json::Value) -> serde_json::Value {
+        serde_json::json!({
+            "session_id": "5f0c",
+            "transcript_path": self.home().join("transcript.jsonl"),
+            "cwd": self.root(),
+            "permission_mode": "default",
+            "hook_event_name": "PreToolUse",
+            "tool_name": tool,
+            "tool_input": input,
+        })
+    }
+
+    /// Makes an agent's edit by `Write` or `Edit`, after which a file, a path from the root, holds this text; and gives
+    /// Claude Code's event once it is made.
+    pub fn edited(&self, tool: &str, file: &str, content: &str) -> serde_json::Value {
+        use serde_json::json;
+        let place = self.root().join(file);
+        let before = std::fs::read_to_string(&place).ok();
+        self.write(file, content);
+        // Of a file that it creates, `Write` says null, and `Edit` an empty text.
+        let (input, before) = if tool == "Edit" {
+            let old = before.unwrap_or_default();
+            (json!({ "file_path": place, "old_string": old, "new_string": content }), json!(old))
+        } else {
+            (json!({ "file_path": place, "content": content }), json!(before))
+        };
+        let mut event = self.call(tool, input);
+        event["hook_event_name"] = json!("PostToolUse");
+        event["tool_response"] = json!({ "filePath": place, "originalFile": before });
+        event
+    }
+
     /// What Claude Code's hook answers to an input; none when it says nothing. It never fails, and says nothing on
     /// standard error.
     #[track_caller]

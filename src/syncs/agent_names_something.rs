@@ -36,11 +36,10 @@ pub fn ask(project: &Project, phrase: &str) -> Result<u8, Stop> {
     Ok(0)
 }
 
-/// What an agent is told of an edit of a file, a path without `.` or `..`, that is about to be made: what the names
-/// that it adds mean here; none when there is nothing to tell. `after` gives the text that the edit leaves, from the
-/// one before it. The entries are read only once a name is added. The journal keeps each remark, as the event `given`
-/// says by whom it was asked for.
-pub fn edits(file: &Path, after: impl Fn(Option<&str>) -> Option<String>, given: &Event) -> Option<String> {
+/// What an agent is told of an edit that it made in a file, a path without `.` or `..`, which held the text `before`:
+/// what the names that it added mean here; none when there is nothing to tell. The entries are read only once a name is
+/// added. The journal keeps each remark, as the event `given` says by whom it was asked for.
+pub fn edited(file: &Path, before: &str, given: &Event) -> Option<String> {
     let language = Language::of(file)?;
     let root = project::root(file.parent()?)?;
     let within = path::relative(&root, file);
@@ -48,14 +47,9 @@ pub fn edits(file: &Path, after: impl Fn(Option<&str>) -> Option<String>, given:
     if is_test(place) || !Settings::read(&root).ok()?.reads(place) {
         return None;
     }
-    let before = match std::fs::read(file) {
-        Ok(content) => Some(String::from_utf8_lossy(&content).into_owned()),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
-        Err(_) => return None,
-    };
-    let after = after(before.as_deref())?;
-    let mut added = language.added(before.as_deref().unwrap_or_default(), &after);
-    if before.is_none() {
+    let mut added = language.added(before, &String::from_utf8_lossy(&std::fs::read(file).ok()?));
+    // One that held nothing is new.
+    if before.is_empty() {
         added.splice(0..0, Name::of(place));
     }
     if added.is_empty() {
@@ -86,7 +80,7 @@ pub fn edits(file: &Path, after: impl Fn(Option<&str>) -> Option<String>, given:
         said: Some(remark.to_string()),
         ..given.clone()
     };
-    recorded::given(&root, advice.remarks.iter().map(remark).collect());
+    advice.remarks.iter().map(remark).for_each(|given| recorded::record(&root, given));
     (!advice.is_silent()).then(|| advice.to_string())
 }
 
