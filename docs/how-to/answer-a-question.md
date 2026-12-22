@@ -1,7 +1,7 @@
 # Answer a question
 
 An agent that finds two readings of an entry does not choose between them. It asks you, with one small
-case and two endings. This guide answers such a question.
+case and two endings. This guide answers such a question: in Claude's own dialog, at a terminal, or in conversation.
 
 The example comes from a small program, `photos`, which keeps pictures in albums. Each album may have
 a cover. An agent has found that the entry of *Album* does not say what becomes of the cover when its
@@ -18,14 +18,67 @@ awaiting the owner: question: cover-taken-out, about Album, is open
 passed; 1 awaits the owner: `cd '/home/me/photos' && four-loops question answer cover-taken-out`
 ```
 
-When an entry waits too, the last line gives two commands, to run in their order. A question about that entry comes
-before `four-loops accept`, since your answer may change the text that you would accept. If you answer `not yet`, go on
-to the second all the same. `four-loops question show` prints every open question, each with its name and the command
-that answers it.
+Answer before you read the commit that holds the question: its file shows in clear which ending the agent prefers.
 
-## Read the case
+## Answer in Claude's dialog
 
-Run the command, in a terminal of your own:
+Start Claude Code at the project's root, and type:
+
+```text
+/open-questions
+```
+
+Or ask Claude what waits for you. It opens a dialog for each question, one after another. The words are those of the question's
+file, whatever Claude makes of them:
+
+```text
+About Album.
+
+Ada puts ten pictures in the album Holidays, and chooses the one of the beach as its cover. In May she takes the beach out of the album. She opens the list of albums.
+
+What then? If neither, type: neither, then what is.
+
+  Not now
+    Nothing changes.
+  Holidays is there without a cover, until she chooses another.
+    The entry would then say: "An album whose cover is taken out has no cover, until another is chosen."
+  Holidays still shows the beach.
+    The entry would then say: "The cover of an album stays when its picture is taken out."
+```
+
+Judge the story first, and the sentences after. What would you want to see on the screen, if you were
+Ada? The sentence under each ending is what the entry of *Album* would say from then on.
+
+**Pick the ending that you mean.** `Not now` comes first because the desktop app opens the dialog with its first row selected:
+nothing is kept until you pick an ending, or type `neither`. Once you have, a notice says so, and only then tells you what the agent
+would have chosen:
+
+```text
+four-loops: Your answer is kept: Holidays is there without a cover, until she chooses another.
+The recommendation was: Holidays is there without a cover, until she chooses another.
+Its reason: Somebody who takes a picture out of an album expects not to see it there any more.
+To change your answer, say so.
+```
+
+The app may fold that notice into one line, so Claude repeats it in its last message, for all that you answered. If the reason
+changes your mind, tell Claude, which opens the dialog again.
+
+If neither ending is right, use the row where you type:
+
+- `neither`, followed by what should happen: `neither, show the next picture of the album`. It is kept with your words.
+- Anything else, such as a question, or `the first, she took it out`. This is how you add words to an ending. The dialog keeps none
+  of it: Claude reads it and, if it settles the question, records it for you, as [in conversation](#answer-in-conversation).
+
+When the case does not matter today, pick `Not now`. The question stays open, and blocks nothing. When you close the dialog, Claude stops
+there. When you do not understand the case, say so: Claude asks again with a smaller one.
+
+If the dialog says `four-loops did not put this question`, its hook does not run in that session, and nothing that you pick is kept.
+Start Claude Code at the project's root, [bring the project up to date](update-what-init-gave.md), or answer at a terminal.
+
+## Answer at a terminal
+
+You need no agent for this. `four-loops question show` prints every question that awaits you, each with its name and the command
+that answers it. Run that command, in a terminal of your own:
 
 ```console
 $ cd '/home/me/photos' && four-loops question answer cover-taken-out
@@ -42,19 +95,6 @@ beach out of the album. She opens the list of albums.
    The entry would then say: "The cover of an album stays when its picture is taken out."
 
 Answer `1`, `2` or `neither`, with words after it if you like, or `not yet`. Anything else changes nothing.
->
-```
-
-Do so before you read the commit that holds the question: its file shows in clear which ending the agent prefers.
-
-Judge the story first, and the sentences after. What would you want to see on the screen, if you were
-Ada? The sentence under each ending is what the entry of *Album* would say from then on.
-
-## Answer
-
-Type the number of the ending, and a few words on why. The agent will read them:
-
-```console
 > 1, she took it out
 
 Your answer is kept. The recommendation was 1: Somebody who takes a picture out of an album expects not to see it there any more.
@@ -63,32 +103,14 @@ Enter keeps your answer; another one replaces it, and `not yet` opens the questi
 >
 ```
 
-The agent's own preference appears only now, so that yours came first. Here the two agree. If the
-reason that it gives changes your mind, type another answer. Otherwise press Enter.
+Here the endings have numbers, and your words go after the number. If the reason changes your mind, type another answer.
+Otherwise press Enter. `not yet` leaves the question open, and Enter alone, at the first prompt, changes nothing.
 
-If neither ending is right, these are answers too:
+When an entry waits too, the last line of the check gives two commands, to run in their order. A question about that entry comes
+before `four-loops accept`, since your answer may change the text that you would accept. If you answer `not yet`, go on
+to the second all the same.
 
-- `neither`, followed by what should happen: `neither, show the next picture of the album`.
-- `not yet`, when the case does not matter today. The question stays open, and blocks nothing.
-- Enter alone, when you do not understand. Nothing changes. Ask the agent for a smaller case.
-
-## Know what follows
-
-An answer changes no entry by itself. The command ends by saying what comes next:
-
-```console
-What follows: an agent writes this sentence in the proposal of the entry, `CONCEPT.proposed.md`, and the claim that states it in `CONCEPT.proposed.als`, for the owner to accept:
-
-  An album whose cover is taken out has no cover, until another is chosen.
-
-`four-loops check` keeps a note until an entry holds it.
-```
-
-So tell the agent that you have answered. It writes the proposal, and you read the sentence once more,
-in its place, when you [accept it](change-what-a-concept-means.md). Your answer is committed with that
-acceptance.
-
-## Or answer in conversation
+## Answer in conversation
 
 You may simply tell the agent: "One. She took it out." It records that for you, with your words:
 
@@ -104,7 +126,24 @@ asks you to confirm it:
 awaiting the owner: question: cover-taken-out was answered through an agent
 ```
 
-Run `four-loops question answer cover-taken-out` at a terminal, and give the answer again.
+`/open-questions` puts that question again, with the answer that was recorded: pick the same ending, or type `neither`, and your words are
+kept with it. Or run `four-loops question answer cover-taken-out` at a terminal, and give the answer again.
+
+## Know what follows
+
+An answer changes no entry by itself. The command ends by saying what comes next, and after a dialog Claude tells you:
+
+```console
+What follows: an agent writes this sentence in the proposal of the entry, `CONCEPT.proposed.md`, and the claim that states it in `CONCEPT.proposed.als`, for the owner to accept:
+
+  An album whose cover is taken out has no cover, until another is chosen.
+
+`four-loops check` keeps a note until an entry holds it.
+```
+
+So tell the agent to go on, or that you have answered. It writes the proposal, and you read the sentence once more,
+in its place, when you [accept it](change-what-a-concept-means.md). Your answer is committed with that
+acceptance.
 
 ## See also
 
