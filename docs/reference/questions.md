@@ -152,7 +152,8 @@ Once the owner has accepted a text that holds the sentence, the answer is marked
 even if they later accept another text without it. An answer given at a terminal is marked at once when the accepted entry
 already holds its sentence.
 
-A file that does not read is an error.
+A file that does not read is an error. So is one whose name is no id, such as the copy that a synchronizer of folders
+leaves; the line then gives the command by which the owner withdraws it.
 
 ## Exit statuses
 

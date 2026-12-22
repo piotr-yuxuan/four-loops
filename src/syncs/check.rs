@@ -8,7 +8,7 @@ use std::path::Path;
 use super::claim_broken;
 use super::command_line::Stop;
 use super::entry_revised::{self, OutOfStep};
-use super::project::{Found, Project};
+use super::project::{Found, Gone, Project};
 use super::question_answered::{self, Left};
 use super::{recorded, terminal};
 use crate::acceptance::{self, Standing};
@@ -130,13 +130,12 @@ impl Checked {
     /// How each concept stands against what the owner accepted. An entry that does not read awaits nobody
     /// yet: it is an error first.
     fn acceptances(&mut self, project: &Project) {
-        let records = project.concepts.iter().map(|found| (acceptance::path(&found.name), &found.accepted));
-        let unread = records.filter_map(|(file, accepted)| Some((file, accepted.as_ref()?.as_ref().err()?)));
-        let gone = project.gone.iter().filter_map(|gone| Some((gone.file.clone(), gone.accepted.as_ref().err()?)));
-        for (file, reason) in unread.chain(gone) {
-            let key = file.rsplit('/').next().unwrap_or_default().trim_end_matches(".toml");
-            let message = format!("{file} does not read: {reason}: `four-loops accept {key}` mends it");
-            self.found(Level::Error, "acceptance", message);
+        for found in &project.concepts {
+            if let Some(Err(reason)) = &found.accepted {
+                let (file, key) = (acceptance::path(&found.name), acceptance::key(&found.name));
+                let message = format!("{file} does not read: {reason}: `four-loops accept {key}` mends it");
+                self.found(Level::Error, "acceptance", message);
+            }
         }
         for found in project.concepts.iter().filter(|found| found.awaits() && found.entry.is_ok()) {
             let (name, item) = (&found.name, &found.item);
@@ -154,11 +153,17 @@ impl Checked {
             };
             self.found(Level::Awaiting, "acceptance", message);
         }
-        for gone in &project.gone {
-            if let Ok(accepted) = &gone.accepted {
-                let message = format!("{} is gone, accepted on {}", gone.name, accepted.on);
-                self.found(Level::Awaiting, "acceptance", message);
-            }
+        for Gone { name, file, accepted } in &project.gone {
+            let (level, message) = match accepted {
+                Ok(accepted) => (Level::Awaiting, format!("{name} is gone, accepted on {}", accepted.on)),
+                Err(reason) => {
+                    // The name of a file that four-loops did not write may hold anything.
+                    let named = if acceptance::key(name) == *name { name.clone() } else { terminal::quoted(name) };
+                    let removes = format!("`four-loops accept {named}` removes it");
+                    (Level::Error, format!("{file} does not read: {reason}: {removes}"))
+                }
+            };
+            self.found(level, "acceptance", message);
         }
     }
 

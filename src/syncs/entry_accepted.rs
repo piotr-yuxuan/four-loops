@@ -124,8 +124,8 @@ fn waiting(project: &Project) -> Vec<Matter<'_>> {
 
 /// The concept that is gone under this name, or the one of this name or of this folder, in any case.
 fn matter<'p>(project: &'p Project, named: &str) -> Result<Matter<'p>, Stop> {
-    let record = acceptance::path(&acceptance::key(named));
-    let gone = project.gone.iter().find(|gone| record == gone.file).map(Matter::Gone);
+    let record = acceptance::path(named);
+    let gone = project.gone.iter().find(|gone| gone.file == record || gone.name == named).map(Matter::Gone);
     gone.map_or_else(|| project.concept(named).map(Matter::Concept), Ok)
 }
 
@@ -206,9 +206,9 @@ impl<'p> Matter<'p> {
             Matter::Gone(Gone { accepted: Ok(accepted), .. }) => {
                 return Ok(format!("You accepted it on {}, and its entry is gone since.\n", accepted.on));
             }
-            Matter::Gone(Gone { file, .. }) => {
+            Matter::Gone(Gone { file, accepted: Err(reason), .. }) => {
                 return Ok(format!(
-                    "{file} does not read, and no entry bears this name: to end the acceptance removes it.\n"
+                    "{file} does not read: {reason}.\nNo entry bears this name: to end the acceptance removes it.\n"
                 ));
             }
         };

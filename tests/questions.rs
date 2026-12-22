@@ -416,6 +416,21 @@ fn a_relayed_answer_that_proposes_nothing_awaits_the_owner() {
     assert_eq!(said(&project_c), Vec::<String>::new());
 }
 
+/// Dropbox leaves such a file where two machines wrote one question.
+#[test]
+fn a_copy_of_a_question_is_an_error_that_the_owner_removes() {
+    let project = project();
+    let copy = "one-shelf (conflicted copy 2026-12-22)";
+    let file = format!(".four-loops/questions/{copy}.toml");
+    project.write(&file, &project.read(FILE));
+    let lines = project.run(&["check"], "").lines(1);
+    assert!(lines[1].starts_with(&format!("error: question: {file} does not read: ")), "{lines:#?}");
+    assert!(lines[1].contains(&format!("`four-loops question withdraw '{copy}'`")), "{lines:#?}");
+    assert!(lines.last().unwrap().ends_with("&& four-loops question answer one-shelf`"), "{lines:#?}");
+    assert_eq!(project.at_terminal(&["question", "withdraw", copy], "", &[]).code(), 0);
+    assert_eq!(project.git(&["status", "--porcelain", "-uall"]), "");
+}
+
 #[test]
 fn a_question_that_does_not_read_is_an_error() {
     let project = project();

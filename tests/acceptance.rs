@@ -728,6 +728,26 @@ fn the_lock_of_an_editor_is_no_record_and_no_question() {
     assert_eq!(awaiting(&project), ["question: one-shelf, about Shelf, is open"]);
 }
 
+/// Dropbox leaves such a file where two machines wrote one record.
+#[test]
+fn a_copy_of_a_record_is_an_error_that_the_owner_removes() {
+    let project = accepted();
+    // The second name is one that four-loops could give, to the record of another concept.
+    for copy in ["shelf (conflicted copy 2026-12-22)", "shelf-1"] {
+        let file = format!(".four-loops/accepted/{copy}.toml");
+        project.write(&file, &project.read(RECORD));
+        let lines = project.check(1);
+        assert!(lines[0].starts_with(&format!("error: acceptance: {file} does not read: ")), "{lines:#?}");
+        let named = if copy.contains(' ') { format!("'{copy}'") } else { copy.to_owned() };
+        assert!(lines[0].contains(RECORD), "{lines:#?}");
+        assert!(lines[0].ends_with(&format!(": `four-loops accept {named}` removes it")), "{lines:#?}");
+        assert_eq!(lines[1..], ["claims: none", "failed: 1 error"]);
+        let screen = accept(&project, &[copy], "yes").stdout();
+        assert!(screen.contains(&format!("{file} does not read: ")), "{screen}");
+        assert_eq!((changes(&project), project.check(0).pop().unwrap()), (String::new(), "passed".into()));
+    }
+}
+
 /// Two branches that accept the same text on two days conflict on the day, and git leaves its marks.
 #[test]
 fn a_record_that_does_not_read_is_mended_by_accepting_again() {
