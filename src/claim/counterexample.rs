@@ -58,7 +58,7 @@ impl Counterexample {
             });
             atoms.push(Atom {
                 name: name.clone(),
-                within: holders().filter(|sig| sig.subset).map(|sig| sig.name.clone()).collect(),
+                within: holders().filter(|sig| !sig.within.is_empty()).map(|sig| sig.name.clone()).collect(),
                 fields: fields.collect(),
             });
         }
@@ -102,13 +102,8 @@ mod tests {
     /// A signature with these fields; the case depends on nothing else of it.
     fn sig(name: &str, subset: bool, fields: &[&str]) -> Sig {
         let field = |field: &&str| Field { name: format!("{name}.{field}"), kind: String::new() };
-        Sig {
-            name: name.into(),
-            multiplicity: "set".into(),
-            subset,
-            parents: vec![],
-            fields: fields.iter().map(field).collect(),
-        }
+        let within = if subset { vec!["Book".into()] } else { vec![] };
+        Sig { name: name.into(), may_be_empty: true, within, fields: fields.iter().map(field).collect() }
     }
 
     /// The case of `docs/reference/claims.md`, *A claim that breaks*.

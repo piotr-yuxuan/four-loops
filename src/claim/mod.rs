@@ -24,7 +24,7 @@ pub use settings::Settings;
 /// The name of the file of a concept's claims, in its folder.
 pub const FILE: &str = "CONCEPT.als";
 
-/// The code of the checks and of what they read of a file of claims, whose digests key the cache:
+/// The code of the checks and of what they read of a file of claims, which keys the cache:
 /// a change to any runs Alloy again.
 const CODE: [&str; 5] = [
     include_str!("checks.rs"),
@@ -43,10 +43,10 @@ pub struct Item {
 }
 
 impl Item {
-    /// Why Alloy would not read the claims as a person does, with the place, if so. Alloy ends a line at each
+    /// Why Alloy would not read the claims as a person does, if so. Alloy ends a line at each
     /// of these characters, where a person sees one line go on, and so gives other places than theirs; what follows a
     /// carriage return in a comment is no comment.
-    fn misread(&self) -> Option<String> {
+    fn misread(&self) -> Option<Failure> {
         let text = self.text.replace("\r\n", "\n");
         let (at, separator) =
             text.char_indices().find(|(_, c)| ['\r', '\u{85}', '\u{2028}', '\u{2029}'].contains(c))?;
@@ -58,7 +58,13 @@ impl Item {
             other => format!("the character U+{:04X}", u32::from(other)),
         };
         let reason = "where Alloy ends the line: write a newline, or remove it";
-        Some(format!("{}:{line}:{column}: {named}, {reason}", self.path))
+        Some(self.refused(Some((line, column)), &format!("{named}, {reason}")))
+    }
+
+    /// A refusal of these claims, by their path and by the line and the column in them, where there is one.
+    fn refused(&self, at: Option<(usize, usize)>, reason: &str) -> Failure {
+        let place = at.map(|(line, column)| format!(":{line}:{column}")).unwrap_or_default();
+        Failure::Refused(None, format!("{}{place}: {reason}", self.path))
     }
 }
 
@@ -79,7 +85,7 @@ pub fn divides(line: &str) -> bool {
 pub fn check(items: &[Item], settings: &Settings, fresh: bool) -> Vec<Result<Report, Failure>> {
     let mut checker = Setup::from_environment(settings).map(|setup| Checker { setup, runner: None });
     let reports = items.iter().map(|item| match (item.misread(), &mut checker) {
-        (Some(reason), _) => Err(Failure::Refused(reason)),
+        (Some(refused), _) => Err(refused),
         (None, Ok(checker)) => checker.report(item, fresh),
         (None, Err(reason)) => Err(Failure::Missing(reason.clone())),
     });
@@ -94,40 +100,28 @@ struct Checker {
 }
 
 impl Checker {
-    /// The report on an item, from the cache unless it is `fresh`. A report that lacks a
-    /// verdict is never cached, nor one of a solver that nobody asked for: the right one may load tomorrow. Alloy reads the text alone, in a folder that holds nothing else: claims
-    /// open no file but those of Alloy's own library.
+    /// The report on an item, from the cache unless it is `fresh`. A report that lacks a verdict is never
+    /// cached, nor one of a solver that nobody asked for: the right one may load tomorrow.
     fn report(&mut self, item: &Item, fresh: bool) -> Result<Report, Failure> {
         let setup = &self.setup;
-        let code = CODE.map(|source| digest(source.as_bytes())).join("\n");
-        let text = digest(item.text.as_bytes());
-        let decided = format!("{text}\n{}\n{code}\n{:?}", setup.fingerprint(), setup.settings);
-        let kept = setup.cache.join(format!("report-{}.json", &digest(decided.as_bytes())[7..23]));
+        let decided = digest(format!("{}\n{}\n{}", setup.fingerprint(), CODE.concat(), item.text).as_bytes());
+        let kept = setup.cache.join(format!("report-{}.json", &decided[7..23]));
         let report = fs::read_to_string(&kept).ok().and_then(|text| serde_json::from_str::<Report>(&text).ok());
         if let Some(report) = report.filter(|_| !fresh) {
             return Ok(Report { cached: true, ..report.at(&item.path) });
         }
         let mut runner = self.runner.take().map_or_else(|| Runner::start(setup), Ok)?;
-        let scratch = tempfile::tempdir_in(&setup.cache).map_err(|error| error.to_string())?;
-        let folder = scratch.path().canonicalize().map_err(|error| error.to_string())?;
-        let file = folder.join(FILE);
-        fs::write(&file, &item.text).map_err(|error| format!("{}: {error}", file.display()))?;
-        let report = runner.load("main", &file).and_then(|described| {
-            let description =
-                serde_json::from_value(described).map_err(|error| format!("the runner's description: {error}"))?;
-            let context =
-                checks::Context { setup, root: &file, text: &item.text, scratch: &folder, description: &description };
+        let report = runner.load(&item.text).and_then(|description| {
+            let context = checks::Context { setup, text: &item.text, description: &description };
             checks::Checks::new(&mut runner, context).run()
         });
         // Alloy may refuse a text and go on; any other failure ends the JVM.
-        if matches!(report, Ok(_) | Err(Failure::Refused(_))) {
+        if matches!(report, Ok(_) | Err(Failure::Refused(..))) {
             self.runner = Some(runner);
         }
         let report = report.map_err(|failure| match failure {
-            Failure::Refused(reason) => {
-                let reason = reason.replace(&*file.to_string_lossy(), &item.path);
-                Failure::Refused(keyword::explained(&item.text, &item.path, reason))
-            }
+            Failure::Refused(Some(at), reason) => item.refused(Some(at), &keyword::explained(&item.text, at, reason)),
+            Failure::Refused(None, reason) => item.refused(None, &reason),
             other => other,
         })?;
         if !report.undecided() && report.warning.is_none() {

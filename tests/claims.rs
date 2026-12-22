@@ -313,7 +313,7 @@ fn a_command_past_its_deadline_is_undecided_and_never_cached() {
 
 #[test]
 fn a_subset_signature_whose_name_starts_like_the_keyword_is_still_checked() {
-    assert_eq!(found("sig B {}\nsig signal in B {}\nsig sigma in B {}\n"), Vec::<String>::new());
+    assert_eq!(found("sig B {}\nsig signal in B {}\nsig/* a */sigma in B {}\n"), Vec::<String>::new());
 }
 
 #[test]
@@ -390,6 +390,14 @@ fn claims_that_do_not_parse_are_an_error_with_its_place() {
         line.starts_with("error: claim: ") && line.contains("src/shelf/CONCEPT.als:2") && line.contains("Nope")
     };
     assert!(run.stdout().lines().any(named), "{}", run.stdout());
+}
+
+/// Alloy names the file in this message, by a path at which nothing lies.
+#[test]
+fn a_message_that_names_the_file_says_the_claims() {
+    let found = found("sig A {}\nsig B, C in A { x: lone A }\n");
+    let [one] = found.as_slice() else { panic!("one error: {found:#?}") };
+    assert!(one.contains("Two overlapping signatures") && one.ends_with("filename=the claims"), "{one}");
 }
 
 /// Alloy would end the comment at the carriage return, and obey the fact that a reader sees in the comment.

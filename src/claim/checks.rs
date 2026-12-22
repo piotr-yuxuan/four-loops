@@ -20,14 +20,12 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
-use std::path::Path;
 
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
 
-use super::alloy::{Exec, Failure, Formula, Runner, Setup};
+use super::alloy::{Answer, Failure, Formula, Runner, Setup};
 use super::counterexample::Counterexample;
-use super::description::{Description, Paragraph, Warning};
+use super::description::{Assertion, Description, Warning};
 use super::sentence;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -160,15 +158,15 @@ pub fn probes(description: &Description) -> Vec<Probe> {
             kind: field.kind.clone(),
         })
     });
-    let functions = description.functions.iter().filter(|f| !f.pred && f.params == 0).map(|f| Probe {
-        name: f.name.clone(),
-        expression: f.name.clone(),
-        kind: f.returns.clone().unwrap_or_default(),
-    });
-    let subsets = description.sigs.iter().filter(|sig| sig.subset).map(|sig| Probe {
+    let functions = description
+        .functions
+        .iter()
+        .filter(|f| f.params == 0)
+        .filter_map(|f| Some(Probe { name: f.name.clone(), expression: f.name.clone(), kind: f.returns.clone()? }));
+    let subsets = description.sigs.iter().filter(|sig| !sig.within.is_empty()).map(|sig| Probe {
         name: sig.name.clone(),
         expression: sig.name.clone(),
-        kind: format!("subset of {}", sig.parents.join(" + ")),
+        kind: format!("subset of {}", sig.within.join(" + ")),
     });
     fields.chain(functions).chain(subsets).collect()
 }
@@ -188,38 +186,26 @@ pub fn pairs(probes: &[Probe]) -> BTreeSet<(usize, usize)> {
         .collect()
 }
 
-/// The pairs that an instance tells apart, from the values of its probes by name.
-pub fn told_apart(pairs: &BTreeSet<(usize, usize)>, probes: &[Probe], values: &Value) -> BTreeSet<(usize, usize)> {
-    let value = |index: usize| values.get(&probes[index].name).and_then(Value::as_str);
-    pairs.iter().copied().filter(|&(a, b)| matches!((value(a), value(b)), (Some(x), Some(y)) if x != y)).collect()
+/// The pairs that an instance does not tell apart, from the values of its probes.
+pub fn alike(pairs: &BTreeSet<(usize, usize)>, values: &[String]) -> BTreeSet<(usize, usize)> {
+    pairs.iter().copied().filter(|&(a, b)| values[a] == values[b]).collect()
 }
 
-fn satisfiable(answer: &Value) -> bool {
-    answer.get("outcome").and_then(Value::as_str) == Some("sat")
-}
-
-/// What a run of the checks needs from its caller: how to start a runner again, and where
-/// the claims are.
+/// What a run of the checks needs from its caller.
 pub struct Context<'a> {
     pub setup: &'a Setup,
-    /// The file that Alloy reads.
-    pub root: &'a Path,
     /// What the file says.
     pub text: &'a str,
-    pub scratch: &'a Path,
     pub description: &'a Description,
 }
 
-/// A run of the checks: the runner with the claims loaded as `main`, and what the
-/// checks have learnt so far.
+/// A run of the checks: the runner with the claims loaded, and what the checks have learnt so far.
 pub struct Checks<'a> {
     runner: &'a mut Runner,
     context: Context<'a>,
     probes: Vec<Probe>,
     /// The pairs of candidates that no instance has told apart yet.
     pairs: BTreeSet<(usize, usize)>,
-    /// Whether the copy whose fields are variable is loaded, as `variable`.
-    variant: bool,
     restarts: u32,
     report: Report,
 }
@@ -229,18 +215,15 @@ impl<'a> Checks<'a> {
         let probes = probes(context.description);
         let pairs = pairs(&probes);
         let ready = &runner.ready;
-        let optimised = !ready.natives.is_empty() && ready.natives.values().all(|file| file.as_str() != Some("jar"));
-        let build = if ready.solver == "sat4j" {
-            ""
-        } else if optimised {
-            " with optimised natives"
-        } else {
-            " with the jar's natives"
+        let build = match (ready.solver.as_str(), context.setup.optimised()) {
+            ("sat4j", _) => "",
+            (_, true) => " with optimised natives",
+            (_, false) => " with the jar's natives",
         };
         let solver = format!("{}{build}, Alloy {}", ready.solver, ready.alloy);
         let (warned, warning) = (context.description.warnings.clone(), ready.warning.clone());
         let report = Report { solver, warned, warning, ..Report::default() };
-        Checks { runner, context, probes, pairs, variant: false, restarts: 0, report }
+        Checks { runner, context, probes, pairs, restarts: 0, report }
     }
 
     /// Runs every check. Claims that speak of time get no other; a failed consistency check stops
@@ -268,8 +251,7 @@ impl<'a> Checks<'a> {
     }
 
     fn load_probes(&mut self) -> Result<(), Failure> {
-        let named: Vec<(String, String)> = self.probes.iter().map(|p| (p.name.clone(), p.expression.clone())).collect();
-        self.runner.probes("main", &named, self.context.scratch)
+        self.runner.probes(&self.probes.iter().map(|probe| probe.expression.as_str()).collect::<Vec<_>>())
     }
 
     /// Adds a verdict, and gives it to whoever knows more of it.
@@ -294,14 +276,13 @@ impl<'a> Checks<'a> {
 
     /// Runs a command; after a timeout, starts the runner again and answers None, undecided.
     /// Each instance found tells apart the pairs whose values it separates.
-    fn ask(&mut self, kind: Kind, command: &Exec) -> Result<Option<Value>, Failure> {
+    fn ask(&mut self, kind: Kind, formula: Formula, scope: u32) -> Result<Option<Answer>, Failure> {
         *self.report.runs.entry(kind.word().to_owned()).or_default() += 1;
-        let answer = self.runner.exec(command);
-        if let Ok(answer) = &answer
-            && command.module == "main"
-            && satisfiable(answer)
+        let answer = self.runner.run(formula, scope);
+        if let Ok(Answer { probes, .. }) = &answer
+            && !probes.is_empty()
         {
-            self.pairs = &self.pairs - &told_apart(&self.pairs, &self.probes, &answer["probes"]);
+            self.pairs = alike(&self.pairs, probes);
         }
         self.in_time(answer)
     }
@@ -322,33 +303,8 @@ impl<'a> Checks<'a> {
             return Err(Failure::Stopped(reason.into()));
         }
         *self.runner = Runner::start(self.context.setup)?;
-        self.runner.load("main", self.context.root)?;
-        self.load_probes()?;
-        if self.variant {
-            self.runner.variant("variable", "main")?;
-        }
-        Ok(())
-    }
-
-    /// Whether a formula has an instance at the scope, then at the confirming scope if not:
-    /// Some(true) as soon as one is found, Some(false) when none is at either, None when a
-    /// run is undecided. The detail names the scope reached.
-    fn confirmed(
-        &mut self,
-        kind: Kind,
-        module: &str,
-        label: &str,
-        formula: Formula,
-        steps: u32,
-    ) -> Result<Option<bool>, Failure> {
-        for scope in self.scopes() {
-            match self.ask(kind, &Exec { module, label, formula, scope, steps })? {
-                None => return Ok(None),
-                Some(answer) if satisfiable(&answer) => return Ok(Some(true)),
-                Some(_) => {}
-            }
-        }
-        Ok(Some(false))
+        self.runner.load(self.context.text)?;
+        self.load_probes()
     }
 
     /// The scopes at which a derived check is tried: that of the settings, then the larger one that confirms a failure.
@@ -356,6 +312,20 @@ impl<'a> Checks<'a> {
         let mut scopes = vec![self.context.setup.settings.scope, self.reached()];
         scopes.dedup();
         scopes
+    }
+
+    /// Whether a formula has an instance at the scope, then at the confirming scope if not:
+    /// Some(true) as soon as one is found, Some(false) when none is at either, None when a
+    /// run is undecided.
+    fn confirmed(&mut self, kind: Kind, formula: Formula) -> Result<Option<bool>, Failure> {
+        for scope in self.scopes() {
+            match self.ask(kind, formula, scope)? {
+                None => return Ok(None),
+                Some(answer) if answer.found => return Ok(Some(true)),
+                Some(_) => {}
+            }
+        }
+        Ok(Some(false))
     }
 
     /// The largest scope at which a failing verdict was confirmed.
@@ -371,15 +341,14 @@ impl<'a> Checks<'a> {
     /// An instance of every fact, at the scope, then at the confirming scope: facts may need more atoms than
     /// the scope gives. When there is none, the facts that conflict.
     fn consistent(&mut self) -> Result<bool, Failure> {
-        let formula = Formula::Expression("some univ or no univ");
-        let found = self.confirmed(Kind::Consistent, "main", "consistent", formula, 1)?;
+        let found = self.confirmed(Kind::Consistent, Formula::Expression("some univ or no univ"))?;
         let mut conflicts = Vec::new();
         let detail = match found {
             Some(true) => String::new(),
             None => self.undecided(),
             Some(false) => {
                 let scope = self.reached();
-                let conflict = self.runner.conflict("main", scope);
+                let conflict = self.runner.conflict(scope);
                 let facts = self.in_time(conflict)?;
                 let why = match &facts {
                     None => "; which facts conflict was not found in time",
@@ -397,29 +366,21 @@ impl<'a> Checks<'a> {
     /// Every signature that may be empty, every field and every parameterless function,
     /// jointly; one by one only if the joint run finds no instance.
     fn not_vacuous(&mut self) -> Result<(), Failure> {
-        let sigs =
-            self.context.description.sigs.iter().filter(|sig| !matches!(sig.multiplicity.as_str(), "one" | "some"));
+        let sigs = self.context.description.sigs.iter().filter(|sig| sig.may_be_empty);
         let mut subjects: Vec<(String, String)> =
             sigs.map(|sig| (sig.name.clone(), format!("some {}", sig.name))).collect();
         let terms = self.probes.iter().filter(|probe| !subjects.iter().any(|(name, _)| *name == probe.name));
         let terms: Vec<(String, String)> =
             terms.map(|probe| (probe.name.clone(), format!("some {}", probe.expression))).collect();
         subjects.extend(terms);
-        let joint: Vec<String> = subjects.iter().map(|(_, formula)| format!("({formula})")).collect();
-        let command = Exec {
-            module: "main",
-            label: "not vacuous",
-            formula: Formula::Expression(&joint.join(" and ")),
-            scope: self.context.setup.settings.scope,
-            steps: 1,
-        };
-        if self.ask(Kind::NotVacuous, &command)?.as_ref().is_some_and(satisfiable) {
+        let joint = subjects.iter().map(|(_, formula)| format!("({formula})")).collect::<Vec<_>>().join(" and ");
+        let answer = self.ask(Kind::NotVacuous, Formula::Expression(&joint), self.context.setup.settings.scope)?;
+        if answer.is_some_and(|answer| answer.found) {
             self.verdict(Kind::NotVacuous, format!("{} declarations at once", subjects.len()), Outcome::Passed, "");
             return Ok(());
         }
         for (subject, formula) in subjects {
-            let label = format!("not vacuous: {subject}");
-            let found = self.confirmed(Kind::NotVacuous, "main", &label, Formula::Expression(&formula), 1)?;
+            let found = self.confirmed(Kind::NotVacuous, Formula::Expression(&formula))?;
             let detail = match found {
                 Some(true) => String::new(),
                 Some(false) => format!("no instance has it non-empty, up to scope {}", self.reached()),
@@ -441,11 +402,10 @@ impl<'a> Checks<'a> {
             .functions
             .iter()
             .enumerate()
-            .filter(|(_, function)| function.pred && function.params > 0 && !run.contains(function.name.as_str()));
+            .filter(|(_, f)| f.returns.is_none() && f.params > 0 && !run.contains(f.name.as_str()));
         for (index, predicate) in predicates {
             let name = &predicate.name;
-            let label = format!("not vacuous: {name}");
-            let found = self.confirmed(Kind::NotVacuous, "main", &label, Formula::Predicate(index), 1);
+            let found = self.confirmed(Kind::NotVacuous, Formula::Predicate(index));
             let (outcome, detail) = match found {
                 Ok(Some(true)) => (Outcome::Passed, String::new()),
                 Ok(Some(false)) => (
@@ -457,13 +417,13 @@ impl<'a> Checks<'a> {
                     ),
                 ),
                 Ok(None) => (Outcome::Undecided, self.undecided()),
-                Err(Failure::Refused(reason)) => {
-                    let reason = reason.replace(&format!("{}:", self.context.root.display()), "line ");
-                    (Outcome::Unaskable, format!("Alloy cannot search for values that satisfy it: {reason}"))
+                Err(Failure::Refused(at, reason)) => {
+                    let place = at.map(|(line, column)| format!("line {line}:{column}: ")).unwrap_or_default();
+                    (Outcome::Unaskable, format!("Alloy cannot search for values that satisfy it: {place}{reason}"))
                 }
                 Err(failure) => return Err(failure),
             };
-            self.verdict(Kind::NotVacuous, name.clone(), outcome, detail).line = Some(predicate.span.line);
+            self.verdict(Kind::NotVacuous, name.clone(), outcome, detail).line = Some(predicate.line);
         }
         Ok(())
     }
@@ -480,10 +440,7 @@ impl<'a> Checks<'a> {
                 let expression = |index: usize| &self.probes[index].expression;
                 let differ: Vec<String> =
                     self.pairs.iter().map(|&(a, b)| format!("{} != {}", expression(a), expression(b))).collect();
-                let formula = differ.join(" or ");
-                let formula = Formula::Expression(&formula);
-                let command = Exec { module: "main", label: "distinct", formula, scope, steps: 1 };
-                decided = self.ask(Kind::Distinct, &command)?.is_some();
+                decided = self.ask(Kind::Distinct, Formula::Expression(&differ.join(" or ")), scope)?.is_some();
                 separating = self.pairs.len() < left;
             }
         }
@@ -514,21 +471,15 @@ impl<'a> Checks<'a> {
             .iter()
             .flat_map(|sig| sig.fields.iter().map(|f| (f.name.clone(), field_expression(&sig.name, &f.name))))
             .collect();
-        subjects
-            .extend(description.sigs.iter().filter(|sig| sig.subset).map(|sig| (sig.name.clone(), sig.name.clone())));
-        if subjects.is_empty() {
-            return Ok(());
-        }
-        self.runner.variant("variable", "main")?;
-        self.variant = true;
+        let subsets = description.sigs.iter().filter(|sig| !sig.within.is_empty());
+        subjects.extend(subsets.map(|sig| (sig.name.clone(), sig.name.clone())));
         for (subject, expression) in &subjects {
             // The fields of a subset signature go with its atoms, and so may change with it.
             let own = format!("{subject}.");
             let stays = subjects.iter().filter(|(other, _)| other != subject && !other.starts_with(&own));
             let stays = stays.map(|(_, e)| format!(" and {e}' = {e}"));
             let formula = format!("{expression}' != {expression}{}", stays.collect::<String>());
-            let label = format!("independent: {subject}");
-            let found = self.confirmed(Kind::Independent, "variable", &label, Formula::Expression(&formula), 2)?;
+            let found = self.confirmed(Kind::Independent, Formula::Change(&formula))?;
             let detail = match found {
                 Some(true) => "not shown derivable".into(),
                 Some(false) => format!(
@@ -548,7 +499,7 @@ impl<'a> Checks<'a> {
     /// label, fails: it was never asked.
     fn asserted(&mut self) -> Result<(), Failure> {
         let description = self.context.description;
-        let checked = |assertion: &&Paragraph| {
+        let checked = |assertion: &&Assertion| {
             description.commands.iter().any(|command| command.check && command.names.as_ref() == Some(&assertion.name))
         };
         // Alloy names an assertion after a `check` that is a block, with a `$`.
@@ -556,41 +507,40 @@ impl<'a> Checks<'a> {
         for assertion in unasked {
             let name = &assertion.name;
             let detail = format!("no command checks it, so that nothing tried to break it: add `check {name}`");
-            self.verdict(Kind::Asserted, name.clone(), Outcome::Failed, detail).line = Some(assertion.span.line);
+            self.verdict(Kind::Asserted, name.clone(), Outcome::Failed, detail).line = Some(assertion.line);
         }
         for (index, command) in description.commands.iter().enumerate() {
             let stated =
                 description.assertions.iter().find(|a| command.check && command.names.as_ref() == Some(&a.name));
-            let line = stated.map_or(command.span.line, |assertion| assertion.span.line);
+            let line = stated.map_or(command.line, |assertion| assertion.line);
             let sentence = sentence::above(self.context.text, line);
             let claim = |counterexample| Some(Claim { check: command.check, sentence, counterexample });
             *self.report.runs.entry(Kind::Asserted.word().to_owned()).or_default() += 1;
-            let answer = match self.runner.command("main", index) {
-                Ok(answer) => answer,
-                Err(Failure::Deadline) => {
-                    let detail = self.undecided();
-                    let verdict = self.verdict(Kind::Asserted, command.label.clone(), Outcome::Undecided, detail);
-                    (verdict.line, verdict.claim) = (Some(line), claim(None));
-                    self.restart()?;
-                    continue;
-                }
-                Err(error) => return Err(error),
+            let answer = self.runner.command(index);
+            let Some(answer) = self.in_time(answer)? else {
+                let detail = self.undecided();
+                let verdict = self.verdict(Kind::Asserted, command.label.clone(), Outcome::Undecided, detail);
+                (verdict.line, verdict.claim) = (Some(line), claim(None));
+                continue;
             };
             let wanted = match command.expects {
                 -1 => !command.check,
                 expects => expects > 0,
             };
-            let found = satisfiable(&answer);
             let scope = &command.scope;
-            let (detail, counterexample) = match (found, wanted, command.check) {
-                (true, false, _) => (String::new(), Some(Counterexample::read(&answer["case"], &description.sigs)?)),
+            let (detail, counterexample) = match (answer.found, wanted, command.check) {
+                (true, false, _) => {
+                    let case = answer.case.map(|case| Counterexample::read(&case, &description.sigs)).transpose()?;
+                    (String::new(), case)
+                }
                 (false, true, false) => (format!("nothing satisfies it at its scope, `{scope}`"), None),
                 (false, true, true) => {
                     (format!("the assertion holds at its scope, `{scope}`, where a counterexample was expected"), None)
                 }
                 _ => (String::new(), None),
             };
-            let verdict = self.verdict(Kind::Asserted, command.label.clone(), Outcome::of(found == wanted), detail);
+            let verdict =
+                self.verdict(Kind::Asserted, command.label.clone(), Outcome::of(answer.found == wanted), detail);
             (verdict.line, verdict.claim) = (Some(line), claim(counterexample));
         }
         Ok(())
@@ -600,7 +550,6 @@ impl<'a> Checks<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::json;
 
     fn probe(name: &str, kind: &str) -> Probe {
         Probe { name: name.into(), expression: name.into(), kind: kind.into() }
@@ -614,10 +563,7 @@ mod tests {
 
     #[test]
     fn an_instance_tells_apart_the_pairs_whose_values_differ() {
-        let probes = [probe("a", "R"), probe("c", "R"), probe("d", "R")];
-        let pairs = pairs(&probes);
-        let values = json!({"a": "h1", "c": "h1", "d": "h2"});
-        assert_eq!(told_apart(&pairs, &probes, &values), BTreeSet::from([(0, 2), (1, 2)]));
-        assert!(told_apart(&pairs, &probes, &json!({})).is_empty());
+        let values = ["h1", "h1", "h2"].map(str::to_owned);
+        assert_eq!(alike(&BTreeSet::from([(0, 1), (0, 2), (1, 2)]), &values), BTreeSet::from([(0, 1)]));
     }
 }
