@@ -48,8 +48,8 @@ impl Walls {
         let (command, limits, rules) = match tool {
             Tool::AstGrep => (
                 format!("ast-grep scan --rule {}", tool.file()),
-                "what the crate's root holds, and a tree of `use` among the tokens of a macro; and it takes a \
-                 submodule named like a concept, reached by `super`, for that concept",
+                "what the crate's root holds, and a tree of `use` among the tokens of a macro; and by `super`, it \
+                 takes for a concept a submodule of that name, or another item of that name in a `use`",
                 self.ast_grep(),
             ),
             Tool::ImportLinter => {
@@ -137,7 +137,17 @@ impl Walls {
             let within = self.concepts.iter().chain([&self.syncs, &self.shared]);
             let within = within.filter(|other| *other != folder && other.starts_with(folder));
             let ignored: Vec<String> = within.map(|other| format!("{}/**", slashed(other))).collect();
-            let rule = json!({ "any": crossing });
+            // One `super` in a `use` leaves a module that is written in the file, for the file's own names.
+            let within_file = json!({
+                "inside": {
+                    "kind": "use_declaration",
+                    "regex": r"\buse\s+(self::)?super::",
+                    "not": { "regex": r"(?s)\bsuper\b.*\bsuper\b" },
+                    "inside": { "kind": "mod_item", "stopBy": "end" },
+                    "stopBy": "end",
+                },
+            });
+            let rule = json!({ "any": crossing, "not": within_file });
             let message = format!(
                 "This crosses the wall of {name}. A reaction between concepts belongs in {}/; a name or a value \
                  without meaning, in {}/. Do not copy the type.",
@@ -212,9 +222,14 @@ const ROOT: &str = r"(\$?crate|(self::)?super(::super)*)";
 const SUPER: &str = r"(self::)?super(::super)*";
 
 /// The rule of ast-grep for the paths that begin with these names, each a regular expression: written whole,
-/// spread over the braces of a `use`, or among the tokens of a macro.
+/// spread over the braces of a `use`, or among the tokens of a macro. By `super`, a path that ends with them is
+/// one only in a `use`: elsewhere it is that of an item, `super::run()`, which is no module.
 fn entering(names: &[String]) -> Value {
     let begins = |from: usize| format!("^{}\\b", names[from..].join("::"));
+    let alone = json!({
+        "regex": format!("^{SUPER}::{}$", names[1..].join("::")),
+        "not": { "inside": { "kind": "use_declaration", "stopBy": "end" } },
+    });
     // What a longer path begins with is not a path of its own.
     let longer = ["scoped_identifier", "scoped_type_identifier", "scoped_use_list"].map(|kind| json!({ "kind": kind }));
     let whole = json!({
@@ -223,6 +238,7 @@ fn entering(names: &[String]) -> Value {
         "not": { "any": [
             { "inside": { "field": "path", "any": longer } },
             { "inside": { "kind": "visibility_modifier", "stopBy": "end" } },
+            alone,
         ] },
     });
     // What stands in braces after the first names, by the number of these.
@@ -254,17 +270,26 @@ fn entering(names: &[String]) -> Value {
             { "any": item },
         ],
     });
-    let after = names[1..].iter().rev().fold(None, |after: Option<Value>, name| {
-        let mut word = json!({ "regex": format!("^{name}$") });
-        if let Some(after) = after {
-            word["precedes"] = after;
-        }
-        Some(json!({ "regex": "^::$", "precedes": word }))
-    });
+    // The tokens of the names after the first, and what the last of them precedes.
+    let followed = |last: Option<Value>| {
+        names[1..].iter().rev().fold(last, |after, name| {
+            let mut word = json!({ "regex": format!("^{name}$") });
+            if let Some(after) = after {
+                word["precedes"] = after;
+            }
+            Some(json!({ "regex": "^::$", "precedes": word }))
+        })
+    };
+    let goes_on = followed(Some(json!({ "regex": "^::$", "precedes": { "not": { "regex": "^<$" } } })));
+    let in_use = json!({ "regex": "^use$", "stopBy": { "not": { "regex": "^(self|super|::)$" } } });
     let token = json!({
-        "any": [{ "kind": "crate" }, { "kind": "super" }, { "kind": "metavariable", "regex": r"^\$crate$" }],
+        "any": [
+            { "kind": "crate" },
+            { "kind": "metavariable", "regex": r"^\$crate$" },
+            { "kind": "super", "any": [{ "follows": in_use }, { "precedes": goes_on }] },
+        ],
         "inside": { "any": [{ "kind": "token_tree" }, { "kind": "token_repetition" }] },
-        "precedes": after,
+        "precedes": followed(None),
     });
     json!({ "any": [whole, braced, token] })
 }

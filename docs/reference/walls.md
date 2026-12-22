@@ -128,8 +128,10 @@ file.
 Where the tools see less than `check`, `check` is the judge:
 
 - **ast-grep** reads one file at a time. It does not see what the crate's root holds, nor a tree of `use`
-  among the tokens of a macro. It cannot count modules either, and takes a submodule named like a concept,
-  reached by `super`, for that concept.
+  among the tokens of a macro. It cannot count modules either: by `super`, it takes for a concept a
+  submodule of that name, `super::run::start()`, or another item of that name in a `use`, `use super::run`.
+  It leaves alone a call of the file's own `super::run()`, and what a module written in the file, such as
+  `mod tests`, brings in from that file by one `super` in a `use`.
 - **import-linter** does not see a folder without an `__init__.py`, and refuses a contract between a
   concept and one whose folder lies in its own.
 

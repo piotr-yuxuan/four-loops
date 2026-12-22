@@ -398,7 +398,17 @@ fn f() -> &'static str {
     crate::run::finish::<crate::importing::Import>();
     crate::photos::album::open(crate::parsing::run::x);
     assert!(crate::run::done(super::super::photos::album::x, crate::parsing::x, crate::importing::x), "crate::run::x");
+    super::super::run::finish();
+    super::run(super::run::<u8>());
+    assert!(super::run(super::run::<u8>()));
+    assert!(super::super::run::done());
     "crate::run::finish()"
+}
+cfg_if! {
+    if #[cfg(unix)] {
+        use super::super::run;
+        use super::own;
+    }
 }
 macro_rules! m {
     ($x:expr) => {
@@ -410,6 +420,25 @@ macro_rules! m {
 mod tests {
     use super::super::super::run;
     use super::*;
+    use super::{super::super::photos, run as own};
+}
+"#;
+    // What a file calls its own may bear the name of a concept.
+    let own = r#"
+pub fn run() {}
+pub struct Import;
+mod session;
+#[cfg(test)]
+mod tests {
+    use super::run;
+    use super::{Import, run as photos};
+    use super::{super::run, Import as One};
+    use super::super::run as other;
+    #[test]
+    fn it_runs() {
+        super::run();
+        assert_eq!(super::run(), run());
+    }
 }
 "#;
     let album = "use crate::photos::Photo;\nuse crate::photos::album::page;\nuse crate::{photos::{album::x,\n y}, \
@@ -422,6 +451,7 @@ mod tests {
     sources.extend([
         ("src/importing/deep/session.rs", deeper.as_str()),
         ("src/importing/session.rs", importing),
+        ("src/importing/mod.rs", own),
         ("src/photos/album/page.rs", album),
         ("src/photos/shop.rs", shop),
         ("src/shared/path.rs", shared),
