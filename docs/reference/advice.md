@@ -166,9 +166,14 @@ end of the turn. A remark is that of the agent that was given it: the end of the
 a subagent was told, which is asked at its own end. Nothing is asked in a project that is gone, or whose settings do not read, nor
 of a file that cannot be read, or that lies in another repository than the session's folder: the remark then stays open.
 
-Two mistakes remain. The time of a file has the last word on whether an edit was made: when an edit is refused and
-the agent then makes another one in the same file, the first remark counts as mended. And a file that is moved takes its
-names out of the place that the remark gives, which counts as mended too.
+Four mistakes remain, since the file tells what became of a name, and not who did it:
+
+- When an edit is refused and the agent then makes another one in the same file, the first remark counts as mended.
+- A file that is moved takes its names out of the place that the remark gives, which counts as mended too.
+- When an edit is refused and another session then writes the same name in the same file, the agent whose edit was refused
+  is asked about a name that it did not write. It can keep the name, and say that another wrote it.
+- When a worktree is merged and removed before the turn ends, the remark stays open, and nobody is asked about the name that
+  now stands in the other checkout.
 
 ### Saying why a name stays
 
@@ -186,6 +191,9 @@ reason between single quotes: between double ones, the shell would run what stan
 A reason holds for good. When the name is added again to the same file, with the same word of the same concept, the edit
 is told so again, but the end of the turn asks nothing, and the journal says once more that the remark was kept, with the same
 reason.
+
+It does not look at the file: a remark on a name that was removed meanwhile, and that has no end yet, is kept too. An agent
+that has no shell cannot run it: it can rename the name, or end its turn again with the remark unanswered.
 
 It exits 1, with the reason on standard error, where no remark stands on the name (`` no remark stands on `ImportResult` ``), as after
 a turn that ended with the remark unanswered; when the reason is empty; and when the journal cannot be read or written.
