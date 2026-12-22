@@ -3,6 +3,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Component, Path, PathBuf};
+use std::process::Command;
 
 use serde::Deserialize;
 
@@ -181,6 +182,18 @@ impl Project {
         Ok(Project { root: root.to_owned(), settings, concepts, gone: gone.collect(), questions })
     }
 
+    /// The text of a file, none when it does not exist. The path is from the root.
+    pub fn text(&self, file: &str) -> Result<Option<String>, String> {
+        let place = self.root.join(file);
+        if place.exists() { file::read(&place).map(Some) } else { Ok(None) }
+    }
+
+    /// Whether git holds the text of a file as it stands, committed or staged. The path is from the root.
+    pub fn in_git(&self, file: &str) -> bool {
+        let object = git(&self.root, &["hash-object", "--", file]);
+        object.is_some_and(|object| git(&self.root, &["cat-file", "-e", object.trim()]).is_some())
+    }
+
     /// Writes a file whole, its folder made when it is missing. The path is from the root.
     pub fn write(&self, file: &str, text: &str) -> Result<(), String> {
         let place = self.root.join(file);
@@ -193,6 +206,12 @@ impl Project {
     pub fn remove(&self, file: &str) -> Result<(), String> {
         std::fs::remove_file(self.root.join(file)).map_err(|error| format!("{file}: {error}"))
     }
+}
+
+/// What git answers in a folder; none when it fails, as it does outside a repository.
+pub fn git(folder: &Path, arguments: &[&str]) -> Option<String> {
+    let output = Command::new("git").arg("-C").arg(folder).args(arguments).output().ok()?;
+    output.status.success().then(|| String::from_utf8_lossy(&output.stdout).into_owned())
 }
 
 /// The files that four-loops keeps in a folder, each read, by its name without `.toml`. They are read whatever

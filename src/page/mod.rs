@@ -1,0 +1,370 @@
+//! The page: the project's words, given to every agent before it writes. Its form is that of
+//! `docs/reference/page.md`. An item is whatever has a line: its name, its folder, what it is for.
+
+use std::collections::BTreeSet;
+use std::fmt;
+use std::ops::Range;
+
+/// The file that holds the page, at the project's root.
+pub const HOST: &str = "AGENTS.md";
+
+/// The file of an item's folder that gives an agent the item's entry when it opens a file there.
+pub const FOLDER_FILE: &str = "CLAUDE.md";
+
+/// How the line of the opening mark begins, whatever follows on it, and the whole line of the closing one.
+const OPENS: &str = "<!-- four-loops:page";
+const CLOSES: &str = "<!-- /four-loops:page -->";
+
+/// How the file of an item's folder begins.
+const WRITTEN: &str = "<!-- Written by `four-loops page`";
+
+/// The line of one item, on one line of text.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Line {
+    name: String,
+    folder: String,
+    purpose: String,
+    avoided: Vec<String>,
+    done_here: String,
+}
+
+impl Line {
+    /// The line of an item in its folder, a path from the project's root: the first sentence of its
+    /// purpose, and what is done there and nowhere else.
+    pub fn new(name: &str, folder: &str, purpose: &str, done_here: &str) -> Line {
+        let purpose = clause(purpose);
+        let ends = |&(at, mark): &(usize, char)| {
+            ['.', '?', '!'].contains(&mark) && [None, Some(' ')].contains(&purpose[at + 1..].chars().next())
+        };
+        let end = purpose.char_indices().find(ends).map_or(purpose.len(), |(at, _)| at + 1);
+        Line {
+            name: name.to_owned(),
+            folder: folder.to_owned(),
+            purpose: ended(&purpose[..end]),
+            avoided: Vec::new(),
+            done_here: ended(&clause(done_here)),
+        }
+    }
+
+    /// Adds a word to avoid, with what to say instead and with a note, where there are some.
+    pub fn avoiding(mut self, word: &str, instead: Option<&str>, note: Option<&str>) -> Line {
+        let said = [instead.map(|instead| format!("say {instead}")), note.map(str::to_owned)];
+        let said: Vec<String> = said.into_iter().flatten().collect();
+        self.avoided.push(if said.is_empty() { word.to_owned() } else { format!("{word} ({})", said.join(", ")) });
+        self
+    }
+}
+
+impl fmt::Display for Line {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "- **{}** (`{}/`): {}", self.name, self.folder, self.purpose)?;
+        if !self.avoided.is_empty() {
+            write!(f, " Avoid: {}.", self.avoided.join(", "))?;
+        }
+        write!(f, " Done only there: {}", self.done_here)
+    }
+}
+
+/// A text on one line, its first letter in lower case unless its first word holds another capital.
+fn clause(text: &str) -> String {
+    let words: Vec<&str> = text.split_whitespace().collect();
+    let text = words.join(" ");
+    let mut letters = text.chars();
+    match letters.next() {
+        Some(first) if !words[0].chars().skip(1).any(char::is_uppercase) => {
+            first.to_lowercase().chain(letters).collect()
+        }
+        _ => text,
+    }
+}
+
+/// A clause with a mark at its end, since another follows it on the line.
+fn ended(clause: &str) -> String {
+    let mark = if clause.ends_with(['.', '?', '!']) { "" } else { "." };
+    format!("{clause}{mark}")
+}
+
+/// The page of a project: its opening, then its lines, by folder.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Page {
+    opening: String,
+    lines: Vec<Line>,
+}
+
+/// What of a page, as it is written, differs from what it is to be.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct OutOfStep {
+    /// Anything but the items' lines: the marks, the opening, the order, a line that is no item's.
+    pub opening: bool,
+    /// The names of the items whose line differs, is missing or is left over.
+    pub names: BTreeSet<String>,
+}
+
+/// A mark of the page that has no other half, or that begins a second page, by its line in the host text.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Unpaired {
+    pub line: usize,
+}
+
+impl fmt::Display for Unpaired {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(
+            f,
+            "this mark of the page is not one of a single pair: keep one line that begins with `{OPENS}` and, \
+             below it, one line `{CLOSES}`, or neither"
+        )
+    }
+}
+
+impl Page {
+    /// The page of these lines, whose opening names the folder of the synchronizations and that of the
+    /// shared values, paths from the project's root.
+    pub fn new(syncs: &str, shared: &str, mut lines: Vec<Line>) -> Page {
+        lines.sort_by(|one, other| one.folder.cmp(&other.folder));
+        Page { opening: OPENING.replace("{syncs}", syncs).replace("{shared}", shared), lines }
+    }
+
+    /// The host text with this page: in the place of the one that it holds, else at its end. The rest of
+    /// the text stays as it was.
+    pub fn put(&self, host: &str) -> Result<String, Unpaired> {
+        if let Some(place) = place(host)? {
+            return Ok(format!("{}{self}{}", &host[..place.start], &host[place.end..]));
+        }
+        let gap = match host {
+            "" => "",
+            _ if host.ends_with("\n\n") => "",
+            _ if host.ends_with('\n') => "\n",
+            _ => "\n\n",
+        };
+        Ok(format!("{host}{gap}{self}\n"))
+    }
+
+    /// What differs between this page and the one that a host text holds; nothing when they are in step.
+    pub fn verify(&self, host: &str) -> Result<OutOfStep, Unpaired> {
+        let (given, written) = (self.to_string(), place(host)?.map_or("", |place| &host[place]));
+        let (given, written): (Vec<&str>, Vec<&str>) = (given.lines().collect(), written.lines().collect());
+        let pick = |from: &[&str], other: &[&str], common: bool| -> Vec<String> {
+            from.iter().filter(|line| other.contains(line) == common).map(|line| (*line).to_owned()).collect()
+        };
+        let differing = [pick(&given, &written, false), pick(&written, &given, false)].concat();
+        let names = differing.iter().filter_map(|line| named(line)).map(str::to_owned).collect();
+        let opening = differing.iter().any(|line| named(line).is_none())
+            || pick(&given, &written, true) != pick(&written, &given, true);
+        Ok(OutOfStep { opening, names })
+    }
+}
+
+/// The page between its marks, without the end of the last line.
+impl fmt::Display for Page {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        writeln!(f, "{OPENS}: written by `four-loops page` from the CONCEPT.md files; edit those, not this -->")?;
+        writeln!(f, "{}", self.opening)?;
+        for line in &self.lines {
+            writeln!(f, "{line}")?;
+        }
+        write!(f, "{CLOSES}")
+    }
+}
+
+/// The name of the item whose line this is, if it is one's.
+fn named(line: &str) -> Option<&str> {
+    line.strip_prefix("- **")?.split_once("** (`").map(|(name, _)| name)
+}
+
+/// Where the page stands in a host text, from its opening mark to its closing one, if it does.
+fn place(host: &str) -> Result<Option<Range<usize>>, Unpaired> {
+    let mut marks: Vec<(usize, bool, Range<usize>)> = Vec::new();
+    let mut start = 0;
+    for (index, line) in host.split_inclusive('\n').enumerate() {
+        let content = line.trim_end();
+        if content.starts_with(OPENS) || content == CLOSES {
+            marks.push((index + 1, content != CLOSES, start..start + content.len()));
+        }
+        start += line.len();
+    }
+    match marks.as_slice() {
+        [] => Ok(None),
+        [(_, true, opening), (_, false, closing)] => Ok(Some(opening.start..closing.end)),
+        [(line, ..)] | [(line, false, _), ..] | [_, (line, true, _), ..] | [_, _, (line, ..), ..] => {
+            Err(Unpaired { line: *line })
+        }
+    }
+}
+
+/// The file of an item's folder, which imports the item's entry, a file of the same folder.
+pub fn folder_file(entry: &str) -> String {
+    format!("{WRITTEN}: an edit here is lost; the owner edits {entry}. -->\n@{entry}\n")
+}
+
+/// Whether the text of such a file is somebody's own, and not what `folder_file` gave, edited or not.
+pub fn by_hand(text: &str) -> bool {
+    !text.trim().is_empty() && !text.starts_with(WRITTEN)
+}
+
+/// What stands above the lines. It is paid for in every session: each sentence tells an agent what to do.
+const OPENING: &str = r#"## The words of this project
+
+Each concept of this project is one idea, with one folder. Its entry, the `CONCEPT.md` of that folder, says
+in the owner's words what it means: read it before you write there.
+
+- Use each word for what it means here, in names, comments and conversation. For a word to avoid, say what
+  stands beside it.
+- Before you add a type or a function, look for the concept that already holds the idea, and extend it.
+- What is done in one concept is done there and nowhere else.
+- No concept's folder imports another's. A reaction between concepts lives in `{syncs}/`; a name, a path or
+  another value without meaning lives in `{shared}/`.
+- A value with meaning stays in the concept whose actions produce it. Others reach it through a
+  synchronization, never by a copy.
+- Only the owner changes an entry, or its claims, `CONCEPT.als`. To propose a change, write the whole new text
+  to `CONCEPT.proposed.md`, or `CONCEPT.proposed.als`, in the same folder, and ask the owner to run
+  `four-loops accept <concept>`. When an edit is refused with "File is in a directory that is denied by your
+  permission settings", this is why.
+- Before each commit, run `four-loops check` and mend every error. What awaits the owner is no error.
+
+The concepts, each with its folder:
+"#;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The line of the design's example.
+    const RUN: &str = "- **Run** (`src/run/`): carry out a piece of work and say how it ended, so that nobody has to \
+                       guess whether it was done. Avoid: result (say outcome), job (say run), status (say outcome, \
+                       once the run has ended). Done only there: deciding how a piece of work ended.";
+
+    fn run() -> Line {
+        let purpose = "Carry out a piece of work and say how it ended,\nso that nobody has to guess whether it was \
+                       done. A second sentence is left to the entry.";
+        Line::new("Run", "src/run", purpose, "Deciding how a piece\nof work ended.")
+            .avoiding("result", Some("outcome"), None)
+            .avoiding("job", Some("run"), None)
+            .avoiding("status", Some("outcome"), Some("once the run has ended"))
+    }
+
+    fn shelf() -> Line {
+        Line::new("Shelf", "src/shelf", "Keep books.", "Deciding where a book stands.")
+    }
+
+    fn page(lines: Vec<Line>) -> Page {
+        Page::new("src/syncs", "src/shared", lines)
+    }
+
+    fn out_of_step(opening: bool, names: &[&str]) -> Result<OutOfStep, Unpaired> {
+        Ok(OutOfStep { opening, names: names.iter().map(|name| (*name).to_owned()).collect() })
+    }
+
+    #[test]
+    fn a_line_holds_what_an_agent_needs_before_it_writes() {
+        assert_eq!(run().to_string(), RUN);
+    }
+
+    #[test]
+    fn a_line_without_words_to_avoid_does_not_speak_of_them() {
+        assert_eq!(
+            shelf().to_string(),
+            "- **Shelf** (`src/shelf/`): keep books. Done only there: deciding where a book stands."
+        );
+    }
+
+    #[test]
+    fn a_word_to_avoid_that_nothing_replaces_gives_its_reason_or_stands_bare() {
+        let line = shelf().avoiding("rule", None, Some("a claim is to be broken")).avoiding("layer", None, None);
+        assert!(line.to_string().contains(" Avoid: rule (a claim is to be broken), layer. "), "{line}");
+    }
+
+    #[test]
+    fn the_purpose_is_cut_after_its_first_sentence_alone() {
+        for (purpose, given) in [
+            ("Is it version 1.2? Say so.", "is it version 1.2?"),
+            ("Stop! Then go.", "stop!"),
+            ("Keep a.b\n\nand more", "keep a.b and more."),
+            ("SQL is read. More.", "SQL is read."),
+            ("A picture has a place.", "a picture has a place."),
+        ] {
+            let line = Line::new("Run", "src/run", purpose, "Reading.").to_string();
+            assert_eq!(line, format!("- **Run** (`src/run/`): {given} Done only there: reading."));
+        }
+    }
+
+    #[test]
+    fn the_page_names_the_folders_of_the_settings_and_sorts_its_lines_by_folder() {
+        let text = Page::new("lib/reactions", "lib/values", vec![shelf(), run()]).to_string();
+        assert!(text.starts_with("<!-- four-loops:page: written by `four-loops page` from the CONCEPT.md files; "));
+        assert!(text.contains("\n## The words of this project\n"));
+        assert!(text.contains("`lib/reactions/`") && text.contains("`lib/values/`"), "{text}");
+        assert!(text.ends_with(&format!("\n\n{RUN}\n{}\n<!-- /four-loops:page -->", shelf())), "{text}");
+    }
+
+    #[test]
+    fn a_page_takes_the_place_of_the_former_one_and_nothing_else_moves() {
+        let around = |page: &Page| format!("# A project\r\n\n{page}\n\nMore.  \nNo end of line");
+        let host = around(&page(vec![shelf()]));
+        let now = page(vec![shelf(), run()]);
+        assert_eq!(now.put(&host).unwrap(), around(&now));
+        assert_eq!(now.put(&around(&now)).unwrap(), around(&now), "a second time changes nothing");
+    }
+
+    #[test]
+    fn a_text_without_marks_gets_the_page_at_its_end() {
+        let page = page(vec![run()]);
+        for (host, before) in [("", ""), ("# A\n", "# A\n\n"), ("# A\n\n", "# A\n\n"), ("# A", "# A\n\n")] {
+            assert_eq!(page.put(host).unwrap(), format!("{before}{page}\n"), "{host:?}");
+        }
+    }
+
+    #[test]
+    fn a_page_that_is_put_is_in_step() {
+        let page = page(vec![run(), shelf()]);
+        let host = page.put("# A project\n").unwrap();
+        assert_eq!(page.verify(&host), out_of_step(false, &[]));
+        assert_eq!(page.verify(&host.replace('\n', "\r\n")), out_of_step(false, &[]), "with Windows line endings");
+    }
+
+    #[test]
+    fn what_is_out_of_step_is_told_by_name() {
+        let given = page(vec![run(), shelf()]);
+        let host = given.put("").unwrap();
+        for (written, expected) in [
+            (host.replace("keep books", "keep papers"), out_of_step(false, &["Shelf"])),
+            (host.replace(RUN, ""), out_of_step(true, &["Run"])),
+            (page(vec![run()]).put("").unwrap(), out_of_step(false, &["Shelf"])),
+            (host.replace("## The words", "## Some words"), out_of_step(true, &[])),
+            (host.replace("\n- **Shelf", "\nA line of nobody.\n- **Shelf"), out_of_step(true, &[])),
+            (host.replace(RUN, &format!("{}\n{RUN}", shelf())), out_of_step(true, &[])),
+            ("# A project\n".into(), out_of_step(true, &["Run", "Shelf"])),
+        ] {
+            assert_eq!(given.verify(&written), expected, "{written}");
+        }
+        assert_eq!(page(vec![run()]).verify(&host), out_of_step(false, &["Shelf"]), "a line left over");
+    }
+
+    #[test]
+    fn marks_that_are_no_single_pair_are_refused_by_their_line() {
+        let (opens, closes) = ("<!-- four-loops:page -->", "<!-- /four-loops:page -->");
+        for (host, line) in [
+            (format!("a\n{opens}\nb\n"), 2),
+            (format!("a\nb\n{closes}\n"), 3),
+            (format!("{closes}\n{opens}\n"), 1),
+            (format!("{opens}\n{opens}\n{closes}\n"), 2),
+            (format!("{opens}\n{closes}\n{opens}\n{closes}\n"), 3),
+        ] {
+            let page = page(vec![run()]);
+            assert_eq!(page.put(&host), Err(Unpaired { line }), "{host}");
+            assert_eq!(page.verify(&host), Err(Unpaired { line }), "{host}");
+        }
+        for mark in ["`<!-- four-loops:page`", "`<!-- /four-loops:page -->`"] {
+            assert!(Unpaired { line: 1 }.to_string().contains(mark), "{mark}");
+        }
+    }
+
+    #[test]
+    fn a_folders_file_says_who_writes_it_and_imports_the_entry() {
+        let file = folder_file("CONCEPT.md");
+        let lines: Vec<&str> = file.lines().collect();
+        assert_eq!(lines.len(), 2);
+        assert!(lines[0].starts_with("<!-- ") && lines[0].contains("`four-loops page`") && lines[0].ends_with(" -->"));
+        assert_eq!(lines[1], "@CONCEPT.md");
+        assert!(file.ends_with('\n'));
+    }
+}

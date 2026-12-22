@@ -1,0 +1,200 @@
+//! When an entry is defined or revised, all that is made from the entries is written again: the page, the file of
+//! each concept's folder, and the walls' configuration. The check compares each with what would be written.
+
+use std::path::{Path, PathBuf};
+
+use super::command_line::Stop;
+use super::project::{Found, Project};
+use crate::acceptance::{self, Standing};
+use crate::shared::digest::digest;
+use crate::shared::source::Language;
+use crate::shared::{file, path};
+use crate::{concept, page, wall};
+
+/// A file made from the entries that is not what they give.
+pub struct OutOfStep {
+    /// From the project's root.
+    pub file: String,
+    /// Whether it is so by entries alone that await the owner.
+    pub awaits: bool,
+}
+
+/// The files made from the entries that changed, from the root.
+#[derive(Default)]
+pub struct Mended {
+    pub written: Vec<String>,
+    /// Those for which the entries give nothing any more.
+    pub removed: Vec<String>,
+}
+
+/// Writes again what is made from the entries, and says which files changed.
+pub fn page(project: &Project) -> Result<u8, Stop> {
+    let mended = write(project)?;
+    if mended.written.is_empty() && mended.removed.is_empty() {
+        println!("Everything is in step with the entries: nothing is written.");
+    }
+    for file in mended.written {
+        println!("written: {file}");
+    }
+    for file in mended.removed {
+        println!("removed: {file}");
+    }
+    Ok(0)
+}
+
+/// Writes each file made from the entries that is not what they give, removes what they give no more, and gives
+/// these files. It changes none at all while an entry does not read, while the marks of the page are no pair, or
+/// while a text that somebody wrote would be lost.
+pub fn write(project: &Project) -> Result<Mended, Stop> {
+    let unread = |found: &Found| -> String {
+        let problems = found.written.iter().filter_map(|entry| entry.as_ref().err()).flatten();
+        let file = format!("{}/{}", found.concept.folder, concept::FILE);
+        problems.map(|problem| format!("\n{file}:{}: {}", problem.line, problem.message)).collect()
+    };
+    let problems: String = project.concepts.iter().map(unread).collect();
+    if !problems.is_empty() {
+        return Err(Stop::Refused(format!("nothing is written while an entry does not read:{problems}")));
+    }
+    let host = host(project);
+    let text = project.text(&host)?.unwrap_or_default();
+    let put = words(project).put(&text);
+    let put = put.map_err(|mark| Stop::Refused(format!("nothing is written: {host}:{}: {mark}", mark.line)))?;
+    let lost =
+        |file: &String| matches!(project.text(file), Ok(Some(text)) if page::by_hand(&text)) && !project.in_git(file);
+    if let Some(file) = folder_files(project).map(|(_, file)| file).find(lost) {
+        return Err(Stop::Refused(format!(
+            "nothing is written: {file} holds a text that would be lost, since git does not hold it: move what it says \
+             into the entry or into {host}, and remove it, or commit it"
+        )));
+    }
+    let mut files = vec![(host, put)];
+    files.extend(folder_files(project).map(|(_, file)| (file, page::folder_file(concept::FILE))));
+    let (walls, _) = walls(project)?;
+    let mut mended = Mended::default();
+    for tool in wall::Tool::ALL {
+        let file = tool.file().to_owned();
+        match walls.configuration(tool) {
+            Some(text) => files.push((file, text)),
+            None if walls.out_of_step(tool, project.text(&file)?.as_deref()).is_some() => mended.removed.push(file),
+            None => {}
+        }
+    }
+    for (file, text) in files {
+        if !holds(project, &file, &text)? {
+            project.write(&file, &text)?;
+            mended.written.push(file);
+        }
+    }
+    for file in &mended.removed {
+        project.remove(file)?;
+    }
+    Ok(mended)
+}
+
+/// Compares the page and the folders' files with the entries, but the line of an entry that does not read; or says
+/// why the page cannot be compared.
+pub fn verify_page(project: &Project) -> Result<Vec<OutOfStep>, String> {
+    let host = host(project);
+    let text = project.text(&host)?.unwrap_or_default();
+    let differs = words(project).verify(&text).map_err(|mark| format!("{host}:{}: {mark}", mark.line))?;
+    let named = |name: &str| {
+        let key = acceptance::key(name);
+        project.concepts.iter().filter(move |found| acceptance::key(&found.item.name) == key)
+    };
+    let reads = |name: &&String| !named(name).any(|found| matches!(found.written, Some(Err(_))));
+    let names: Vec<&String> = differs.names.iter().filter(reads).collect();
+    let awaits = |name: &&String| {
+        let gone = |gone: &str| acceptance::key(gone) == acceptance::key(name);
+        named(name).any(revised) || project.gone.iter().any(|concept| gone(&concept.name))
+    };
+    let mut files = Vec::new();
+    if differs.opening || !names.is_empty() {
+        files.push(OutOfStep { file: host, awaits: !differs.opening && names.iter().all(awaits) });
+    }
+    for (found, file) in folder_files(project) {
+        if !holds(project, &file, &page::folder_file(concept::FILE))? {
+            files.push(OutOfStep { file, awaits: revised(found) });
+        }
+    }
+    Ok(files)
+}
+
+/// Reads the imports of the sources below the folders of the settings, and compares the walls' configuration with
+/// these folders.
+pub fn verify_walls(project: &Project) -> Result<(wall::Verified, Vec<OutOfStep>), String> {
+    let (walls, files) = walls(project)?;
+    let settings = &project.settings;
+    let within = |file: &&PathBuf| {
+        let folders = [&settings.concepts, &settings.syncs, &settings.shared];
+        Language::of(file).is_some() && folders.iter().any(|folder| file.starts_with(folder))
+    };
+    let mut sources = Vec::new();
+    for file in files.iter().filter(within) {
+        // Python takes other encodings than UTF-8, whose imports read all the same.
+        let content = std::fs::read(project.root.join(file)).map_err(|error| format!("{}: {error}", file.display()))?;
+        sources.push((file.as_path(), String::from_utf8_lossy(&content).into_owned()));
+    }
+    let verified = walls.verify(sources.iter().map(|(file, text)| (*file, text.as_str())));
+    let awaits = |folder: &PathBuf| {
+        let mut concepts = project.concepts.iter();
+        let found = concepts.find(|found| Path::new(&found.concept.folder) == folder);
+        // The record of a concept that is gone does not say in which folder it was.
+        found.map_or(!project.gone.is_empty(), revised)
+    };
+    let mut differing = Vec::new();
+    for tool in wall::Tool::ALL {
+        let Some(differs) = walls.out_of_step(tool, project.text(tool.file())?.as_deref()) else { continue };
+        let awaits = matches!(differs, wall::OutOfStep::Folders(folders) if folders.iter().all(awaits));
+        differing.push(OutOfStep { file: tool.file().to_owned(), awaits });
+    }
+    Ok((verified, differing))
+}
+
+/// The page that the entries give: a line for each `CONCEPT.md` that reads.
+fn words(project: &Project) -> page::Page {
+    let lines = project.concepts.iter().filter_map(|found| {
+        let entry = found.written.as_ref()?.as_ref().ok()?;
+        let line = page::Line::new(&entry.name, &found.concept.folder, &entry.purpose, &entry.done_here);
+        Some(entry.avoided.iter().fold(line, |line, avoided| {
+            line.avoiding(&avoided.word, avoided.instead.as_deref(), avoided.note.as_deref())
+        }))
+    });
+    page::Page::new(&project.settings.syncs, &project.settings.shared, lines.collect())
+}
+
+/// The file that holds the page, from the root: that to which `AGENTS.md` leads, where it is a link to another
+/// file of the project, so that the link stays.
+fn host(project: &Project) -> String {
+    let linked = project.root.join(page::HOST).canonicalize().ok().zip(project.root.canonicalize().ok());
+    let within = linked.and_then(|(file, root)| file.strip_prefix(root).ok().map(Path::to_owned));
+    path::relative(Path::new(""), &within.unwrap_or_else(|| page::HOST.into()))
+}
+
+/// Each concept that has a `CONCEPT.md`, and the file of its folder that imports it, from the root.
+fn folder_files(project: &Project) -> impl Iterator<Item = (&Found, String)> {
+    let written = project.concepts.iter().filter(|found| found.written.is_some());
+    written.map(|found| (found, format!("{}/{}", found.concept.folder, page::FOLDER_FILE)))
+}
+
+/// The walls of the concepts that have a `CONCEPT.md`, and every file that git sees in the project, from its root.
+fn walls(project: &Project) -> Result<(wall::Walls, Vec<PathBuf>), String> {
+    let files = file::below(&project.root)?;
+    let files: Vec<PathBuf> =
+        files.iter().filter_map(|file| file.strip_prefix(&project.root).ok().map(Path::to_owned)).collect();
+    let concepts = folder_files(project).map(|(found, _)| PathBuf::from(&found.concept.folder));
+    Ok((wall::Walls::declare(concepts, &project.settings.syncs, &project.settings.shared, files.clone()), files))
+}
+
+/// Whether a file of the project holds this text, whatever ends its lines.
+fn holds(project: &Project, file: &str, text: &str) -> Result<bool, String> {
+    Ok(project.text(file)?.is_some_and(|written| digest(written.as_bytes()) == digest(text.as_bytes())))
+}
+
+/// Whether the entry of a concept, whatever is proposed, is not as the owner last accepted it.
+fn revised(found: &Found) -> bool {
+    match found.standing() {
+        Standing::Accepted => false,
+        Standing::Changed { files, .. } => files.iter().any(|file| file == concept::FILE),
+        Standing::Never | Standing::Gone { .. } => true,
+    }
+}

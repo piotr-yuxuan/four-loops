@@ -3,13 +3,12 @@
 //! `after`.
 
 use std::collections::BTreeSet;
-use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::path::Path;
 
 use super::check::{Checked, NOT_CHECKED};
 use super::command_line::Stop;
-use super::project::{Found, Gone, Project, SETTINGS};
-use super::{question_answered, terminal};
+use super::project::{Found, Gone, Project, SETTINGS, git};
+use super::{entry_revised, question_answered, terminal};
 use crate::acceptance::{self, Said, Standing};
 use crate::shared::day::today;
 use crate::shared::path;
@@ -17,9 +16,17 @@ use crate::{claim, concept};
 
 /// Writes again what is made from the entries that the owner accepted: the page, the folders' files, the walls'
 /// configuration. It is called after each acceptance, one that ends included, with the project read again.
-/// It gives the files that it wrote, below the project's root, which the line for git then keeps too.
-pub fn after(_project: &Project) -> Result<Vec<PathBuf>, String> {
-    Ok(Vec::new())
+/// It gives the files that it changed, which the line for git then keeps too. An acceptance stands even where
+/// nothing can be written, such as while another entry does not read.
+pub fn after(project: &Project) -> Result<entry_revised::Mended, String> {
+    match entry_revised::write(project) {
+        Ok(mended) => Ok(mended),
+        Err(Stop::Unable(reason)) => Err(reason),
+        Err(Stop::Refused(reason)) => {
+            terminal::show(&format!("The page and the walls stay as they were, {reason}\n"));
+            Ok(entry_revised::Mended::default())
+        }
+    }
 }
 
 /// Something of which the owner has a word to say.
@@ -363,8 +370,9 @@ impl Changed {
 
     /// Runs `after` on the project as an acceptance leaves it.
     fn followed(&mut self, project: &Project) -> Result<(), String> {
-        let written = after(&Project::read(&project.root)?)?;
-        self.written.extend(written.iter().map(|file| path::relative(&project.root, file)));
+        let mended = after(&Project::read(&project.root)?)?;
+        self.written.extend(mended.written);
+        self.removed.extend(mended.removed);
         Ok(())
     }
 
@@ -423,12 +431,6 @@ impl Changed {
         };
         title.into_iter().chain([named.join("; ")]).map(argument).collect()
     }
-}
-
-/// What git answers in a folder; none when it fails, as it does outside a repository.
-fn git(folder: &Path, arguments: &[&str]) -> Option<String> {
-    let output = Command::new("git").arg("-C").arg(folder).args(arguments).output().ok()?;
-    output.status.success().then(|| String::from_utf8_lossy(&output.stdout).into_owned())
 }
 
 /// A line for each other worktree of the repository in which something awaits the owner, with the command

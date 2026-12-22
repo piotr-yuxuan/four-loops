@@ -59,7 +59,7 @@ never bear the same name, whatever its case.
 | Operational principle | the story that shows it working | required |
 | State | what it keeps in mind | required |
 | Actions | what can happen to it | required |
-| Words to use | one word or phrase per bullet | may be left out |
+| Words to use | one word or phrase per bullet, with what it means here where that helps | may be left out |
 | Words to avoid | one word or phrase per bullet, with what to say instead | may be left out |
 | What it is not | what a reader could take it for | required |
 | Done here and nowhere else | what no other concept does | required |
@@ -74,7 +74,12 @@ no section of its own. A heading inside a fenced block is text.
 A bullet begins with `- ` or `* ` at the start of its line, and goes on over the indented lines that
 follow it. Emphasis and code marks in it are dropped.
 
-A **word to use** stands alone in its bullet.
+A **word to use** has one of these forms:
+
+| Bullet | Meaning |
+|---|---|
+| `- run` | use *run* |
+| `- outcome: how a run ended, which is final` | use *outcome*, which means this here: all that follows the first colon |
 
 A **word to avoid** has one of these forms:
 
@@ -105,13 +110,14 @@ once, each with its line:
 | A section holds nothing | its heading's |
 | A required section is missing | the title's |
 | A line of a section of words is in no bullet | that line's |
-| A bullet does not read: no word, nothing after the colon, or more than a word to use | the bullet's |
+| A bullet does not read: no word, or nothing after the colon or the comma | the bullet's |
 
 ```console
 $ four-loops check
 error: entry: src/run/CONCEPT.md:1: no section "What it is not"
 error: entry: src/run/CONCEPT.md:29: "job:" says nothing after its colon or its comma: write "job: say <replacement>", "job: <why>" or "job" alone
 claims: none
+walls: 4 files and 6 imports read, 1 file in no concept's folder
 failed: 2 errors
 ```
 
