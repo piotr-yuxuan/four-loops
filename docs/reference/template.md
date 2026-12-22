@@ -1,0 +1,139 @@
+# The template
+
+`four-loops init rust` and `four-loops init python` give the current folder, which becomes the root of the project,
+all that four-loops needs. The project may be new or have years of code.
+
+`init` replaces nothing. It creates a file that is missing, completes four files that it knows how to complete, and
+leaves every other file as it is. It can be run again: a second time, it changes nothing.
+
+## A new project, or one that has code
+
+A project is new when it has no `four-loops.toml` and git sees no source in it, in Rust or in Python, and none of the
+manifests `Cargo.toml`, `pyproject.toml` and `setup.py`. A folder that holds a README, a licence or a `.git` alone is new.
+
+- A new project gets a project that builds and whose tests pass, with one example concept, *Run*. Below a workspace of
+  cargo, it builds once [the workspace lists it](#what-it-prints).
+- A project that has code gets neither the example nor the files that build it: *Run* on its page of concepts would mislead
+  every agent there. The skill `concept-design` finds its own concepts instead.
+
+## The files
+
+Paths are from the project's root. `<concepts>` is the folder of [the settings](settings.md) of that name.
+
+| File | Given to | If it exists |
+|---|---|---|
+| `four-loops.toml` | every project | left, and read: what follows uses its `concepts` |
+| `.claude/settings.json` | every project | [completed](#claudesettingsjson) |
+| `.claude/skills/concept-design/`, `.claude/skills/cold-reader/` | every project | each file left |
+| `.claude/agents/cold-reader.md` | every project | left |
+| `AGENTS.md` | every project, with [the page of concepts](page.md); a new one with a few lines above it | completed: the page is written in its place or, where there is none, at the end |
+| `CLAUDE.md` | every project: the line `@AGENTS.md` | completed: that line is added at the end, unless it is there |
+| `<concepts>/<concept>/CLAUDE.md`, `.four-loops/walls/` | as [`four-loops page`](commands.md#page) writes them | as `four-loops page` does |
+| `docs/index.md`, and an `index.md` in `docs/tutorials/`, `docs/how-to/`, `docs/reference/` and `docs/explanation/` | a project without a folder `docs/` | the whole folder is left |
+| `<concepts>/run/CONCEPT.md`, `<concepts>/run/CONCEPT.als` | a new project | left |
+| `Makefile`, `.gitignore` | a new project | left |
+| `Cargo.toml`, `src/lib.rs`, `src/run/mod.rs`, `src/syncs/mod.rs`, `src/shared/mod.rs`, `tests/run.rs` | a new project in Rust | left |
+| `pyproject.toml`, `src/<package>/__init__.py`, the `__init__.py` of `run/`, `syncs/` and `shared/` there, `tests/test_run.py` | a new project in Python | left |
+
+The skills are left even when a later four-loops brings others: remove one, then run `init` again, to have its new text.
+
+### Names
+
+The name of a new project is that of its folder in lower case, where each run of characters other than ASCII letters
+and digits becomes one `-`, or one `_` in the name of the package. `project` comes first when a digit would:
+`2026 Photos` gives `project-2026-photos` and `project_2026_photos`. A name with no such letter or digit is `project`.
+
+`project` also comes before a name that the language keeps for itself, since the new project would not build, or would
+hide a part of the language from its own code:
+
+- in Rust, a keyword, or one of `alloc`, `core`, `proc_macro`, `std` and `test`: a folder `test` gives `project-test`;
+- in Python, a keyword, or a module of the standard library of Python 3.14: a folder `calendar` gives `project-calendar`
+  and the package `project_calendar`.
+
+### four-loops.toml
+
+| Project | `concepts` |
+|---|---|
+| in Rust | `src`; where a project that has code has no such folder, `init` says which three paths to set |
+| in Python, new | `src/<package>` |
+| in Python, with one package in `src/` | that package, such as `src/photos` |
+| in Python, with none there or several | `src`, and `init` says which three paths to set |
+
+`syncs` and `shared` are the folders of these names in `concepts`.
+
+### .claude/settings.json
+
+| Key | Holds |
+|---|---|
+| `permissions.allow` | the commands that an agent runs without asking and that decide nothing: `four-loops check`, `page`, and `question ask`, `show` and `answer` |
+| `permissions.deny` | what only the owner does: `Edit(**/<concepts>/**/CONCEPT.md)`, `Edit(**/<concepts>/**/CONCEPT.als)`, `Edit(**/.four-loops/**)`, `Bash(four-loops accept*)`, `Bash(four-loops decline*)` |
+| `hooks.PreToolUse` | [the hook](hook.md), `four-loops hook claude`, for `Edit`, `Write`, `MultiEdit`, `NotebookEdit` and `Bash` |
+| `hooks.SubagentStart` | the same command, for `Explore` and `Plan` |
+
+The deny rules begin with `**/` so that they also cover the worktrees that lie in the project. Without `question ask`
+among what is allowed, Claude Code would show the owner that command, and in it the recommendation that they are to see only
+after they have answered.
+
+A file that exists keeps all that it holds, its keys in their order, and gets what it lacks after that. A rule is there
+when its text is. The hook of an event is there when the entries that run `four-loops hook claude` name, in their
+matchers together, every tool above, or when one of them is for all, with no matcher, with `*` or with `.*`; otherwise one
+entry is added, and none is changed. The file is written again with an indentation of two spaces; one that lacks nothing is
+not written at all.
+
+## The example
+
+*Run* is a whole concept, to be read and copied, then thrown away: an entry, four claims, its code and the test of the
+code. The claims pass, and the owner has not accepted it, so that the first `four-loops check` says:
+
+```console
+$ four-loops check
+awaiting the owner: acceptance: Run was never accepted
+claims: 10 of 10 checks passed in 272 ms, minisat with optimised natives, Alloy 6.2.0, ran
+walls: 4 files and 0 imports read, 1 file in no concept's folder
+passed; 1 awaits the owner: `cd '/home/me/photos' && four-loops accept`
+```
+
+`make check` runs the project's tests, `cargo test` or Python's `unittest`, then `four-loops check` where four-loops is
+installed. Where it is not, such as in CI, it says so and passes.
+
+## What it prints
+
+One line for each file, sorted by path:
+
+```text
+created: four-loops.toml
+completed: AGENTS.md
+left as it is: .claude/skills/cold-reader/SKILL.md
+```
+
+Then, each when there is something to say:
+
+- the files that git ignores, each with the rule that does it: no worktree or clone will have them;
+- the `git add` that keeps in git what was created or completed, without the files that git ignores; it begins with
+  `git init &&` where there is no repository;
+- in a project that has code, or whose `Makefile` was left as it is, the line to add to the project's own check:
+
+  ```bash
+  if command -v four-loops >/dev/null; then four-loops check; else echo "four-loops is not installed: entries and walls not checked"; fi
+  ```
+
+- in a new project in Rust below a workspace of cargo, the path to add to the `members` of that workspace, unless its
+  `members` or its `exclude` cover it: cargo builds no crate below a workspace that knows nothing of it. `init` changes no
+  file outside its folder;
+- the three paths to set in `four-loops.toml`, when it cannot be told which folder holds the code, for a folder such as
+  this project may have: `src/photos` or, where nothing is in `src/`, `crates/photos/src` in Rust and `photos` in Python;
+- the next step, the skill `concept-design`;
+- in a folder that is not the root of its git repository, where to start: `Claude Code reads .claude/settings.json only
+  in a session that starts in <folder>`. In another session [nothing is refused](hook.md#beside-the-deny-rules).
+
+## What it does not do
+
+`init` does all that it can, then names on standard error what it could not do, and exits 1:
+
+- **a link is never written through**, nor replaced, since what it leads to may serve other projects. A file or a folder
+  that is a link is left as it is, and named when it lacks something. Two cases need nothing: a `CLAUDE.md` that leads to
+  `AGENTS.md`, and an `AGENTS.md` that leads to another file of the project, in which the page is written;
+- a `.claude/settings.json` that is no JSON, or whose lists are none, is left as it is;
+- the page is not written while an entry does not read, while its marks are no pair, or where `concepts` names no folder.
+
+Where `four-loops.toml` exists and does not read, `init` writes nothing, and [exits 2](commands.md#exit-statuses).

@@ -2,10 +2,6 @@
 //! folder holds one concept, but `syncs`, the reactions between concepts, and `shared`, the
 //! values without meaning.
 
-// The plans that fill the concepts' folders come one after another: the last of them, plan 033,
-// removes this line, and the compiler then finds what nothing uses.
-#![allow(dead_code, unused_imports)]
-
 mod acceptance;
 mod claim;
 mod concept;

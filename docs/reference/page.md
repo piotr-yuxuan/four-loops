@@ -5,7 +5,7 @@ project's root, which coding agents read when a session starts. Beside it, a `CL
 concept's folder gives an agent the concept's whole [entry](entry.md) when it opens a file there.
 
 `four-loops page` writes both from the entries, and `four-loops check` compares them with what it would
-write, so that neither can drift from the entries. Nobody edits them by hand.
+write, so that neither can drift from the entries. Nobody edits the page by hand.
 
 ## Where the page stands
 
@@ -65,17 +65,16 @@ A concept that is only proposed has no line until its entry is accepted.
 
 ## The file of a folder
 
-The `CLAUDE.md` of each concept's folder holds two lines: a comment that says who writes it, and the
-import of the entry.
+The `CLAUDE.md` of each concept's folder imports the entry. Where there is none, `four-loops page` writes one
+of two lines, a comment that says who wrote it and the import:
 
 ```markdown
-<!-- Written by `four-loops page`: an edit here is lost; the owner edits CONCEPT.md. -->
+<!-- Written by `four-loops page`, which keeps what you add; what the concept means is in CONCEPT.md. -->
 @CONCEPT.md
 ```
 
-A `CLAUDE.md` that somebody wrote there is replaced: what it says of the concept belongs in the entry, and
-the rest in the `AGENTS.md` of the root. Its text must be in git first, committed or staged: while git does
-not hold it, `four-loops page` writes nothing at all, and names the file.
+A `CLAUDE.md` that somebody wrote keeps its text. It is in step when one of its lines is `@CONCEPT.md` and
+nothing else; `four-loops page` adds that line at the end of one that lacks it.
 
 ## Out of step
 

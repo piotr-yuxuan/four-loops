@@ -31,9 +31,11 @@ pub fn below(folder: &Path) -> Result<Vec<PathBuf>, String> {
 }
 
 /// Replaces a file's content through a temporary file in its folder and a rename, so that no
-/// reader ever sees it half written; a file replaced keeps its permissions.
+/// reader ever sees it half written. The folder is made when it is missing; a file replaced keeps its
+/// permissions.
 pub fn put(file: &Path, content: &[u8]) -> std::io::Result<()> {
     let folder = file.parent().expect("a file is in a folder");
+    fs::create_dir_all(folder)?;
     let mut temporary = tempfile::NamedTempFile::new_in(folder)?;
     temporary.write_all(content)?;
     if let Ok(metadata) = fs::metadata(file) {
@@ -78,11 +80,11 @@ mod tests {
     #[test]
     fn a_file_put_holds_the_content_alone_and_leaves_nothing_beside_it() {
         let folder = tempfile::tempdir().unwrap();
-        let file = folder.path().join("a.md");
+        let file = folder.path().join("made/a.md");
         put(&file, b"a longer text").unwrap();
         put(&file, b"short").unwrap();
         assert_eq!(fs::read(&file).unwrap(), b"short");
-        assert_eq!(fs::read_dir(folder.path()).unwrap().count(), 1);
+        assert_eq!(fs::read_dir(folder.path().join("made")).unwrap().count(), 1);
     }
 
     #[cfg(unix)]
