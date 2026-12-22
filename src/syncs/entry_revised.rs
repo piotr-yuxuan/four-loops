@@ -190,13 +190,16 @@ fn folder_files(project: &Project) -> impl Iterator<Item = (&Found, String)> {
     written.map(|found| (found, format!("{}/{}", found.concept.folder, page::FOLDER_FILE)))
 }
 
-/// The walls of the concepts that have a `CONCEPT.md`, and every file that git sees in the project, from its root.
+/// The walls of the concepts that have a `CONCEPT.md`, those that are only proposed told apart, and every file that
+/// git sees in the project, from its root.
 fn walls(project: &Project) -> Result<(wall::Walls, Vec<PathBuf>), String> {
     let files = file::below(&project.root)?;
     let files: Vec<PathBuf> =
         files.iter().filter_map(|file| file.strip_prefix(&project.root).ok().map(Path::to_owned)).collect();
     let concepts = folder_files(project).map(|(found, _)| PathBuf::from(&found.concept.folder));
-    Ok((wall::Walls::declare(concepts, &project.settings.syncs, &project.settings.shared, files.clone()), files))
+    let walls = wall::Walls::declare(concepts, &project.settings.syncs, &project.settings.shared, files.clone());
+    let proposed = project.concepts.iter().filter(|found| found.written.is_none());
+    Ok((walls.proposing(proposed.map(|found| PathBuf::from(&found.concept.folder))), files))
 }
 
 /// Whether a file of the project holds this text, whatever ends its lines.

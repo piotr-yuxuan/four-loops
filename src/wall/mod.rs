@@ -18,6 +18,8 @@ use crate::shared::source::Language;
 #[derive(Debug, Clone)]
 pub struct Walls {
     concepts: BTreeSet<PathBuf>,
+    /// The folders of the concepts that are only proposed, around which no wall stands yet.
+    proposed: BTreeSet<PathBuf>,
     syncs: PathBuf,
     shared: PathBuf,
     sources: BTreeSet<PathBuf>,
@@ -71,7 +73,8 @@ impl fmt::Display for Crossing {
 #[derive(Debug, Default)]
 pub struct Verified {
     pub crossings: Vec<Crossing>,
-    /// One for each file of code that is not in its folder yet.
+    /// One for each import that will cross a wall once a proposed concept is accepted, and one for each file of
+    /// code that is not in its folder yet.
     pub notes: Vec<String>,
     files: usize,
     imports: usize,
@@ -103,10 +106,16 @@ impl Walls {
     ) -> Walls {
         Walls {
             concepts: concepts.into_iter().collect(),
+            proposed: BTreeSet::new(),
             syncs: syncs.into(),
             shared: shared.into(),
             sources: sources.into_iter().filter(|file| Language::of(file).is_some()).collect(),
         }
+    }
+
+    /// Adds the folders of the concepts that are only proposed.
+    pub fn proposing(self, proposed: impl IntoIterator<Item = PathBuf>) -> Walls {
+        Walls { proposed: proposed.into_iter().collect(), ..self }
     }
 
     /// Where a file or a folder lies: in the nearest concept's folder, itself or one above it, else in the
@@ -129,6 +138,9 @@ impl Walls {
     /// Reads the imports of these sources, each a path and its text, and says which cross a wall.
     pub fn verify<'a>(&self, sources: impl IntoIterator<Item = (&'a Path, &'a str)>) -> Verified {
         let mut verified = Verified::default();
+        // The walls as they will stand once every proposed concept is accepted.
+        let concepts = self.concepts.union(&self.proposed).cloned().collect();
+        let accepted = Walls { concepts, ..self.clone() };
         for (file, text) in sources {
             let Some(language) = Language::of(file) else { continue };
             let imports = match language {
@@ -141,9 +153,15 @@ impl Walls {
             verified.elsewhere += usize::from(from == Place::Elsewhere);
             for import in &imports {
                 let to = self.target(import, false);
+                let (later, there) = (accepted.place(file), accepted.target(import, false));
+                let crossing = |from: &Place, to: &Place| {
+                    let said = format!("`{}` {}", import.path, self.advice(from, to));
+                    Crossing { file: slashed(file), line: import.line, said }
+                };
                 if !may_import(&from, &to) {
-                    let said = format!("`{}` {}", import.path, self.advice(&from, &to));
-                    verified.crossings.push(Crossing { file: slashed(file), line: import.line, said });
+                    verified.crossings.push(crossing(&from, &to));
+                } else if !may_import(&later, &there) {
+                    verified.notes.push(crossing(&later, &there).to_string());
                 }
             }
             if let Some(folder) = self.beside(file) {
@@ -198,10 +216,18 @@ impl Walls {
         let folder = |folder: &Path| format!("{}/", slashed(folder));
         let (syncs, shared) = (folder(&self.syncs), folder(&self.shared));
         let (one, other) = (self.name(from), self.name(to));
-        let crosses = format!("crosses the wall between {one} and {other}.");
+        let is_proposed = |place: &Place| matches!(place, Place::Concept(folder) if self.proposed.contains(folder));
+        let once = |awaited: &str| ("will cross", "will go", format!(" once the owner accepts {awaited}"));
+        let (crosses, goes, once) = match (is_proposed(from), is_proposed(to)) {
+            (false, false) => ("crosses", "goes", String::new()),
+            (true, true) => once("them"),
+            (true, false) => once(&one),
+            (false, true) => once(&other),
+        };
+        let crosses = format!("{crosses} the wall between {one} and {other}{once}.");
         match (from, to) {
             (_, Place::Root(_)) => format!(
-                "goes round the walls, through {other}. What the root holds belongs to the concept whose meaning \
+                "{goes} round the walls{once}, through {other}. What the root holds belongs to the concept whose meaning \
                  it has; if it is a name or a value without meaning, in {shared}; if it is a reaction, in {syncs}. \
                  Do not copy the type."
             ),

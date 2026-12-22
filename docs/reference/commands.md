@@ -54,8 +54,9 @@ An error comes first: with errors and claims without a verdict, the status is 1.
 `four-loops check` reads the [entry](entry.md) of each concept, finds the concepts that share a
 name, compares each concept with what the owner [accepted](acceptance.md) of it, compares
 [the page](page.md) and the files beside it with the entries, finds the imports that cross
-[a wall](walls.md), checks the [claims](claims.md) of each concept that has some, and looks for the
-[questions](questions.md) of which something is left. It writes nothing in the project. Where a
+[a wall](walls.md) and those that [will](walls.md#what-will-cross-a-wall), checks the
+[claims](claims.md) of each concept that has some, and looks for the [questions](questions.md) of
+which something is left. It writes nothing in the project. Where a
 proposal waits, the entry and the claims are read as proposed, and the page and the walls as they
 stand without it.
 
