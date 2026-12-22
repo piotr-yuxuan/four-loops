@@ -9,11 +9,19 @@ use crate::acceptance;
 use crate::claim::{self, Kind, Outcome, Verdict};
 use crate::question::{Ending, Known, Question};
 
-/// How the case of a claim that breaks may end, where its asker says no better.
+/// How the counterexample of a claim may end, where its asker says no better.
 const ENDINGS: [&str; 2] = [
     "This cannot happen: the sentence stands, and the claims lack what forbids it.",
     "This can happen: the sentence says too much.",
 ];
+
+/// What to do of a claim that breaks because nothing satisfies it, which is a scope too small more often than a
+/// question.
+const NOTHING_FOUND: &str = "raise the scope, to at least one atom for each moment that it names, or mend the action \
+                             that forbids one of its steps";
+
+/// How to ask about such a claim, whose case the solver cannot give.
+const TOLD_BY_ITS_ASKER: &str = "to ask the owner instead, write the case and its two endings in case.toml";
 
 /// What the check says of a claim that breaks, from its line on.
 pub fn told(project: &Project, found: &Found, item: &claim::Item, verdict: &Verdict) -> (Level, String) {
@@ -26,6 +34,7 @@ pub fn told(project: &Project, found: &Found, item: &claim::Item, verdict: &Verd
     if let Some((id, _)) = questions.find(|(_, question)| question.as_ref().is_ok_and(about)) {
         return (Level::Awaiting, format!("{}, asked in {id}", breaks(verdict)));
     }
+    let shown = case(verdict);
     let next = match verdict.subject.split_once('$') {
         Some((command, _)) => format!("name it, as `{command} <name> {{ ... }}`, to put it to the owner as a question"),
         None => {
@@ -34,10 +43,12 @@ pub fn told(project: &Project, found: &Found, item: &claim::Item, verdict: &Verd
             let named = if project.concept(&item.name).is_ok_and(own) { &item.name } else { &found.concept.folder };
             let claim = format!("{named}.{}", verdict.subject);
             let plain = claim.chars().all(|c| c.is_ascii_alphanumeric() || "/._-".contains(c));
-            format!("four-loops question ask <id> --claim {}", if plain { claim } else { terminal::quoted(&claim) })
+            let claim = if plain { claim } else { terminal::quoted(&claim) };
+            let command = format!("four-loops question ask <id> --claim {claim}");
+            if shown.is_some() { command } else { format!("{TOLD_BY_ITS_ASKER}: {command} < case.toml") }
         }
     };
-    let shown = case(verdict).unwrap_or_else(|| vec![verdict.detail.clone()]);
+    let shown = shown.unwrap_or_else(|| vec![verdict.detail.clone(), NOTHING_FOUND.into()]);
     (Level::Error, [vec![breaks(verdict)], shown, vec![next]].concat().join("\n  "))
 }
 
@@ -62,13 +73,11 @@ pub fn known(project: &Project, named: &str) -> Result<Known, Stop> {
     // Two commands may bear one name, such as an assertion that is checked at two scopes.
     let first = verdicts.clone().next().ok_or_else(none)?;
     let verdict = verdicts.find(|verdict| verdict.outcome == Outcome::Failed).unwrap_or(first);
+    let case = case(verdict).map(|case| [vec![breaks(verdict)], case].concat().join("\n"));
+    let endings = ENDINGS.map(|happens| Ending { happens: happens.into(), says: None });
+    let endings = if case.is_some() { endings.into() } else { Vec::new() };
     match verdict.outcome {
-        Outcome::Failed => Ok(Known {
-            about: found.item.name.clone(),
-            from: from(label),
-            case: case(verdict).map(|case| [vec![breaks(verdict)], case].concat().join("\n")),
-            endings: ENDINGS.map(|happens| Ending { happens: happens.into(), says: None }).into(),
-        }),
+        Outcome::Failed => Ok(Known { about: found.item.name.clone(), from: from(label), case, endings }),
         Outcome::Passed => Err(Stop::Refused(format!("{named} does not break: there is nothing to ask"))),
         Outcome::Undecided | Outcome::Unaskable => {
             Err(Stop::Refused(format!("nobody knows whether {named} breaks: {}", verdict.detail)))

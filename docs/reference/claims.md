@@ -123,6 +123,9 @@ them.
 - The derived checks run at the scope that [the settings](settings.md) give, 3 by default. One that
   fails there is tried again at `confirm_scope`, 5 by default, and fails only if it still does,
   since a small scope may lack the atoms that would let it pass.
+- The scope of the file's own commands is taken as written, and only a `run` shows that it is too small. A
+  `check` whose scope leaves nothing to try, such as `check EndsOnce for 0`, finds no counterexample, and
+  passes without a word.
 - A **consistency check that fails stops the rest**: with no instance at all, every other verdict
   would be empty.
 - A failure of *distinct* means that one idea is declared twice: keep one of the two declarations.
@@ -195,8 +198,21 @@ error: claim: src/run/CONCEPT.als:23: EndsOnce breaks: "A run ends once."
   names another concept or several, by the whole folder, `src/run.EndsOnce`. A claim without a name has
   no such command: the line says how to name it.
 
-A `run` that should find nothing, `expect 0`, shows what it found in the same way. A `run` that finds
-no instance has no case to show, and one line says so: `nothing satisfies it at its scope`.
+A `run` that should find nothing, `expect 0`, shows what it found in the same way.
+
+A `run` that finds no instance has no case to show. Its lines give the scope at which nothing was found, and
+what to do. `Story` names three moments, so that nothing satisfies it `for 2`:
+
+```console
+error: claim: src/run/CONCEPT.als:30: Story breaks: "After a piece of work is started as a run, and the run ends, whoever asks later is told how it ended"
+  nothing satisfies it at its scope, `for 2`
+  raise the scope, to at least one atom for each moment that it names, or mend the action that forbids one of its steps
+  to ask the owner instead, write the case and its two endings in case.toml: four-loops question ask <id> --claim run.Story < case.toml
+```
+
+The scope is nearly always what is wrong: write `for 4`, or `for 2 but 3 State`. A `run` that still finds nothing then
+tells a story that the actions forbid. The owner is asked only when nobody but them can say whether it should happen,
+and [the case](questions.md#a-claim-that-breaks) is then yours to tell.
 
 A claim that breaks is an error until a question about it is asked. While that question is open the
 check says that it awaits the owner, and does not fail for it:

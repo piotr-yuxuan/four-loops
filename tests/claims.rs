@@ -488,19 +488,56 @@ fn a_broken_claim_is_told_with_its_case_and_the_command_that_asks_it() {
 
 #[test]
 fn what_has_no_case_or_no_name_is_told_so() {
-    let nothing = "run Kept { some none } for 3\n";
-    assert_eq!(
-        told(&project(&format!("sig A {{}}\n{nothing}"), ""), 1),
-        [
-            "error: claim: src/shelf/CONCEPT.als:2: Kept breaks",
-            "  nothing satisfies it at its scope",
-            "  four-loops question ask <id> --claim shelf.Kept"
-        ]
-    );
+    for (written, scope) in [
+        ("", "for 3"),
+        ("for 2", "for 2"),
+        ("for 2 but exactly 1 A", "for 2 but exactly 1 A"),
+        ("for 1 A expect 1", "for 1 A"),
+    ] {
+        assert_eq!(
+            told(&project(&format!("sig A {{}}\nrun Kept {{ some none }} {written}\n"), ""), 1),
+            [
+                "error: claim: src/shelf/CONCEPT.als:2: Kept breaks".to_owned(),
+                format!("  nothing satisfies it at its scope, `{scope}`"),
+                "  raise the scope, to at least one atom for each moment that it names, or mend the action that forbids \
+                 one of its steps"
+                    .into(),
+                "  to ask the owner instead, write the case and its two endings in case.toml: four-loops question ask \
+                 <id> --claim shelf.Kept < case.toml"
+                    .into(),
+            ]
+        );
+    }
     let unnamed = told(&project("sig A {}\ncheck { some A }\n", ""), 1);
     assert!(unnamed.contains(&"error: claim: src/shelf/CONCEPT.als:2: a `check` without a name breaks".to_owned()));
     let last = "  name it, as `check <name> { ... }`, to put it to the owner as a question";
     assert_eq!(unnamed.last().unwrap(), last);
+}
+
+/// The story of the reference, at a scope that is too small for its three moments: the case that the solver could
+/// not give is the asker's to tell, in the file that the printed command names.
+#[test]
+fn a_story_that_nothing_satisfies_is_asked_with_the_case_of_its_asker() {
+    let project = run_with("} for 4", "} for 2");
+    let lines = told(&project, 1);
+    let page = include_str!("../docs/reference/claims.md");
+    assert!(page.contains(&format!("```console\n{}\n```", lines.join("\n"))), "the page shows {lines:#?}");
+    let (_, command) = lines.last().unwrap().split_once("in case.toml: ").unwrap();
+    let command = command.replace("<id>", "story");
+    let case = "case = \"A run fails at noon, and Ann asks at one.\"\n";
+    let endings =
+        "[[ending]]\nhappens = \"She is told that it failed.\"\n[[ending]]\nhappens = \"She is told nothing.\"\n";
+    project.write("case.toml", case);
+    let refused = project.shell(&command);
+    assert_eq!(refused.code(), 1, "{}", refused.stdout());
+    assert!(refused.stderr().contains("two endings"), "{}", refused.stderr());
+    project.write("case.toml", &format!("{case}{endings}"));
+    project.shell(&command).lines(0);
+    let question: toml::Table = project.read(".four-loops/questions/story.toml").parse().unwrap();
+    assert_eq!(question["from"].as_str(), Some("claim Story"));
+    assert_eq!(question["case"].as_str(), Some("A run fails at noon, and Ann asks at one."));
+    assert_eq!(question["ending"][1]["happens"].as_str(), Some("She is told nothing."));
+    assert!(told(&project, 0)[0].starts_with("awaiting the owner: claim: "), "asked");
 }
 
 #[test]

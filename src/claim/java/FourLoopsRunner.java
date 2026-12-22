@@ -296,9 +296,14 @@ public final class FourLoopsRunner {
         }
         List<Json> commands = new ArrayList<>();
         // The label may differ from what a command names, and a block names nothing.
-        for (Command command : world.getAllCommands())
+        for (Command command : world.getAllCommands()) {
+            // Alloy writes a command as `Run Story for 4 but 5 this/State expect 1`; without a scope, it takes 3.
+            String scope = command.toString().substring((command.check ? "Check " : "Run ").length() + command.label.length());
+            scope = scope.replaceFirst(" expect \\d+$", "").replace("this/", "").strip();
             commands.add(new Json().put("label", command.label).put("names", command.nameExpr instanceof ExprVar name ? strip(name.label) : null)
-                    .put("check", command.check).put("expects", command.expects).put("span", span(command.pos)));
+                    .put("check", command.check).put("expects", command.expects).put("scope", scope.isEmpty() ? "for 3" : scope)
+                    .put("span", span(command.pos)));
+        }
         List<String> files = new ArrayList<>();
         for (String file : sources.keySet()) if (own(file, root)) files.add(file);
         return new Json().put("files", files).put("time", time(world, sources, root)).put("sigs", sigs).put("functions", functions)

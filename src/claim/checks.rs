@@ -685,7 +685,8 @@ impl<'a> Checks<'a> {
                 expects => expects > 0,
             };
             let found = satisfiable(&answer);
-            let detail = if wanted && !found { "nothing satisfies it at its scope" } else { "" };
+            let nothing = || format!("nothing satisfies it at its scope, `{}`", command.scope);
+            let detail = if wanted && !found { nothing() } else { String::new() };
             let counterexample = (found && !wanted).then(|| Counterexample::read(&answer["case"], &description.sigs));
             let counterexample = counterexample.transpose()?;
             let verdict = self.verdict(Kind::Asserted, command.label.clone(), Outcome::of(found == wanted), detail);
