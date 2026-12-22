@@ -169,9 +169,10 @@ walls: 0 crossed, 0 mended
 | `walls` | The crossings that appeared, and those that went. |
 
 A break of a claim, or a crossing of one import in one file, counts once whatever the number of worktrees where a check
-finds it: from the first event that says so, until a check finds in any worktree that the claim holds again, or that the
-crossing is gone. One that is mended in a worktree therefore counts again when a new worktree, made before the
-change reached its branch, finds it once more.
+finds it: from the first event that says so, until a check finds, in any of these worktrees, that the claim holds again, or
+that the crossing is gone. One that is mended in a worktree therefore counts again when a new worktree, made before the
+change reached its branch, finds it once more. A check in a worktree where none had found the break records nothing,
+and does not end it.
 
 Two things the counts cannot tell apart:
 
@@ -179,7 +180,7 @@ Two things the counts cannot tell apart:
   that has the same names in both counts as one: a break of `EndsOnce`, of a concept *Run*, in the one and then in the other is one
   break.
 - **A break left in a worktree that is thrown away** is never mended there. When the same claim breaks again, weeks later and
-  for another reason, the later break is taken for the first, and adds nothing to the count, until a check finds in some
-  worktree that the claim holds. The same is true of a crossing.
+  for another reason, the later break is taken for the first, and adds nothing to the count. So it goes on until the claim is
+  mended in a worktree where a check found it broken. The same is true of a crossing.
 
 Outside git it prints `no journal: this folder is in no git repository`, with status 0.

@@ -252,6 +252,28 @@ fn a_crossing_that_two_worktrees_find_counts_once() {
 }
 
 #[test]
+fn a_crossing_thrown_away_with_its_worktree_lasts_until_one_is_mended() {
+    let project = project();
+    project.commit("Write the project");
+    let crossed_in = |worktree: &str| {
+        project.git(&["worktree", "add", "-q", worktree, "-b", worktree]);
+        project.write(&format!("{worktree}/src/shelf/mod.rs"), CROSSING);
+        project.shell(&format!("cd {worktree} && four-loops check"));
+    };
+    crossed_in("loan");
+    project.git(&["worktree", "remove", "--force", "loan"]);
+    // Nothing ever crossed here: this check ends nothing.
+    project.run(&["check"], "");
+    assert_eq!(whats(&project), ["wall crossed"]);
+    crossed_in("sale");
+    assert_eq!(whats(&project), ["wall crossed", "wall crossed"]);
+    assert!(project.ok(&["journal"]).contains("\nwalls: 1 crossed, 0 mended\n"));
+    project.write("sale/src/shelf/mod.rs", "");
+    project.shell("cd sale && four-loops check");
+    assert!(project.ok(&["journal"]).contains("\nwalls: 1 crossed, 1 mended\n"));
+}
+
+#[test]
 fn a_worktrees_removal_loses_no_line() {
     let project = project();
     project.commit("Write the project");
