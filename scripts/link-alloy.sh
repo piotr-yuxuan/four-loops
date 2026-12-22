@@ -38,8 +38,8 @@ nixpkgs="$(nix eval --raw --file "$root/flake.nix" inputs.nixpkgs.url)"
 nix build --out-link "$data/alloy" "$nixpkgs#alloy6^out"
 nix build --out-link "$data/jdk" "$nixpkgs#jdk21_headless^out"
 
-# SOURCES is there only when the set of libraries is complete. A link to the solvers of other
-# sources goes, since they may need other libraries than those of this JDK.
+# SOURCES is there only once the library is complete. A link to the solver of other
+# sources goes, since it may need other libraries than those of this JDK.
 solvers=""
 if natives="$("$root/scripts/build-native-solvers.sh" --where)" && [[ -f $natives/SOURCES ]]; then
   ln -sfn "$natives" "$data/natives"

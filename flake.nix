@@ -29,8 +29,8 @@
         # The jar that four-loops drives, found without any setting.
         FOUR_LOOPS_ALLOY_JAR = "${pkgs.alloy6}/share/alloy/alloy6.jar";
         JAVA_HOME = "${pkgs.jdk21_headless}";
-        # The optimised native solvers of these sources, in the user's cache, once
-        # `make natives` has built them (scripts/build-native-solvers.sh --where). A value
+        # The optimised solver of these sources, in the user's cache, once
+        # `make natives` has built it (scripts/build-native-solvers.sh --where). A value
         # outside that cache is the user's and kept; outside four-loops, nothing is said.
         shellHook = ''
           natives="''${XDG_CACHE_HOME:-$HOME/.cache}/four-loops/natives/"

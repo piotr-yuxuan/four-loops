@@ -42,10 +42,9 @@ install:
 	cargo install --locked --force --path . $${bin:+--root "$$(dirname "$$(dirname "$$bin")")"} && \
 	bash scripts/link-alloy.sh "$${bin:-$${CARGO_INSTALL_ROOT:-$${CARGO_HOME:-$$HOME/.cargo}}/bin/four-loops}"
 
-# Optimised builds of Alloy's native solvers, into the folder of their sources in the
+# An optimised build of MiniSat, Alloy's native solver, into the folder of its sources in the
 # user's cache that every checkout of the same sources shares, which `nix develop` then
-# exports as FOUR_LOOPS_ALLOY_NATIVE; MiniSat's is checked before it is installed. They
-# need nix and the network.
+# exports as FOUR_LOOPS_ALLOY_NATIVE. It needs nix and the network.
 natives:
 	@scripts/build-native-solvers.sh "$$(scripts/build-native-solvers.sh --where)"
 

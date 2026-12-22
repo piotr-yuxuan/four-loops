@@ -28,12 +28,9 @@ give the times of one real project's claims with each solver.
 
 ## Build the optimised native solvers
 
-The jar's MiniSat and Glucose are compiled without optimisation, and the jar's MiniSat never runs
-its preprocessing. The build gives you both optimised, and a MiniSat that turns to variable
-elimination, its preprocessing, on the problems that a plain search does not decide quickly. It
-makes the jar's MiniSat prover too, which four-loops never runs.
+The jar's MiniSat is compiled without optimisation. The build gives you the same one, optimised.
 
-1. In a clone of four-loops, build optimised copies:
+1. In a clone of four-loops, build it once:
 
    ```console
    $ make natives
@@ -41,14 +38,14 @@ makes the jar's MiniSat prover too, which four-loops never runs.
    built: /home/me/.cache/four-loops/natives/ab4da58694ef9306
    ```
 
-   They go to the folder of their sources in your cache, which every clone and worktree of
+   It goes to the folder of its sources in your cache, which every clone and worktree of
    four-loops with the same sources shares, and which `scripts/build-native-solvers.sh --where`
-   names. A second run prints `up to date` and builds nothing; a change to MiniSat's wrapper, its
-   check or the script builds into a folder of its own. To build them anywhere else, such as on a
-   CI runner, name the folder: `scripts/build-native-solvers.sh <folder>`. Alloy run outside
-   four-loops, such as `alloy6 exec`, loads them when its JVM is given
-   `-Dalloy.native.lib.minisat=<folder>/libminisat.so`, and likewise `glucose` and
-   `minisatprover`; a file that does not exist falls back to the jar's copy without an error.
+   names. A second run prints `up to date` and builds nothing; a change to the script builds
+   into a folder of its own. To build it anywhere else, such as on a CI runner, name the
+   folder: `scripts/build-native-solvers.sh <folder>`. Alloy run outside four-loops, such as
+   `alloy6 exec`, loads it when its JVM is given
+   `-Dalloy.native.lib.minisat=<folder>/libminisat.so`; a file that does not exist falls back to the
+   jar's copy without an error.
 
 2. In the same clone, link them beside the installed `four-loops`, which then finds them in any
    folder of your machine, with no variable set:

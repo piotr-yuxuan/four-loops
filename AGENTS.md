@@ -123,9 +123,6 @@ To judge the tests of a concept:
   after building them.
 - Measure Alloy only when the line `claims:` of `four-loops check --fresh` reads "with optimised
   natives".
-- After a change to `scripts/minisat/`, run `make natives`, which checks it before installing it. A
-  change of its budget, 16 propagations per literal, which no test checks, comes with new
-  measurements in `docs/explanation/alloy-measurements.md`.
 
 ## Its own concepts
 
@@ -210,6 +207,4 @@ tests/               integration tests, and as fixtures the claims of a real pro
                      two histories added, each remark on them judged
 scripts/             the build of optimised native solvers, the links to Alloy, a JDK and these
                      solvers that `make install` makes beside the binary, and what `make measure` runs
-scripts/minisat/     the JNI wrapper of MiniSat that the build compiles, which runs
-                     variable elimination past a budget, and its check
 ```
