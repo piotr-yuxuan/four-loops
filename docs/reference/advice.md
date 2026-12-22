@@ -72,6 +72,18 @@ no concept and no name holds *schedule of work*; the concepts nearest to it:
 
 Where none is near, the line ends after the word.
 
+A concept that is [only proposed](entry.md#a-concept-proposed-for-the-first-time) is answered in the same way, and
+marked: its text is not the owner's word yet, but a name chosen without it may have to change once they accept it. Its
+line begins with `only proposed:` and ends with the file that waits, whether the concept holds the word or is near to it:
+
+```text
+only proposed: *Album* (src/album/) avoids *folder*, says *album*: keep books where a reader finds them; its text waits for the owner in src/album/CONCEPT.proposed.md
+only proposed: *Album* (src/album/): keep books where a reader finds them; its text waits for the owner in src/album/CONCEPT.proposed.md
+```
+
+A proposal over an entry that stands adds nothing: the entry answers alone until the owner accepts the new text. Nor does
+[the hook](#a-remark-on-a-name) speak of a proposal.
+
 The words of a phrase may be given with or without quotes. The exit status is 0 whatever is found, nothing included, and
 2 in a folder that is in no project or whose settings do not read. The names of [tests](#which-names-are-read) are not
 shown.

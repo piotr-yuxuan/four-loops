@@ -203,6 +203,30 @@ fn asking_reads_the_projects_sources() {
     assert_eq!(project.run(&["ask", "late night"], "").lines(0), night);
 }
 
+/// The agent that asks a word learns that a proposal holds it, and that this is not the owner's word yet.
+#[test]
+fn asking_tells_of_a_concept_that_is_only_proposed() {
+    let project = project();
+    let album = common::entry("Album")
+        .replace("\n## What it is not", "\n## Words to avoid\n\n- folder: say album\n\n## What it is not");
+    project.write("src/album/CONCEPT.proposed.md", &album);
+    let proposed = PAGE.lines().filter(|line| line.starts_with("only proposed: ")).collect::<Vec<_>>();
+    assert_eq!(proposed.len(), 2, "the page gives one line for a word, and one for a concept that is near");
+    assert_eq!(project.run(&["ask", "folder"], "").lines(0), proposed[..1]);
+    let near = project.run(&["ask", "book", "keeper"], "").lines(0);
+    assert!(near.contains(&proposed[1].to_owned()), "{near:?}");
+    // A proposal over an entry that stands says nothing more than the entry.
+    let run = project.read("src/run/CONCEPT.md").replace("- job: say run\n", "- task: say run\n");
+    project.write("src/run/CONCEPT.proposed.md", &run);
+    assert_eq!(project.run(&["ask", "task"], "").lines(0), ["no concept and no name holds *task*"]);
+    let job = project.run(&["ask", "job"], "").lines(0);
+    assert!(job.len() == 1 && job[0].starts_with("*Run* (src/run/) avoids *job*, says *run*: "), "{job:?}");
+    // One that does not read says nothing, and the hook speaks for none.
+    assert_eq!(written(&project, "src/importing/folder.py", "class Folder: pass\n"), None);
+    project.write("src/album/CONCEPT.proposed.md", "# Album\n");
+    assert_eq!(project.run(&["ask", "folder"], "").lines(0), ["no concept and no name holds *folder*"]);
+}
+
 #[test]
 fn asking_without_a_word_lists_every_name() {
     let project = Project::new();

@@ -62,7 +62,8 @@ pub fn edits(file: &Path, tool: &str, input: &Value, given: &Event) -> Option<St
         return None;
     }
     let project = Project::read(&root).ok()?;
-    let items = items(&project);
+    // A proposal is not the owner's word yet.
+    let items: Vec<Item> = items(&project).into_iter().filter(|item| item.proposed.is_none()).collect();
     // Python loads the file beside a folder only while that is no package.
     let package = place.with_extension("").join("__init__.py");
     let sources = [Some(place.to_owned()), root.join(&package).exists().then_some(package)];
@@ -109,22 +110,23 @@ fn after(tool: &str, input: &Value, before: Option<&str>) -> Option<String> {
     }
 }
 
-/// The concepts of a project that have a `CONCEPT.md` that reads, each with its words.
+/// The concepts of a project, each with its words: those of its `CONCEPT.md` or, where it is only proposed, of its
+/// proposal. One whose text does not read is left out.
 fn items(project: &Project) -> Vec<Item> {
-    let written = project.concepts.iter().filter_map(|found| Some((found, found.written.as_ref()?.as_ref().ok()?)));
-    let item = |(found, entry): (&project::Found, &crate::concept::Entry)| Item {
-        name: entry.name.clone(),
-        folder: found.concept.folder.clone(),
-        purpose: entry.purpose.clone(),
-        words: entry.words.iter().map(|word| (word.word.clone(), word.meaning.clone())).collect(),
-        avoided: entry
-            .avoided
-            .iter()
-            .map(|avoided| (avoided.word.clone(), avoided.instead.clone(), avoided.note.clone()))
-            .collect(),
-        text: format!("{}\n{}", entry.state, entry.actions),
+    let item = |found: &project::Found| {
+        let entry = found.written.as_ref().unwrap_or(&found.concept.entry).as_ref().ok()?;
+        let avoided = entry.avoided.iter();
+        Some(Item {
+            name: entry.name.clone(),
+            folder: found.concept.folder.clone(),
+            purpose: entry.purpose.clone(),
+            words: entry.words.iter().map(|word| (word.word.clone(), word.meaning.clone())).collect(),
+            avoided: avoided.map(|word| (word.word.clone(), word.instead.clone(), word.note.clone())).collect(),
+            text: format!("{}\n{}", entry.state, entry.actions),
+            proposed: found.written.is_none().then(|| found.file.clone()),
+        })
     };
-    written.map(item).collect()
+    project.concepts.iter().filter_map(item).collect()
 }
 
 /// The item whose folder is this place, if one's is.
