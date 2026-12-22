@@ -11,6 +11,8 @@ use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
 use time::format_description::well_known::Rfc3339;
 
+use crate::shared::sentence::on_one_line;
+
 /// The journal's file, from the common folder of a git repository.
 const FILE: &str = "four-loops/journal.jsonl";
 /// The events that are listed at most, `remark asked` left out.
@@ -364,10 +366,6 @@ impl fmt::Display for Numbered {
         }
         f.write_str(&line)
     }
-}
-
-fn on_one_line(text: &str) -> String {
-    text.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 impl fmt::Display for Journal {

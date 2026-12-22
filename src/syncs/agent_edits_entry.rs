@@ -7,7 +7,7 @@ use super::project::{self, Settings};
 use super::shell::Simple;
 use super::terminal;
 use crate::shared::path;
-use crate::{acceptance, claim, concept};
+use crate::{acceptance, claim, concept, question};
 
 /// The folder of all that four-loops keeps in a project.
 const KEPT: &str = ".four-loops";
@@ -22,6 +22,10 @@ pub enum Answer {
     Told(String),
     /// Its turn does not end before it did this.
     Held(String),
+    /// What it asks the owner is put to them in these words.
+    Put(question::Dialog),
+    /// The owner replied to it: they are told the first text, and it the second.
+    Kept(String, String),
 }
 
 /// The answer to an edit of a file, a path without `.` or `..`: its name and its place decide.

@@ -56,15 +56,13 @@ and that is a good answer.
 
 ## Answer
 
-The session ends by naming the questions. Take them when you like, at a terminal:
+The session ends by naming the questions. Take them when you like, one after another, in Claude's own dialog:
 
-```console
-$ four-loops question show
-...
-$ four-loops question answer film-in-an-album
+```text
+/open-questions
 ```
 
-[Answer a question](answer-a-question.md) says how. An answer may change an entry, which then awaits your acceptance, or
+[Answer a question](answer-a-question.md) says how, and how to do so at a terminal. An answer may change an entry, which then awaits your acceptance, or
 the code alone, which an agent then brings to what you said.
 
 The session also tells you what it mended without asking. It does so only where one of your entries already says which is

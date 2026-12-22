@@ -12,7 +12,7 @@ use serde_json::{Value, json};
 const SETTINGS: &str = ".claude/settings.json";
 
 /// What every project is given.
-const COMMON: [&str; 16] = [
+const COMMON: [&str; 17] = [
     ".claude/agents/cold-reader.md",
     ".claude/settings.json",
     ".claude/skills/cold-reader/SKILL.md",
@@ -20,6 +20,7 @@ const COMMON: [&str; 16] = [
     ".claude/skills/concept-design/claims.md",
     ".claude/skills/concept-design/criteria.md",
     ".claude/skills/concept-design/example.md",
+    ".claude/skills/open-questions/SKILL.md",
     ".claude/skills/reader-of-meaning/SKILL.md",
     "AGENTS.md",
     "CLAUDE.md",
@@ -326,7 +327,7 @@ fn settings_that_are_completed_keep_every_line_in_its_order() {
         let entries = settings["hooks"][event].as_array().unwrap().iter();
         entries.map(|entry| entry["hooks"][0]["command"].clone()).collect()
     };
-    assert_eq!(commands("PreToolUse"), ["./guard.sh", "four-loops hook claude"]);
+    assert_eq!(commands("PreToolUse"), ["./guard.sh", "four-loops hook claude", "four-loops hook claude"]);
     assert_eq!(commands("SubagentStart"), ["four-loops hook claude"]);
     assert_eq!(commands("Stop"), ["./done.sh", "four-loops hook claude"]);
     assert_eq!(commands("SubagentStop"), ["four-loops hook claude"]);
@@ -770,10 +771,26 @@ fn the_settings_ask_the_hook_of_each_tool_that_it_answers() {
     for (event, tools) in
         [("PreToolUse", "Edit|Write|Bash|StructuredOutput|SubagentHandback"), ("PostToolUse", "Edit|Write")]
     {
-        let entry = &settings["hooks"][event][0];
-        let found = (&entry["matcher"], &entry["hooks"][0]["command"]);
-        assert_eq!(found, (&json!(tools), &json!("four-loops hook claude")), "{event}");
+        let entries = settings["hooks"][event].as_array().unwrap().iter();
+        let found: Vec<_> = entries.map(|entry| [&entry["matcher"], &entry["hooks"][0]["command"]]).collect();
+        let expected = [tools, "AskUserQuestion"].map(|tools| [json!(tools), json!("four-loops hook claude")]);
+        assert_eq!(found, expected.each_ref().map(|entry| entry.each_ref()), "{event}");
     }
+}
+
+/// A project that an earlier version set up gets the entry of the dialog, and keeps the others as they are.
+#[test]
+fn settings_without_the_dialog_get_its_entry_alone() {
+    let project = Project::new();
+    project.ok(&["init", "rust"]);
+    let given: Value = serde_json::from_str(&project.read(SETTINGS)).unwrap();
+    let mut earlier = given.clone();
+    for event in ["PreToolUse", "PostToolUse"] {
+        earlier["hooks"][event].as_array_mut().unwrap().truncate(1);
+    }
+    project.write(SETTINGS, &earlier.to_string());
+    project.ok(&["init", "rust"]);
+    assert_eq!(serde_json::from_str::<Value>(&project.read(SETTINGS)).unwrap(), given);
 }
 
 /// The files that these rules name: Claude Code reads them as git reads its own patterns, from the folder where the

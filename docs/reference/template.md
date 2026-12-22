@@ -25,7 +25,7 @@ Paths are from the project's root. `<concepts>` is the folder of [the settings](
 |---|---|---|
 | `four-loops.toml` | every project | left, and read: what follows uses its `concepts` |
 | `.claude/settings.json` | every project | [completed](#claudesettingsjson) |
-| `.claude/skills/concept-design/`, `.claude/skills/cold-reader/`, `.claude/skills/reader-of-meaning/` | every project | each file left |
+| `.claude/skills/concept-design/`, `.claude/skills/cold-reader/`, `.claude/skills/open-questions/`, `.claude/skills/reader-of-meaning/` | every project | each file left |
 | `.claude/agents/cold-reader.md` | every project | left |
 | `AGENTS.md` | every project, with [the page of concepts](page.md); a new one with a few lines above it | completed: the page is written in its place or, where there is none, at the end; in a new project, the lines that call *Run* an example and say what to run before each commit come before it |
 | `CLAUDE.md` | every project: the line `@AGENTS.md` | completed: that line is added at the end, unless it is there |
@@ -68,8 +68,8 @@ hide a part of the language from its own code:
 |---|---|
 | `permissions.allow` | the commands that an agent runs without asking and that decide nothing: `four-loops check`, `page`, `ask`, `keep`, and `question ask`, `show` and `answer` |
 | `permissions.deny` | what only the owner does: `Edit(**/<concepts>/*/CONCEPT.md)`, `Edit(**/<concepts>/*/CONCEPT.als)`, `Edit(**/.four-loops/**)`, `Bash(four-loops accept*)`, `Bash(four-loops decline*)`, `Bash(four-loops journal mark*)` |
-| `hooks.PreToolUse` | [the hook](hook.md), `four-loops hook claude`, for `Edit`, `Write`, `Bash`, `StructuredOutput` and `SubagentHandback` |
-| `hooks.PostToolUse` | the same command, for `Edit` and `Write` |
+| `hooks.PreToolUse` | [the hook](hook.md), `four-loops hook claude`, for `Edit`, `Write`, `Bash`, `StructuredOutput` and `SubagentHandback`; and, in an entry of its own, for `AskUserQuestion` |
+| `hooks.PostToolUse` | the same command, for `Edit` and `Write`; and, in an entry of its own, for `AskUserQuestion` |
 | `hooks.SubagentStart` | the same command, for `Explore` and `Plan` |
 | `hooks.Stop`, `hooks.SubagentStop` | the same command, with no matcher |
 
@@ -85,9 +85,10 @@ its turn](advice.md#at-the-end-of-a-turn). Claude Code applies what is allowed o
 folder.
 
 A file that exists keeps all that it holds, its keys in their order, and gets what it lacks after that. A rule is there
-when its text is. The hook of an event is there when the entries that run `four-loops hook claude` name, in their
-matchers together, every tool above, or when one of them is for all, with no matcher, with `*` or with `.*`; otherwise one
-entry is added, and none is changed. The file is written again with an indentation of two spaces; one that lacks nothing is
+when its text is. An entry of the hook is there when the entries of its event that run `four-loops hook claude` name, in their
+matchers together, every tool of its own, or when one of them is for all, with no matcher, with `*` or with `.*`; otherwise one
+entry is added, and none is changed. `AskUserQuestion` has an entry of its own so that a project set up before it gets that
+entry alone, and none that overlaps with those it has. The file is written again with an indentation of two spaces; one that lacks nothing is
 not written at all.
 
 ## The example
