@@ -24,11 +24,12 @@ pub fn root(sources: &BTreeSet<PathBuf>, file: &Path) -> Option<PathBuf> {
     file.ancestors().skip(1).flat_map(roots).find(|root| sources.contains(root))
 }
 
-/// The names of the module that a file or a folder of a crate is, from the crate's root.
+/// The names of the module that a file or a folder of a crate is, from the crate's root. The root itself is
+/// in no walled folder: where its own paths lead decides nothing.
 pub fn module(root: &Path, file: &Path) -> Vec<String> {
     let below = file.strip_prefix(root.with_file_name("")).unwrap_or(file).with_extension("");
     let mut names: Vec<String> = below.iter().map(|name| name.to_string_lossy().into_owned()).collect();
-    if names == ["main"] || names == ["lib"] || names.last().is_some_and(|name| name == "mod") {
+    if names.last().is_some_and(|name| name == "mod") {
         names.pop();
     }
     names
@@ -108,7 +109,7 @@ impl Reader<'_> {
             if ["token_tree", "token_repetition"].contains(&token.kind()) {
                 self.tokens(*token, module);
             }
-            if !BEGINNINGS.contains(&self.word(*token).as_str()) || (at > 0 && kind(at - 1) == "::") {
+            if !BEGINNINGS.contains(&self.word(*token).as_str()) || kind(at.wrapping_sub(1)) == "::" {
                 continue;
             }
             let mut end = at;

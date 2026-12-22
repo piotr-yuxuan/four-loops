@@ -78,10 +78,17 @@ fn a_use_tree_that_crosses_is_found() {
 #[test]
 fn a_path_in_a_type_or_an_expression_is_found() {
     let text = "struct Import {\n    run: Option<crate::run::Run<crate::photos::Photo>>,\n}\nfn end(import: &Import) {\n    \
-                crate::run::finish::<u8>(&import.run);\n    <crate::run::Run as Clone>::clone(&import.run);\n}\n";
+                crate::run::finish::<u8>(&import.run);\n    <crate::run::Run as Clone>::clone(&import.run);\n    \
+                crate::run::Of::<u8>::new();\n}\n";
     assert_eq!(
         rust(text),
-        ["2 crate::run::Run", "2 crate::photos::Photo", "5 crate::run::finish", "6 crate::run::Run",]
+        [
+            "2 crate::run::Run",
+            "2 crate::photos::Photo",
+            "5 crate::run::finish",
+            "6 crate::run::Run",
+            "7 crate::run::Of::new"
+        ]
     );
 }
 
@@ -98,6 +105,9 @@ fn a_path_in_a_macros_argument_is_found() {
     let text = "fn say() {\n    println!(\"{}\", crate::run::name());\n    assert!(matches!(run,\n        \
                 crate::run::Outcome::Done { .. }));\n}\n";
     assert_eq!(rust(text), ["2 crate::run::name", "4 crate::run::Outcome::Done"]);
+    assert_eq!(rust("m!(crate::run::of::<u8>(1));\n"), ["1 crate::run::of"]);
+    let once = [("src/main.rs", ""), ("src/run/mod.rs", "m!(super::super::x, self.y, crate);\n")];
+    assert_eq!(verify("src", &once).to_string(), "2 files and 1 import read, 1 file in no concept's folder");
     let written =
         "macro_rules! ended {\n    ($($run:expr),*) => {\n        $(\n$crate::run::finish($run));*\n    };\n}\n";
     assert_eq!(rust(written), ["4 crate::run::finish"]);
@@ -298,6 +308,23 @@ fn code_beside_its_folder_gives_a_note_and_no_crossing() {
 }
 
 #[test]
+fn the_synchronizations_and_the_shared_values_beside_their_folders_give_a_note_too() {
+    let sources =
+        [("src/lib.rs", ""), ("src/syncs.rs", "use crate::run::x;\n"), ("src/shared.rs", "use crate::run::x;\n")];
+    let verified = verify("src", &[&sources[..], &[("src/run/mod.rs", "use crate::syncs::y;\n")]].concat());
+    assert_eq!(verified.crossings, []);
+    assert_eq!(
+        verified.notes,
+        [
+            "src/syncs.rs: the code of the synchronizations is not in its folder yet: 0 of its imports will cross a \
+             wall once it is src/syncs/mod.rs",
+            "src/shared.rs: the code of the shared folder is not in its folder yet: 1 of its imports will cross a wall \
+             once it is src/shared/mod.rs",
+        ]
+    );
+}
+
+#[test]
 fn python_code_beside_its_folder_gives_a_note_until_its_folder_is_a_package() {
     let run = ("src/gallery/run.py", "from gallery.importing import a\n");
     let importing = ("src/gallery/importing/__init__.py", "from gallery.run import Outcome\n");
@@ -387,6 +414,8 @@ mod tests {
 "#;
     let album = "use crate::photos::Photo;\nuse crate::photos::album::page;\nuse crate::{photos::{album::x,\n y}, \
                  run};\nuse crate::photos::{\n    album::{a, b},\n    c,\n};\n";
+    let shop = "use crate::photos::Photo;\nuse crate::photos::album::Album;\nuse crate::run;\nuse super::album::x;\n\
+                use crate::{photos::{\nalbum::y}};\nuse other::{photos::{\nalbum::z}};\n";
     let shared = "use crate::run;\nuse crate::shared::path;\nuse crate::photos::album;\n";
     let deeper = importing.replace("super::super", "super::super::super").replace("super::{", "super::super::{");
     let mut sources: Vec<(&str, &str)> = RUST.iter().map(|other| (*other, "")).collect();
@@ -394,7 +423,7 @@ mod tests {
         ("src/importing/deep/session.rs", deeper.as_str()),
         ("src/importing/session.rs", importing),
         ("src/photos/album/page.rs", album),
-        ("src/photos/shop.rs", "use crate::photos::Photo;\nuse crate::photos::album::Album;\nuse crate::run;\n"),
+        ("src/photos/shop.rs", shop),
         ("src/shared/path.rs", shared),
         ("src/syncs/hook.rs", importing),
         ("src/cli.rs", importing),
@@ -435,6 +464,55 @@ fn ast_grep_forbids_nobody_a_concept_whose_code_is_beside_its_folder() {
     let rules = |run| walls("src", &sources(run)).configuration(Tool::AstGrep).unwrap();
     assert!(!rules("src/run.rs").contains("(importing|run|"), "{}", rules("src/run.rs"));
     assert!(rules("src/run/mod.rs").contains("|run|"), "{}", rules("src/run/mod.rs"));
+}
+
+#[test]
+fn ast_grep_is_told_of_the_folders_that_can_be_modules() {
+    let concepts = ["src/run", "src/photo_album", "src/photo-album", "other/src/prices"].map(PathBuf::from);
+    let sources = ["src/main.rs", "other/src/lib.rs"].map(PathBuf::from);
+    let rules = Walls::declare(concepts, "src/syncs", "src/shared", sources).configuration(Tool::AstGrep).unwrap();
+    assert!(rules.contains("(photo_album|syncs)"), "the walls of run:\n{rules}");
+}
+
+/// The contracts whose forms were tried with import-linter 2.18: see the test below, which runs it.
+#[test]
+fn import_linter_is_given_two_contracts_for_each_package() {
+    let sources = [
+        ("src/gallery/__init__.py", ""),
+        ("src/gallery/run/__init__.py", ""),
+        ("src/gallery/importing/session.py", ""),
+        ("src/gallery/photos/__init__.py", ""),
+        ("src/gallery/photos/album/__init__.py", ""),
+        ("src/gallery/syncs/__init__.py", ""),
+    ];
+    let text = walls("src/gallery", &sources).configuration(Tool::ImportLinter).unwrap();
+    let contracts = text.split_once("\n[importlinter]\n").unwrap().1;
+    let forbids = |module: &str, name: &str, others: &str| {
+        format!(
+            "\n[importlinter:contract:gallery.{module}]\nname = {name} imports no other concept and no synchronization\n\
+             type = forbidden\nsource_modules =\n    gallery.{module}\nforbidden_modules =\n{others}\
+             allow_indirect_imports = True\n\n[importlinter:contract:gallery.{module}-root]\n\
+             name = {name} does not go round the walls through gallery\ntype = forbidden\nas_packages = False\n\
+             source_modules =\n    gallery.{module}\n    gallery.{module}.**\nforbidden_modules =\n    gallery\n\
+             allow_indirect_imports = True\n"
+        )
+    };
+    let expected = [
+        "root_packages =\n    gallery\n".to_owned(),
+        forbids("photos", "photos", "    gallery.run\n    gallery.syncs\n"),
+        forbids("photos.album", "album", "    gallery.run\n    gallery.syncs\n"),
+        forbids("run", "run", "    gallery.photos\n    gallery.photos.album\n    gallery.syncs\n"),
+    ];
+    assert_eq!(contracts, expected.concat());
+}
+
+#[test]
+fn packages_at_the_top_have_no_root_to_go_round_through() {
+    let sources = ["src/run/__init__.py", "src/importing/__init__.py"].map(|file| (file, ""));
+    let text = walls("src", &sources).configuration(Tool::ImportLinter).unwrap();
+    assert!(text.contains("root_packages =\n    importing\n    run\n") && !text.contains("-root]"), "{text}");
+    let alone = walls("src", &sources[..1]);
+    assert_eq!(alone.configuration(Tool::ImportLinter), None, "nothing to forbid");
 }
 
 /// import-linter, run as the head of its file says, against `verify`: a contract is broken when a file of its

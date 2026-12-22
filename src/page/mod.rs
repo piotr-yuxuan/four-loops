@@ -345,6 +345,9 @@ mod tests {
             assert_eq!(page.put(&host), Err(Unpaired { line }), "{host}");
             assert_eq!(page.verify(&host), Err(Unpaired { line }), "{host}");
         }
+        for mark in ["`<!-- four-loops:page`", "`<!-- /four-loops:page -->`"] {
+            assert!(Unpaired { line: 1 }.to_string().contains(mark), "{mark}");
+        }
     }
 
     #[test]
