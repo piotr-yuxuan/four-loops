@@ -214,6 +214,14 @@ mod tests {
         assert_eq!(claims, expected);
     }
 
+    #[test]
+    fn each_check_names_its_own_assertion() {
+        let assertion = |name: &str| format!("-- \"{name} holds.\"\nassert {name} {{ no none }}\ncheck {name}\n");
+        let report = report(&["One", "Two"].map(assertion).concat(), &Settings::default());
+        let claims = report.verdicts.iter().filter_map(|v| Some((v.line?, v.claim.as_ref()?.sentence.as_deref()?)));
+        assert_eq!(claims.collect::<Vec<_>>(), [(2, "One holds."), (5, "Two holds.")]);
+    }
+
     /// The solver chooses the atoms, so that the test follows the names that it gave.
     #[test]
     fn a_broken_claim_shows_its_case_by_name() {
@@ -278,6 +286,30 @@ mod tests {
         assert_eq!((failed(&with), failed(&without)), (vec![], vec![]));
         let runs = |report: &Report| report.runs.values().sum::<u32>();
         assert!(runs(&with) < runs(&without), "shortcuts save runs");
+    }
+
+    /// The solver chooses the instance, so that a fact has the two fields differ in every one.
+    #[test]
+    fn a_pair_that_another_check_told_apart_takes_no_run() {
+        let report = report("sig B {}\nsig A { f, g: set B }\nfact { some f - g }\n", &Settings::default());
+        assert_eq!((failed(&report), report.runs.get(Kind::Distinct.word())), (vec![], None));
+        let told: Vec<&str> =
+            report.verdicts.iter().filter(|v| v.kind == Kind::Distinct).map(|v| v.subject.as_str()).collect();
+        assert_eq!((told, report.reused), (vec!["1 pairs of the same type"], 1));
+    }
+
+    /// `C` is empty and `f` is `g` at every scope: one failure of each kind, tried again at a larger scope alone.
+    #[test]
+    fn a_check_that_fails_is_tried_again_at_a_larger_scope_alone() {
+        let text = "sig B {}\nsig A { f, g: set B }\nsig C {}\nfact { no C and f = g }\n";
+        let runs = |confirm_scope: u32| {
+            let report = report(text, &Settings { confirm_scope, shortcuts: false, ..Settings::default() });
+            assert!(failed(&report).contains(&(Kind::NotVacuous, "C")), "{report:#?}");
+            [Kind::NotVacuous, Kind::Distinct].map(|kind| report.runs[kind.word()])
+        };
+        let once = runs(Settings::default().scope);
+        assert_eq!(runs(Settings::default().confirm_scope), once.map(|runs| runs + 1));
+        assert_eq!(once, [5, 1], "one for each subject, and one for the pair");
     }
 
     #[test]

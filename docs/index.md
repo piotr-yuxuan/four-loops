@@ -73,6 +73,8 @@ first](explanation/concepts-first.md).
 They are dated. A correction says that it is one.
 
 - [What the first exercise showed](explanation/first-exercise.md), 20 December 2026.
+- [How good it is](explanation/how-good-it-is.md), 22 December 2026: what the tests would notice, how long the hook
+  and the check take, and how much memory.
 - [The measurements behind running Alloy fast](explanation/alloy-measurements.md), from 26 November 2026.
 - [Decisions about the tool](decisions/0001-keep-decisions-about-the-tool-in-madr.md), one page for each
   choice whose reasons will be asked for again:

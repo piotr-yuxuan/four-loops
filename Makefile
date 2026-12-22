@@ -5,7 +5,7 @@
 CARGO_JOBS ?= 4
 TEST_THREADS ?= 4
 
-.PHONY: check fmt clippy dashes test concepts install natives book
+.PHONY: check fmt clippy dashes test concepts measure install natives book
 
 check: fmt clippy dashes test concepts
 
@@ -27,6 +27,11 @@ test:
 # four-loops' own concepts, in src/, checked by the binary under development.
 concepts:
 	@cargo run --locked -q -j $(CARGO_JOBS) -- check
+
+# The time and the memory of the hook and of the check, on the release build, beside their budgets. It takes
+# minutes, on Linux, and says little of a machine that is busy.
+measure:
+	@scripts/measure.sh
 
 # The binary where the `four-loops` first on PATH stands, which the edit hook runs, taken
 # to be `<root>/bin/four-loops` as cargo installs it; else in cargo's own root.  Then Alloy,

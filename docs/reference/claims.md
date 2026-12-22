@@ -241,6 +241,7 @@ status](commands.md#exit-statuses) is 3 when it finds no error.
 - A command passed its deadline, `timeout` in [the settings](settings.md). The other commands still
   run; after the fourth that passes it, four-loops gives up on the file, and says so in place of its
   verdicts. The other concepts are checked all the same.
+- Java stopped before it answered. The note quotes the last lines that it wrote.
 - There is no Alloy to ask: no jar, no Java, or a folder of solvers that is none
   ([environment](environment.md)).
 

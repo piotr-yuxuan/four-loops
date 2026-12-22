@@ -91,8 +91,9 @@ To find code, after the entries and before you add or change a symbol:
   worktree's file gives only the symbols of the file. There, rely on codegraph and the compiler. Ask
   again after a minute if a new session finds nothing.
 
-To measure, on the release build, `cargo build --release --locked`; give the command and its result on
-a dated page of `docs/explanation/`:
+To measure, `make measure`: the hook and the check, their time and their memory beside their budgets, on the
+release build. For anything else, `cargo build --release --locked`, then one of these; give the command and its
+result on a dated page of `docs/explanation/`:
 
 - **hyperfine**, for time.
 - **heaptrack**, for memory: `heaptrack --record-only -o target/heaptrack <command>`, then
@@ -103,9 +104,11 @@ a dated page of `docs/explanation/`:
 To judge the tests of a concept:
 
 - **cargo-mutants**, in a temporary folder of its own, removed afterwards:
-  `(d=$(mktemp -d /var/tmp/mutants.XXXXXX) && trap 'rm -rf "$d"' EXIT && TMPDIR="$d" cargo mutants --test-tool nextest -o target -f 'src/<concept>/**')`.
+  `(d=$(mktemp -d /var/tmp/mutants.XXXXXX) && trap 'rm -rf "$d"' EXIT && TMPDIR="$d" CARGO_BUILD_BUILD_DIR='{workspace-root}/target' CARGO_PROFILE_DEV_DEBUG=0 cargo mutants --test-tool nextest --minimum-test-timeout 90 -o target -f 'src/<concept>/**')`.
+  The build stays in that folder, not in the user's cache, and `--timeout` would bound the builds too.
   Use **nextest** for this alone: it runs each test in a process of its own, and each one that needs
-  Alloy then compiles the Java runner again.
+  Alloy then compiles the Java runner again. So, for a concept other than Claim, leave those out: end the
+  command with `-- -E 'not (binary(/claims|tutorials/) or test(/^claim::tests::/))'`.
 
 ## Tests
 
@@ -205,8 +208,8 @@ docs/                tutorials, how-to guides, reference, explanation (Diátaxis
                      decisions about the tool; `book/` is the design of the two books
 tests/               integration tests, and as fixtures the claims of a real project and the names that
                      two histories added, each remark on them judged
-scripts/             the build of optimised native solvers, and the links to Alloy, a JDK and these
-                     solvers that `make install` makes beside the binary
+scripts/             the build of optimised native solvers, the links to Alloy, a JDK and these
+                     solvers that `make install` makes beside the binary, and what `make measure` runs
 scripts/minisat/     the JNI wrapper of MiniSat that the build compiles, which runs
                      variable elimination past a budget, and its check
 ```
