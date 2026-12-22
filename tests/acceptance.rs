@@ -517,6 +517,60 @@ fn accept_ends_with_the_commit_that_keeps_it() {
     }
 }
 
+/// The title keeps to the 50 characters that git shows whole, and the body names each concept.
+#[test]
+fn accept_keeps_several_concepts_under_a_short_title() {
+    let project = accepted();
+    for name in ["Loan", "Reader", "Catalogue", "Librarian", "Membership"] {
+        project.concept(&name.to_lowercase(), &entry(name), None);
+    }
+    project.write(PROPOSAL, &entry("Shelf").replace("A catalogue.", "A room."));
+    project.commit("Propose");
+    let line = project.at_terminal(&["accept"], "", &["yes", "yes", "yes", "yes", "yes", "no"]).lines(0).pop().unwrap();
+    assert_eq!(project.shell(&line).code(), 0, "{line}");
+    let kept = "Accept 5 and decline 1 of 6 concepts\n\n\
+                Accept Catalogue, Librarian, Loan, Membership, Reader; decline Shelf\n";
+    assert_eq!(project.git(&["show", "-s", "--format=%B", "HEAD"]).trim_end(), kept.trim_end());
+    assert_eq!(changes(&project), "");
+}
+
+#[test]
+fn decline_ends_with_the_commit_that_keeps_it() {
+    let project = accepted();
+    project.write(PROPOSAL, &entry("Shelf").replace("A catalogue.", "A room."));
+    let untracked = project.at_terminal(&["decline", "shelf"], "", &[]).stdout();
+    assert!(!untracked.contains("git "), "git never had it: {untracked}");
+    project.write(PROPOSAL, &entry("Shelf").replace("A catalogue.", "A room."));
+    project.commit("Propose");
+    let line = project.at_terminal(&["decline", "shelf"], "", &[]).lines(0).pop().unwrap();
+    assert_eq!(project.shell(&format!("cd / && {line}")).code(), 0, "{line}");
+    let kept = project.git(&["show", "--format=%s", "--name-status", "HEAD"]);
+    assert_eq!(kept.lines().collect::<Vec<_>>(), ["Decline Shelf", "", &format!("D\t{PROPOSAL}")]);
+    assert_eq!(changes(&project), "");
+}
+
+/// Two branches accept one concept in different words. Git takes no commit of some files alone until the merge, or
+/// the commit that is picked, is over.
+#[test]
+fn accept_mends_a_record_in_a_merge_under_way() {
+    for (joining, ending) in [("merge", "commit --no-edit"), ("cherry-pick", "cherry-pick --continue")] {
+        let project = project();
+        for (branch, line) in [("one", "yes, one"), ("two", "yes, two")] {
+            project.git(&["checkout", "-q", "-b", branch, "main"]);
+            accept(&project, &[], line);
+            project.commit("Accept Shelf");
+        }
+        assert_ne!(project.shell(&format!("git {joining} one")).code(), 0, "the two records conflict");
+        assert!(project.run(&["check"], "").lines(1)[0].contains("`four-loops accept shelf`"));
+        let line = accept(&project, &["shelf"], "yes, three").lines(0).pop().unwrap();
+        let run = project.shell(&format!("(cd / && {line}) && GIT_EDITOR=true git {ending}"));
+        assert_eq!(run.code(), 0, "{line}\n{}", run.stderr());
+        assert_eq!(changes(&project), "");
+        assert!(project.git(&["show", &format!("HEAD:{RECORD}")]).contains("words = \"three\""));
+        assert_eq!(project.run(&["check"], "").lines(0), ["claims: none", "passed"]);
+    }
+}
+
 #[test]
 fn two_branches_that_accept_different_concepts_merge() {
     let project = project();

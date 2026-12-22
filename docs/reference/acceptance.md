@@ -105,7 +105,9 @@ When the entry that is accepted holds the sentence that the owner chose in [an a
 answer is marked as followed.
 
 It ends with the line that keeps in git what was accepted, and nothing else, whatever is
-staged. Until that is committed, no other worktree has it.
+staged. Until that is committed, no other worktree has it. For several concepts, the title of the commit
+counts them and its body names them. While a merge, a rebase or a cherry-pick is under way, git commits no file
+alone: the line adds what was accepted to it, and the commit that ends it keeps it.
 
 ```console
 $ four-loops accept

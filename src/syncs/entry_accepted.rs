@@ -32,8 +32,9 @@ enum Matter<'p> {
 /// What a command changed, for the line that keeps it in git.
 #[derive(Default)]
 struct Changed {
-    /// What the owner did, such as `accept Run`.
-    acts: Vec<String>,
+    /// What the owner accepted and declined, for the message of the commit: names, or `that Run is gone`.
+    accepted: Vec<String>,
+    declined: Vec<String>,
     /// The files that git is to keep and those that are gone, from the root.
     written: BTreeSet<String>,
     removed: BTreeSet<String>,
@@ -288,7 +289,7 @@ impl Changed {
         }
         self.remove_proposal(project, found)?;
         self.written.extend(question_answered::follow(project, found)?);
-        self.acts.push(format!("accept {}", entry.name));
+        self.accepted.push(entry.name.clone());
         terminal::show(&format!("Accepted: {}.\n", entry.name));
         self.followed(project)
     }
@@ -297,7 +298,7 @@ impl Changed {
     fn ended(&mut self, project: &Project, gone: &Gone) -> Result<(), String> {
         project.remove(&gone.file)?;
         self.removed.insert(gone.file.clone());
-        self.acts.push(format!("accept that {} is gone", gone.name));
+        self.accepted.push(format!("that {} is gone", gone.name));
         terminal::show(&format!("Ended: the acceptance of {}.\n", gone.name));
         self.followed(project)
     }
@@ -318,7 +319,7 @@ impl Changed {
             return Ok(());
         }
         self.remove_proposal(project, found)?;
-        self.acts.push(format!("decline {name}"));
+        self.declined.push(name.clone());
         let reason = reason.map(|reason| format!(" Your reason: {reason}")).unwrap_or_default();
         terminal::show(&format!("Declined: the proposal of {name} is removed, and {still}.{reason}\n"));
         Ok(())
@@ -340,7 +341,8 @@ impl Changed {
         Ok(())
     }
 
-    /// Prints the line that keeps in git what changed, and that alone, whatever else is staged. A removed
+    /// Prints the line that keeps in git what changed, and that alone, whatever else is staged. While a merge or
+    /// a pick is under way, git takes no commit of some files alone: the line then adds them to it. A removed
     /// file that git does not track is no path that it knows. Outside git there is no such line.
     fn kept(mut self, root: &Path) {
         // A round may write again a file that it removed: one concept took the name that another left.
@@ -355,13 +357,37 @@ impl Changed {
         if written.is_empty() && removed.is_empty() {
             return;
         }
-        let git = format!("git -C {}", terminal::quoted(&root.to_string_lossy()));
-        let add = if written.is_empty() { String::new() } else { format!("{git} add --{written} && ") };
-        let mut message = self.acts.join(", ");
-        message.replace_range(..1, &message[..1].to_uppercase());
-        let commit = format!("{git} commit -m {} --{written}{removed}", terminal::quoted(&message));
+        let command = format!("git -C {}", terminal::quoted(&root.to_string_lossy()));
+        let under_way = |head: &&str| git(root, &["rev-parse", "-q", "--verify", head]).is_some();
+        if ["MERGE_HEAD", "CHERRY_PICK_HEAD"].iter().any(under_way) {
+            println!(
+                "\nA merge or a pick is under way. This line adds it there, and the commit that ends it keeps it:\n"
+            );
+            terminal::show(&format!("{command} add --{written}{removed}\n"));
+            return;
+        }
+        let add = if written.is_empty() { String::new() } else { format!("{command} add --{written} && ") };
         println!("\nThis line keeps it in git, without which no other worktree has it:\n");
-        terminal::show(&format!("{add}{commit}\n"));
+        terminal::show(&format!("{add}{command} commit{} --{written}{removed}\n", self.message()));
+    }
+
+    /// The message of the commit, as the arguments of `git commit`: what the owner did to one concept or, under a
+    /// title that stays short, to several.
+    fn message(&self) -> String {
+        let acts = [("accept", &self.accepted), ("decline", &self.declined)];
+        let acts: Vec<_> = acts.into_iter().filter(|(_, names)| !names.is_empty()).collect();
+        let named: Vec<String> = acts.iter().map(|(verb, names)| format!("{verb} {}", names.join(", "))).collect();
+        let counted: Vec<String> = acts.iter().map(|(verb, names)| format!("{verb} {}", names.len())).collect();
+        let title = match (self.accepted.len() + self.declined.len(), counted.as_slice()) {
+            (1, _) => None,
+            (_, [counted]) => Some(format!("{counted} concepts")),
+            (total, counted) => Some(format!("{} of {total} concepts", counted.join(" and "))),
+        };
+        let argument = |mut text: String| {
+            text.replace_range(..1, &text[..1].to_uppercase());
+            format!(" -m {}", terminal::quoted(&text))
+        };
+        title.into_iter().chain([named.join("; ")]).map(argument).collect()
     }
 }
 
