@@ -96,28 +96,18 @@ impl Counterexample {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::claim::description::{Field, Span};
+    use crate::claim::description::Field;
     use serde_json::json;
 
     /// A signature with these fields; the case depends on nothing else of it.
     fn sig(name: &str, subset: bool, fields: &[&str]) -> Sig {
-        let span = Span { file: String::new(), line: 1, column: 1, end_line: 1, end_column: 1 };
-        let field = |field: &&str| Field {
-            name: format!("{name}.{field}"),
-            span: span.clone(),
-            kind: String::new(),
-            var: false,
-        };
+        let field = |field: &&str| Field { name: format!("{name}.{field}"), kind: String::new() };
         Sig {
             name: name.into(),
-            span: span.clone(),
-            is_abstract: false,
             multiplicity: "set".into(),
-            var: false,
             subset,
             parents: vec![],
             fields: fields.iter().map(field).collect(),
-            refs: vec![],
         }
     }
 

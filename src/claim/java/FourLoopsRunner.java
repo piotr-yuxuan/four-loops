@@ -8,7 +8,6 @@ import edu.mit.csail.sdg.ast.Command;
 import edu.mit.csail.sdg.ast.Decl;
 import edu.mit.csail.sdg.ast.Expr;
 import edu.mit.csail.sdg.ast.ExprBinary;
-import edu.mit.csail.sdg.ast.ExprCall;
 import edu.mit.csail.sdg.ast.ExprHasName;
 import edu.mit.csail.sdg.ast.ExprQt;
 import edu.mit.csail.sdg.ast.ExprUnary;
@@ -42,7 +41,6 @@ import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -118,7 +116,7 @@ public final class FourLoopsRunner {
             String file = System.getProperty("alloy.native.lib." + name);
             natives.put(name, file != null && new File(file).isFile() ? file : "jar");
         }
-        OUT.println(new Json().put("alloy", Version.version()).put("java", System.getProperty("java.version"))
+        OUT.println(new Json().put("alloy", Version.version())
                 .put("solver", runner.solver.id()).put("natives", natives).put("warning", runner.warning));
         OUT.println(DONE);
         BufferedReader in = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));
@@ -186,39 +184,7 @@ public final class FourLoopsRunner {
     }
 
     private static Json span(Pos pos) {
-        return new Json().put("file", pos.filename).put("line", pos.y).put("column", pos.x).put("end_line", pos.y2).put("end_column", pos.x2);
-    }
-
-    /** The names of the signatures, fields and functions of the claims that an expression mentions. */
-    private static List<String> refs(Expr expression) throws Err {
-        Set<String> names = new LinkedHashSet<>();
-        expression.accept(new VisitQuery<Object>() {
-            @Override
-            public Object visit(ExprUnary x) throws Err {
-                if (x.op == ExprUnary.Op.NOOP && x.sub instanceof Sig s && !s.builtin) names.add(strip(s.label));
-                if (x.op == ExprUnary.Op.NOOP && x.sub instanceof Field f) names.add(strip(f.sig.label) + "." + f.label);
-                return super.visit(x);
-            }
-
-            @Override
-            public Object visit(Sig x) {
-                if (!x.builtin) names.add(strip(x.label));
-                return null;
-            }
-
-            @Override
-            public Object visit(Field x) {
-                names.add(strip(x.sig.label) + "." + x.label);
-                return null;
-            }
-
-            @Override
-            public Object visit(ExprCall x) throws Err {
-                names.add(strip(x.fun.label));
-                return super.visit(x);
-            }
-        });
-        return new ArrayList<>(names);
+        return new Json().put("line", pos.y);
     }
 
     private static final Set<ExprUnary.Op> TIME_OF_ONE = EnumSet.of(ExprUnary.Op.ALWAYS, ExprUnary.Op.EVENTUALLY,
@@ -277,20 +243,17 @@ public final class FourLoopsRunner {
     private static Json describe(CompModule world, Map<String, String> sources, String root) {
         List<Json> sigs = new ArrayList<>();
         List<Json> functions = new ArrayList<>();
-        List<Json> facts = new ArrayList<>();
         List<Json> assertions = new ArrayList<>();
         for (CompModule module : world.getAllReachableModules()) {
             // A module's path() is its alias in the `open`; its span names its file.
             if (!own(module.span().filename, root)) continue;
             for (Sig sig : module.getAllSigs()) sigs.add(sig(sig));
-            for (Pair<String, Expr> fact : module.getAllFacts())
-                facts.add(new Json().put("name", fact.a).put("span", span(fact.b.span())).put("refs", refs(fact.b)));
             for (Assert assertion : module.getAllAssertions())
-                assertions.add(new Json().put("name", assertion.label).put("span", span(assertion.pos)).put("refs", refs(assertion.expr)));
+                assertions.add(new Json().put("name", assertion.label).put("span", span(assertion.pos)));
         }
         for (Func function : functions(world, root)) {
             Json json = new Json().put("name", strip(function.label)).put("span", span(function.pos)).put("pred", function.isPred)
-                    .put("params", function.count()).put("refs", refs(function.getBody()));
+                    .put("params", function.count());
             if (!function.isPred) json.put("returns", function.returnDecl.type().toString());
             functions.add(json);
         }
@@ -304,10 +267,8 @@ public final class FourLoopsRunner {
                     .put("check", command.check).put("expects", command.expects).put("scope", scope.isEmpty() ? "for 3" : scope)
                     .put("span", span(command.pos)));
         }
-        List<String> files = new ArrayList<>();
-        for (String file : sources.keySet()) if (own(file, root)) files.add(file);
-        return new Json().put("files", files).put("time", time(world, sources, root)).put("sigs", sigs).put("functions", functions)
-                .put("facts", facts).put("assertions", assertions).put("commands", commands);
+        return new Json().put("time", time(world, sources, root)).put("sigs", sigs).put("functions", functions)
+                .put("assertions", assertions).put("commands", commands);
     }
 
     private static Json sig(Sig sig) throws Err {
@@ -316,16 +277,10 @@ public final class FourLoopsRunner {
         if (sig instanceof SubsetSig subset) for (Sig parent : subset.parents) parents.add(strip(parent.label));
         else if (sig instanceof PrimSig prim && prim.parent != null) parents.add(strip(prim.parent.label));
         List<Json> fields = new ArrayList<>();
-        Set<String> refs = new LinkedHashSet<>();
-        for (Field field : sig.getFields()) {
-            fields.add(new Json().put("name", strip(sig.label) + "." + field.label).put("span", span(field.span()))
-                    .put("type", field.type().toString()).put("var", field.isVariable != null));
-            refs.addAll(refs(field.decl().expr));
-        }
-        for (Expr fact : sig.getFacts()) refs.addAll(refs(fact));
-        return new Json().put("name", strip(sig.label)).put("span", span(sig.span())).put("abstract", sig.isAbstract != null)
-                .put("multiplicity", multiplicity).put("var", sig.isVariable != null).put("subset", sig instanceof SubsetSig)
-                .put("parents", parents).put("fields", fields).put("refs", new ArrayList<>(refs));
+        for (Field field : sig.getFields())
+            fields.add(new Json().put("name", strip(sig.label) + "." + field.label).put("type", field.type().toString()));
+        return new Json().put("name", strip(sig.label)).put("multiplicity", multiplicity).put("subset", sig instanceof SubsetSig)
+                .put("parents", parents).put("fields", fields);
     }
 
     /**
