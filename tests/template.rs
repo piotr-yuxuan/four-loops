@@ -467,12 +467,17 @@ fn a_new_project_is_added_to_git_whole() {
         let left: Vec<&String> = status.iter().filter(|line| !line.starts_with("A  ")).collect();
         assert!(left.len() == 1 && left[0].ends_with(file), "{left:?}");
     }
-    // Outside a repository too.
-    let project = Project::new();
-    std::fs::remove_dir_all(project.root().join(".git")).unwrap();
-    project.write("photos/notes.txt", "To do.\n");
-    let line = line(&at(&project, "photos", "four-loops init python").stdout());
-    assert!(line.starts_with("git init && git add '") && !line.contains("notes.txt"), "{line}");
+    // Outside a repository too, where git would also add a link, and another repository as one entry.
+    for (other, made) in
+        [("", "true"), ("notes.txt", "touch notes.txt"), ("a-link", "ln -s .. a-link"), ("clone", "git init -q clone")]
+    {
+        let project = Project::new();
+        std::fs::remove_dir_all(project.root().join(".git")).unwrap();
+        let line = line(&at(&project, "photos", &format!("{made} && four-loops init python")).stdout());
+        let whole = line == "git init && git add -A";
+        assert!(whole == other.is_empty() && line.starts_with("git init && git add "), "{other}: {line}");
+        assert!(other.is_empty() || !line.contains(other), "{line}");
+    }
 }
 
 /// `git add -A` would pass over it without a word.

@@ -280,8 +280,13 @@ impl Given {
         let written: Vec<&String> = self.files.iter().filter(kept).map(|(file, _)| file).collect();
         if !written.is_empty() {
             let (begin, alone) = if repository.is_none() {
-                let is_new = |file: &PathBuf| written.contains(&&path::relative(&self.root, file));
-                ("git init && ", file::below(&self.root).is_ok_and(|there| there.iter().all(is_new)))
+                // Links and other repositories too, which `file::below` leaves out: git would add them.
+                let mut there = ignore::WalkBuilder::new(&self.root).standard_filters(false).build();
+                let is_new = |entry: ignore::DirEntry| {
+                    entry.file_type().is_some_and(|kind| kind.is_dir())
+                        || written.contains(&&path::relative(&self.root, entry.path()))
+                };
+                ("git init && ", there.all(|entry| entry.is_ok_and(is_new)))
             } else {
                 let others: Vec<String> = written.iter().map(|file| format!(":(exclude,literal){file}")).collect();
                 let others: Vec<&str> = others.iter().map(String::as_str).collect();
