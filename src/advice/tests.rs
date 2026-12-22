@@ -368,6 +368,10 @@ fn asking_gives_the_names_that_hold_the_word() {
     assert_eq!(given.len(), 1, "the plural that is asked is not the word");
     let given = answered("outcome", &files);
     assert_eq!((given.len(), given.last().unwrap().as_str()), (1 + 1 + 20 + 1, "and 14 more"));
+    // Twenty are all shown, and none are more.
+    let twenty: String = (0..20).map(|at| format!("fn outcome_{at}() {{}}\n")).collect();
+    let given = answered("outcome", &[("src/twenty.rs", None, &twenty)]);
+    assert_eq!((given.len(), given.last().unwrap().as_str()), (1 + 1 + 20, "src/twenty.rs:20: outcome_19 (function)"));
 }
 
 #[test]

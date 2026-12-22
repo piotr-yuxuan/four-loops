@@ -201,6 +201,14 @@ fn a_story_that_a_run_names_is_left_to_it() {
     assert_eq!(found(&never), Vec::<String>::new(), "a predicate declared on purpose never to hold");
 }
 
+/// It is no action: only a predicate with parameters is searched for values, or noted when Alloy cannot.
+#[test]
+fn a_predicate_without_parameters_is_left_alone() {
+    let run = project("sig A {}\npred never { some A and no A }\n", "").run(&["check"], "");
+    assert_eq!(run.code(), 0, "{}", run.stdout());
+    assert!(!run.stdout().contains("never:"), "{}", run.stdout());
+}
+
 #[test]
 fn a_predicate_that_alloy_cannot_run_costs_no_other_verdict() {
     let claims = "sig Item {}\nsig State { held: set Item }\n\
@@ -333,6 +341,31 @@ fn claims_without_an_alloy_to_check_them_are_undecided() {
     }
 }
 
+/// `f` and `g` are one relation, which scope 3 cannot refute and which 80 atoms take too long to settle.
+#[test]
+fn a_pair_whose_confirming_run_passes_its_deadline_is_undecided() {
+    let claims = "sig A { r: set A }\nfun f: A -> A { ^r }\nfun g: A -> A { r.*r }\n";
+    let run = project(claims, &format!("{HURRIED}confirm_scope = 80\n")).run(&["check"], "");
+    let output = run.stdout();
+    assert_eq!(run.code(), 3, "{output}");
+    assert!(output.contains("undecided: a command passed its deadline of 1 s"), "{output}");
+    assert!(!output.contains("one idea is declared twice"), "scope 80 was never decided:\n{output}");
+}
+
+#[test]
+fn a_java_that_stops_is_quoted() {
+    let project = project("sig Shelf {}\n", "");
+    project.write("jdk/bin/java", "#!/bin/sh\necho 'main INFO starting' >&2\necho 'Error: no room' >&2\nexit 1\n");
+    project.write("jdk/bin/javac", "#!/bin/sh\nexec \"$JAVAC\" \"$@\"\n");
+    let run = project
+        .shell("chmod +x jdk/bin/* && JAVAC=\"$JAVA_HOME/bin/javac\" JAVA_HOME=\"$PWD/jdk\" four-loops check --fresh");
+    assert_eq!(run.code(), 3, "{}", run.stdout());
+    let undecided = "note: claim: src/shelf/CONCEPT.als: undecided: ";
+    let note = run.stdout().lines().find_map(|line| line.strip_prefix(undecided).map(str::to_owned));
+    let note = note.unwrap_or_else(|| panic!("{}", run.stdout()));
+    assert!(note.contains("Error: no room") && !note.contains("INFO"), "{note}");
+}
+
 /// Runs `check --fresh` with none of the variables that name Alloy, after this shell line.
 fn check_without_variables(project: &Project, before: &str) -> common::Run {
     let unset = "unset FOUR_LOOPS_ALLOY_JAR JAVA_HOME FOUR_LOOPS_ALLOY_NATIVE XDG_DATA_HOME";
@@ -455,6 +488,24 @@ fn several_concepts_start_one_jvm() {
     let java = CountedJava::new();
     let run = java.check(&project);
     assert_eq!((run.code(), java.starts()), (0, 1), "{}\n{}", run.stdout(), run.stderr());
+}
+
+/// The line on the claims is about those of all the concepts: the checks that passed, among all, and Alloy's time.
+#[test]
+fn the_line_on_the_claims_adds_up_every_concept() {
+    let project = project("sig Shelf {}\n", "");
+    let counts = || {
+        let line = summary(&project.run(&["check"], ""));
+        let numbers = line.split(' ').filter_map(|word| word.parse::<usize>().ok()).collect::<Vec<_>>();
+        let [passed, checks, milliseconds] = numbers[..] else { panic!("three numbers: {line}") };
+        assert!(milliseconds > 0, "{line}");
+        (passed, checks)
+    };
+    let (passed, checks) = counts();
+    assert!(checks > 0 && passed == checks, "{passed} of {checks}");
+    project.concept("loan", &common::entry("Loan"), Some("sig Loan {}\nassert Kept { some Loan }\ncheck Kept\n"));
+    let (passed, of_both) = counts();
+    assert!(of_both > checks + 1 && passed == of_both - 1, "{passed} of {of_both}, one of which breaks");
 }
 
 #[test]
@@ -771,6 +822,14 @@ fn a_claim_that_does_not_break_is_not_asked() {
         assert_eq!(ask(claim).code(), status, "{claim}: {}", ask(claim).stderr());
     }
     assert!(!project.root().join(".four-loops/questions").exists());
+}
+
+/// It breaks when any of its checks does, such as the larger of two scopes.
+#[test]
+fn a_claim_checked_at_two_scopes_is_asked_when_it_breaks_at_one() {
+    let project = project("sig A {}\nassert Few { lone A }\ncheck Few for 1\ncheck Few for 3\n", "");
+    project.run(&["question", "ask", "few", "--claim", "shelf.Few"], "").lines(0);
+    assert!(project.read(".four-loops/questions/few.toml").contains("Few breaks"));
 }
 
 /// Each file stops the check before its claims, whose names say nothing yet: the refusal gives the reason.

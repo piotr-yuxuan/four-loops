@@ -1,0 +1,4 @@
+# For cargo-mutants, the one use of nextest here: the unit tests first, the quickest to notice a mutant.
+[[profile.default.overrides]]
+filter = 'test(/::tests::/)'
+priority = 100

@@ -122,10 +122,6 @@ pub struct Report {
     pub undecided: usize,
     /// Clauses of every translation to SAT, added up: what symbolic bounds inflate.
     pub clauses: u64,
-    /// Milliseconds spent by the runner, by kind of check.
-    pub time: BTreeMap<String, u128>,
-    /// The slowest commands, with their milliseconds and scope, slowest first.
-    pub slowest: Vec<(String, u128)>,
     /// The solver that ran, and how its native library was built.
     pub solver: String,
     /// Why the solver asked for did not run, when it did not.
@@ -306,14 +302,6 @@ impl<'a> Checks<'a> {
         self.report.verdicts.last_mut().expect("just added")
     }
 
-    /// Counts a command's time, and keeps the five slowest.
-    fn record(&mut self, kind: Kind, label: String, ms: u128) {
-        *self.report.time.entry(kind.word().to_owned()).or_default() += ms;
-        self.report.slowest.push((label, ms));
-        self.report.slowest.sort_by_key(|(_, ms)| std::cmp::Reverse(*ms));
-        self.report.slowest.truncate(5);
-    }
-
     /// Runs a command; after a timeout, starts the runner again and answers None, undecided.
     /// An instance found for another check tells apart the pairs whose values it separates;
     /// the distinctness check removes its own, in [`Checks::separate`].
@@ -332,8 +320,6 @@ impl<'a> Checks<'a> {
         match self.runner.exec(&request) {
             Ok(answer) => {
                 self.report.clauses += answer["clauses"].as_u64().unwrap_or(0);
-                let ms = u128::from(answer["ms"].as_u64().unwrap_or(0));
-                self.record(ask.kind, format!("{} at scope {}", ask.label, ask.scope), ms);
                 let reuse = ask.kind != Kind::Distinct && ask.module == "main" && self.context.setup.settings.shortcuts;
                 if reuse && satisfiable(&answer) {
                     let apart = told_apart(&self.pairs, &self.probes, &answer["probes"]);
@@ -678,8 +664,6 @@ impl<'a> Checks<'a> {
                 }
                 Err(error) => return Err(error),
             };
-            let ms = u128::from(answer["ms"].as_u64().unwrap_or(0));
-            self.record(Kind::Asserted, format!("asserted: {}, at its own scope", command.label), ms);
             let wanted = match command.expects {
                 -1 => !command.check,
                 expects => expects > 0,
