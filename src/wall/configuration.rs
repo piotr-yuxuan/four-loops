@@ -26,6 +26,9 @@ pub enum OutOfStep {
     Otherwise,
 }
 
+/// The line of a file's head that says who wrote it.
+const WRITTEN: &str = "# Written by `four-loops page`: an edit here is lost.";
+
 /// How the line begins that names the concepts' folders from which a file was written.
 const FOLDERS: &str = "# Concepts' folders: ";
 
@@ -68,7 +71,7 @@ impl Walls {
         (!folders.is_empty() && !rules.is_empty()).then(|| {
             format!(
                 "# From the project's root, without an absolute path: {command}\n\
-                 # Written by `four-loops page`: an edit here is lost.\n\
+                 {WRITTEN}\n\
                  # `four-loops check` is the judge. This file does not see {limits}.\n\
                  {FOLDERS}{}\n{rules}",
                 folders.join(", ")
@@ -77,10 +80,13 @@ impl Walls {
     }
 
     /// How the configuration of a tool, as it is written if it is, differs from what these walls give; nothing
-    /// when they are in step, or when there is nothing to write.
+    /// when they are in step. Where they give none, one that four-loops wrote is left over, and another is not
+    /// its own.
     pub fn out_of_step(&self, tool: Tool, written: Option<&str>) -> Option<OutOfStep> {
-        self.configuration(tool)?;
         let written = written.unwrap_or_default().replace("\r\n", "\n");
+        if self.configuration(tool).is_none() && !written.lines().any(|line| line == WRITTEN) {
+            return None;
+        }
         let folders = written.lines().find_map(|line| line.strip_prefix(FOLDERS)).unwrap_or_default();
         let concepts: BTreeSet<PathBuf> =
             folders.split(", ").filter(|folder| !folder.is_empty()).map(PathBuf::from).collect();

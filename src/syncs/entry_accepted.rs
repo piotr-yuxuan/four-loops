@@ -17,15 +17,15 @@ use crate::shared::path;
 
 /// Writes again what is made from the entries that the owner accepted: the page, the folders' files, the walls'
 /// configuration. It is called after each acceptance, one that ends included, with the project read again.
-/// It gives the files that it wrote, from the root, which the line for git then keeps too. An acceptance stands
-/// even where nothing can be written, such as while another entry does not read.
-pub fn after(project: &Project) -> Result<Vec<String>, String> {
+/// It gives the files that it changed, which the line for git then keeps too. An acceptance stands even where
+/// nothing can be written, such as while another entry does not read.
+pub fn after(project: &Project) -> Result<entry_revised::Mended, String> {
     match entry_revised::write(project) {
-        Ok(written) => Ok(written),
+        Ok(mended) => Ok(mended),
         Err(Stop::Unable(reason)) => Err(reason),
         Err(Stop::Refused(reason)) => {
             terminal::show(&format!("The page and the walls stay as they were, {reason}\n"));
-            Ok(Vec::new())
+            Ok(entry_revised::Mended::default())
         }
     }
 }
@@ -340,7 +340,9 @@ impl Changed {
 
     /// Runs `after` on the project as an acceptance leaves it.
     fn followed(&mut self, project: &Project) -> Result<(), String> {
-        self.written.extend(after(&Project::read(&project.root)?)?);
+        let mended = after(&Project::read(&project.root)?)?;
+        self.written.extend(mended.written);
+        self.removed.extend(mended.removed);
         Ok(())
     }
 

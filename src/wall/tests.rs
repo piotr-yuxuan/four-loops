@@ -633,6 +633,19 @@ fn a_configuration_is_written_only_where_it_holds_a_rule() {
 }
 
 #[test]
+fn a_configuration_left_over_is_out_of_step_until_it_is_removed() {
+    let rust: Vec<(&str, &str)> = RUST.iter().map(|other| (*other, "")).collect();
+    let all = walls("src", &rust);
+    let text = all.configuration(Tool::AstGrep).unwrap();
+    let none = Walls { concepts: BTreeSet::new(), ..all.clone() };
+    let gone = OutOfStep::Folders(all.concepts.iter().cloned().collect());
+    assert_eq!(none.out_of_step(Tool::AstGrep, Some(&text)), Some(gone));
+    assert_eq!(none.out_of_step(Tool::AstGrep, Some(&format!("{text}#\r\n"))), Some(OutOfStep::Otherwise));
+    assert_eq!(none.out_of_step(Tool::AstGrep, None), None, "nothing is there");
+    assert_eq!(none.out_of_step(Tool::AstGrep, Some("rule: {}\n")), None, "it is somebody else's");
+}
+
+#[test]
 fn the_head_of_a_configuration_gives_its_command_and_its_folders() {
     for (tool, root, file, command, folders) in [
         (

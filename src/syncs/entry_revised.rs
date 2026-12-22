@@ -19,21 +19,32 @@ pub struct OutOfStep {
     pub awaits: bool,
 }
 
+/// The files made from the entries that changed, from the root.
+#[derive(Default)]
+pub struct Mended {
+    pub written: Vec<String>,
+    /// Those for which the entries give nothing any more.
+    pub removed: Vec<String>,
+}
+
 /// Writes again what is made from the entries, and says which files changed.
 pub fn page(project: &Project) -> Result<u8, Stop> {
-    let written = write(project)?;
-    if written.is_empty() {
+    let mended = write(project)?;
+    if mended.written.is_empty() && mended.removed.is_empty() {
         println!("Everything is in step with the entries: nothing is written.");
     }
-    for file in written {
+    for file in mended.written {
         println!("written: {file}");
+    }
+    for file in mended.removed {
+        println!("removed: {file}");
     }
     Ok(0)
 }
 
-/// Writes each file made from the entries that is not what they give, and gives these files, from the root. It
-/// writes none at all while an entry does not read, or while the marks of the page are no pair.
-pub fn write(project: &Project) -> Result<Vec<String>, Stop> {
+/// Writes each file made from the entries that is not what they give, removes what they give no more, and gives
+/// these files. It changes none at all while an entry does not read, or while the marks of the page are no pair.
+pub fn write(project: &Project) -> Result<Mended, Stop> {
     let mut problems = Vec::new();
     for found in &project.concepts {
         let file = format!("{}/{}", found.concept.folder, concept::FILE);
@@ -50,16 +61,25 @@ pub fn write(project: &Project) -> Result<Vec<String>, Stop> {
     let mut files = vec![(host, put)];
     files.extend(folder_files(project).map(|(_, file)| (file, page::folder_file(concept::FILE))));
     let (walls, _) = walls(project)?;
-    let configured = |tool: wall::Tool| Some((tool.file().to_owned(), walls.configuration(tool)?));
-    files.extend(wall::Tool::ALL.into_iter().filter_map(configured));
-    let mut written = Vec::new();
+    let mut mended = Mended::default();
+    for tool in wall::Tool::ALL {
+        let file = tool.file().to_owned();
+        match walls.configuration(tool) {
+            Some(text) => files.push((file, text)),
+            None if walls.out_of_step(tool, project.text(&file)?.as_deref()).is_some() => mended.removed.push(file),
+            None => {}
+        }
+    }
     for (file, text) in files {
         if !holds(project, &file, &text)? {
             project.write(&file, &text)?;
-            written.push(file);
+            mended.written.push(file);
         }
     }
-    Ok(written)
+    for file in &mended.removed {
+        project.remove(file)?;
+    }
+    Ok(mended)
 }
 
 /// Compares the page and the folders' files with the entries, but the line of an entry that does not read; or says

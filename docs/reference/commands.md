@@ -70,8 +70,8 @@ It prints, in this order:
 
 `four-loops page` writes [the page](page.md), the `CLAUDE.md` of each concept's folder and [the walls'
 configuration](walls.md#the-walls-in-an-editor-and-in-ci), and prints one line for each file that it
-changed, `written: AGENTS.md`. A file that is in step is left alone. `four-loops accept` does the same after
-each acceptance.
+changed, `written: AGENTS.md`, or `removed:` for a configuration that would hold no rule any more. A file
+that is in step is left alone. `four-loops accept` does the same after each acceptance.
 
 It writes nothing at all, says why and exits 1 when a `CONCEPT.md` does not read, or when the marks of the
 page are not one pair.

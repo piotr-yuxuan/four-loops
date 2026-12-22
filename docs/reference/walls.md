@@ -119,7 +119,9 @@ writes the same rule in two files, whose first line gives the command:
 | `.four-loops/walls/import-linter.ini` | Python | `lint-imports .four-loops/walls/import-linter.ini`, after `PYTHONPATH=src` where the packages lie in `src/` |
 
 Each is written when it would hold a rule: for Rust, when the concepts' folders are in a crate; for Python,
-when the folder of a concept, or the shared one, holds an `__init__.py`.
+when the folder of a concept, or the shared one, holds an `__init__.py`. One that four-loops wrote and that
+would hold no rule any more is out of step, and `four-loops page` removes it; a file of that name without
+the head that four-loops writes is left alone.
 
 Run ast-grep from the project's root and without an absolute path: from another folder, it finds nothing
 and passes. For an editor, `ruleDirs: [.four-loops/walls]` in the project's `sgconfig.yml` names the same
