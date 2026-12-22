@@ -48,8 +48,9 @@ A schedule of the work to come, nor a record of what the work printed.
 Deciding how a piece of work ended.
 ```
 
-- A word to use is one line: `- word`; or `- word: what it means here`, where it names a part of the concept.
-- A word to avoid is one line too: `- word: say replacement`, with a note after a comma if one is needed;
+- A word to use is one bullet: `- word`; or `- word: what it means here`, where it names a part of the concept. Indent
+  its further lines.
+- A word to avoid is one bullet too: `- word: say replacement`, with a note after a comma if one is needed;
   `- word: why`, when nothing replaces it; or the word alone.
 - *Generic over* names what the concept acts on and knows only by its identity, another concept's things
   above all: "Jobs: a loan needs to know which one, and no more of it."
