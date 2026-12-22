@@ -1,11 +1,12 @@
 # Commands
 
 `four-loops <command> [options]`. A command works on the project of the current folder ([where the
-project is](settings.md#where-the-project-is)). `four-loops --help` lists the commands, and
+project is](settings.md#where-the-project-is)); `init` makes the current folder one. `four-loops --help` lists the commands, and
 `four-loops --version` gives the version.
 
 | Command | Does |
 |---|---|
+| `init <rust\|python>` | Gives the current folder, a new project or one that has code, all that four-loops needs ([the template](template.md)). |
 | `check [--fresh]` | Says what is wrong with the project's concepts ([below](#check)). `--fresh` asks Alloy again what the cache already knows. |
 | `page` | Writes again what is made from the entries: the page, the file of each concept's folder, the walls' configuration ([below](#page)). |
 | `accept [<concept>]` | Shows the owner what awaits them, and takes `yes` or `no` ([acceptance](acceptance.md#accept)). |

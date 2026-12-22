@@ -1,0 +1,543 @@
+//! `four-loops init`, in new projects and in projects that have code. Expectations come from
+//! `docs/reference/template.md`, and those on the deny rules from `docs/reference/hook.md` too.
+
+mod common;
+
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+
+use common::{Project, Run};
+use serde_json::{Value, json};
+
+const SETTINGS: &str = ".claude/settings.json";
+
+/// What every project is given.
+const COMMON: [&str; 15] = [
+    ".claude/agents/cold-reader.md",
+    ".claude/settings.json",
+    ".claude/skills/cold-reader/SKILL.md",
+    ".claude/skills/concept-design/SKILL.md",
+    ".claude/skills/concept-design/claims.md",
+    ".claude/skills/concept-design/criteria.md",
+    ".claude/skills/concept-design/example.md",
+    "AGENTS.md",
+    "CLAUDE.md",
+    "docs/explanation/index.md",
+    "docs/how-to/index.md",
+    "docs/index.md",
+    "docs/reference/index.md",
+    "docs/tutorials/index.md",
+    "four-loops.toml",
+];
+
+/// Runs a command in a folder of the project, `four-loops` on its `PATH`.
+fn at(project: &Project, folder: &str, command: &str) -> Run {
+    project.shell(&format!("mkdir -p '{folder}' && cd '{folder}' && {command}"))
+}
+
+/// Every file of the project but those of git, of its home and of a build, with its bytes or where the link leads, by its
+/// path.
+fn files(project: &Project) -> BTreeMap<PathBuf, Vec<u8>> {
+    let apart = [".git", ".home", "target", "__pycache__"];
+    let mut found = BTreeMap::new();
+    let mut folders = vec![project.root().to_owned()];
+    while let Some(folder) = folders.pop() {
+        for entry in std::fs::read_dir(folder).unwrap() {
+            let entry = entry.unwrap();
+            let (path, kind) = (entry.path(), entry.file_type().unwrap());
+            if apart.contains(&entry.file_name().to_str().unwrap()) {
+                continue;
+            } else if kind.is_dir() {
+                folders.push(path);
+            } else {
+                let link = std::fs::read_link(&path).map(|to| to.into_os_string().into_encoded_bytes());
+                let content = link.or_else(|_| std::fs::read(&path)).unwrap();
+                found.insert(path.strip_prefix(project.root()).unwrap().to_owned(), content);
+            }
+        }
+    }
+    found
+}
+
+/// The files that a run says it created, completed or left, as this word says.
+fn told<'a>(stdout: &'a str, fate: &str) -> Vec<&'a str> {
+    let begin = format!("{fate}: ");
+    stdout.lines().filter_map(|line| line.strip_prefix(&begin)).collect()
+}
+
+/// A new project, in a folder whose name neither cargo nor Python takes, once `init` has made it: it holds
+/// every file that is common and these, and no other; and its line for git keeps it whole.
+fn new_project(language: &str, more: &[&str]) -> Project {
+    let project = Project::new();
+    let folder = "2026 Photos";
+    let run = at(&project, folder, &format!("git init -q && four-loops init {language}"));
+    assert_eq!((run.code(), run.stderr()), (0, String::new()), "{}", run.stdout());
+    let mut expected = [&COMMON, more].concat();
+    expected.sort_unstable();
+    let stdout = run.stdout();
+    assert_eq!(told(&stdout, "created"), expected);
+    let there: Vec<PathBuf> = files(&project).into_keys().filter(|file| file.starts_with(folder)).collect();
+    assert_eq!(there, expected.iter().map(|file| Path::new(folder).join(file)).collect::<Vec<_>>());
+    assert!(!stdout.contains("completed: ") && !stdout.contains("own check"), "{stdout}");
+
+    let add = stdout.lines().find(|line| line.starts_with("git add ")).expect("a line for git");
+    let kept = at(&project, folder, &format!("{add} && git status --porcelain -uall"));
+    assert_eq!(kept.lines(0).iter().find(|line| !line.starts_with("A  ")), None);
+    project
+}
+
+/// Asserts that the own check of a new project passes: its tests, which say this, then four-loops, with every
+/// claim, and with the example alone for the owner to accept. Where four-loops is not installed, it says so.
+fn passes_its_own_check(project: &Project, tests: &str) {
+    common::alloy();
+    let folder = "2026 Photos";
+    // Not as a part of the `make` that may run these tests.
+    let check = at(project, folder, "env -u MAKELEVEL -u MAKEFLAGS make check 2>&1");
+    let said = check.stdout();
+    assert_eq!(check.code(), 0, "{said}");
+    assert!(said.contains(tests), "{said}");
+    let lines: Vec<&str> = said.lines().collect();
+    assert!(lines.contains(&"awaiting the owner: acceptance: Run was never accepted"), "{said}");
+    assert!(said.contains("claims: 10 of 10 checks passed"), "{said}");
+    assert!(lines.last().unwrap().starts_with("passed; 1 awaits the owner: "), "{said}");
+    assert!(!said.contains("note: ") && !said.contains(": page: ") && !said.contains(": wall: "), "{said}");
+    let bare = at(project, folder, "sed -n 's/^\\t@if/if/p' Makefile | PATH=/nowhere /bin/sh");
+    assert_eq!(bare.lines(0), ["four-loops is not installed: entries and walls not checked"]);
+}
+
+#[test]
+fn a_new_rust_project_builds_passes_and_checks() {
+    let more = [
+        ".four-loops/walls/ast-grep.yml",
+        ".gitignore",
+        "Cargo.toml",
+        "Makefile",
+        "src/lib.rs",
+        "src/run/CLAUDE.md",
+        "src/run/CONCEPT.als",
+        "src/run/CONCEPT.md",
+        "src/run/mod.rs",
+        "src/shared/mod.rs",
+        "src/syncs/mod.rs",
+        "tests/run.rs",
+    ];
+    let project = new_project("rust", &more);
+    passes_its_own_check(&project, "test a_run_ends_once ... ok");
+    let read = |file: &str| project.read(&format!("2026 Photos/{file}"));
+    assert!(read("Cargo.toml").contains("name = \"project-2026-photos\"\n"));
+    assert_eq!(folders(&read("four-loops.toml")), ["src", "src/syncs", "src/shared"]);
+    assert_eq!(read("CLAUDE.md"), "@AGENTS.md\n");
+    assert!(read("AGENTS.md").contains("- **Run** (`src/run/`): "));
+    let format = at(&project, "2026 Photos", "cargo fmt --check");
+    assert_eq!(format.code(), 0, "{}", format.stdout());
+}
+
+#[test]
+fn a_new_python_project_passes_and_checks() {
+    let more = [
+        ".four-loops/walls/import-linter.ini",
+        ".gitignore",
+        "Makefile",
+        "pyproject.toml",
+        "src/project_2026_photos/__init__.py",
+        "src/project_2026_photos/run/CLAUDE.md",
+        "src/project_2026_photos/run/CONCEPT.als",
+        "src/project_2026_photos/run/CONCEPT.md",
+        "src/project_2026_photos/run/__init__.py",
+        "src/project_2026_photos/shared/__init__.py",
+        "src/project_2026_photos/syncs/__init__.py",
+        "tests/test_run.py",
+    ];
+    let project = new_project("python", &more);
+    passes_its_own_check(&project, "Ran 2 tests in ");
+    let read = |file: &str| project.read(&format!("2026 Photos/{file}"));
+    assert!(read("pyproject.toml").contains("name = \"project-2026-photos\"\n"));
+    let package = "src/project_2026_photos";
+    let [concepts, syncs, shared] = folders(&read("four-loops.toml"));
+    assert_eq!([concepts, syncs, shared], [package, &format!("{package}/syncs"), &format!("{package}/shared")]);
+    assert!(read(SETTINGS).contains(&format!("\"Edit(**/{package}/**/CONCEPT.md)\"")));
+}
+
+/// The three folders of a `four-loops.toml`: the concepts', the synchronizations', the shared one.
+fn folders(settings: &str) -> [String; 3] {
+    let settings: toml::Table = toml::from_str(settings).unwrap();
+    ["concepts", "syncs", "shared"].map(|key| settings[key].as_str().unwrap().to_owned())
+}
+
+/// Each claim of the example says something, since it breaks once an action is spoiled, and no condition of an
+/// action is one that no claim needs.
+#[test]
+fn each_claim_of_the_example_can_break() {
+    common::alloy();
+    let project = Project::new();
+    at(&project, "photos", "four-loops init rust").lines(0);
+    let file = "photos/src/run/CONCEPT.als";
+    let claims = project.read(file);
+    for (from, to, broken) in [
+        ("  r in pre.started and no pre.outcome[r]\n", "  r in pre.started\n", vec!["EndsOnce", "ToldLater"]),
+        ("  r in pre.started and no pre.outcome[r]\n", "  no pre.outcome[r]\n", vec!["StartedFirst"]),
+        ("pre.outcome ++ r -> o\n", "pre.outcome\n", vec!["Story", "ToldLater"]),
+        ("  post.outcome = pre.outcome\n", "", vec!["EndsOnce", "StartedFirst", "ToldLater"]),
+    ] {
+        assert_eq!(claims.matches(from).count(), 1, "{from}");
+        project.write(file, &claims.replace(from, to));
+        let said = at(&project, "photos", "four-loops check").stdout();
+        let named = ["EndsOnce", "StartedFirst", "Story", "ToldLater"];
+        let error = |name: &&str| {
+            let mut errors = said.lines().filter(|line| line.starts_with("error: claim: "));
+            errors.any(|line| line.contains(&format!(": {name}: ")))
+        };
+        assert_eq!(named.into_iter().filter(error).collect::<Vec<_>>(), broken, "{to:?}:\n{said}");
+    }
+}
+
+/// Settings that a project has already, with two spaces, its keys in no order of the alphabet, and one of the
+/// template's rules.
+const THEIRS: &str = r#"{
+  "model": "opus",
+  "permissions": {
+    "deny": [
+      "Read(.env)",
+      "Edit(**/.four-loops/**)"
+    ],
+    "allow": [
+      "Bash(make check)"
+    ]
+  },
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "./done.sh"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "./guard.sh"
+          }
+        ]
+      }
+    ]
+  },
+  "env": {
+    "A": "1"
+  }
+}
+"#;
+
+/// A project in Python with years of code: a package, instructions for agents, settings and documentation.
+fn with_code() -> Project {
+    let project = Project::new();
+    project.write("src/photos/__init__.py", "");
+    project.write("src/photos/run.py", "RUNS = []\n");
+    project.write("pyproject.toml", "[project]\nname = \"photos\"\n");
+    project.write("Makefile", "check:\n\ttrue\n");
+    project.write("docs/guide.md", "# A guide\n");
+    project.write("AGENTS.md", "# Photos\n\nRun `make check`.\n");
+    project.write("CLAUDE.md", "Speak French.\n");
+    project.write(SETTINGS, THEIRS);
+    project.write(".claude/skills/cold-reader/SKILL.md", "Ours.\n");
+    project.commit("Years of code");
+    project
+}
+
+#[test]
+fn a_project_that_has_code_is_told_what_became_of_each_file() {
+    let project = with_code();
+    let stdout = project.ok(&["init", "python"]);
+    let (completed, left) = ([SETTINGS, "AGENTS.md", "CLAUDE.md"], [".claude/skills/cold-reader/SKILL.md", "docs/"]);
+    assert_eq!(told(&stdout, "completed"), completed);
+    assert_eq!(told(&stdout, "left as it is"), left);
+    let created = COMMON
+        .into_iter()
+        .filter(|file| !completed.contains(file) && !left.contains(file) && !file.starts_with("docs/"));
+    assert_eq!(told(&stdout, "created"), created.collect::<Vec<_>>(), "neither the example nor its build");
+    assert!(stdout.contains("\nif command -v four-loops >/dev/null; then four-loops check; else echo "), "{stdout}");
+}
+
+#[test]
+fn a_project_keeps_what_it_had() {
+    let project = with_code();
+    let before = files(&project);
+    let stdout = project.ok(&["init", "python"]);
+    let mut after = files(&project);
+    for file in told(&stdout, "created") {
+        assert!(after.remove(Path::new(file)).is_some(), "{file}");
+    }
+    let completed = told(&stdout, "completed");
+    let differs = |file: &&PathBuf| before.get(*file) != after.get(*file);
+    let differing: Vec<&PathBuf> = after.keys().filter(differs).collect();
+    assert_eq!(differing, completed.iter().map(Path::new).collect::<Vec<_>>());
+    assert_eq!(after.len(), before.len(), "no file is gone, and none came unsaid");
+
+    assert!(project.read("AGENTS.md").starts_with("# Photos\n\nRun `make check`.\n\n<!-- four-loops:page"));
+    assert_eq!(project.read("CLAUDE.md"), "Speak French.\n\n@AGENTS.md\n");
+    assert_eq!(folders(&project.read("four-loops.toml")), ["src/photos", "src/photos/syncs", "src/photos/shared"]);
+    assert_eq!(project.run(&["check"], "").code(), 0);
+}
+
+#[test]
+fn settings_that_are_completed_keep_every_line_in_its_order() {
+    let project = with_code();
+    project.ok(&["init", "python"]);
+    let settings = project.read(SETTINGS);
+    let bare = |line: &str| line.trim_end_matches(',').to_owned();
+    let mut lines = settings.lines().map(bare);
+    for line in THEIRS.lines().map(bare) {
+        assert!(lines.any(|there| there == line), "{line:?} is gone, or out of its order:\n{settings}");
+    }
+    let settings: Value = serde_json::from_str(&settings).unwrap();
+    let deny = &settings["permissions"]["deny"];
+    let rules = ["Edit(**/src/photos/**/CONCEPT.md)", "Edit(**/src/photos/**/CONCEPT.als)"];
+    let owners = ["Bash(four-loops accept*)", "Bash(four-loops decline*)"];
+    let expected = [&["Read(.env)", "Edit(**/.four-loops/**)"], &rules[..], &owners[..]].concat();
+    assert_eq!(deny, &json!(expected), "the rule that was there is there once");
+    let asked = settings["permissions"]["allow"].as_array().unwrap();
+    for command in ["check", "page", "question ask", "question show", "question answer"] {
+        assert!(asked.contains(&json!(format!("Bash(four-loops {command}*)"))), "{command}");
+    }
+    let commands = |event: &str| -> Vec<Value> {
+        let entries = settings["hooks"][event].as_array().unwrap().iter();
+        entries.map(|entry| entry["hooks"][0]["command"].clone()).collect()
+    };
+    assert_eq!(commands("PreToolUse"), ["./guard.sh", "four-loops hook claude"]);
+    assert_eq!(commands("SubagentStart"), ["four-loops hook claude"]);
+    assert_eq!(commands("Stop"), ["./done.sh"]);
+}
+
+#[test]
+fn a_second_init_changes_nothing() {
+    for (project, language) in [(with_code(), "python"), (Project::new(), "rust"), (Project::new(), "python")] {
+        project.ok(&["init", language]);
+        let before = files(&project);
+        let stdout = project.ok(&["init", language]);
+        assert_eq!(files(&project), before);
+        assert!(!stdout.contains("created: ") && !stdout.contains("completed: "), "{stdout}");
+        assert!(!stdout.contains("git add"), "{stdout}");
+    }
+}
+
+#[test]
+fn a_package_that_cannot_be_told_is_left_to_be_set() {
+    for packages in [&[][..], &["photos", "tools"]] {
+        let project = Project::new();
+        project.write("src/main.py", "");
+        for package in packages {
+            project.write(&format!("src/{package}/__init__.py"), "");
+        }
+        let stdout = project.ok(&["init", "python"]);
+        assert_eq!(folders(&project.read("four-loops.toml")), ["src", "src/syncs", "src/shared"]);
+        for path in
+            ["`concepts = \"src/photos\"`", "`syncs = \"src/photos/syncs\"`", "`shared = \"src/photos/shared\"`"]
+        {
+            assert!(stdout.contains(path), "{stdout}");
+        }
+        // Once they are set, the deny rules follow them.
+        project.write("src/photos/__init__.py", "");
+        let settings = project.read("four-loops.toml").replace("\"src", "\"src/photos");
+        project.write("four-loops.toml", &settings);
+        project.ok(&["init", "python"]);
+        assert!(project.read(SETTINGS).contains("Edit(**/src/photos/**/CONCEPT.md)"));
+        assert_eq!(project.read("four-loops.toml"), settings);
+    }
+}
+
+/// Such as a workspace of cargo, whose crates have each a `src/` of their own.
+#[test]
+fn a_project_without_src_is_told_what_to_set() {
+    let project = Project::new();
+    project.write("Cargo.toml", "[workspace]\nmembers = [\"crates/*\"]\n");
+    project.write("crates/photos/src/lib.rs", "");
+    let run = project.run(&["init", "rust"], "");
+    assert_eq!(run.code(), 1, "there is no folder for the page to read yet");
+    assert!(run.stdout().contains("`concepts = \"src/photos\"`"), "{}", run.stdout());
+    assert!(run.stderr().contains("concepts = \"src\" names no folder"), "{}", run.stderr());
+    let settings = project.read("four-loops.toml").replace("\"src", "\"crates/photos/src");
+    project.write("four-loops.toml", &settings);
+    assert_eq!(told(&project.ok(&["init", "rust"]), "created"), ["AGENTS.md"]);
+}
+
+#[test]
+fn a_folder_below_the_git_root_is_told_where_to_start() {
+    let project = Project::new();
+    let run = at(&project, "services/photos", "four-loops init rust");
+    let folder = project.root().canonicalize().unwrap().join("services/photos");
+    let expected =
+        format!("Claude Code reads .claude/settings.json only in a session that starts in {}", folder.display());
+    assert_eq!(run.lines(0).last(), Some(&expected));
+    assert!(!run.stdout().contains("git init"), "it is in a repository");
+    let at_the_root = Project::new().ok(&["init", "rust"]);
+    assert!(!at_the_root.contains("a session that starts in"), "{at_the_root}");
+}
+
+#[test]
+fn a_folder_in_no_repository_is_given_one() {
+    let project = Project::new();
+    std::fs::remove_dir_all(project.root().join(".git")).unwrap();
+    let stdout = at(&project, "photos", "four-loops init python").stdout();
+    let line = stdout.lines().find(|line| line.contains("git add ")).expect("a line for git");
+    assert!(line.starts_with("git init && git add '"), "{line}");
+    assert!(!stdout.contains("a session that starts in"), "{stdout}");
+    assert_eq!(at(&project, "photos", line).code(), 0);
+}
+
+#[test]
+fn a_file_that_git_ignores_is_named_and_left_out_of_the_git_add() {
+    let project = Project::new();
+    project.write(".gitignore", "*.log\n/.claude/\n!/docs/\n");
+    let stdout = project.ok(&["init", "rust"]);
+    let ignored: Vec<&str> = stdout.lines().filter(|line| line.starts_with("git ignores ")).collect();
+    let skills = COMMON.iter().filter(|file| file.starts_with(".claude/"));
+    let expected = skills.map(|file| {
+        format!("git ignores {file}, by `/.claude/` in .gitignore, line 2: no worktree or clone will have it")
+    });
+    assert_eq!(ignored, expected.collect::<Vec<_>>());
+    let line = stdout.lines().find(|line| line.starts_with("git add ")).expect("a line for git");
+    assert!(!line.contains(".claude/") && line.contains("'docs/index.md'"), "{line}");
+    let status = project.shell(&format!("{line} && git status --porcelain -uall")).lines(0);
+    assert!(
+        status.iter().all(|line| line.starts_with("A  ") || line == " M .gitignore" || line == "?? .gitignore"),
+        "{status:?}"
+    );
+}
+
+/// Runs `init`, which says of this file that it lacks something and why, and does all the rest.
+#[track_caller]
+fn lacks(project: &Project, file: &str, reason: &str) {
+    let run = project.run(&["init", "rust"], "");
+    let error = run.stderr();
+    assert_eq!(run.code(), 1, "{error}");
+    assert!(error.lines().any(|line| line.contains(file) && line.contains(reason)), "{error}");
+    assert!(told(&run.stdout(), "created").contains(&"four-loops.toml"), "the rest is done: {}", run.stdout());
+}
+
+#[test]
+fn settings_that_do_not_parse_and_links_are_left_as_they_are() {
+    for (settings, reason) in [("// Ours\n{}\n", "line 1"), ("{ \"hooks\": [] }\n", "`hooks` is no object")] {
+        let project = Project::new();
+        project.write(SETTINGS, settings);
+        lacks(&project, SETTINGS, reason);
+        assert_eq!(project.read(SETTINGS), settings);
+    }
+    // A link to a file that others may read, one that leads nowhere yet, and one of a whole folder.
+    for (link, to, lacking) in [
+        ("CLAUDE.md", "elsewhere/mine.md", "CLAUDE.md"),
+        ("AGENTS.md", "../elsewhere.md", "AGENTS.md"),
+        (SETTINGS, "../elsewhere/mine.json", SETTINGS),
+        (".claude", "elsewhere", SETTINGS),
+    ] {
+        let project = Project::new();
+        project.write("elsewhere/mine.md", "Mine.\n");
+        project.write("elsewhere/mine.json", "{}\n");
+        std::fs::create_dir_all(project.root().join(link).parent().unwrap()).unwrap();
+        std::os::unix::fs::symlink(to, project.root().join(link)).unwrap();
+        lacks(&project, lacking, "is a link");
+        assert_eq!(std::fs::read_link(project.root().join(link)).unwrap(), Path::new(to));
+        let elsewhere: Vec<Vec<u8>> = files(&project)
+            .into_iter()
+            .filter(|(file, _)| file.starts_with("elsewhere"))
+            .map(|(_, text)| text)
+            .collect();
+        assert_eq!(elsewhere, [b"{}\n".to_vec(), b"Mine.\n".to_vec()], "{link}");
+    }
+}
+
+/// Between `CLAUDE.md` and `AGENTS.md`, a link says already what the import would.
+#[test]
+fn a_link_between_the_two_instructions_needs_nothing() {
+    for (link, to) in [("CLAUDE.md", "AGENTS.md"), ("AGENTS.md", "CLAUDE.md")] {
+        let project = Project::new();
+        project.write(to, "# Photos\n");
+        std::os::unix::fs::symlink(to, project.root().join(link)).unwrap();
+        project.ok(&["init", "rust"]);
+        assert_eq!(std::fs::read_link(project.root().join(link)).unwrap(), Path::new(to));
+        let text = project.read(to);
+        assert!(text.starts_with("# Photos\n\n<!-- four-loops:page"), "{text}");
+        assert!(text.ends_with("<!-- /four-loops:page -->\n"), "no import of itself: {text}");
+    }
+}
+
+#[test]
+fn settings_of_four_loops_that_do_not_read_stop_init() {
+    let project = Project::new();
+    project.write("four-loops.toml", "concepts = \"src\n");
+    let before = files(&project);
+    let run = project.run(&["init", "rust"], "");
+    assert_eq!((run.code(), run.stdout()), (2, String::new()));
+    assert!(run.stderr().starts_with("error: four-loops.toml"), "{}", run.stderr());
+    assert_eq!(files(&project), before);
+    assert_eq!(project.run(&["init", "cobol"], "").code(), 2);
+}
+
+/// Whether the hook refuses a call of a tool.
+fn refused(project: &Project, tool: &str, tool_input: Value) -> bool {
+    let input = json!({
+        "cwd": project.root(), "hook_event_name": "PreToolUse", "tool_name": tool, "tool_input": tool_input
+    });
+    project.run(&["hook", "claude"], &input.to_string()).stdout().contains("\"deny\"")
+}
+
+/// Claude Code reads the rules of files as git reads its own patterns, from the folder where the session starts,
+/// and those of commands as a beginning before `*`.
+#[test]
+fn the_deny_rules_and_the_hook_name_the_same() {
+    let project = Project::new();
+    project.ok(&["init", "rust"]);
+    project.commit("Take four-loops up");
+    project.git(&["worktree", "add", "-q", ".worktree/x"]);
+    let settings: Value = serde_json::from_str(&project.read(SETTINGS)).unwrap();
+    let rules: Vec<&str> =
+        settings["permissions"]["deny"].as_array().unwrap().iter().map(|rule| rule.as_str().unwrap()).collect();
+    let named = |tool: &str| -> Vec<&str> {
+        let rules = rules.iter().filter_map(|rule| rule.strip_prefix(tool)?.strip_prefix('(')?.strip_suffix(')'));
+        rules.collect()
+    };
+    assert_eq!(named("Edit").len() + named("Bash").len(), rules.len());
+
+    let mut patterns = ignore::gitignore::GitignoreBuilder::new(project.root());
+    for pattern in named("Edit") {
+        patterns.add_line(None, pattern).unwrap();
+    }
+    let patterns = patterns.build().unwrap();
+    for (file, owners) in [
+        ("src/run/CONCEPT.md", true),
+        ("src/run/CONCEPT.als", true),
+        ("src/photos/album/CONCEPT.md", true),
+        (".four-loops/accepted/run.toml", true),
+        (".four-loops/questions/run-ends-once.toml", true),
+        ("src/run/CONCEPT.proposed.md", false),
+        ("src/run/CONCEPT.proposed.als", false),
+        ("src/run/mod.rs", false),
+        ("tests/other/CONCEPT.md", false),
+        ("docs/CONCEPT.als", false),
+        ("four-loops.toml", false),
+        ("AGENTS.md", false),
+    ] {
+        for place in [file.to_owned(), format!(".worktree/x/{file}")] {
+            assert_eq!(patterns.matched(&place, false).is_ignore(), owners, "the rules, {place}");
+            let file = project.root().join(&place);
+            assert_eq!(refused(&project, "Edit", json!({ "file_path": file })), owners, "the hook, {place}");
+        }
+    }
+
+    let begins = |command: &str| named("Bash").iter().any(|rule| command.starts_with(rule.trim_end_matches('*')));
+    for (command, owners) in [
+        ("four-loops accept", true),
+        ("four-loops accept run", true),
+        ("four-loops decline run", true),
+        ("four-loops check", false),
+        ("four-loops page", false),
+        ("four-loops question answer run-ends-once --choice 1", false),
+    ] {
+        assert_eq!(begins(command), owners, "the rules, {command}");
+        assert_eq!(refused(&project, "Bash", json!({ "command": command })), owners, "the hook, {command}");
+    }
+}

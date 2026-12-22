@@ -33,6 +33,24 @@ In a folder that is in no project of four-loops, every answer is silence.
 
 The file's name and its place decide, whether the file exists or not. A link is not followed.
 
+### Beside the deny rules
+
+The settings that [`four-loops init`](template.md#claudesettingsjson) writes name the same files in Claude Code's own
+deny rules, which hold even where `four-loops` is not installed. On `Edit` and `Write`, Claude Code applies such a rule
+before it asks any hook. In such a project an agent therefore sees Claude Code's own words, and not the reason above:
+
+```text
+File is in a directory that is denied by your permission settings.
+```
+
+[The page](page.md) tells it what to do then: write the whole new text to `CONCEPT.proposed.md`, or
+`CONCEPT.proposed.als`, in the same folder, and ask the owner to run `four-loops accept <concept>`. The hook's own reason
+reaches an agent in a shell command, and in a project whose settings lack the rules.
+
+Claude Code reads a project's `.claude/settings.json` only in a session that starts in the folder that holds it. In a
+session that starts above or below that folder, neither the rules nor the hook refuse anything, and `four-loops check`
+finds the edit.
+
 ## What a shell command is refused
 
 The hook reads the `command` of the tool `Bash` as its simple commands, which `&&`, `||`, `;`, `|`, `&`,
@@ -63,7 +81,7 @@ owner.
 
 Claude Code starts `Explore` and `Plan` without the project's instructions. For these two, the answer is the text
 of `AGENTS.md`, at the project's root, between the line that begins with `<!-- four-loops:page` and the line
-that begins with `<!-- /four-loops:page -->`, as it stands. Claude Code cuts a context of more than 10,000 characters: where
+`<!-- /four-loops:page -->`, as it stands. Claude Code cuts a context of more than 10,000 characters: where
 the page is longer than 9,900, the answer says in which file to read it. Without the file or without both marks, the answer is
 silence.
 

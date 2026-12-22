@@ -370,7 +370,7 @@ impl Changed {
 }
 
 /// What git answers in a folder; none when it fails, as it does outside a repository.
-fn git(folder: &Path, arguments: &[&str]) -> Option<String> {
+pub fn git(folder: &Path, arguments: &[&str]) -> Option<String> {
     let output = Command::new("git").arg("-C").arg(folder).args(arguments).output().ok()?;
     output.status.success().then(|| String::from_utf8_lossy(&output.stdout).into_owned())
 }

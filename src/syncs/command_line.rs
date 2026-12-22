@@ -6,7 +6,8 @@ use clap::{Parser, Subcommand, ValueEnum};
 
 use super::check::Checked;
 use super::project::Project;
-use super::{entry_accepted, entry_revised, hook, question_answered};
+use super::{entry_accepted, entry_revised, hook, question_answered, template};
+use crate::shared::source::Language;
 
 #[derive(Parser)]
 #[command(name = "four-loops", version, about = "Keep a project's concepts clean while coding agents write its code")]
@@ -17,6 +18,8 @@ struct CommandLine {
 
 #[derive(Subcommand)]
 enum Command {
+    /// Give the current folder, a new project or one with years of code, all that four-loops needs
+    Init { language: Language },
     /// Say what is wrong with the project's concepts, and what awaits the owner
     Check {
         /// Ask Alloy again what the cache already knows
@@ -110,6 +113,7 @@ pub fn run() -> ExitCode {
 /// Runs a command, and gives its exit status, or why it stops.
 fn obey(command: Command) -> Result<u8, Stop> {
     match command {
+        Command::Init { language } => template::init(language),
         Command::Check { fresh } => {
             let checked = Checked::of(&Project::here()?, fresh);
             print!("{checked}");

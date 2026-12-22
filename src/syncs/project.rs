@@ -197,10 +197,7 @@ impl Project {
 
     /// Writes a file whole, its folder made when it is missing. The path is from the root.
     pub fn write(&self, file: &str, text: &str) -> Result<(), String> {
-        let place = self.root.join(file);
-        let folder = place.parent().expect("a file is in a folder");
-        let written = std::fs::create_dir_all(folder).and_then(|()| file::put(&place, text.as_bytes()));
-        written.map_err(|error| format!("{file}: {error}"))
+        file::put(&self.root.join(file), text.as_bytes()).map_err(|error| format!("{file}: {error}"))
     }
 
     /// Removes a file. The path is from the root.

@@ -3,6 +3,7 @@
 
 mod agent_edits_entry;
 mod check;
+mod claude_settings;
 mod command_line;
 mod entry_accepted;
 mod entry_revised;
@@ -11,6 +12,7 @@ mod project;
 mod question_answered;
 mod shell;
 mod subagent_starts;
+mod template;
 mod terminal;
 
 pub use command_line::run as main;

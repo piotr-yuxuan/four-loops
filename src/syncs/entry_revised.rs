@@ -34,6 +34,15 @@ pub fn page(project: &Project) -> Result<u8, Stop> {
 /// Writes each file made from the entries that is not what they give, and gives these files, from the root. It
 /// writes none at all while an entry does not read, or while the marks of the page are no pair.
 pub fn write(project: &Project) -> Result<Vec<String>, Stop> {
+    let files = given(project)?;
+    for (file, text) in &files {
+        project.write(file, text)?;
+    }
+    Ok(files.into_iter().map(|(file, _)| file).collect())
+}
+
+/// Each file made from the entries that is not what they give, from the root, with the text that they give.
+pub fn given(project: &Project) -> Result<Vec<(String, String)>, Stop> {
     let mut problems = Vec::new();
     for found in &project.concepts {
         let file = format!("{}/{}", found.concept.folder, concept::FILE);
@@ -55,14 +64,13 @@ pub fn write(project: &Project) -> Result<Vec<String>, Stop> {
     let (walls, _) = walls(project)?;
     let configured = |tool: wall::Tool| Some((tool.file().to_owned(), walls.configuration(tool)?));
     files.extend(wall::Tool::ALL.into_iter().filter_map(configured));
-    let mut written = Vec::new();
+    let mut differing = Vec::new();
     for (file, text) in files {
         if !holds(project, &file, &text)? {
-            project.write(&file, &text)?;
-            written.push(file);
+            differing.push((file, text));
         }
     }
-    Ok(written)
+    Ok(differing)
 }
 
 /// Compares the page and the folders' files with the entries, but the line of an entry that does not read; or says
