@@ -665,6 +665,23 @@ fn settings_that_do_not_parse_and_links_are_left_as_they_are() {
     }
 }
 
+/// Else the page would show every agent the example as one of the project's own ideas.
+#[test]
+fn instructions_that_were_there_say_that_run_is_an_example() {
+    let project = Project::new();
+    project.write("AGENTS.md", "# Photos\n\nSpeak French.\n");
+    let stdout = project.ok(&["init", "python"]);
+    assert_eq!(told(&stdout, "completed"), ["AGENTS.md"]);
+    let text = project.read("AGENTS.md");
+    assert!(text.starts_with("# Photos\n\nSpeak French.\n\n- The concept *Run* is an example"), "{text}");
+    let (lines, page) = text.split_once("\n\n<!-- four-loops:page").expect("the page, after a blank line");
+    assert!(lines.contains("run `make check`") && page.contains("- **Run** (`src/"), "{text}");
+    let given = Project::new();
+    given.ok(&["init", "python"]);
+    let end = lines.split_once("- The concept").unwrap().1;
+    assert!(given.read("AGENTS.md").contains(end), "the same lines as where there was nothing: {end}");
+}
+
 /// Between `CLAUDE.md` and `AGENTS.md`, a link says already what the import would.
 #[test]
 fn a_link_between_the_two_instructions_needs_nothing() {
@@ -675,7 +692,7 @@ fn a_link_between_the_two_instructions_needs_nothing() {
         project.ok(&["init", "rust"]);
         assert_eq!(std::fs::read_link(project.root().join(link)).unwrap(), Path::new(to));
         let text = project.read(to);
-        assert!(text.starts_with("# Photos\n\n<!-- four-loops:page"), "{text}");
+        assert!(text.starts_with("# Photos\n\n- The concept *Run* is an example"), "{text}");
         assert!(text.ends_with("<!-- /four-loops:page -->\n"), "no import of itself: {text}");
     }
 }

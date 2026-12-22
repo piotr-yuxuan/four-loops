@@ -65,7 +65,7 @@ pub fn out_of_step(project: &Project) -> Result<Vec<OutOfStep>, Stop> {
 /// The page and the folders' files that are not what the entries give, but for the line of an entry that does not read;
 /// or why one of these files has no place.
 pub fn pages(project: &Project) -> Result<Vec<OutOfStep>, Stop> {
-    let host = host(project).map_err(Stop::Refused)?;
+    let host = host(&project.root).map_err(Stop::Refused)?;
     let (written, page) = (project.text(&host)?.unwrap_or_default(), words(project));
     let unpaired = |marker: page::Unpaired| Stop::Refused(format!("{host}:{}: {marker}", marker.line));
     let differs = page.verify(&written).map_err(unpaired)?;
@@ -161,12 +161,12 @@ fn words(project: &Project) -> page::Page {
 
 /// The file that holds the page, from the root: that to which `AGENTS.md` leads, where it is a link to another
 /// file of the project, so that the link stays; or why there is none: what a link out of it leads to serves others.
-fn host(project: &Project) -> Result<String, String> {
-    let host = project.root.join(page::HOST);
+pub fn host(root: &Path) -> Result<String, String> {
+    let host = root.join(page::HOST);
     if !host.is_symlink() {
         return Ok(page::HOST.into());
     }
-    let linked = host.canonicalize().ok().zip(project.root.canonicalize().ok());
+    let linked = host.canonicalize().ok().zip(root.canonicalize().ok());
     let within = linked.and_then(|(file, root)| Some(path::relative(Path::new(""), file.strip_prefix(root).ok()?)));
     within.ok_or_else(|| format!("{} is a link out of the project: put a file in its place", page::HOST))
 }

@@ -126,6 +126,15 @@ pub fn init(language: Language) -> Result<u8, Stop> {
             }
             return Err(given.to_mend("Nothing is given, and each file that was created is removed. ", verb));
         }
+        // Instructions that somebody wrote say nothing of the example, which the page will show beside their own ideas.
+        if given.files.get(page::HOST) == Some(&Fate::Left)
+            && let Ok(host) = entry_revised::host(&given.root)
+        {
+            let text = TEMPLATE.get_file("new/AGENTS.md.tmpl").and_then(File::contents_utf8);
+            let list = text.and_then(|text| text.find("\n- ").map(|start| fill(text[start..].trim())));
+            let list = list.expect("the template's instructions hold a list");
+            given.give(&host, "", Some(&|written| Ok(page::added(written, &list))));
+        }
     }
     given.template(&["common"], fill);
     given.instructions();
