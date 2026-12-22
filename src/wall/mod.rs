@@ -1,12 +1,15 @@
 //! The walls: each concept has one folder, and no concept's folder imports another's. Whether one file
 //! may import another is decided here and nowhere else, as `docs/reference/walls.md` says it.
 
+mod configuration;
 mod python;
 mod rust;
 
 use std::collections::BTreeSet;
 use std::fmt;
 use std::path::{Path, PathBuf};
+
+pub use configuration::{OutOfStep, Tool};
 
 use crate::shared::path::relative;
 use crate::shared::source::Language;

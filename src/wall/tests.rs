@@ -1,5 +1,7 @@
 //! What the walls find, on the forms of import and on the table of `docs/reference/walls.md`.
 
+use std::process::Command;
+
 use super::*;
 
 /// The walls of a project with these sources, whose concepts are the folders `run`, `importing`, `photos` and
@@ -323,4 +325,223 @@ fn the_counts_leave_other_libraries_out() {
     ];
     assert_eq!(verify("src", &sources).to_string(), "4 files and 2 imports read, 1 file in no concept's folder");
     assert_eq!(verify("src", &sources[..1]).to_string(), "1 file and 0 imports read, 1 file in no concept's folder");
+}
+
+/// Writes a project of these sources in a scratch folder, with the configuration of a tool.
+fn written(root: &str, sources: &[(&str, &str)], tool: Tool) -> tempfile::TempDir {
+    let project = tempfile::tempdir().unwrap();
+    let configuration = walls(root, sources).configuration(tool).unwrap();
+    for (file, text) in sources.iter().chain([&(tool.file(), configuration.as_str())]) {
+        let file = project.path().join(file);
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        std::fs::write(file, text).unwrap();
+    }
+    project
+}
+
+/// ast-grep, run as the head of its file says, against `verify`, on every kind of crossing but those that
+/// the head leaves to `check`.
+#[test]
+fn ast_grep_finds_the_same_crossings() {
+    let importing = r#"
+use crate::run::Outcome;
+use crate::run_all::x;
+use crate::{
+    parsing::parse,
+    run::Run,
+    photos::{self, album::{Album, *}},
+    photos::Photo as Picture,
+    shared::path,
+    syncs,
+};
+use crate::run::{
+    session::{
+        Session,
+        start as begin,
+    },
+    // run
+    *,
+};
+use {crate::run, std::fs};
+use super::{super::run::Outcome as Ending, own};
+use std::run::x;
+pub(in crate::importing) struct Import(crate::run::Of<crate::photos::Photo>);
+fn f() -> &'static str {
+    // crate::run::finish()
+    crate::run::finish::<crate::importing::Import>();
+    crate::photos::album::open(crate::parsing::run::x);
+    assert!(crate::run::done(super::super::photos::album::x, crate::parsing::x, crate::importing::x), "crate::run::x");
+    "crate::run::finish()"
+}
+macro_rules! m {
+    ($x:expr) => {
+        $(
+            $crate::run::finish($x)
+        )*
+    };
+}
+mod tests {
+    use super::super::super::run;
+    use super::*;
+}
+"#;
+    let album = "use crate::photos::Photo;\nuse crate::photos::album::page;\nuse crate::{photos::{album::x,\n y}, \
+                 run};\nuse crate::photos::{\n    album::{a, b},\n    c,\n};\n";
+    let shared = "use crate::run;\nuse crate::shared::path;\nuse crate::photos::album;\n";
+    let deeper = importing.replace("super::super", "super::super::super").replace("super::{", "super::super::{");
+    let mut sources: Vec<(&str, &str)> = RUST.iter().map(|other| (*other, "")).collect();
+    sources.extend([
+        ("src/importing/deep/session.rs", deeper.as_str()),
+        ("src/importing/session.rs", importing),
+        ("src/photos/album/page.rs", album),
+        ("src/photos/shop.rs", "use crate::photos::Photo;\nuse crate::photos::album::Album;\nuse crate::run;\n"),
+        ("src/shared/path.rs", shared),
+        ("src/syncs/hook.rs", importing),
+        ("src/cli.rs", importing),
+    ]);
+    let project = written("src", &sources, Tool::AstGrep);
+    let output = Command::new("ast-grep")
+        .args(["scan", "--json=stream", "--rule", Tool::AstGrep.file()])
+        .current_dir(project.path())
+        .output()
+        .expect("ast-grep runs: `nix develop` provides it");
+    let said = String::from_utf8(output.stdout).unwrap();
+    assert_eq!(output.status.code(), Some(1), "{said}{}", String::from_utf8_lossy(&output.stderr));
+    let found: BTreeSet<(String, u64)> = said
+        .lines()
+        .map(|line| {
+            let found: serde_json::Value = serde_json::from_str(line).unwrap();
+            let line = found["range"]["start"]["line"].as_u64().unwrap() + 1;
+            (found["file"].as_str().unwrap().to_owned(), line)
+        })
+        .collect();
+    let crossings = verify("src", &sources).crossings;
+    let held_by_the_root = |crossing: &&Crossing| crossing.said.contains("through the root");
+    let expected: BTreeSet<(String, u64)> = crossings
+        .iter()
+        .filter(|crossing| !held_by_the_root(crossing))
+        .map(|crossing| (crossing.file.clone(), crossing.line as u64))
+        .collect();
+    assert_eq!(found, expected);
+    assert!(expected.len() > 30, "{expected:?}");
+}
+
+#[test]
+fn ast_grep_forbids_nobody_a_concept_whose_code_is_beside_its_folder() {
+    let sources = |run| {
+        let import = "use crate::run::Outcome;\nuse crate::photos::Photo;\n";
+        [("src/main.rs", ""), (run, ""), ("src/importing/mod.rs", import), ("src/photos/mod.rs", "")]
+    };
+    let rules = |run| walls("src", &sources(run)).configuration(Tool::AstGrep).unwrap();
+    assert!(!rules("src/run.rs").contains("(importing|run|"), "{}", rules("src/run.rs"));
+    assert!(rules("src/run/mod.rs").contains("|run|"), "{}", rules("src/run/mod.rs"));
+}
+
+/// import-linter, run as the head of its file says, against `verify`: a contract is broken when a file of its
+/// folder has a crossing of its kind. It downloads import-linter the first time.
+#[test]
+#[ignore = "import-linter comes through uvx, from the network"]
+fn import_linter_breaks_the_same_contracts() {
+    let sources = [
+        ("src/gallery/__init__.py", "Outcome = 1\n"),
+        ("src/gallery/run/__init__.py", ""),
+        ("src/gallery/run/session.py", "from gallery import Outcome\nfrom gallery.shared import path\n"),
+        ("src/gallery/importing/__init__.py", "from gallery.importing import session\n"),
+        (
+            "src/gallery/importing/session.py",
+            "from typing import TYPE_CHECKING\nif TYPE_CHECKING:\n    from ..run.session import Session\n",
+        ),
+        ("src/gallery/photos/__init__.py", "from gallery import parsing\n"),
+        ("src/gallery/photos/album/__init__.py", ""),
+        ("src/gallery/photos/album/page.py", "from ...syncs import react\n"),
+        ("src/gallery/syncs/__init__.py", "from gallery.run import session\nimport gallery\nreact = 1\n"),
+        ("src/gallery/shared/__init__.py", ""),
+        ("src/gallery/shared/path.py", "from .. import importing\n"),
+        ("src/gallery/parsing.py", "from gallery.run import session\n"),
+    ];
+    let broken: BTreeSet<String> = verify("src/gallery", &sources)
+        .crossings
+        .iter()
+        .map(|crossing| {
+            let folder = Path::new(&crossing.file).parent().unwrap().file_name().unwrap().to_string_lossy();
+            let round = crossing.said.contains("through the root");
+            // What a nested folder breaks, the folder that holds it breaks too.
+            format!("{folder} {}", if round { "does not go round" } else { "imports no other" })
+        })
+        .collect();
+    let project = written("src/gallery", &sources, Tool::ImportLinter);
+    let output = Command::new("uvx")
+        .args(["--from", "import-linter==2.18", "lint-imports", "--no-cache", Tool::ImportLinter.file()])
+        .current_dir(project.path())
+        .env("PYTHONPATH", "src")
+        .output()
+        .expect("uvx runs");
+    let said = String::from_utf8(output.stdout).unwrap();
+    let mut found: BTreeSet<String> = BTreeSet::new();
+    for line in said.lines().filter(|line| line.ends_with(" BROKEN")) {
+        let kind = ["does not go round", "imports no other"].into_iter().find(|kind| line.contains(kind)).unwrap();
+        let folder = line.split_once(' ').unwrap().0.replace("the", "shared");
+        found.insert(format!("{folder} {kind}"));
+    }
+    assert!(found.remove("photos imports no other"), "{said}{}", String::from_utf8_lossy(&output.stderr));
+    assert_eq!(found, broken, "{said}");
+    assert_eq!(broken.len(), 4, "{broken:?}");
+}
+
+#[test]
+fn a_configuration_is_out_of_step_by_folders_or_otherwise() {
+    let rust: Vec<(&str, &str)> = RUST.iter().map(|other| (*other, "")).collect();
+    let python: Vec<(&str, &str)> = PYTHON.iter().map(|other| (*other, "")).collect();
+    for (tool, root, sources) in [(Tool::AstGrep, "src", rust), (Tool::ImportLinter, "src/gallery", python)] {
+        let all = walls(root, &sources);
+        let album = Path::new(root).join("photos/album");
+        let fewer = Walls {
+            concepts: all.concepts.iter().filter(|folder| **folder != album).cloned().collect(),
+            ..all.clone()
+        };
+        let (text, former) = (all.configuration(tool).unwrap(), fewer.configuration(tool).unwrap());
+        assert_eq!(all.out_of_step(tool, Some(&text)), None);
+        assert_eq!(all.out_of_step(tool, Some(&text.replace('\n', "\r\n"))), None);
+        assert_eq!(all.out_of_step(tool, Some(&former)), Some(OutOfStep::Folders(vec![album.clone()])));
+        assert_eq!(fewer.out_of_step(tool, Some(&text)), Some(OutOfStep::Folders(vec![album])));
+        let missing = OutOfStep::Folders(all.concepts.iter().cloned().collect());
+        assert_eq!(all.out_of_step(tool, None), Some(missing));
+        for spoilt in [format!("{text}#\n"), former.replacen("run", "ran", 1), "by hand\n".into()] {
+            assert_eq!(all.out_of_step(tool, Some(&spoilt)), Some(OutOfStep::Otherwise), "{spoilt}");
+        }
+    }
+}
+
+#[test]
+fn a_configuration_is_written_only_where_it_holds_a_rule() {
+    let rust: Vec<(&str, &str)> = RUST.iter().map(|other| (*other, "")).collect();
+    assert_eq!(walls("src", &rust).configuration(Tool::ImportLinter), None);
+    assert_eq!(walls("src", &rust).out_of_step(Tool::ImportLinter, Some("left over")), None);
+    let none = Walls::declare([], "src/syncs", "src/shared", RUST.map(PathBuf::from));
+    assert_eq!(none.configuration(Tool::AstGrep), None, "no concept yet");
+}
+
+#[test]
+fn the_head_of_a_configuration_gives_its_command_and_its_folders() {
+    for (tool, root, file, command, folders) in [
+        (
+            Tool::AstGrep,
+            "src",
+            "src/main.rs",
+            "ast-grep scan --rule .four-loops/walls/ast-grep.yml",
+            "src/importing, src/photos, src/photos/album, src/run",
+        ),
+        (
+            Tool::ImportLinter,
+            "src/gallery",
+            "src/gallery/run/__init__.py",
+            "PYTHONPATH=src lint-imports .four-loops/walls/import-linter.ini",
+            "src/gallery/importing, src/gallery/photos, src/gallery/photos/album, src/gallery/run",
+        ),
+    ] {
+        let text = walls(root, &[(file, "")]).configuration(tool).unwrap();
+        let first = text.lines().next().unwrap();
+        assert_eq!(first, format!("# From the project's root, without an absolute path: {command}"));
+        assert!(text.contains(&format!("\n# Concepts' folders: {folders}\n")), "{text}");
+    }
 }
