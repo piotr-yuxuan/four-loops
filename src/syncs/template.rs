@@ -112,10 +112,12 @@ pub fn init(language: Language) -> Result<u8, Stop> {
         false => concepts(language, verb, new, &package, &files),
     };
     let within = if concepts.is_empty() { String::new() } else { format!("{concepts}/") };
+    // A Makefile that was there may hold no such target.
+    let make = if root.join("Makefile").exists() { "" } else { "`make check`: " };
     let fill = |text: &str| {
         let text = text.replace("{{concepts}}/", &within).replace("{{concepts}}", &concepts);
         let text = text.replace("{{name}}", &named(language, &name, "-"));
-        text.replace("{{package}}", &package).replace("{{check}}", CHECK)
+        text.replace("{{package}}", &package).replace("{{check}}", CHECK).replace("{{make}}", make)
     };
     let mut given = Given { root, files: BTreeMap::new(), problems: Vec::new() };
     if new {

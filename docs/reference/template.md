@@ -27,7 +27,7 @@ Paths are from the project's root. `<concepts>` is the folder of [the settings](
 | `.claude/settings.json` | every project | [completed](#claudesettingsjson) |
 | `.claude/skills/concept-design/`, `.claude/skills/cold-reader/`, `.claude/skills/reader-of-meaning/` | every project | each file left |
 | `.claude/agents/cold-reader.md` | every project | left |
-| `AGENTS.md` | every project, with [the page of concepts](page.md); a new one with a few lines above it | completed: the page is written in its place or, where there is none, at the end; in a new project, the lines that call *Run* an example and name `make check` come before it |
+| `AGENTS.md` | every project, with [the page of concepts](page.md); a new one with a few lines above it | completed: the page is written in its place or, where there is none, at the end; in a new project, the lines that call *Run* an example and say what to run before each commit come before it |
 | `CLAUDE.md` | every project: the line `@AGENTS.md` | completed: that line is added at the end, unless it is there |
 | `<concepts>/<concept>/CLAUDE.md`, `.four-loops/walls/` | as [`four-loops page`](commands.md#page) writes them | as `four-loops page` does |
 | `docs/index.md`, and an `index.md` in `docs/tutorials/`, `docs/how-to/`, `docs/reference/` and `docs/explanation/` | a project without a folder `docs/` | the whole folder is left |
@@ -105,7 +105,8 @@ passed; 1 awaits the owner: `cd '/home/me/photos' && four-loops accept`
 ```
 
 `make check` runs the project's tests, `cargo test` or Python's `unittest`, then `four-loops check` where four-loops is
-installed. Where it is not, such as in CI, it says so and passes.
+installed. Where it is not, such as in CI, it says so and passes. `AGENTS.md` tells agents to run it before each commit; in
+a project that had a `Makefile`, which may hold no such target, it names the tests and `four-loops check` instead.
 
 ## What it prints
 

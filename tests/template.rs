@@ -500,6 +500,23 @@ fn a_makefile_that_was_there_is_to_be_given_the_line_of_the_check() {
     assert!(stdout.contains("\nif command -v four-loops >/dev/null; then four-loops check; else echo "), "{stdout}");
 }
 
+/// It may have no such target, and an agent would obey.
+#[test]
+fn the_instructions_name_make_check_where_the_makefile_is_the_one_given() {
+    let named = "Before each commit, run `make check`: the tests, then `four-loops check`.\n";
+    let plain = "Before each commit, run the tests, then `four-loops check`.\n";
+    for (makefile, agents, said) in
+        [(false, false, named), (false, true, named), (true, false, plain), (true, true, plain)]
+    {
+        let project = Project::new();
+        for (file, _) in [("Makefile", makefile), ("AGENTS.md", agents)].iter().filter(|(_, there)| *there) {
+            project.write(file, "all:\n");
+        }
+        project.ok(&["init", "rust"]);
+        assert!(project.read("AGENTS.md").contains(said), "Makefile: {makefile}, AGENTS.md: {agents}");
+    }
+}
+
 /// Cargo refuses to build a crate below a workspace that does not know of it.
 #[test]
 fn a_new_rust_project_below_a_workspace_is_told_to_enter_it() {
