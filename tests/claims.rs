@@ -260,8 +260,9 @@ fn a_subset_signature_whose_name_starts_like_the_keyword_is_still_checked() {
 
 #[test]
 fn facts_that_need_more_atoms_than_the_scope_are_not_a_contradiction() {
-    let found = found("sig A {}\nfact Four { #A = 4 }\n");
-    assert!(!found.iter().any(|line| line.contains("consistent")), "scope 5 holds four atoms: {found:#?}");
+    let run = project("sig A {}\nfact Four { #A = 4 }\n", "").run(&["check"], "");
+    let output = run.stdout();
+    assert_eq!(run.code(), 0, "scope 5 holds four atoms, and no command of the file asks for fewer:\n{output}");
 }
 
 /// The facts need four atoms, so scope 3 holds no instance; scope 80 holds one, but the closure

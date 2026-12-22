@@ -260,6 +260,8 @@ public final class FourLoopsRunner {
         List<Json> commands = new ArrayList<>();
         // The label may differ from what a command names, and a block names nothing.
         for (Command command : world.getAllCommands()) {
+            // Alloy gives a file without a command one of its own, `run Default`, which stands nowhere.
+            if (command.pos == Pos.UNKNOWN) continue;
             // Alloy writes a command as `Run Story for 4 but 5 this/State expect 1`; without a scope, it takes 3.
             String scope = command.toString().substring((command.check ? "Check " : "Run ").length() + command.label.length());
             scope = scope.replaceFirst(" expect \\d+$", "").replace("this/", "").strip();
