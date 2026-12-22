@@ -16,7 +16,8 @@ use crate::shared::path;
 use crate::shared::source::{Language, Name, is_test};
 use crate::wall::{self, Walls};
 
-/// Answers an agent that asks a word or a phrase before it names something.
+/// Answers an agent that asks a word or a phrase before it names something; without a word, lists every name of the
+/// code.
 pub fn ask(project: &Project, phrase: &str) -> Result<u8, Stop> {
     let items = items(project);
     let (walls, sources) = entry_revised::sources(project)?;
@@ -26,6 +27,10 @@ pub fn ask(project: &Project, phrase: &str) -> Result<u8, Stop> {
         let names = Language::of(file).into_iter().flat_map(|language| language.names(text));
         let holder = |name| Holder { file: path::relative(Path::new(""), file), item: item.clone(), name };
         holders.extend(Name::of(file).into_iter().chain(names).map(holder));
+    }
+    if phrase.is_empty() {
+        terminal::show(&advice::list(&holders));
+        return Ok(0);
     }
     terminal::show(&format!("{}\n", advice::answer(&items, phrase, &holders)));
     recorded::record(&project.root, Event { word: Some(phrase.into()), ..recorded::event(What::WordAsked) }).ok();

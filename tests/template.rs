@@ -12,7 +12,7 @@ use serde_json::{Value, json};
 const SETTINGS: &str = ".claude/settings.json";
 
 /// What every project is given.
-const COMMON: [&str; 15] = [
+const COMMON: [&str; 16] = [
     ".claude/agents/cold-reader.md",
     ".claude/settings.json",
     ".claude/skills/cold-reader/SKILL.md",
@@ -20,6 +20,7 @@ const COMMON: [&str; 15] = [
     ".claude/skills/concept-design/claims.md",
     ".claude/skills/concept-design/criteria.md",
     ".claude/skills/concept-design/example.md",
+    ".claude/skills/reader-of-meaning/SKILL.md",
     "AGENTS.md",
     "CLAUDE.md",
     "docs/explanation/index.md",

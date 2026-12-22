@@ -76,6 +76,22 @@ The words of a phrase may be given with or without quotes. The exit status is 0 
 2 in a folder that is in no project or whose settings do not read. The names of [tests](#which-names-are-read) are not
 shown.
 
+### Without a word
+
+`four-loops ask` alone prints every [name](#which-names-are-read) of the code, for whoever looks for one idea under two names or
+for two ideas under one ([look for ideas that drifted](../how-to/look-for-ideas-that-drifted.md)):
+
+```text
+src/importing/session.py:1 file session Importing
+src/importing/session.py:1 function bring Importing
+src/report.py:1 file report -
+src/report.py:3 function outcome_of -
+```
+
+Each line gives the file and the line of the name, what it is, the name, then the concept in whose folder it lies, or `-` where
+it lies in none. The files come in the order of their paths, and the names of a file in that of its lines, the file's own
+first. All of them are shown, however many there are. A project without sources gets nothing.
+
 ## The meaning that is given
 
 What follows the colon is, in this order:

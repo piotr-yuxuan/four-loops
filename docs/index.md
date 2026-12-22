@@ -32,6 +32,7 @@ first](explanation/concepts-first.md).
 - [Mend an import that crosses a wall](how-to/mend-an-import-that-crosses-a-wall.md)
 - [Change what a concept means](how-to/change-what-a-concept-means.md)
 - [Answer a question](how-to/answer-a-question.md)
+- [Look for ideas that drifted](how-to/look-for-ideas-that-drifted.md), after a migration or when a second kind of thing arrives.
 - [State a claim](how-to/state-a-claim.md), and see whether it can break.
 - [Run the check in CI and before each commit](how-to/run-the-check-in-ci.md)
 - [Speed up Alloy](how-to/speed-up-alloy.md)

@@ -54,6 +54,7 @@ completed: .claude/settings.json
 created: .claude/skills/cold-reader/SKILL.md
 created: .claude/skills/concept-design/SKILL.md
 ...
+created: .claude/skills/reader-of-meaning/SKILL.md
 left as it is: AGENTS.md
 left as it is: CLAUDE.md
 ...

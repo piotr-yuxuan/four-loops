@@ -204,11 +204,30 @@ fn asking_reads_the_projects_sources() {
 }
 
 #[test]
+fn asking_without_a_word_lists_every_name() {
+    let project = Project::new();
+    project.configure("");
+    assert_eq!(project.run(&["ask"], "").lines(0), [""; 0], "a project without sources");
+    project.concept("importing", &common::entry("Importing"), None);
+    project.write(SESSION, BEFORE);
+    project.write("src/report.py", "\n\ndef outcome_of(): pass\n");
+    project.write("src/tests/outcome.py", "class Outcome: pass\n");
+    project.write("scripts/outcome.py", "class Outcome: pass\n");
+    let listed = project.run(&["ask"], "").lines(0).join("\n");
+    assert!(PAGE.contains(&format!("```text\n{listed}\n```")), "{listed}");
+    // An answer stops at twenty names; the list does not.
+    let many: String = (0..32).map(|at| format!("struct Outcome{at};\n")).collect();
+    project.write("src/many.rs", &many);
+    let listed = project.run(&["ask"], "").lines(0);
+    assert_eq!(listed.len(), 4 + 1 + 32);
+    assert_eq!(listed[34], "src/many.rs:32 struct Outcome31 -");
+}
+
+#[test]
 fn asking_gives_status_0_whatever_it_finds_and_2_without_a_project() {
     let project = project();
     assert_eq!(project.run(&["ask", "zebra"], "").lines(0), ["no concept and no name holds *zebra*"]);
     project.run(&["ask", ""], "").lines(0);
-    assert_eq!(project.run(&["ask"], "").code(), 2);
     project.write("four-loops.toml", "concepts = \"src\n");
     let run = project.run(&["ask", "outcome"], "");
     assert_eq!((run.code(), run.stdout()), (2, String::new()));
