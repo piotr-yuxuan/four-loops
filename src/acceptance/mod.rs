@@ -150,31 +150,32 @@ pub fn proposal_of(file: &str) -> String {
 }
 
 /// The lines that change from a text to another, `- ` before each that goes and `+ ` before each that
-/// comes. Each group of them stands under the line that `heads` it: the last one above it, in the
-/// text that the changed line is of, for which `heads` holds. A line ends at `\n` or `\r\n`, and holds any
-/// other carriage return: each is given without its end, so that whoever shows it can show what it holds.
-pub fn changes(from: &str, to: &str, heads: fn(&str) -> bool) -> Vec<String> {
+/// comes. Each group of them stands under the line that heads it: the last one above it, in the text that the
+/// changed line is of, among those whose ranks `heads` gives of that text, from 0. A line ends at `\n` or `\r\n`,
+/// and holds any other carriage return: each is given without its end, so that whoever shows it can show what it
+/// holds.
+pub fn changes(from: &str, to: &str, heads: fn(&str) -> Vec<usize>) -> Vec<String> {
     let texts = [from, to].map(|text| text.replace("\r\n", "\n"));
+    let heads = texts.each_ref().map(|text| heads(text));
     let [from, to] = texts.each_ref().map(|text| text.split_inclusive('\n').collect::<Vec<_>>());
     let mut shown = Vec::new();
     // The heading of each side, and the one that stands above the line to come.
     let (mut headings, mut above): ([Option<String>; 2], Option<String>) = ([None, None], None);
     for change in TextDiff::from_slices(&from, &to).iter_all_changes() {
         let line = change.value().trim_end_matches('\n');
-        let heading = heads(line).then(|| line.to_owned());
+        let ranks = [change.old_index(), change.new_index()];
+        let heading = |side: usize| ranks[side].filter(|rank| heads[side].contains(rank)).map(|_| line.to_owned());
         let (side, mark) = match change.tag() {
             ChangeTag::Equal => {
                 above = None;
-                if heading.is_some() {
-                    headings = [heading.clone(), heading];
-                }
+                headings = [0, 1].map(|side| heading(side).or(headings[side].take()));
                 continue;
             }
             ChangeTag::Delete => (0, '-'),
             ChangeTag::Insert => (1, '+'),
         };
-        if heading.is_some() {
-            headings[side] = heading;
+        if let Some(heading) = heading(side) {
+            headings[side] = Some(heading);
         } else if headings[side] != above {
             shown.extend(headings[side].iter().map(|heading| format!("  {heading}")));
         }
@@ -286,9 +287,13 @@ mod tests {
         }
     }
 
+    /// The ranks of the lines that begin with `#`.
+    fn heads(text: &str) -> Vec<usize> {
+        (0..).zip(text.lines()).filter(|(_, line)| line.starts_with('#')).map(|(rank, _)| rank).collect()
+    }
+
     #[test]
     fn each_group_of_changed_lines_stands_under_its_heading() {
-        let heads = |line: &str| line.starts_with('#');
         let entry = |using: &str, avoiding: &str| {
             format!(
                 "# Run\n\n## Words to use\n\n- run\n{using}- outcome\n\n## Words to avoid\n\n- job\n{avoiding}- result\n"
@@ -313,7 +318,6 @@ mod tests {
 
     #[test]
     fn a_new_section_is_shown_as_its_own_heading() {
-        let heads = |line: &str| line.starts_with('#');
         assert_eq!(changes("# A\n1\n", "# A\n1\n# B\n2\n", heads), ["+ # B", "+ 2"]);
     }
 }

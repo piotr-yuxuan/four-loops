@@ -452,6 +452,23 @@ fn a_proposal_over_an_accepted_entry_shows_the_lines_that_change() {
     assert!(!screen.contains("- rack") && !screen.contains("## Purpose"), "the changed lines alone: {screen}");
 }
 
+/// Neither a comment in a fenced block nor a line that only begins with `#` is a heading.
+#[test]
+fn a_changed_line_stands_under_the_heading_of_its_section() {
+    let state = "- For each shelf: its books.\n";
+    for above in ["```sh\n# list the books\nls shelf\n```\n\n", "#1 is the first shelf of the hall.\n\n"] {
+        let project = Project::new();
+        project.configure("");
+        let text = entry("Shelf").replace(state, &format!("{above}{state}"));
+        project.concept("shelf", &text, None);
+        accept(&project, &[], "yes");
+        project.write(PROPOSAL, &text.replace("its books.", "its books, in order."));
+        let screen = accept(&project, &[], "").stdout();
+        let shown = "\n---- CONCEPT.md\n  ## State\n- - For each shelf: its books.\n+ - For each shelf: its books, in order.\n\n";
+        assert!(screen.contains(shown), "{screen}");
+    }
+}
+
 /// A line that stays may come to belong elsewhere when a heading moves: the owner is shown it too.
 #[test]
 fn a_heading_that_moves_shows_the_whole_text_after_the_lines() {
