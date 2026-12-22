@@ -162,6 +162,12 @@ fn named(line: &str) -> Option<&str> {
     line.strip_prefix("- **")?.split_once("** (`").map(|(name, _)| name)
 }
 
+/// The page that a host text holds, without its marks, as it stands; none where it has no single pair of them.
+pub fn text(host: &str) -> Option<String> {
+    let lines: Vec<&str> = host[place(host).ok()??].lines().collect();
+    Some(lines[1..lines.len() - 1].join("\n"))
+}
+
 /// Where the page stands in a host text, from its opening mark to its closing one, if it does.
 fn place(host: &str) -> Result<Option<Range<usize>>, Unpaired> {
     let mut marks: Vec<(usize, bool, Range<usize>)> = Vec::new();
@@ -365,6 +371,20 @@ mod tests {
         }
         for mark in ["`<!-- four-loops:page`", "`<!-- /four-loops:page -->`"] {
             assert!(Unpaired { line: 1 }.to_string().contains(mark), "{mark}");
+        }
+    }
+
+    #[test]
+    fn the_page_is_read_between_its_marks_and_as_it_stands() {
+        let (opens, closes) = ("<!-- four-loops:page: written by hand -->", "<!-- /four-loops:page -->");
+        for (host, page) in [
+            (format!("a\n{opens}\nb\n\nc\n{closes}\nd\n"), Some("b\n\nc")),
+            (format!("{opens}\r\nb\r\nc\r\n{closes}"), Some("b\nc")),
+            (format!("{opens}\n{closes}\n"), Some("")),
+            (format!("a\n{opens}\nb\n"), None),
+            ("a\n".into(), None),
+        ] {
+            assert_eq!(text(&host).as_deref(), page, "{host:?}");
         }
     }
 

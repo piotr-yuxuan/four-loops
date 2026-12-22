@@ -323,6 +323,7 @@ fn a_session_starts_in_silence() {
 fn explore_and_plan_get_the_page() {
     let project = project();
     let starts = |kind: &str| event(&project, "SubagentStart", ("agent_type", kind));
+    std::fs::remove_file(project.root().join("AGENTS.md")).unwrap();
     assert_eq!(answer(&project, &starts("Explore")), None, "no AGENTS.md");
     project.write("AGENTS.md", "# Working here\n\n<!-- four-loops:page: a page without its end -->\n");
     assert_eq!(answer(&project, &starts("Explore")), None, "no page");
