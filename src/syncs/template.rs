@@ -293,6 +293,21 @@ impl Given {
         if !new {
             said += &format!("\nAdd this line to the project's own check, if it is not there yet:\n\n{CHECK}\n");
         }
+        // Cargo looks for a workspace in every folder above a crate, past the root of a git repository.
+        let is_workspace = |folder: &&Path| {
+            let manifest = file::read(&folder.join("Cargo.toml")).unwrap_or_default();
+            toml::from_str::<toml::Table>(&manifest).is_ok_and(|manifest| manifest.contains_key("workspace"))
+        };
+        if self.files.get("Cargo.toml") == Some(&Fate::Created)
+            && let Some(workspace) = self.root.ancestors().skip(1).find(is_workspace)
+        {
+            said += &format!(
+                "\nCargo builds nothing here until the workspace of {} takes this folder in: add `\"{}\"` to its \
+                 `members`, unless a pattern there covers it.\n",
+                workspace.join("Cargo.toml").display(),
+                path::relative(workspace, &self.root)
+            );
+        }
         if unsettled {
             said += &format!(
                 "\n{SETTINGS} says `concepts = \"src\"`, since it cannot be told which folder holds the code. If it is \

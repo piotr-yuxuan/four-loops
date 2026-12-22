@@ -382,6 +382,28 @@ fn a_project_without_src_is_told_what_to_set() {
     assert_eq!(told(&project.ok(&["init", "rust"]), "created"), ["AGENTS.md"]);
 }
 
+/// Cargo refuses to build a crate below a workspace that does not know of it.
+#[test]
+fn a_new_rust_project_below_a_workspace_is_told_to_enter_it() {
+    let project = Project::new();
+    project.write("Cargo.toml", "[workspace]\nmembers = []\n");
+    let stdout = at(&project, "services/photos", "four-loops init rust").stdout();
+    let manifest = project.root().canonicalize().unwrap().join("Cargo.toml");
+    let line = stdout.lines().find(|line| line.contains(&manifest.display().to_string())).expect("a line for cargo");
+    assert!(line.contains("add `\"services/photos\"` to its `members`"), "{line}");
+    project.write("Cargo.toml", "[workspace]\nmembers = [\"services/photos\"]\n");
+    let tests = at(&project, "services/photos", "cargo test 2>&1");
+    assert_eq!(tests.code(), 0, "{}", tests.stdout());
+
+    // Neither a package without a workspace above it, nor a project in Python, has any to enter.
+    project.write("Cargo.toml", "[package]\nname = \"photos\"\n");
+    let stdout = at(&project, "services/albums", "four-loops init rust").stdout();
+    assert!(!stdout.contains("`members`"), "{stdout}");
+    project.write("Cargo.toml", "[workspace]\n");
+    let stdout = at(&project, "services/films", "four-loops init python").stdout();
+    assert!(!stdout.contains("`members`"), "{stdout}");
+}
+
 #[test]
 fn a_folder_below_the_git_root_is_told_where_to_start() {
     let project = Project::new();

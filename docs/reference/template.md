@@ -11,7 +11,8 @@ leaves every other file as it is. It can be run again: a second time, it changes
 A project is new when it has no `four-loops.toml` and git sees no source in it, in Rust or in Python, and none of the
 manifests `Cargo.toml`, `pyproject.toml` and `setup.py`. A folder that holds a README, a licence or a `.git` alone is new.
 
-- A new project gets a project that builds and whose tests pass, with one example concept, *Run*.
+- A new project gets a project that builds and whose tests pass, with one example concept, *Run*. Below a workspace of
+  cargo, it builds once [the workspace lists it](#what-it-prints).
 - A project that has code gets neither the example nor the files that build it: *Run* on its page of concepts would mislead
   every agent there. The skill `concept-design` finds its own concepts instead.
 
@@ -116,6 +117,9 @@ Then, each when there is something to say:
   if command -v four-loops >/dev/null; then four-loops check; else echo "four-loops is not installed: entries and walls not checked"; fi
   ```
 
+- in a new project in Rust below a workspace of cargo, the path to add to the `members` of that workspace, unless a
+  pattern there covers it: cargo builds no crate below a workspace that neither lists nor excludes it. `init` changes no
+  file outside its folder;
 - the three paths to set in `four-loops.toml`, when it cannot be told which folder holds the code;
 - the next step, the skill `concept-design`;
 - in a folder that is not the root of its git repository, where to start: `Claude Code reads .claude/settings.json only
