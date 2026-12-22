@@ -5,21 +5,19 @@ description: Leads the owner of this project to a small set of concepts that the
 
 # Concept design
 
-Lead the owner, the person who answers for this project, to a few concepts that they understand, whose claims hold,
-and whose entries wait for their acceptance. You read, propose, try to break, and ask. The meaning is theirs. Asked
-about one concept only, do all this for it and for those that it touches.
+Lead the owner, who answers for this project, to a few concepts that they understand, whose claims hold, and whose
+entries wait for their acceptance. The meaning is theirs. Asked about one concept, do this for it and what it touches.
 
 A concept is a purpose served by some state and some actions: what the program does for somebody, not a thing that
 it stores. Its entry, `CONCEPT.md`, says so in plain words; its claims, `CONCEPT.als`, are there for Alloy to break.
 
 Throughout the sitting:
 
-- **Write proposals and nothing else**: `CONCEPT.proposed.md`, the whole text, and `CONCEPT.proposed.als`, in the
-  concept's folder, which you create. Never a `CONCEPT.md` or a `CONCEPT.als`, nor a file of `.four-loops/`; never
-  run `four-loops accept` or `four-loops decline`. A proposal of yours that is dropped, delete. Work where the
-  project's instructions let you write.
-- **Keep what is settled in the proposals, not in the conversation.** To go on from an earlier sitting, run
-  `four-loops check` and `four-loops question show`, and begin with what they say.
+- **Write proposals and nothing else**, but for the index of step 2: `CONCEPT.proposed.md`, the whole text, and
+  `CONCEPT.proposed.als`, in the concept's folder, which you create. Never a `CONCEPT.md` or a `CONCEPT.als`, nor a
+  file of `.four-loops/`; never run `four-loops accept` or `four-loops decline`. A proposal of yours that is dropped,
+  delete. Work where the project's instructions let you write.
+- **Keep what is settled in the proposals, not in the conversation**: a later sitting has nothing else.
 - **Speak to the owner in their own words**, in short sentences: no Alloy, no name of a type, no term of this skill
   that you have not explained. Say which sentences are theirs and which are yours.
 - **With nobody there to answer**, skip the opening question, file those of step 6, say what waits, and stop.
@@ -29,6 +27,8 @@ Throughout the sitting:
 Look, quickly, whether the project states its concepts: a `CONCEPT.md` in a folder, but for the example *Run* that a
 new project came with; `CONCEPTS.md`, `docs/concepts.md`, a kernel or a glossary in `AGENTS.md`.
 
+- **A `CONCEPT.proposed.md`, or a question in `.four-loops/questions/`, is there**: this is a later sitting. Ask for
+  no list: run `four-loops check` and `four-loops question show`, and go on from the step that they leave off.
 - **It does**: ask for no list. Carry each definition that no `CONCEPT.md` holds yet, in its own words, into the
   proposal of its entry, and ask only about what these leave open, contradict or lack. A term that the others define
   belongs in their entries, not in one of its own.
@@ -43,22 +43,20 @@ new project came with; `CONCEPTS.md`, `docs/concepts.md`, a kernel or a glossary
 
 `AGENTS.md`, the documentation, then the code by its names rather than file by file:
 
-- `codegraph`, where it is installed: `codegraph init` once, then `codegraph query <word>` for the names that hold a
-  word, and `codegraph explore "<question>"` for the code that answers one;
+- `codegraph`, where it is installed: `codegraph init` once, which leaves an index, `.codegraph/`, that you tell the
+  owner of; then `codegraph query <word>` for the names that hold a word, and `codegraph explore "<question>"`;
 - `ast-grep outline <folder>` for each file's top-level names, if `command -v ast-grep` finds it; never call `sg`;
 - the LSP tool for who uses a name; `git log --diff-filter=R --summary --oneline` for what was renamed.
 
 Note, each with its place: what a person can do with the program, from beginning to end; words with two meanings;
-ideas with two names (two types with the same fields, a function that makes one from the other); decisions made in
-several places, above all where they disagree.
+ideas with two names (two types with the same fields, one made from the other); decisions made twice, or at odds.
 
 ## 3. Propose a small kernel
 
-Read [criteria.md](criteria.md): the form of an entry, the criteria, the moves; and [example.md](example.md).
-
-Group what people can do by the purpose that it serves: three to nine concepts, which the owner can answer for. Put
-them in one table: concept, purpose, folder, what of today's code it gathers. The folder is `<concepts>/<name>/`,
-with the `concepts` of `four-loops.toml`. Keep the owner's words wherever they serve. Then write the proposals.
+Read [criteria.md](criteria.md): the form of an entry, the criteria, the moves; and [example.md](example.md). Group
+what people can do by the purpose that it serves: three to nine concepts, which the owner can answer for. Put them in
+one table: concept, purpose, folder, what of today's code it gathers. The folder is `<concepts>/<name>/`, with the
+`concepts` of `four-loops.toml`. Keep the owner's words wherever they serve. Then write the proposals.
 
 ## 4. Check it against the criteria
 
@@ -68,9 +66,8 @@ at what cost. A move on what the owner said or accepted is a question: until the
 ## 5. Try to break it
 
 Read [claims.md](claims.md). State as claims the sentences that could be false, in `CONCEPT.proposed.als`, run
-`four-loops check`, and mend what is your own mistake. A claim that breaks by the entry as it is written is not
-yours to mend: it is a question, and no error any more once that is filed. If the check is undecided, the claims
-were not tried: say so.
+`four-loops check`, and mend what is your own mistake. A claim that breaks by the entry as it is written is not yours
+to mend: file it as a question. If the check is undecided, the claims were not tried: say so.
 
 ## 6. Question the owner, one case at a time
 
@@ -80,9 +77,8 @@ sentence. Seven at most in a sitting. With the first, show the table and, in a l
 owner's words or from today's names. What else you found waits for its own case, or for the end.
 
 A question is a case: two to four short sentences about one person and one thing, named from the project's domain,
-told by what one sees or types, and holding nothing on which the endings do not turn; then two endings that differ
-in one thing. No type, no reason, no sign of the ending that you would choose. For a move, the person may be an
-agent at work on the code, as in example.md.
+told by what one sees or types, and holding nothing on which the endings do not turn; then two endings that differ in
+one thing. No type, no reason, no sign of the ending that you prefer. In a move, the person may be an agent (example.md).
 
 1. **File it**, the recommendation last. `says`, which may be left out, is the sentence that the entry would hold.
    For a claim that broke, add `--claim run.EndsOnce` and leave out `about` and `from`.
