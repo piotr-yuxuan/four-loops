@@ -173,7 +173,8 @@ fn a_long_page_gives_up_detail_and_never_a_word() {
 #[test]
 fn the_example_store_fits_at_the_start_of_a_session() {
     let project = Project::new();
-    let example = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/static-sql-lineage/concepts");
+    let example = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("docs/research/the-tool-at-0.1/examples/static-sql-lineage/concepts");
     copy(&example, &project.root().join(".concepts"));
     let files = std::fs::read_dir(&example).expect("the example").map(|file| file.expect("a file").file_name());
     let entries = files.filter(|name| name.to_string_lossy().ends_with(".en-US.md")).count();

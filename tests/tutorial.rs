@@ -8,7 +8,7 @@ mod common;
 
 use common::Project;
 
-const TUTORIAL: &str = include_str!("../docs/tutorials/getting-started.md");
+const TUTORIAL: &str = include_str!("../docs/research/the-tool-at-0.1/tutorials/getting-started.md");
 
 /// A step of the tutorial: a file to write, or a command with the output it prints.
 enum Step {
