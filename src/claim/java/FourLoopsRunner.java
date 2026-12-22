@@ -78,22 +78,24 @@ public final class FourLoopsRunner {
     private static volatile long deadline = Long.MAX_VALUE;
 
     private final SATFactory solver;
+    /** Why the solver asked for does not run; null when it does. */
+    private final String warning;
     private final long timeoutNanos;
     private String text;
     private CompModule claims;
     private CompModule copy;
     private List<Expr> probes = List.of();
 
-    private FourLoopsRunner(SATFactory solver, long timeoutSeconds) {
-        this.solver = solver;
+    private FourLoopsRunner(String asked, long timeoutSeconds) {
+        SATFactory loaded = SATFactory.find(asked).filter(f -> f.isPresent() && f.check() == null).orElse(null);
+        this.solver = loaded != null ? loaded : SATFactory.find("sat4j").orElseThrow();
+        this.warning = loaded != null ? null : "the solver " + asked + " does not load here, so SAT4J runs instead";
         this.timeoutNanos = timeoutSeconds * 1_000_000_000L;
     }
 
     public static void main(String[] args) throws Exception {
         System.setOut(System.err);
-        SATFactory solver = SATFactory.find(args[0]).filter(f -> f.isPresent() && f.check() == null).orElse(null);
-        String warning = solver != null ? null : "the solver " + args[0] + " does not load here, so SAT4J runs instead";
-        FourLoopsRunner runner = new FourLoopsRunner(solver != null ? solver : SATFactory.find("sat4j").orElseThrow(), Long.parseLong(args[1]));
+        FourLoopsRunner runner = new FourLoopsRunner(args[0], Long.parseLong(args[1]));
         Thread watchdog = new Thread(() -> {
             while (true) {
                 try {
@@ -106,13 +108,13 @@ public final class FourLoopsRunner {
         }, "deadline");
         watchdog.setDaemon(true);
         watchdog.start();
-        OUT.println(new Json().put("alloy", Version.version()).put("solver", runner.solver.id()).put("warning", warning));
+        OUT.println(new Json().put("alloy", Version.version()).put("solver", runner.solver.id()).put("warning", runner.warning));
         BufferedReader in = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));
         for (String line; (line = in.readLine()) != null;) {
             try {
                 OUT.println(runner.answer(line.split("\t", -1)));
             } catch (Err e) {
-                boolean placed = e.pos != null && e.pos.filename.equals(ROOT);
+                boolean placed = e.pos.filename.equals(ROOT);
                 OUT.println(new Json().put("at", placed ? List.of(e.pos.y, e.pos.x) : null).put("error", oneLine(e)));
             } catch (StackOverflowError e) {
                 OUT.println(new Json().put("error", "the translation recursed too deeply: a smaller scope or simpler formulas may pass"));
