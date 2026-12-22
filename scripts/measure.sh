@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # How long the hook and the check take, and how much memory they need, on the release build, each beside its
 # budget: on a scratch copy of this repository's last commit, and on a made project of 40 concepts and 400
-# sources. Run it in `nix develop .#measure`, on Linux, as `make measure` does; `--quick` measures each a few times only.
+# sources. Run it in `nix develop`, on Linux, as `make measure` does; `--quick` measures each a few times only.
 # Its folder stays, with the raw figures: `heaptrack_print` reads those of the memory.
 set -Eeuo pipefail
 trap 'echo "measure.sh stopped at line $LINENO; what it had written is in ${folder:-no folder yet}" >&2' ERR

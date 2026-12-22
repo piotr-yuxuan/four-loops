@@ -29,9 +29,9 @@ concepts:
 	@cargo run --locked -q -j $(CARGO_JOBS) -- check
 
 # The time and the memory of the hook and of the check, on the release build, beside their budgets. It takes
-# minutes, on Linux, and says little of a machine that is busy. Its shell brings what measures; it needs nix.
+# minutes, on Linux, and says little of a machine that is busy.
 measure:
-	@nix develop .#measure -c scripts/measure.sh
+	@scripts/measure.sh
 
 # The binary where the `four-loops` first on PATH stands, which the edit hook runs, taken
 # to be `<root>/bin/four-loops` as cargo installs it; else in cargo's own root.  Then Alloy,

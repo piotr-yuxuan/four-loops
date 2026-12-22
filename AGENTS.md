@@ -62,7 +62,7 @@ Every change follows the skill `workflow:plans`: load it before the first edit. 
   says of such a move, in its steps 1, 2, 4 and 5, and the skill `principles:concept-design` do not
   apply.
 - The check is `nix develop -c make check`, from the root of the worktree. The shell brings the JDK,
-  the Alloy jar and every tool named here but `codegraph`, the LSP tool and those that measure.
+  the Alloy jar and every tool named here but `codegraph` and the LSP tool.
 - A change that alters what a command prints updates `docs/reference/` and the tutorial in the same
   commit.
 - A decision about the tool whose reasons will be asked for again is a page of `docs/decisions/`, in
@@ -90,9 +90,6 @@ To find code, after the entries and before you add or change a symbol:
   where the session started: from the primary checkout it answers on that checkout's files, and on a
   worktree's file gives only the symbols of the file. There, rely on codegraph and the compiler. Ask
   again after a minute if a new session finds nothing.
-
-The tools that measure and that judge the tests are in a shell of their own, `nix develop .#measure`, which holds the
-everyday one too.
 
 To measure, `make measure`: the hook and the check, their time and their memory beside their budgets, on the
 release build. For anything else, `cargo build --release --locked`, then one of these; give the command and its
