@@ -35,6 +35,9 @@ For a project in Rust, it is `four-loops init rust`. Among [what it gives](../re
 say where the concepts are to live, and the two skills of this sitting: `concept-design`, which leads it, and
 `cold-reader`, which reads its outcome. Add them to git with the line that `init` prints, then commit.
 
+In a project that has code, `init` also says which folders it chose for the concepts. If your project has rules of its own on
+where code goes, settle that first: [In a project cut into layers](in-a-project-cut-into-layers.md) shows how.
+
 ## Start the sitting
 
 Start Claude Code at the project's root and type `/concept-design`. The agent first looks whether the
@@ -163,11 +166,48 @@ An entry is not laid out as such a page is, so look for each thing where it now 
 | a list of the types or functions of the code | it stays on the page: an entry has no place for it |
 | scenarios, one after the other | they stay on the page, but for the one story that the entry tells |
 
-Read the purposes with the most care: they may be new to you.
+Read the purposes with the most care: they may be new to you. An entry is also shorter than a long definition. The agent's
+last message lists the sentences that it shortened or left out: read these beside the old page before you say yes, since
+`four-loops accept` shows you the entry and not the page.
 
-The agent's last message names each line of `AGENTS.md` that still leads to the old page. Once you have accepted, have
+The same message names each line of `AGENTS.md` that still leads to the old page. Once you have accepted, have
 these lines changed, and the definitions taken off the page. Otherwise the next agent finds two answers to what a run
-is. Where a test of the project reads the page, change the test in the same commit.
+is.
+
+### Where a test reads the page
+
+Suppose that `docs/concepts.md` also lists the types of each concept, and that a test refuses a type that is not listed:
+
+```python
+def test_every_type_belongs_to_a_concept(self):
+    listed = re.findall(r"`(\w+)`", Path("docs/concepts.md").read_text())
+    for file in Path("src/photos").rglob("*.py"):
+        for name in re.findall(r"^class (\w+)", file.read_text(), re.MULTILINE):
+            self.assertIn(name, listed, file)
+```
+
+The page then gives way in three steps, concept by concept, and the test passes after each:
+
+1. **While the entry of *Run* waits, change nothing.** The page counts, and the test reads it as before.
+2. **Once you have accepted it, take the definition of *Run* off the page**, with its words to use and to avoid, and put a
+   link to `src/photos/run/CONCEPT.md` in its place. Change the lines of `AGENTS.md` in the same commit. The list of types
+   stays: the code has not moved, and only that list says yet which types are part of *Run*.
+3. **When the code of *Run* [moves into its folder](bring-existing-code-under-its-concepts.md), take its types off the
+   list.** The folder now says where they belong. Change the test in the same commit, so that it takes the folder's word:
+
+   ```python
+   def test_every_type_belongs_to_a_concept(self):
+       listed = re.findall(r"`(\w+)`", Path("docs/concepts.md").read_text())
+       for file in Path("src/photos").rglob("*.py"):
+           if (file.parent / "CONCEPT.md").exists():
+               continue
+           for name in re.findall(r"^class (\w+)", file.read_text(), re.MULTILINE):
+               self.assertIn(name, listed, file)
+   ```
+
+The test needs that change once, with the first concept that moves. When the last one has moved, the page holds its
+scenarios and what belongs to no concept. If your code stays in [layers](in-a-project-cut-into-layers.md), the types
+outside the domain stay on the list for good, and so does the page.
 
 ## Add a concept to a project that has some
 

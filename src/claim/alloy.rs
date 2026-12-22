@@ -46,24 +46,30 @@ pub struct Setup {
 impl Setup {
     /// Java, Alloy and the optimised solvers, each by itself: where its variable says
     /// (`JAVA_HOME`, `FOUR_LOOPS_ALLOY_JAR`, `FOUR_LOOPS_ALLOY_NATIVE`), else where the link that
-    /// `make install` made in the user's data folder leads. Only the solvers may be missing. The
-    /// cache, which every project and worktree shares, is where `FOUR_LOOPS_CACHE` says, or else
-    /// `four-loops/` in the user's own.
+    /// `make install` made in the user's data folder leads, that of `XDG_DATA_HOME` before the one below
+    /// their home. Only the solvers may be missing. The cache, which every project and worktree shares,
+    /// is where `FOUR_LOOPS_CACHE` says, or else `four-loops/` in the user's own.
     pub fn from_environment(settings: &Settings) -> Result<Setup, String> {
         let named = |name: &str| std::env::var_os(name).filter(|value| !value.is_empty()).map(PathBuf::from);
-        // The user's folder of a kind, by its variable or below their home.
+        // The user's folders of a kind: the one that its variable names, then the one below their home.
         let users = |name: &str, below: &str| {
             let absolute = |name: &str| named(name).filter(|folder| folder.is_absolute());
-            let folder = absolute(name).or_else(|| absolute("HOME").map(|home| home.join(below)))?;
-            Some(folder.join("four-loops"))
+            let folders = [absolute(name), absolute("HOME").map(|home| home.join(below))];
+            let mut folders: Vec<_> = folders.into_iter().flatten().map(|folder| folder.join("four-loops")).collect();
+            folders.dedup();
+            folders
         };
+        // A project's own shell may move the data folder, and `make install` then made its links at home.
+        let data = users("XDG_DATA_HOME", ".local/share");
         // Where a link leads, so that what is cached follows it when it changes.
-        let linked = |link: &str| users("XDG_DATA_HOME", ".local/share")?.join(link).canonicalize().ok();
+        let linked = |link: &str| data.iter().find_map(|folder| folder.join(link).canonicalize().ok());
         let missing = |what: &str, variable: &str| {
-            format!("{variable} does not name {what}, and `make install` of four-loops has linked none")
+            let looked: Vec<String> = data.iter().map(|folder| format!(" in {}", folder.display())).collect();
+            let looked = looked.join(" or");
+            format!("{variable} does not name {what}, and `make install` of four-loops has linked none{looked}")
         };
         let cache = named("FOUR_LOOPS_CACHE")
-            .or_else(|| users("XDG_CACHE_HOME", ".cache"))
+            .or_else(|| users("XDG_CACHE_HOME", ".cache").into_iter().next())
             .ok_or("no folder for the cache: FOUR_LOOPS_CACHE names one, or HOME the user's home")?;
         let jar = named("FOUR_LOOPS_ALLOY_JAR")
             .or_else(|| linked("alloy/share/alloy/alloy6.jar"))

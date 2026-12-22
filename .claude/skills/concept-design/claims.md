@@ -65,6 +65,7 @@ run Story {
 
 - **The sentence** stands in double quotes in the comment right above its assertion or its `run`: one sentence
   for one claim, word for word as in the entry; a part of it will do. No other double quotes in that comment.
+  A claim that every `step` keeps `sound` quotes one too: the sentence of the entry's *State* that `sound` restates.
 - **Every assertion has its `check`**: without one it was never asked.
 - **There is no time**: a moment is an atom of `State`, and an action relates two of them.
 - **The operational principle takes two commands**: a `run`, which shows that the story can happen from nothing
@@ -81,8 +82,18 @@ run Story {
 
 ## Try each claim
 
-A claim that holds has said something only if it can break. Keep a copy of the file, spoil one line of an
-action, run the check, and put the copy back. In *Run*:
+A claim that holds has said something only if it can break. Spoil one line of an action, and see whether the check
+breaks. Do it in a copy outside git, never in the project: the journal of the project records each claim that breaks, as
+if it had found something, and the owner reads there whether claims help them.
+
+```sh
+copy="$(mktemp -d)"
+tar -cf - four-loops.toml src/run | tar -xf - -C "$copy"   # the settings, and the concept's folder
+echo "$copy"
+```
+
+Edit `CONCEPT.proposed.als` there, and run `(cd <the copy> && four-loops check)`. Read its lines `claim:` alone: the page is not
+in the copy. Spoil one line at a time, from the text as it was. In *Run*:
 
 | Spoil | What breaks |
 |---|---|
