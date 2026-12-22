@@ -181,3 +181,6 @@ Beside your claims, `four-loops check` asks four questions of the file. An error
 | a parameter with the name of a field | "This cannot be a legal relational join" | another name |
 | a story of five moments `for 4` | it finds nothing: moments count too | `for 4 but 5 State` |
 | `#s.on > 7` | never true: numbers go from -8 to 7 | `some`, `lone`, or sets compared |
+| `a or b implies c` | it is read as `a or (b implies c)`, so that the claim holds for nothing wherever `a` does | `(a or b) implies c` |
+| a parameter with a narrower bound, such as `who: Owner` in `pred accept[...]` | the bound is not enforced: whoever calls `accept` with another person is not stopped | the condition in the body, `who = Owner` |
+| a claim that takes an action's name for what was done, such as `step[a, b] implies accept[a, b, who, i]` | it cannot tell an action from another with the same effect | what differs between the two moments |
