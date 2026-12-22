@@ -66,7 +66,7 @@ command that mends it. It accepts nothing: `accept` shows the whole text again a
 
 `four-loops accept [<concept>]`, for the owner, at a terminal. It goes through all that awaits them,
 one concept after another, those that are gone first, or through one concept, named by its title or by its
-folder, in any case: `Run`, `run`, `src/run`.
+folder, whose last part will do, in any case: `Run`, `run`, `src/run`.
 
 For each, it shows in this order:
 

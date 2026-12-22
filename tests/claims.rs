@@ -514,6 +514,25 @@ fn a_broken_claim_is_asked_as_a_question() {
     );
 }
 
+/// The command that the check prints names the concept by its folder, whatever its title.
+#[test]
+fn the_command_that_asks_works_as_it_is_printed() {
+    common::alloy();
+    let project = Project::new();
+    project.configure("");
+    project.concept(
+        "photos/album",
+        &common::entry("Photo album"),
+        Some("sig A {}\nassert Kept { some A }\ncheck Kept\n"),
+    );
+    let told = told(&project, 1);
+    let command = told.iter().find_map(|line| line.trim_start().strip_prefix("four-loops question ask <id> ")).unwrap();
+    assert_eq!(command, "--claim album.Kept");
+    let run = project.shell(&format!("four-loops question ask kept {command} < /dev/null"));
+    assert_eq!(run.code(), 0, "{}", run.stderr());
+    assert!(project.read(".four-loops/questions/kept.toml").contains("about = \"Photo album\""));
+}
+
 /// The case told as a story, with endings of its own, takes the place of what four-loops knows.
 #[test]
 fn the_story_of_the_asker_takes_the_place_of_the_counterexample() {
