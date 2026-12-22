@@ -101,6 +101,8 @@ result on a dated page of `docs/explanation/`:
   Valgrind's **massif** does the same more slowly:
   `valgrind --tool=massif --massif-out-file=target/massif.out <command>`. Linux only.
 
+After a change of what agents are told, run both programs of `trials/`, whose heads say how, and mark what is new.
+
 To judge the tests of a concept:
 
 - **cargo-mutants**, in a temporary folder of its own, removed afterwards:
@@ -206,6 +208,8 @@ docs/                tutorials, how-to guides, reference, explanation (Diátaxis
                      decisions about the tool; `book/` is the design of the three books
 tests/               integration tests, and as fixtures the claims of a real project and the names that
                      two histories added, each remark on them judged
+trials/              what agents would have been told over a history, `replay.py`, with the entries and the marked
+                     sheets of kb-mcp; and what reached them, `reached.py`
 scripts/             the build of the optimised native solver, the links to Alloy, a JDK and this
                      solver that `make install` makes beside the binary, and what `make measure` runs
 ```

@@ -77,6 +77,8 @@ They are dated. A correction says that it is one.
 - [What the first exercise showed](explanation/first-exercise.md), 20 December 2026.
 - [How good it is](explanation/how-good-it-is.md), 22 December 2026: what the tests would notice, how long the hook
   and the check take, and how much memory.
+- [What reaches agents](explanation/what-reaches-agents.md), 22 December 2026: whether an entry had come when an agent first
+  looked into its folder, and how often what four-loops says of a name is right.
 - [The measurements behind running Alloy fast](explanation/alloy-measurements.md), from 26 November 2026.
 - [Decisions about the tool](decisions/0001-keep-decisions-about-the-tool-in-madr.md), one page for each
   choice whose reasons will be asked for again:
