@@ -343,12 +343,7 @@ impl<'a> Checks<'a> {
         formula: Formula,
         steps: u32,
     ) -> Result<Option<bool>, Failure> {
-        let settings = &self.context.setup.settings;
-        let mut scopes = vec![settings.scope];
-        if settings.confirm_scope > settings.scope {
-            scopes.push(settings.confirm_scope);
-        }
-        for scope in scopes {
+        for scope in self.scopes() {
             match self.ask(kind, &Exec { module, label, formula, scope, steps, core: false })? {
                 None => return Ok(None),
                 Some(answer) if satisfiable(&answer) => return Ok(Some(true)),
@@ -356,6 +351,13 @@ impl<'a> Checks<'a> {
             }
         }
         Ok(Some(false))
+    }
+
+    /// The scopes at which a derived check is tried: that of the settings, then the larger one that confirms a failure.
+    fn scopes(&self) -> Vec<u32> {
+        let mut scopes = vec![self.context.setup.settings.scope, self.reached()];
+        scopes.dedup();
+        scopes
     }
 
     /// The largest scope at which a failing verdict was confirmed.
@@ -499,17 +501,12 @@ impl<'a> Checks<'a> {
     /// deadline leaves the pairs not yet told apart undecided.
     fn distinct(&mut self) -> Result<(), Failure> {
         let candidates = self.pairs.len() + self.report.reused;
-        let settings = &self.context.setup.settings;
-        let mut scopes = vec![settings.scope];
-        if settings.confirm_scope > settings.scope {
-            scopes.push(settings.confirm_scope);
-        }
         let mut decided = true;
-        for scope in scopes {
+        for scope in self.scopes() {
             if !decided {
                 break;
             }
-            let groups: Vec<Vec<(usize, usize)>> = if settings.shortcuts {
+            let groups: Vec<Vec<(usize, usize)>> = if self.context.setup.settings.shortcuts {
                 vec![self.pairs.iter().copied().collect()]
             } else {
                 self.pairs.iter().map(|pair| vec![*pair]).collect()
