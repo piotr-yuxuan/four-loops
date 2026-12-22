@@ -22,6 +22,7 @@ thing, to look something up, and to understand why.
 
 ## Look something up
 
+- [The entry of a concept](reference/entry.md): the format of `CONCEPT.md`, and what is wrong with one.
 - [Environment](reference/environment.md): the variables that four-loops reads.
 
 ## Understand why
