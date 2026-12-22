@@ -210,7 +210,7 @@ end
 function Figure(figure)
   local image = figure.content[1].content[1]
   if not html then return nil end
-  local file = assert(io.open(quarto.project.directory .. "/" .. image.src))
+  local file = assert(io.open(pandoc.path.directory(quarto.doc.input_file) .. "/" .. image.src))
   local svg = file:read("a")
   file:close()
   local caption = pandoc.write(pandoc.Pandoc({ pandoc.Plain(image.caption) }), "html")

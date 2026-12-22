@@ -9,7 +9,7 @@ write, so that neither can drift from the entries. Nobody edits the page by hand
 
 ## Where the page stands
 
-The page stands between two marks, each on a line of its own:
+The page stands between two markers, each on a line of its own:
 
 ```markdown
 <!-- four-loops:page: written by `four-loops page` from the CONCEPT.md files; edit those, not this -->
@@ -17,16 +17,16 @@ The page stands between two marks, each on a line of its own:
 <!-- /four-loops:page -->
 ```
 
-The opening mark is a line that begins with `<!-- four-loops:page`, whatever follows. The closing one is
+The opening marker is a line that begins with `<!-- four-loops:page`, whatever follows. The closing one is
 the line `<!-- /four-loops:page -->`.
 
 | `AGENTS.md` | What `four-loops page` does |
 |---|---|
-| holds one pair of marks | writes the page in its place, marks included; every other byte stays as it was |
-| holds no mark | adds the page at its end, after a blank line |
+| holds one pair of markers | writes the page in its place, markers included; every other byte stays as it was |
+| holds no marker | adds the page at its end, after a blank line |
 | does not exist | creates it, with the page alone |
 | is a link to another file of the project | does the same in that file, and the link stays |
-| holds one mark without the other, or more than one pair | writes nothing, and names the line of the mark that is out of place; `check` gives an error |
+| holds one marker without the other, or more than one pair | writes nothing, and names the line of the marker that is out of place; `check` gives an error |
 
 When a `CONCEPT.md` does not read, `four-loops page` writes nothing at all, and gives what is wrong with it.
 `check` then compares every line but that one's.
@@ -80,7 +80,7 @@ nothing else; `four-loops page` adds that line at the end of one that lacks it.
 
 `four-loops check` compares the page line by line:
 
-- the opening, the marks and the order of the lines must be what `four-loops page` would write;
+- the opening, the markers and the order of the lines must be what `four-loops page` would write;
 - so must the line of each concept: it is out of step when it differs, when it is missing, and when it is
   left over from a concept that is gone.
 

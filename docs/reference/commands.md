@@ -1,23 +1,40 @@
 # Commands
 
 `four-loops <command> [options]`. A command works on the project of the current folder ([where the
-project is](settings.md#where-the-project-is)); `init` makes the current folder one. `four-loops --help` lists the commands, and
-`four-loops --version` gives the version.
+project is](settings.md#where-the-project-is)); `init` makes the current folder one. `four-loops --help` lists the
+commands, `four-loops <command> --help` gives the options of one, and `four-loops --version` the version.
 
-| Command | Does |
-|---|---|
-| `init <rust\|python>` | Gives the current folder, a new project or one that has code, all that four-loops needs ([the template](template.md)). |
-| `check [--fresh]` | Says what is wrong with the project's concepts ([below](#check)). `--fresh` asks Alloy again what the cache already knows. |
-| `page` | Writes again what is made from the entries: the page, the file of each concept's folder, the walls' configuration ([below](#page)). |
-| `accept [<concept>]` | Shows the owner what awaits them, and takes `yes` or `no` ([acceptance](acceptance.md#accept)). |
-| `decline <concept>` | Removes, for the owner, the proposal of a concept ([acceptance](acceptance.md#decline)). |
-| `question ask <id> [--claim <concept>.<claim>]` | Asks the owner a question, read on standard input ([questions](questions.md#what-is-asked)), or about a claim that breaks ([questions](questions.md#a-claim-that-breaks)). |
-| `question show [<id>]` | Shows a question, or each open one, without its recommendation ([questions](questions.md#show)). |
-| `question answer <id>` | Takes the owner's answer, or records one with `--choice` and `--words` ([questions](questions.md#answer)). |
-| `question withdraw <id>` | Removes a question that no longer matters ([questions](questions.md#withdraw)). |
-| `hook claude` | Answers Claude Code's hooks ([the hook](hook.md)). |
+| Command | Does | Described in |
+|---|---|---|
+| `init <rust\|python>` | Gives the current folder, a new project or one that has code, all that four-loops needs. | [the template](template.md) |
+| `check [--fresh]` | Says what is wrong with the project's concepts, and what awaits the owner. `--fresh` asks Alloy again what the cache already knows. | [below](#check) |
+| `page` | Writes again what is made from the entries: the page, the file of each concept's folder, the walls' configuration. | [below](#page) |
+| `accept [<concept>]` | Shows the owner what awaits them, or one concept, and takes `yes` or `no`. | [acceptance](acceptance.md#accept) |
+| `decline <concept>` | Removes, for the owner, the proposal of a concept. | [acceptance](acceptance.md#decline) |
+| `question ask <id> [--claim <concept>.<claim>]` | Asks the owner a question, read on standard input, or about a claim that breaks. | [questions](questions.md#what-is-asked) |
+| `question show [<id>]` | Shows a question, or each open one, without its recommendation. | [questions](questions.md#show) |
+| `question answer <id> [--choice <choice> [--words <words>]]` | Takes the owner's answer or, with `--choice`, records what they said in conversation. | [questions](questions.md#answer) |
+| `question withdraw <id>` | Removes a question that no longer matters. | [questions](questions.md#withdraw) |
+| `hook claude` | Answers Claude Code's hooks, one event in JSON on standard input. | [the hook](hook.md) |
 
-`accept`, `decline` and `question answer` are the owner's: they need a terminal, and refuse without one.
+Three of them are the owner's, need a terminal and refuse without one: `accept`, `decline`, and `question answer` without
+`--choice`. So does `question withdraw`, for a question that holds an answer.
+
+## The files that each writes
+
+Paths are from the project's root. A command that is not here writes nothing in the project.
+
+| Command | Writes | Removes |
+|---|---|---|
+| `init` | [the files of the template](template.md#the-files), none in the place of another | |
+| `page` | `AGENTS.md`, the `CLAUDE.md` of each concept's folder, `.four-loops/walls/` | a file of `.four-loops/walls/` that would hold no rule any more |
+| `accept` | `CONCEPT.md` and `CONCEPT.als` from their proposals, `.four-loops/accepted/`, the day on which an answer was followed, and all that `page` writes | the proposals accepted or declined; the record of a concept that is gone |
+| `decline` | | the proposals of the concept |
+| `question ask`, `question answer` | `.four-loops/questions/<id>.toml` | |
+| `question withdraw` | | that file |
+
+`check`, `accept` and `question ask --claim` may ask Alloy, whose verdicts are kept outside the project, in [the user's
+cache](environment.md).
 
 ## Exit statuses
 
@@ -25,10 +42,11 @@ project is](settings.md#where-the-project-is)); `init` makes the current folder 
 |---|---|
 | 0 | Passed, or done, also when something awaits the owner. |
 | 1 | The check found an error, or a command refused what was asked of it. |
-| 2 | The command cannot run: no `four-loops.toml`, settings that do not read, or arguments that do not. The reason is on standard error, and nothing on standard output. |
-| 3 | Undecided: no error was found, but some claims have no verdict, because a command of Alloy passed its deadline or because no Alloy could be asked. |
+| 2 | The command cannot run: no `four-loops.toml`, settings that do not read, a name that nothing bears, or arguments that do not read. The reason is on standard error, and nothing on standard output. |
+| 3 | Undecided: `check` found no error, but some claims have [no verdict](claims.md#no-verdict). |
 
-An error comes first: with errors and claims without a verdict, the status is 1.
+An error comes first: with errors and claims without a verdict, the status is 1. `hook` alone never exits with
+2 ([the answer](hook.md#the-answer)).
 
 ## check
 
@@ -45,9 +63,9 @@ $ four-loops check
 error: entry: src/run/CONCEPT.md:29: "job:" says nothing after its colon or its comma: write "job: say <replacement>", "job: <why>" or "job" alone
 awaiting the owner: acceptance: Loan was never accepted
 error: page: AGENTS.md is out of step with the entries: `four-loops page` writes it again
-error: claim: src/shelf/CONCEPT.als: not vacuous: Book: no instance has it non-empty, up to scope 5
-claims: 12 of 13 checks passed in 310 ms, minisat with optimised natives, Alloy 6.2.0, ran
-walls: 14 files and 31 imports read, 9 files in no concept's folder
+error: claim: src/shelf/CONCEPT.als:7: not vacuous: put: nothing satisfies it up to scope 5, so that every claim about it holds for nothing; where that is meant, `run put expect 0` says so
+claims: 16 of 17 checks passed in 469 ms, minisat with optimised natives, Alloy 6.2.0.202501090817, ran
+walls: 7 files and 5 imports read, 1 file in no concept's folder
 failed: 3 errors; 1 awaits the owner: `cd '/home/me/library' && four-loops accept`
 ```
 
@@ -58,12 +76,12 @@ It prints, in this order:
    `wall`, `claim` or `question`. A message on a file names it by its path from the project's root, with its line
    when it has one. The case of [a claim that breaks](claims.md#a-claim-that-breaks) follows its line, on
    lines that begin with two spaces. A character that could hide a text is [shown escaped](acceptance.md#accept).
-2. One line on the claims of all the concepts: how many checks passed, the milliseconds that Alloy
-   took for them, the solver, and `ran`, or `cached` when no claim had to be checked again. It reads
-   `claims: none` when no concept has claims, and `claims: not checked` when Alloy gave no verdict
-   at all.
+2. One line on the claims of all the concepts: how many [checks](claims.md#the-checks) passed, the milliseconds that
+   Alloy took for them, the solver, the version of Alloy, and `ran`, or `cached` when no claim had to be checked again;
+   the milliseconds are then those of the time when they were. It reads `claims: none` when no concept has claims, and
+   `claims: not checked` when Alloy gave no verdict at all.
 3. One line on the walls, [the counts](walls.md#the-counts) of what was read.
-4. The verdict: `passed`, `failed:` with the number of errors, or `undecided:` with the number of
+4. The last line: `passed`, `failed:` with the number of errors, or `undecided:` with the number of
    concepts of which some claim has no verdict. When something awaits the owner, how much follows, with the
    whole command that answers it, from any folder: `accept` or, when only questions wait, `question
    answer` with the first of them. A file that is only out of step until the owner accepts an entry
@@ -73,9 +91,15 @@ It prints, in this order:
 
 `four-loops page` writes [the page](page.md), the `CLAUDE.md` of each concept's folder and [the walls'
 configuration](walls.md#the-walls-in-an-editor-and-in-ci), and prints one line for each file that it
-changed, `written: AGENTS.md`, or `removed:` for a configuration that would hold no rule any more. A file
-that is in step is left alone. `four-loops accept` does the same after each acceptance.
+changed:
 
-It writes nothing at all, says why and exits 1 when a `CONCEPT.md` does not read, when the marks of the
-page are not one pair, or when it would replace a `CLAUDE.md` that somebody wrote and [git does not
-hold](page.md#the-file-of-a-folder).
+```console
+$ four-loops page
+written: AGENTS.md
+```
+
+The line begins with `removed:` for a configuration that would hold no rule any more. A file that is in step is left
+alone; when all are, it says so. `four-loops accept` does the same after each acceptance.
+
+It writes nothing at all, says why and exits 1 when a `CONCEPT.md` does not read, or when the markers of the
+page are [not one pair](page.md#where-the-page-stands).
