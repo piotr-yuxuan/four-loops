@@ -293,13 +293,15 @@ Deciding where a book stands.
 
 /// Runs a program at a terminal, and gives what the terminal shows and the program's status. The arguments:
 /// the program, a shell command for its prompts, the number of lines to type, these lines, then the
-/// program's arguments. A program that asks for nothing and does not end is killed after two minutes.
+/// program's arguments. A program that asks for nothing and does not end is killed after two minutes. Ctrl-C ends
+/// it as at the owner's terminal, even where the tests were started by a shell's `&`, which has SIGINT ignored.
 const TERMINAL: &str = r#"
 import os, pty, signal, subprocess, sys
 program, before, count, *rest = sys.argv[1:]
 lines, arguments = rest[:int(count)], rest[int(count):]
 child, terminal = pty.fork()
 if child == 0:
+    signal.signal(signal.SIGINT, signal.SIG_DFL)
     os.execv(program, [program, *arguments])
 signal.signal(signal.SIGALRM, lambda *_: os.kill(child, signal.SIGKILL))
 signal.alarm(120)

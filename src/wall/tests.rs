@@ -448,6 +448,22 @@ fn packages_at_the_top_have_no_root_to_go_round_through() {
     assert_eq!(alone.configuration(), None, "nothing to forbid");
 }
 
+/// import-linter refuses a contract that names a module below none of its root packages, and sees no folder without an
+/// `__init__.py`.
+#[test]
+fn synchronizations_at_the_top_are_a_root_package_when_they_are_a_package() {
+    for (syncs, roots) in
+        [("syncs/__init__.py", "gallery\n    shared\n    syncs"), ("syncs/on_run.py", "gallery\n    shared")]
+    {
+        let packages =
+            ["gallery", "gallery/run", "gallery/importing", "shared"].map(|name| format!("{name}/__init__.py"));
+        let sources = packages.iter().map(String::as_str).chain([syncs]).map(|file| Path::new("src").join(file));
+        let concepts = ["src/gallery/run", "src/gallery/importing"].map(PathBuf::from);
+        let text = Walls::declare(concepts, "src/syncs", "src/shared", sources).configuration().unwrap();
+        assert!(text.contains(&format!("root_packages =\n    {roots}\n\n")), "{text}");
+    }
+}
+
 /// import-linter, run as the head of its file says, against `verify`: a contract is broken when a file of its
 /// folder has a crossing of its kind. It downloads import-linter the first time.
 #[test]

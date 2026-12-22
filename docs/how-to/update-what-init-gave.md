@@ -16,7 +16,7 @@ $ make natives
 $ make install
 ```
 
-Leave `make natives` out where you never built [the optimised solver](speed-up-alloy.md#build-the-optimised-native-solvers).
+Leave `make natives` out where you never built [the optimised solver](speed-up-alloy.md#build-the-optimised-native-solver).
 It builds it again only when its sources have changed, and without that `make install` would then go back to the jar's own.
 
 ## Run `init` again

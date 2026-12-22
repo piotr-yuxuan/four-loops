@@ -28,7 +28,8 @@ choose nothing.
      owner asks something, answer them, then put the question again.
    - `Not now` leaves the question as it is: go on to the next.
    - If the owner closes the dialog, stop there: the others wait.
-   - If nothing is said beside an ending that they picked, nothing was kept: say so, and put the question again.
+   - If nothing is said beside an ending that they picked, nothing was kept: say so, and put the question again, once.
+     If nothing is said the second time either, stop, and give them the command for a terminal, as below.
    - If they picked one of your two options, the hook does not run in this session. Stop, and give them the command that
      `four-loops question show` prints under each question, which they run at a terminal.
 

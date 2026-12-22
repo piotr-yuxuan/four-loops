@@ -44,10 +44,10 @@ pub struct Setup {
 }
 
 impl Setup {
-    /// Java, Alloy and the optimised solvers, each by itself: where its variable says
+    /// Java, Alloy and the optimised solver, each by itself: where its variable says
     /// (`JAVA_HOME`, `FOUR_LOOPS_ALLOY_JAR`, `FOUR_LOOPS_ALLOY_NATIVE`), else where the link that
     /// `make install` made in the user's data folder leads, that of `XDG_DATA_HOME` before the one below
-    /// their home. Only the solvers may be missing. The cache, which every project and worktree shares,
+    /// their home. Only the solver may be missing. The cache, which every project and worktree shares,
     /// is where `FOUR_LOOPS_CACHE` says, or else `four-loops/` in the user's own.
     pub fn from_environment(settings: &Settings) -> Result<Setup, String> {
         let named = |name: &str| std::env::var_os(name).filter(|value| !value.is_empty()).map(PathBuf::from);
@@ -87,7 +87,7 @@ impl Setup {
     }
 
     /// A digest of what decides the runner's answers: its source and the requests that this
-    /// module phrases, the jar, the solving settings and the native solvers. A cached result
+    /// module phrases, the jar, the solving settings and the native solver. A cached result
     /// holds only under the same one. Files count by path, size and time of change, so that
     /// a check of unchanged claims stays fast; a jar of the nix store changes its path with
     /// its content anyway.

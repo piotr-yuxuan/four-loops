@@ -20,12 +20,10 @@ impl Walls {
             packages.map(|folder| (folder, python::root(&self.sources, folder))).collect();
         let dotted =
             |root: &Path, folder: &Path| slashed(folder.strip_prefix(root).unwrap_or(folder)).replace('/', ".");
-        let mut tops = BTreeSet::new();
         let mut contracts = String::new();
         for folder in self.concepts.iter().chain([&self.shared]) {
             let Some(root) = packages.get(folder) else { continue };
             let (name, module) = (self.name(&self.place(folder)), dotted(root, folder));
-            tops.insert(module.split('.').next().unwrap_or(&module).to_owned());
             // import-linter refuses a contract between a package and one that it holds.
             let apart = |other: &&PathBuf| !other.starts_with(folder) && !folder.starts_with(other);
             let others = self.concepts.iter().chain([&self.syncs]).filter(apart);
@@ -52,7 +50,9 @@ impl Walls {
         let roots: BTreeSet<String> = packages.values().map(|root| slashed(root)).collect();
         let roots: Vec<String> = roots.into_iter().filter(|root| !root.is_empty()).collect();
         let path = if roots.is_empty() { String::new() } else { format!("PYTHONPATH={} ", roots.join(":")) };
-        let tops: Vec<String> = tops.into_iter().collect();
+        // import-linter takes what a contract names below none of these for another library, and refuses it.
+        let top = |(folder, root): (&&PathBuf, &PathBuf)| dotted(root, folder).split('.').next().map(str::to_owned);
+        let tops: Vec<String> = packages.iter().filter_map(top).collect::<BTreeSet<_>>().into_iter().collect();
         (!self.concepts.is_empty() && !contracts.is_empty()).then(|| {
             format!(
                 "# From the project's root: {path}lint-imports {CONFIGURATION}\n\
