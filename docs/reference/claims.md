@@ -157,6 +157,13 @@ has a verdict:
 error: claim: src/run/CONCEPT.als:4:21: The name "Wrok" cannot be found.
 ```
 
+Where a word that Alloy keeps for itself, such as `since`, `set` or `open`, stands as a name, the finding names the
+word before it gives Alloy's message, which says only which marks could stand there:
+
+```console
+error: claim: src/loan/CONCEPT.als:4:12: `since` is a word that Alloy keeps for itself: choose another name. Alloy says: There are 1 possible tokens that can appear here: }
+```
+
 A carriage return alone is one too, at the line and the column where a reader finds it:
 
 ```console

@@ -284,6 +284,19 @@ fn unchanged_claims_come_from_the_cache_and_a_changed_scope_misses_it() {
     assert_eq!(ending(&["check"]), "ran");
 }
 
+/// The case met on 22 December 2026: `since`, as a field, gave no more than Alloy's message.
+#[test]
+fn a_name_that_alloy_keeps_for_itself_is_named() {
+    assert_eq!(
+        found("sig Shelf {}\nsig Loan { since: one Shelf }\n"),
+        ["2:12: `since` is a word that Alloy keeps for itself: choose another name. Alloy says: There are 1 possible \
+          tokens that can appear here: }"]
+    );
+    // One that is not used as a name is left to Alloy's message.
+    let missing = found("sig Shelf {\npred kept { some Shelf }\n");
+    assert!(!missing[0].contains("keeps for itself"), "{missing:#?}");
+}
+
 #[test]
 fn claims_that_do_not_parse_are_an_error_with_its_place() {
     let run = project("sig A {}\nsig B { f: one Nope }\n", "").run(&["check"], "");

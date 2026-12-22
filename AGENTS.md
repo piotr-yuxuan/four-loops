@@ -157,6 +157,7 @@ src/claim/counterexample.rs
 src/claim/alloy.rs   the Java runner: finding Java and the jar, compiling, the protocol
 src/claim/description.rs
                      a file of claims as the runner describes it
+src/claim/keyword.rs the words that Alloy keeps for itself, named where one stands as a name
 src/claim/settings.rs
                      the table `[claims]` of `four-loops.toml`
 src/claim/java/      the runner, one Java file embedded in the binary, and Kodkod's
