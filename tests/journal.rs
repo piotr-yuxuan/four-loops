@@ -167,11 +167,14 @@ fn a_second_check_of_the_same_claim_adds_no_line() {
     assert_eq!(whats(&project), once);
     check();
     assert_eq!(whats(&project), once);
-    // Another line of the same file is no other crossing, and claims that do not read say nothing.
+    // Another line of the same file is no other crossing. Claims that do not read say nothing, nor do facts that
+    // contradict each other, which are an error of the check and no claim that breaks.
     project.write("src/shelf/mod.rs", &format!("\n{CROSSING}"));
-    project.concept("shelf", &entry("Shelf"), Some("sig {"));
-    check();
-    assert_eq!(whats(&project), once);
+    for silent in ["sig {", "sig Shelf {}\nfact { some Shelf }\nfact { no Shelf }\n"] {
+        project.concept("shelf", &entry("Shelf"), Some(silent));
+        check();
+        assert_eq!(whats(&project), once, "{silent}");
+    }
     project.write("src/shelf/mod.rs", "");
     project.concept("shelf", &entry("Shelf"), Some(HOLDS));
     check();
