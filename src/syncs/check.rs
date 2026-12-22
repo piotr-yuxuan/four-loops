@@ -144,8 +144,11 @@ impl Checked {
             let level = match verdict.outcome {
                 claim::Outcome::Passed => continue,
                 claim::Outcome::Failed => Level::Error,
-                claim::Outcome::Undecided => Level::Note,
+                claim::Outcome::Undecided | claim::Outcome::Unaskable => Level::Note,
             };
+            // A claim takes its line when `EndsOnce breaks` tells it, with its sentence and its case.
+            let line = verdict.line.filter(|_| verdict.kind != claim::Kind::Asserted);
+            let path = line.map_or_else(|| path.to_owned(), |line| format!("{path}:{line}"));
             let message = format!("{path}: {}: {}: {}", verdict.kind.word(), verdict.subject, verdict.detail);
             self.found(level, "claim", message);
         }

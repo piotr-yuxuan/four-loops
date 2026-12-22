@@ -2,20 +2,21 @@
 //!
 //! - consistent: an instance of every fact exists; when none does, the facts of an unsat core;
 //! - not vacuous: each signature, field and parameterless function can be non-empty, tried
-//!   jointly first, then one by one only when the joint run fails;
+//!   jointly first, then one by one only when the joint run fails; some values satisfy each
+//!   predicate with parameters, but one that a `run` names, which that command judges;
 //! - distinct: no two fields, parameterless functions or subset signatures of one type mean
 //!   the same; a pair that some instance already told apart needs no run of its own, and the
 //!   rest are asked jointly, so that one unsatisfiable run proves every remaining pair the same;
 //! - independent: each field, and the extent of each subset signature, can change while every
 //!   other stays, in two states of a copy of the claims where they are variable; one
 //!   that cannot is derivable, and belongs in a function;
-//! - asserted: the file's own commands, with their `expect`.
+//! - asserted: the file's own commands, with their `expect`; an assertion that none checks fails.
 //!
 //! The checks run at the settings' `scope`; a vacuous, identical or derivable verdict is run
-//! again at `confirm_scope` and fails only if it still holds there. A module that declares
-//! `var` gets the consistency and assertion checks only. A command past its deadline is
-//! undecided: the runner is started again, at most three times, and the rest go on. Each
-//! kind of check is a method of [`Checks`], run in that order by [`Checks::run`].
+//! again at `confirm_scope` and fails only if it still holds there. Claims are static: a `var` or
+//! an operator of time is an error, and claims that hold one get no other check. A command past
+//! its deadline is undecided: the runner is started again, at most three times, and the rest go
+//! on. Each kind of check is a method of [`Checks`], run in that order by [`Checks::run`].
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
@@ -24,12 +25,13 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use super::alloy::{Exec, Failure, Runner, Setup};
-use super::description::Description;
+use super::alloy::{Exec, Failure, Formula, Runner, Setup};
+use super::description::{Description, Paragraph};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Kind {
+    Static,
     Consistent,
     NotVacuous,
     Distinct,
@@ -40,6 +42,7 @@ pub enum Kind {
 impl Kind {
     pub fn word(self) -> &'static str {
         match self {
+            Kind::Static => "static",
             Kind::Consistent => "consistent",
             Kind::NotVacuous => "not vacuous",
             Kind::Distinct => "distinct",
@@ -56,6 +59,8 @@ pub enum Outcome {
     Failed,
     /// A command passed its deadline, so that nothing is known.
     Undecided,
+    /// Alloy cannot run such a question, whatever the time it is given.
+    Unaskable,
 }
 
 impl Outcome {
@@ -74,6 +79,8 @@ impl Outcome {
 pub struct Verdict {
     pub kind: Kind,
     pub subject: String,
+    /// The line, from 1, of a predicate, of an assertion that was never asked or of a word of time.
+    pub line: Option<usize>,
     pub outcome: Outcome,
     pub detail: String,
     /// The facts that contradict each other, each with its line; the detail names them once the report
@@ -207,7 +214,7 @@ struct Ask<'s> {
     kind: Kind,
     module: &'s str,
     label: &'s str,
-    expression: &'s str,
+    formula: Formula<'s>,
     scope: u32,
     steps: u32,
     core: bool,
@@ -231,21 +238,24 @@ impl<'a> Checks<'a> {
         Checks { runner, context, probes, pairs, variant: false, restarts: 0, report }
     }
 
-    /// Runs every check. A failed consistency check stops the rest, whose verdicts would be
-    /// vacuous.
+    /// Runs every check. Claims that speak of time get no other; a failed consistency check stops
+    /// the rest, whose verdicts would be vacuous.
     pub fn run(mut self) -> Result<Report, Failure> {
+        for time in &self.context.description.time {
+            let detail = "claims know no time: state an action as a predicate over two moments, \
+                          `pred act[pre, post: State, ...]`";
+            self.verdict(Kind::Static, format!("`{}`", time.word), Outcome::Failed, detail).line = Some(time.line);
+        }
+        if !self.report.verdicts.is_empty() {
+            return Ok(self.report);
+        }
         let started = std::time::Instant::now();
         self.load_probes()?;
         if self.consistent()? {
-            if self.context.description.temporal {
-                for kind in [Kind::NotVacuous, Kind::Distinct, Kind::Independent] {
-                    self.verdict(kind, "the claims", Outcome::Passed, "not applicable: the module declares `var`");
-                }
-            } else {
-                self.not_vacuous()?;
-                self.distinct()?;
-                self.independent()?;
-            }
+            self.not_vacuous()?;
+            self.predicates()?;
+            self.distinct()?;
+            self.independent()?;
             self.asserted()?;
         }
         self.report.milliseconds = started.elapsed().as_millis();
@@ -268,6 +278,7 @@ impl<'a> Checks<'a> {
         self.report.verdicts.push(Verdict {
             kind,
             subject: subject.into(),
+            line: None,
             outcome,
             detail: detail.into(),
             conflicts: Vec::new(),
@@ -296,7 +307,7 @@ impl<'a> Checks<'a> {
             steps: ask.steps,
             facts_always: ask.steps > 1,
             core: ask.core,
-            expression: ask.expression,
+            formula: ask.formula,
         };
         match self.runner.exec(&request) {
             Ok(answer) => {
@@ -344,7 +355,7 @@ impl<'a> Checks<'a> {
         kind: Kind,
         module: &str,
         label: &str,
-        expression: &str,
+        formula: Formula,
         steps: u32,
     ) -> Result<Option<bool>, Failure> {
         let settings = &self.context.setup.settings;
@@ -353,7 +364,7 @@ impl<'a> Checks<'a> {
             scopes.push(settings.confirm_scope);
         }
         for scope in scopes {
-            let ask = Ask { kind, module, label, expression, scope, steps, core: false };
+            let ask = Ask { kind, module, label, formula, scope, steps, core: false };
             match self.ask(&ask)? {
                 None => return Ok(None),
                 Some(answer) if satisfiable(&answer) => return Ok(Some(true)),
@@ -387,7 +398,7 @@ impl<'a> Checks<'a> {
                 kind: Kind::Consistent,
                 module: "main",
                 label: "consistent",
-                expression: "some univ or no univ",
+                formula: Formula::Expression("some univ or no univ"),
                 scope,
                 steps: 1,
                 core,
@@ -439,7 +450,7 @@ impl<'a> Checks<'a> {
                 kind: Kind::NotVacuous,
                 module: "main",
                 label: "not vacuous",
-                expression: &joint.join(" and "),
+                formula: Formula::Expression(&joint.join(" and ")),
                 scope: self.context.setup.settings.scope,
                 steps: 1,
                 core: false,
@@ -451,13 +462,51 @@ impl<'a> Checks<'a> {
         }
         for (subject, formula) in subjects {
             let label = format!("not vacuous: {subject}");
-            let found = self.confirmed(Kind::NotVacuous, "main", &label, &formula, 1)?;
+            let found = self.confirmed(Kind::NotVacuous, "main", &label, Formula::Expression(&formula), 1)?;
             let detail = match found {
                 Some(true) => String::new(),
                 Some(false) => format!("no instance has it non-empty, up to scope {}", self.reached()),
                 None => self.undecided(),
             };
             self.verdict(Kind::NotVacuous, subject, Outcome::confirmed(found), detail);
+        }
+        Ok(())
+    }
+
+    /// Each predicate with parameters, but those that a `run` names: some values satisfy it. One that
+    /// nothing satisfies would make every claim about it hold for nothing. Alloy refuses some that a
+    /// `check` may use, such as one that quantifies over sets, which costs no other verdict.
+    fn predicates(&mut self) -> Result<(), Failure> {
+        let description = self.context.description;
+        let run: BTreeSet<&str> =
+            description.commands.iter().filter(|command| !command.check).filter_map(|c| c.names.as_deref()).collect();
+        let predicates = description
+            .functions
+            .iter()
+            .enumerate()
+            .filter(|(_, function)| function.pred && function.params > 0 && !run.contains(function.name.as_str()));
+        for (index, predicate) in predicates {
+            let name = &predicate.name;
+            let label = format!("not vacuous: {name}");
+            let found = self.confirmed(Kind::NotVacuous, "main", &label, Formula::Predicate(index), 1);
+            let (outcome, detail) = match found {
+                Ok(Some(true)) => (Outcome::Passed, String::new()),
+                Ok(Some(false)) => (
+                    Outcome::Failed,
+                    format!(
+                        "nothing satisfies it up to scope {}, so that every claim about it holds for nothing; where \
+                         that is meant, `run {name} expect 0` says so",
+                        self.reached()
+                    ),
+                ),
+                Ok(None) => (Outcome::Undecided, self.undecided()),
+                Err(Failure::Refused(reason)) => {
+                    let reason = reason.replace(&format!("{}:", self.context.root.display()), "line ");
+                    (Outcome::Unaskable, format!("Alloy cannot search for values that satisfy it: {reason}"))
+                }
+                Err(failure) => return Err(failure),
+            };
+            self.verdict(Kind::NotVacuous, name.clone(), outcome, detail).line = Some(predicate.span.line);
         }
         Ok(())
     }
@@ -522,7 +571,7 @@ impl<'a> Checks<'a> {
                 kind: Kind::Distinct,
                 module: "main",
                 label: "distinct",
-                expression: &expression,
+                formula: Formula::Expression(&expression),
                 scope,
                 steps: 1,
                 core: false,
@@ -563,7 +612,7 @@ impl<'a> Checks<'a> {
             let stays = subjects.iter().filter(|(other, _)| other != subject).map(|(_, e)| format!(" and {e}' = {e}"));
             let formula = format!("{expression}' != {expression}{}", stays.collect::<String>());
             let label = format!("independent: {subject}");
-            let found = self.confirmed(Kind::Independent, "variable", &label, &formula, 2)?;
+            let found = self.confirmed(Kind::Independent, "variable", &label, Formula::Expression(&formula), 2)?;
             let detail = match found {
                 Some(true) => "not shown derivable".into(),
                 Some(false) => format!(
@@ -579,10 +628,21 @@ impl<'a> Checks<'a> {
 
     /// The file's own commands, one request each: a run expects an instance and a
     /// check none, unless the command says otherwise with `expect`. A command past its
-    /// deadline is undecided, and the others still run.
+    /// deadline is undecided, and the others still run. An assertion that no `check` names, by whatever
+    /// label, fails: it was never asked.
     fn asserted(&mut self) -> Result<(), Failure> {
-        let commands = self.context.description.commands.clone();
-        for (index, command) in commands.iter().enumerate() {
+        let description = self.context.description;
+        let checked = |assertion: &&Paragraph| {
+            description.commands.iter().any(|command| command.check && command.names.as_ref() == Some(&assertion.name))
+        };
+        // Alloy names an assertion after a `check` that is a block, with a `$`.
+        let unasked = description.assertions.iter().filter(|a| !a.name.contains('$') && !checked(a));
+        for assertion in unasked {
+            let name = &assertion.name;
+            let detail = format!("no command checks it, so that nothing tried to break it: add `check {name}`");
+            self.verdict(Kind::Asserted, name.clone(), Outcome::Failed, detail).line = Some(assertion.span.line);
+        }
+        for (index, command) in description.commands.iter().enumerate() {
             *self.report.runs.entry(Kind::Asserted.word().to_owned()).or_default() += 1;
             let answer = match self.runner.command("main", index) {
                 Ok(answer) => answer,

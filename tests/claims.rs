@@ -1,7 +1,7 @@
 //! The claims of a concept, `CONCEPT.als`, checked by `four-loops check`: each file plants the
 //! defect that Alloy must find, a contradiction, a vacuous concept, a term defined twice, a
-//! derivable field beside a free one, a subset signature that a fact fixes, a claim that breaks; a
-//! sound file passes, and a failure that a larger scope refutes is not reported. Expectations come
+//! derivable field beside a free one, a subset signature that a fact fixes, an action that can never
+//! happen, an assertion that nothing checks, a word of time, a claim that breaks; a sound file passes, and a failure that a larger scope refutes is not reported. Expectations come
 //! from the meaning of each file; the form of a finding, the exit statuses and what the cache may
 //! serve, from `docs/reference/`.
 
@@ -21,12 +21,13 @@ fn project(claims: &str, settings: &str) -> Project {
     project
 }
 
-/// What a check finds of the claims, each finding from the name of its check on.
+/// What a check finds of the claims, each finding from the name of its check on, or from its line when
+/// it has one: `3: static: ...`.
 fn findings(run: &Run) -> Vec<String> {
     assert!([0, 1].contains(&run.code()), "the check did not run:\n{}\n{}", run.stdout(), run.stderr());
     let output = run.stdout();
-    let of_claims = output.lines().filter_map(|line| line.strip_prefix("error: claim: src/shelf/CONCEPT.als: "));
-    of_claims.map(str::to_owned).collect()
+    let of_claims = output.lines().filter_map(|line| line.strip_prefix("error: claim: src/shelf/CONCEPT.als:"));
+    of_claims.map(|line| line.trim_start().to_owned()).collect()
 }
 
 /// What a check finds of these claims, under the default settings.
@@ -115,30 +116,119 @@ fn a_claim_that_breaks_shows_its_counterexample_and_expect_turns_it_round() {
     assert!(!expected.iter().any(|line| line.contains("asserted")), "{expected:#?}");
 }
 
-#[test]
-fn a_module_with_variables_gets_consistency_and_assertions_only() {
-    let project = project(
-        "sig Node {}\nvar sig Active in Node {}\nfact Grow { always Active in Active' }\n\
-         assert Kept { always all n: Active | after n in Active }\ncheck Kept for 3 but 4 steps\n",
-        "",
-    );
-    let run = project.run(&["check"], "");
-    assert_eq!(findings(&run), Vec::<String>::new());
-    let summary = summary(&run);
-    assert!(summary.starts_with("claims: 5 of 5 checks passed"), "consistent, three not applicable, Kept: {summary}");
+/// The words of time that a check refuses in these claims, each with its line.
+fn refused(claims: &str) -> Vec<String> {
+    let found = found(claims);
+    let refused = found.iter().map(|line| {
+        let (word, says) = line.split_once(": claims know no time: ").expect(line);
+        assert!(says.contains("`pred act[pre, post: State, ...]`"), "it says what to write: {says}");
+        word.to_owned()
+    });
+    refused.collect()
 }
 
-/// With symbolic bounds off and partial-instance inference on, `Pending = Msg` would fix Pending
-/// in every state.
 #[test]
-fn a_fact_of_the_first_state_does_not_fix_a_variable_relation_for_good() {
-    let found = found(
-        "abstract sig Msg {}\none sig M1, M2 extends Msg {}\nvar sig Pending in Msg {}\n\
-         fact init { Pending = Msg }\nrun Drains { eventually no Pending } for 3\n\
-         assert Stays { always some Pending }\ncheck Stays for 3\n",
+fn a_claim_about_time_is_refused() {
+    assert_eq!(
+        refused("sig Node { var next: lone Node }\nvar sig Active in Node {}\nfact { some Node }\n"),
+        ["1: static: `var`", "2: static: `var`"]
     );
-    assert!(!found.iter().any(|line| line.contains("asserted: Drains")), "the run has an instance: {found:#?}");
-    assert!(found.iter().any(|line| line.starts_with("asserted: Stays: a counterexample exists")), "{found:#?}");
+}
+
+/// Each operator of `docs/reference/claims.md`, in every place where one may stand.
+#[test]
+fn an_operator_of_time_without_var_is_refused() {
+    let claims = "sig A { f: set A, g: set A' } {\nalways some f }\n\
+                  fact { eventually some A }\n\
+                  fact { some A ; some f }\n\
+                  pred p[a: A] { after a in a.f }\n\
+                  fun q: set A { { a: A | before a in a.f } }\n\
+                  assert Kept { historically some A }\n\
+                  check Kept\n\
+                  check { once some A }\n\
+                  fact { (some A until some f) or (some A releases some f) }\n\
+                  fact { (some A since some f) or\n(some A triggered some f) }\n";
+    let expected = [
+        (1, "'"),
+        (2, "always"),
+        (3, "eventually"),
+        (4, ";"),
+        (5, "after"),
+        (6, "before"),
+        (7, "historically"),
+        (9, "once"),
+        (10, "releases"),
+        (10, "until"),
+        (11, "since"),
+        (12, "triggered"),
+    ];
+    assert_eq!(refused(claims), expected.map(|(line, word)| format!("{line}: static: `{word}`")));
+}
+
+#[test]
+fn a_story_that_speaks_of_time_is_refused() {
+    let claims = "sig A { f: set A }\npred p[a: A] { some a.f }\nrun Story { some a: A | after p[a] } for 3\n";
+    assert_eq!(refused(claims), ["3: static: `after`"]);
+}
+
+/// The claims of a shelf over two moments, `take` and `put` its actions; the example of an action that
+/// its own conditions forbid is planted in `put`.
+const MOMENTS: &str = "sig Book {}\nsig State { held: set Book }\n\
+                       pred take[pre, post: State, b: Book] { b in pre.held and post.held = pre.held - b }\n";
+
+#[test]
+fn an_action_that_can_never_happen_is_found() {
+    let found =
+        found(&format!("{MOMENTS}pred put[pre, post: State, b: Book] {{\n  b in pre.held and b not in pre.held\n}}\n"));
+    let [forbidden] = found.as_slice() else { panic!("put, and not take: {found:#?}") };
+    assert!(forbidden.starts_with("4: not vacuous: put: nothing satisfies it up to scope 5"), "{forbidden}");
+    assert!(forbidden.contains("`run put expect 0`"), "how to say that it is meant: {forbidden}");
+}
+
+#[test]
+fn an_action_that_needs_more_atoms_than_the_scope_can_happen() {
+    let claims = format!("{MOMENTS}pred fill[pre, post: State] {{ no pre.held and #post.held = 4 }}\n");
+    assert_eq!(found(&claims), Vec::<String>::new());
+}
+
+/// Six moments fit neither the scope nor the confirming one. A `run` that only uses the predicate in its
+/// block does not name it.
+#[test]
+fn a_story_that_a_run_names_is_left_to_it() {
+    let story = format!("{MOMENTS}pred story[a: State] {{ #State = 6 and a in State }}\n");
+    assert_eq!(found(&format!("{story}run story for 6\n")), Vec::<String>::new());
+    assert_eq!(found(&format!("{story}again: run story for 6\n")), Vec::<String>::new());
+    let used = found(&format!("{story}run Used {{ some a: State | story[a] }} for 6\n"));
+    assert!(matches!(used.as_slice(), [one] if one.starts_with("4: not vacuous: story: ")), "{used:#?}");
+    let never = format!("{MOMENTS}pred never[s: State] {{ some s and no s }}\nrun never expect 0\n");
+    assert_eq!(found(&never), Vec::<String>::new(), "a predicate declared on purpose never to hold");
+}
+
+#[test]
+fn a_predicate_that_alloy_cannot_run_costs_no_other_verdict() {
+    let claims = "sig Item {}\nsig State { held: set Item }\n\
+                  pred covered[s: State] { all x: set Item | x in s.held or some x }\n\
+                  pred never[s: State] { some s and no s }\n\
+                  assert Covered { all s: State | covered[s] }\ncheck Covered for 3\n";
+    let run = project(claims, "").run(&["check"], "");
+    let found = findings(&run);
+    assert!(matches!(found.as_slice(), [one] if one.starts_with("4: not vacuous: never: ")), "{found:#?}");
+    let note = "note: claim: src/shelf/CONCEPT.als:3: not vacuous: covered: ";
+    assert!(run.stdout().lines().any(|line| line.starts_with(note)), "{}", run.stdout());
+    let sound = project(&claims.replace("some s and no s", "some s"), "").run(&["check"], "");
+    assert_eq!(sound.code(), 0, "a note fails nothing:\n{}", sound.stdout());
+}
+
+#[test]
+fn an_assertion_that_no_command_checks_is_an_error() {
+    let found = found("sig A {}\nassert Lost { no none }\nassert Kept { no none }\ncheck Kept\ncheck { no none }\n");
+    let [lost] = found.as_slice() else { panic!("one assertion was never asked: {found:#?}") };
+    assert!(lost.starts_with("asserted: Lost: ") && lost.contains("`check Lost`"), "{lost}");
+}
+
+#[test]
+fn a_labelled_check_asks_its_assertion() {
+    assert_eq!(found("sig A {}\nassert Kept { no none }\nlabelled: check Kept for 3\n"), Vec::<String>::new());
 }
 
 #[test]
