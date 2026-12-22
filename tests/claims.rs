@@ -320,6 +320,20 @@ fn claims_without_an_alloy_to_check_them_are_undecided() {
     }
 }
 
+#[test]
+fn a_java_that_stops_is_quoted() {
+    let project = project("sig Shelf {}\n", "");
+    project.write("jdk/bin/java", "#!/bin/sh\necho 'main INFO starting' >&2\necho 'Error: no room' >&2\nexit 1\n");
+    project.write("jdk/bin/javac", "#!/bin/sh\nexec \"$JAVAC\" \"$@\"\n");
+    let run = project
+        .shell("chmod +x jdk/bin/* && JAVAC=\"$JAVA_HOME/bin/javac\" JAVA_HOME=\"$PWD/jdk\" four-loops check --fresh");
+    assert_eq!(run.code(), 3, "{}", run.stdout());
+    let undecided = "note: claim: src/shelf/CONCEPT.als: undecided: ";
+    let note = run.stdout().lines().find_map(|line| line.strip_prefix(undecided).map(str::to_owned));
+    let note = note.unwrap_or_else(|| panic!("{}", run.stdout()));
+    assert!(note.contains("Error: no room") && !note.contains("INFO"), "{note}");
+}
+
 /// Runs `check --fresh` with none of the variables that name Alloy, after this shell line.
 fn check_without_variables(project: &Project, before: &str) -> common::Run {
     let unset = "unset FOUR_LOOPS_ALLOY_JAR JAVA_HOME FOUR_LOOPS_ALLOY_NATIVE XDG_DATA_HOME";
