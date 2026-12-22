@@ -30,6 +30,17 @@ pub fn record(root: &Path, event: Event) -> Result<(), String> {
     journal::append(&folder, &event).map_err(|error| format!("the journal cannot be written: {error}"))
 }
 
+/// Records a remark given in the project of this root, unless the same one, given to the same agent, has no end yet:
+/// an edit that was refused and is tried again gives no other remark.
+pub fn given(root: &Path, remark: Event) {
+    let remark = Event { root: Some(root.to_string_lossy().into_owned()), ..remark };
+    let journal = git::common(root).and_then(|folder| journal::read(&folder).ok()).unwrap_or_default();
+    if !journal::open(&journal.events).iter().any(|open| open.is_of(&remark)) {
+        // The agent is told its remark, whether the journal can keep it or not.
+        record(root, remark).ok();
+    }
+}
+
 /// Records what a check found of the claims and of the imports, where the last line on that claim or on that import
 /// says otherwise: a change, and never a run.
 pub fn changes(root: &Path, checked: &Checked) {

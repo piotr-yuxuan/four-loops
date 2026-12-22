@@ -168,8 +168,8 @@ fn a_line_that_does_not_read_is_passed_over_and_stays() {
 #[test]
 fn the_last_mark_on_an_event_counts_and_no_number_moves() {
     let wrong = Event { said: Some("It is\nthe server's word.".into()), ..mark(1, Mark::Wrong) };
-    let mut events =
-        vec![event(What::RemarkGiven), mark(1, Mark::Right), event(What::RemarkGiven), wrong, mark(2, Mark::Right)];
+    let other = Event { agent: Some("a1".into()), ..event(What::RemarkGiven) };
+    let mut events = vec![event(What::RemarkGiven), mark(1, Mark::Right), other, wrong, mark(2, Mark::Right)];
     let before = recorded(&events);
     events.extend([mark(99, Mark::Right), event(What::WordAsked), mark(3, Mark::Right)]);
     let after = recorded(&events);
@@ -197,11 +197,14 @@ fn the_last_mark_on_an_event_counts_and_no_number_moves() {
 
 #[test]
 fn a_remark_is_open_until_it_ends() {
+    let names = ["A", "B", "C", "D", "E", "F", "G"];
+    let given = names.map(|name| named(What::RemarkGiven, name));
+    let asked = ["C", "D"].map(|name| named(What::RemarkAsked, name));
     let ends = [What::RemarkMended, What::RemarkMended, What::RemarkKept, What::RemarkUnanswered];
-    let given = std::iter::repeat_n(What::RemarkGiven, 7);
-    let all: Vec<Event> = given.chain([What::RemarkAsked, What::RemarkAsked]).chain(ends).map(event).collect();
+    let ends: Vec<Event> = ends.into_iter().zip(names).map(|(what, name)| named(what, name)).collect();
+    let all = [given.as_slice(), &asked, &ends].concat();
     assert_eq!(line(&recorded(&all), "remarks"), "remarks: 7 given, 2 mended, 1 kept, 1 unanswered, 3 open");
-    let dropped = [all, vec![event(What::RemarkDropped)]].concat();
+    let dropped = [all, vec![named(What::RemarkDropped, "E")]].concat();
     assert_eq!(line(&recorded(&dropped), "remarks"), "remarks: 6 given, 2 mended, 1 kept, 1 unanswered, 2 open");
 }
 
@@ -242,7 +245,7 @@ fn an_end_is_that_of_the_same_remark_to_the_same_agent() {
     assert_eq!(left(&[then(What::RemarkMended, &elsewhere)]).len(), 5);
     // Given again while the first has no end, it is not asked about again; after the first has ended, it is.
     let asked = then(What::RemarkAsked, &remarks[4]);
-    assert_eq!(left(&[asked.clone(), remarks[4].clone()])[4..], [(4, true), (4, true)]);
+    assert_eq!(left(&[asked.clone(), remarks[4].clone()])[4..], [(4, true)]);
     let ended = then(What::RemarkUnanswered, &remarks[4]);
     assert_eq!(left(&[asked, ended, remarks[4].clone()])[4..], [(4, false)]);
 }

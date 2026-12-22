@@ -184,7 +184,8 @@ The name is the one that the remark gives; for the name of a file, that is the f
 reason between single quotes: between double ones, the shell would run what stands between backticks.
 
 A reason holds for good. When the name is added again to the same file, with the same word of the same concept, the edit
-is told so again, since the hook does not read the journal then, but the end of the turn asks nothing.
+is told so again, but the end of the turn asks nothing, and the journal says once more that the remark was kept, with the same
+reason.
 
 It exits 1, with the reason on standard error, where no remark stands on the name (`` no remark stands on `ImportResult` ``), as after
 a turn that ended with the remark unanswered; when the reason is empty; and when the journal cannot be read or written.

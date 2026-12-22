@@ -53,7 +53,7 @@ The first word of `what` is the part of the tool by which the journal counts.
 
 | `what` | When |
 |---|---|
-| `remark given` | An agent is given [a remark on a name](advice.md#a-remark-on-a-name) that it adds; `said` is the remark. |
+| `remark given` | An agent is given [a remark on a name](advice.md#a-remark-on-a-name) that it adds; `said` is the remark. The same remark, given again to the same agent before it has ended, as when an edit is refused and tried again, leaves no other line. |
 | `remark asked` | At the end of its turn, the agent is asked to mend the name or to say why it stays. |
 | `remark mended` | At the end of its turn, the name no longer stands in its file. |
 | `remark kept` | The agent [said why](advice.md#saying-why-a-name-stays) the name stays; `said` is the reason. |

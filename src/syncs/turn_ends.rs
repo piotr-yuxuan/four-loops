@@ -37,9 +37,7 @@ pub fn follow_up(folder: &Path, session: &str, agent: Option<&str>) -> Option<St
             Some(kept) => (What::RemarkKept, kept.said.clone()),
             None if open.asked => (What::RemarkUnanswered, None),
             None => {
-                if !standing.iter().any(|other| other.root == remark.root && other.about(remark)) {
-                    standing.push(remark);
-                }
+                standing.push(remark);
                 continue;
             }
         };

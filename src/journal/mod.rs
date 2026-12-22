@@ -152,18 +152,25 @@ pub struct Open<'a> {
     pub asked: bool,
 }
 
+impl Open<'_> {
+    /// Whether an event is about this remark, in the same place and by the same agent.
+    pub fn is_of(&self, event: &Event) -> bool {
+        let Event { root, session, agent, .. } = self.remark;
+        self.remark.about(event) && [root, session, agent] == [&event.root, &event.session, &event.agent]
+    }
+}
+
 /// The remarks that have no end yet, in the order in which they were given. An end is that of a remark given in the
-/// same place to the same agent; a reason may also come from another session.
+/// same place to the same agent; a reason may also come from another session. Given again before it has ended, a
+/// remark is still one.
 pub fn open(events: &[Numbered]) -> Vec<Open<'_>> {
     let mut open: Vec<Open> = Vec::new();
     for event in events.iter().map(|numbered| &numbered.event) {
         let same = |open: &Open| open.remark.root == event.root && open.remark.about(event);
-        let own = |open: &Open| same(open) && open.remark.session == event.session && open.remark.agent == event.agent;
+        let own = |open: &Open| open.is_of(event);
         let ended = match event.what {
-            What::RemarkGiven => {
-                // Given again before the first has ended, it is not asked about again.
-                let asked = open.iter().any(|open| own(open) && open.asked);
-                open.push(Open { remark: event, asked });
+            What::RemarkGiven if !open.iter().any(own) => {
+                open.push(Open { remark: event, asked: false });
                 None
             }
             What::RemarkAsked => {

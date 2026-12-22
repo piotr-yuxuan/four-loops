@@ -279,18 +279,21 @@ fn a_reason_is_recorded_when_and_by_whom_it_is_given() {
     assert!(kept["at"].as_str() >= Some(&given), "{kept}");
 }
 
-/// Given twice before the turn ends, a remark is asked about once, but once in each worktree.
+/// Given twice before the turn ends, as when an edit is refused and tried again, a remark is one, but one in each
+/// worktree.
 #[test]
 fn a_remark_given_again_is_asked_about_once() {
     let project = project();
     project.commit("Write the project");
     project.git(&["worktree", "add", "-q", ".worktree/loan", "-b", "loan"]);
-    writes(&project, SESSION, RESULT, &none());
-    project.write(SESSION, "");
+    assert!(about_to_write(&project, SESSION, RESULT, &none()).is_some());
     writes(&project, SESSION, RESULT, &none());
     assert_eq!(stops(&project).as_deref(), Some(request()));
+    // Taken out and written again while the turn is held, it was asked about already.
+    project.write(SESSION, "");
+    writes(&project, SESSION, RESULT, &none());
     assert_eq!(stops(&project), None);
-    let ends = ["remark given", "remark given", "remark asked", "remark unanswered", "remark unanswered"];
+    let ends = ["remark given", "remark asked", "remark unanswered"];
     assert_eq!(whats(&project), ends);
     for place in ["", ".worktree/loan/"] {
         project.write(&format!("{place}{SESSION}"), "");

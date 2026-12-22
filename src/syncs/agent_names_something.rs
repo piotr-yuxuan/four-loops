@@ -75,9 +75,7 @@ pub fn edits(file: &Path, tool: &str, input: &Value, given: &Event) -> Option<St
         let line = added.iter().find(|name| name.name == remark.name).map(|name| name.line);
         let (name, word, concept) = (remark.name.clone(), remark.word.clone(), remark.item.clone());
         let about = Event { name: Some(name), word: Some(word), concept: Some(concept), ..given.clone() };
-        let given = Event { file: Some(within.clone()), line, said: Some(remark.to_string()), ..about };
-        // The agent is told its remark, whether the journal can keep it or not.
-        recorded::record(&root, given).ok();
+        recorded::given(&root, Event { file: Some(within.clone()), line, said: Some(remark.to_string()), ..about });
     }
     (!advice.is_silent()).then(|| advice.to_string())
 }
