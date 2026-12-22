@@ -197,9 +197,8 @@ impl<'p> Matter<'p> {
     }
 
     /// What the owner is to judge: whether the claims hold, why the concept awaits them, whether a question about it
-    /// is open, then its text, or, for a
-    /// proposal over files that stand as they last accepted them, the lines that it changes. An error says why
-    /// the concept cannot be put to them.
+    /// is open, then its text, or, for a proposal over files that stand as they last accepted them, the lines that it
+    /// changes. An error says why the concept cannot be put to them.
     fn shown(&self, project: &Project) -> Result<String, String> {
         let found = match self {
             Matter::Concept(found) => found,
