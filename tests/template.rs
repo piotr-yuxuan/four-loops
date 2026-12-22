@@ -367,19 +367,27 @@ fn a_package_that_cannot_be_told_is_left_to_be_set() {
     }
 }
 
-/// Such as a workspace of cargo, whose crates have each a `src/` of their own.
+/// Such as a workspace of cargo, whose crates have each a `src/` of their own, or a package of Python at the root.
 #[test]
 fn a_project_without_src_is_told_what_to_set() {
-    let project = Project::new();
-    project.write("Cargo.toml", "[workspace]\nmembers = [\"crates/*\"]\n");
-    project.write("crates/photos/src/lib.rs", "");
-    let run = project.run(&["init", "rust"], "");
-    assert_eq!(run.code(), 1, "there is no folder for the page to read yet");
-    assert!(run.stdout().contains("`concepts = \"src/photos\"`"), "{}", run.stdout());
-    assert!(run.stderr().contains("concepts = \"src\" names no folder"), "{}", run.stderr());
-    let settings = project.read("four-loops.toml").replace("\"src", "\"crates/photos/src");
-    project.write("four-loops.toml", &settings);
-    assert_eq!(told(&project.ok(&["init", "rust"]), "created"), ["AGENTS.md"]);
+    for (language, manifest, source, folder) in [
+        ("rust", "Cargo.toml", "crates/photos/src/lib.rs", "crates/photos/src"),
+        ("python", "pyproject.toml", "photos/__init__.py", "photos"),
+    ] {
+        let project = Project::new();
+        project.write(manifest, "");
+        project.write(source, "");
+        let run = project.run(&["init", language], "");
+        assert_eq!(run.code(), 1, "there is no folder for the page to read yet");
+        let stdout = run.stdout();
+        for (key, below) in [("concepts", ""), ("syncs", "/syncs"), ("shared", "/shared")] {
+            assert!(stdout.contains(&format!("`{key} = \"{folder}{below}\"`")), "{stdout}");
+        }
+        assert!(run.stderr().contains("concepts = \"src\" names no folder"), "{}", run.stderr());
+        let settings = project.read("four-loops.toml").replace("\"src", &format!("\"{folder}"));
+        project.write("four-loops.toml", &settings);
+        assert_eq!(told(&project.ok(&["init", language]), "created"), ["AGENTS.md"]);
+    }
 }
 
 #[test]

@@ -120,7 +120,8 @@ Then, each when there is something to say:
 - in a new project in Rust below a workspace of cargo, the path to add to the `members` of that workspace, unless a
   pattern there covers it: cargo builds no crate below a workspace that neither lists nor excludes it. `init` changes no
   file outside its folder;
-- the three paths to set in `four-loops.toml`, when it cannot be told which folder holds the code;
+- the three paths to set in `four-loops.toml`, when it cannot be told which folder holds the code, for a folder such as
+  this project may have: `src/photos` or, where nothing is in `src/`, `crates/photos/src` in Rust and `photos` in Python;
 - the next step, the skill `concept-design`;
 - in a folder that is not the root of its git repository, where to start: `Claude Code reads .claude/settings.json only
   in a session that starts in <folder>`. In another session [nothing is refused](hook.md#beside-the-deny-rules).
