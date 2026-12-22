@@ -73,7 +73,10 @@ accepted in one word, and the line never drawn.
 
 ## The entry, after
 
-The end of the story changed, and *declare* was added, since no action had made a folder a concept's:
+The end of the story changed, and *declare* was added, since no action had made a folder a concept's. Copy the size
+of this entry, not its form, which is better in the *Run* of [criteria.md](criteria.md). The criteria would still
+mend three things here: the story tells only the forbidden import, where it should begin with a folder declared a
+concept's; the state is not said for each folder and each file; and no action is written `name (items): effect`.
 
 ```markdown
 # Wall
