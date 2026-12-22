@@ -1,67 +1,108 @@
 # four-loops
 
-Keep a project's concepts clean while coding agents write its code.
+Say what the ideas of your project are, and keep them while coding agents write its code.
 
-four-loops keeps the concepts of a project in a committed folder, `.concepts/`: a formal
-specification in Alloy 6, the source of truth for what the project's words mean, beside an
-English translation that people can read, decision records and a ledger of the known
-differences between code and specification. It checks the specification with Alloy, changes
-the store only through its commands, and guards every edit of a coding agent through a Claude
-Code hook. It never compares the code with the specification: the code is the source of truth
-for behaviour, the specification for meaning, and names connect them.
+## What goes wrong without it
 
-## What it does in each loop
+A small program keeps pictures. It already knows how a piece of work ends: it is recorded as a *run*, which ends *done*,
+*failed* or *interrupted*. You ask an agent to show the last import of pictures, with what went wrong. The agent opens the
+folder of imports, finds nothing there about how work ends, and writes a type of its own:
 
-The design behind it works in four loops, by cadence; four-loops serves each:
+```python
+@dataclass
+class ImportResult:
+    finished_at: datetime
+    status: Literal["success", "error"]
+    errors: list[str]
+```
 
-| Loop | Cadence | four-loops |
-|---|---|---|
-| Concepts | per target state | `check`: Alloy finds contradictions, vacuous concepts, concepts defined twice and concepts that others fix; the owner accepts every change of meaning, in their own words; translations stay in step |
-| Outlines and chain close | per chain of plans | `diff <revision>`: the change by meaning; `sweep`: the whole tree against the vocabulary |
-| Review | per plan | `diff` in the review, `check` and `sweep` in CI |
-| The edit hook | the start of each session, then every edit, in milliseconds | `hook claude`: gives the agent the page of the project's words, tells it of homeless types, retired names and rejected words, or refuses them once the project raises the rule, refuses edits of the store, and shows the concept a file serves |
+The code is tidy and its tests pass. But one idea now has two names, and they disagree: an import that was interrupted
+leaves no `ImportResult` at all, so the program shows you the import before it, a success. The next agent finds two ways
+to say how work ends, and may well add a third. No test, linter or review of the change is likely to tell you, because what is
+missing was never written anywhere: *in this program, a piece of work that ends says so in one way, and here it is.*
+[Concepts first](docs/explanation/concepts-first.md) tells the whole story.
 
-## Quick start
+## What it does
 
-In `nix develop` here, which provides Rust, a JDK 21 and the Alloy 6.2 jar
-([without Nix](docs/how-to/install-four-loops.md)):
+You write that sentence down, once, in a file of plain Markdown beside the code: the *entry* of a concept, `CONCEPT.md`.
+From the entries, four-loops:
+
+- **tells every agent your words before it writes**, in a page of `AGENTS.md` with one line for each concept:
+
+  ```markdown
+  - **Run** (`src/photos/run/`): carry out a piece of work and say how it ended, so that nobody has to guess whether it was done. Avoid: result (say outcome), job (say run), status (say outcome, once the run has ended). Done only there: deciding how a piece of work ended.
+  ```
+
+- **finds the code that strays**: one folder for each concept, and no folder imports another's;
+- **looks for a case that breaks what you said**, where a sentence of an entry is also stated in
+  [Alloy](https://alloytools.org);
+- **leaves the meaning to you**: an agent proposes, and you alone accept, at a terminal. When it is unsure, it asks you with one
+  small case and two endings.
+
+One command says how things stand. An agent runs it before each commit, and what awaits you never fails it:
 
 ```console
+$ four-loops check
+awaiting the owner: acceptance: Importing has a proposal: src/photos/importing/CONCEPT.proposed.md
+claims: 11 of 11 checks passed in 253 ms, minisat with optimised natives, Alloy 6.2.0.202501090817, ran
+walls: 14 files and 6 imports read, 1 file in no concept's folder
+passed; 1 awaits the owner: `cd '/home/me/photos' && four-loops accept`
+```
+
+It reads the imports of Python and of Rust, and refuses an agent's edit of your entries in Claude Code. The page in `AGENTS.md`
+serves any agent that reads that file. It does not check that the code does what an entry says: that is for your tests.
+
+## How to begin
+
+[Install it](docs/how-to/install-four-loops.md) from a clone of this repository, with [Nix](https://nixos.org):
+
+```console
+$ nix develop
+$ make natives    # optional, on Linux: faster solvers for Alloy
 $ make install
-$ make natives            # optional: optimised Alloy solvers, several times faster
-$ cd ~/my-project && four-loops init --locale en-GB
 ```
 
-Then write each concept in `.concepts/`, its Alloy, `<concept>.als`, beside its entry,
-`<concept>.en-GB.md`; follow [the tutorial](docs/research/the-tool-at-0.1/tutorials/getting-started.md),
-and [install the hook](docs/research/the-tool-at-0.1/how-to/install-the-hook.md), which gives each session of Claude Code the
-project's words. It judges the names of Rust code alone, for now. For any other agent, one line in the
-project's `AGENTS.md` does it: "Before you name or change anything, run `four-loops concepts <path>`."
+Then learn it on an example, in about half an hour:
 
-## Alloy 6.2, made fast and kept sound
+- [A new project in Python](docs/tutorials/a-new-project-in-python.md), from an empty folder;
+- [An existing project in Rust](docs/tutorials/an-existing-project-in-rust.md), in which one idea already has two names.
 
-Out of the box, Alloy 6.2 checked a synthetic kernel of 100 concepts 38 times more slowly than
-Alloy 5.1. four-loops switches off Pardinus's symbolic bounds at translation time, after
-parsing with every Alloy 6 syntax on; loads optimised native solvers when `make natives` has
-built them; keeps partial-instance inference off for temporal modules, where switching the
-bounds off would otherwise give wrong answers; asks a specification everything in one JVM; reuses each
-instance it finds to tell candidate pairs apart; and caches results, so that a check of an
-unchanged store starts no JVM. On a store as small as static-sql-lineage's, the gain comes
-from the optimised solvers, not from switching the bounds off.
-[Running Alloy fast](docs/explanation/running-alloy-fast.md) gives the reasons, and
-[the measurements](docs/explanation/alloy-measurements.md) the figures and their sources.
-
-## Documentation
-
-[docs/index.md](docs/index.md) lists every page, after [Diátaxis](https://diataxis.fr/):
-tutorials to learn, how-to guides for a task, reference to look up, explanation to understand.
-`make book` makes a book of them, `docs/_book/index.html`, which opens without a server.
-four-loops keeps its own concepts with itself, in [.concepts/](.concepts/README.md).
-[The record of version 0.1](docs/research/the-tool-at-0.1/README.md) holds the concept store of a real
-Rust project, whose specification the tests check.
-
-## Building and testing
+In a project of your own, run this at its root, with `rust` or `python`:
 
 ```console
-$ make check    # fmt, clippy, the dash check, every test (in nix develop)
+$ four-loops init python
 ```
+
+In an empty folder it gives a project that builds, with one example concept. In a project that has code it adds
+[what is missing](docs/reference/template.md), and replaces nothing. Then start Claude Code there and type
+`/concept-design`: [it leads you to the project's own concepts](docs/how-to/find-a-projects-concepts.md).
+
+## What it is made of
+
+four-loops is built as it asks you to build: eight concepts, each in a folder of `src/` with its own entry.
+
+| Concept | What it is for |
+|---|---|
+| [Concept](src/concept/CONCEPT.md) | state, in your words, what each idea of a project is for |
+| [Page](src/page/CONCEPT.md) | give every agent the project's words before it writes |
+| [Wall](src/wall/CONCEPT.md) | give each concept one place in the code |
+| [Claim](src/claim/CONCEPT.md) | find where a definition is at odds with itself, before code is built on it |
+| [Question](src/question/CONCEPT.md) | bring you a decision in the form in which you decide best, and keep your answer |
+| [Acceptance](src/acceptance/CONCEPT.md) | keep the meaning yours: a text counts as you last accepted it |
+| [Advice](src/advice/CONCEPT.md), to come | tell an agent what a word means here, at the moment it names something |
+| [Journal](src/journal/CONCEPT.md), to come | let you know whether the tool helps, from what happened |
+
+[How the parts work together](docs/explanation/how-the-parts-work-together.md) follows them through one edit of the code
+and one change of meaning. [Every page of the documentation](docs/index.md) is listed in one place; `make book` makes a book of
+them, `docs/_book/index.html`, which opens without a server.
+
+## Build and test it
+
+`nix develop` brings Rust, a JDK, Alloy and every tool of the checks:
+
+```console
+$ nix develop -c make check
+```
+
+It runs the formatter, clippy, every test, and four-loops on its own concepts. [`AGENTS.md`](AGENTS.md) says how the code is
+organised and how a change is made.
