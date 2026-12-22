@@ -75,7 +75,7 @@ pub fn given(project: &Project) -> Result<Given, Stop> {
     if !problems.is_empty() {
         return Err(Stop::Refused(format!("nothing is written while an entry does not read:{problems}")));
     }
-    let host = host(project);
+    let host = host(project).map_err(|reason| Stop::Refused(format!("nothing is written: {reason}")))?;
     let text = project.text(&host)?.unwrap_or_default();
     let put = words(project).put(&text);
     let put = put.map_err(|marker| Stop::Refused(format!("nothing is written: {host}:{}: {marker}", marker.line)))?;
@@ -105,7 +105,7 @@ pub fn given(project: &Project) -> Result<Given, Stop> {
 /// Compares the page and the folders' files with the entries, but the line of an entry that does not read; or says
 /// why the page cannot be compared.
 pub fn verify_page(project: &Project) -> Result<Vec<OutOfStep>, String> {
-    let host = host(project);
+    let host = host(project)?;
     let text = project.text(&host)?.unwrap_or_default();
     let differs = words(project).verify(&text).map_err(|marker| format!("{host}:{}: {marker}", marker.line))?;
     let named = |name: &str| {
@@ -183,11 +183,15 @@ fn words(project: &Project) -> page::Page {
 }
 
 /// The file that holds the page, from the root: that to which `AGENTS.md` leads, where it is a link to another
-/// file of the project, so that the link stays.
-fn host(project: &Project) -> String {
-    let linked = project.root.join(page::HOST).canonicalize().ok().zip(project.root.canonicalize().ok());
-    let within = linked.and_then(|(file, root)| file.strip_prefix(root).ok().map(Path::to_owned));
-    path::relative(Path::new(""), &within.unwrap_or_else(|| page::HOST.into()))
+/// file of the project, so that the link stays; or why there is none: what a link out of it leads to serves others.
+fn host(project: &Project) -> Result<String, String> {
+    let host = project.root.join(page::HOST);
+    if !host.is_symlink() {
+        return Ok(page::HOST.into());
+    }
+    let linked = host.canonicalize().ok().zip(project.root.canonicalize().ok());
+    let within = linked.and_then(|(file, root)| Some(path::relative(Path::new(""), file.strip_prefix(root).ok()?)));
+    within.ok_or_else(|| format!("{} is a link out of the project: put a file in its place", page::HOST))
 }
 
 /// Each concept that has a `CONCEPT.md`, and the file of its folder that imports it, from the root.

@@ -223,15 +223,8 @@ impl Given {
         self.give(page::FOLDER_FILE, &page::importing(page::HOST, ""), Some(&import));
     }
 
-    /// Writes what is made from the entries, as `four-loops page` does, but through no link that leads out of
-    /// the project.
+    /// Writes what is made from the entries, as `four-loops page` does.
     fn page(&mut self) -> Result<(), Stop> {
-        let host = self.root.join(page::HOST);
-        let root = self.root.canonicalize().map_err(|error| format!("{}: {error}", self.root.display()))?;
-        if host.is_symlink() && !host.canonicalize().is_ok_and(|file| file.starts_with(root)) {
-            self.files.insert(page::HOST.into(), Fate::Left);
-            return Err(Stop::Refused(format!("{} is left as it is: it is a link out of the project", page::HOST)));
-        }
         for (file, text) in entry_revised::given(&Project::read(&self.root)?)?.differing {
             let there = self.root.join(&file).exists();
             self.write(&file, &text).map_err(|reason| format!("{file} is not written: {reason}"))?;
