@@ -49,9 +49,11 @@ missing: it says only that the agent was asked about the remark, and the list le
 
 ## Ask each part one question
 
-- **Remarks: did the agent mend the name?** Here seven names of fifteen were changed because of a remark. The five that
-  were kept are not failures: the agent had a reason, and the next section shows how to see whether it was a good one. Many
-  *unanswered* ones mean that agents end their turn without listening.
+- **Remarks: did the agent mend the name?** Here seven names of fifteen no longer stand where the remark found them. Most were
+  probably changed because of it, but the journal cannot tell why a name went: the file may have been moved, or somebody else
+  may have removed the name. The five that were kept are not failures: the agent gave a reason, and [further
+  down](#read-why-names-were-kept) you see whether it was a good one. A name that is written again after a reason was given for
+  it counts as kept once more. Many *unanswered* ones mean that agents end their turn without listening.
 - **Words: do agents ask before they name something?** The page tells them to. If this stays at 0, they do not.
 - **Claims: did anything change after Alloy said no?** A claim that breaks is worth something when you answered its
   question, or accepted a new text of its entry. One that broke, with nothing after it, was noise, or still waits.
@@ -84,11 +86,25 @@ remarks: 15 given, 7 mended, 5 kept, 2 unanswered, 1 open; you marked 10: 8 righ
 ...
 ```
 
+## Read why names were kept
+
+The list does not show the reasons, and it stops after twenty events. The journal's file holds both. Each of its
+lines is an event, and `said`, at the end of the line, is the reason:
+
+```console
+$ grep . "$(git rev-parse --git-common-dir)/four-loops/journal.jsonl" | grep -n '"remark kept"'
+...
+74:{"at":"2026-12-21T16:45:31Z","what":"remark kept",...,"name":"ImportResult","word":"result","concept":"Run","said":"The server calls it so."}
+```
+
+The number at the start is that of the event, by which you mark it. With `"remark given"` in place of `"remark kept"`,
+the same command lists every remark, the oldest too, each with what the agent was told.
+
 ## Act on it
 
 - **Remarks on one word are wrong again and again.** The entry avoids a word that the project needs. Ask an agent to
   propose the entry [without that word](change-what-a-concept-means.md), or with a note that says when it is right.
-- **Remarks are kept again and again, for the same reason.** That reason belongs in the entry, where every agent reads it.
+- **Remarks are kept again and again, for the same reason**, as the command above shows. That reason belongs in the entry, where every agent reads it.
 - **A claim breaks and nothing follows.** Look at what waits, with `four-loops check`, and [answer the
   question](answer-a-question.md).
 - **A part never helps.** Leave it out: a concept needs no claims, and an entry may avoid no word.

@@ -313,6 +313,21 @@ fn a_mark_stands_beside_its_event_and_is_counted() {
     assert!(project.ok(&["journal"]).contains("; you marked 1: 1 right, 0 wrong\n"));
 }
 
+/// The guide lists the reasons for which names were kept, each with the number by which its event is marked.
+#[test]
+fn the_guide_shows_each_reason_with_the_number_of_its_event() {
+    let guide = include_str!("../docs/how-to/find-out-whether-it-helps.md");
+    let command = guide.lines().find_map(|line| line.strip_prefix("$ grep ")).unwrap();
+    let project = Project::new();
+    project.write(".git/four-loops/journal.jsonl", &format!("\n{}", block("json")));
+    project.commit("Write the project");
+    project.git(&["worktree", "add", "-q", ".worktree/loan", "-b", "loan"]);
+    let kept = block("json").lines().nth(2).unwrap();
+    for folder in [".", ".worktree/loan"] {
+        assert_eq!(project.shell(&format!("cd {folder} && grep {command}")).lines(0), [format!("3:{kept}")]);
+    }
+}
+
 #[test]
 fn a_mark_on_no_event_is_refused() {
     let project = project();
