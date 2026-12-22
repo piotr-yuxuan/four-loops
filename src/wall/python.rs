@@ -82,14 +82,13 @@ impl Reader<'_> {
             folder = self.file.ancestors().nth(dots).unwrap_or(Path::new("")).to_owned();
             found = Some(self.source(&folder).unwrap_or(folder.clone()));
         }
-        for name in absolute.split('.').chain(name.split('.')).map(str::trim).filter(|name| !name.is_empty()) {
+        // What `import` names, or `from`, is a module, seen by git or not; the last name of `from ... import` may be none.
+        let (modules, last) = if module.is_empty() { (name, "") } else { (absolute, name) };
+        for name in modules.split('.').map(str::trim).filter(|name| !name.is_empty()) {
             folder.push(name);
-            found = self.source(&folder).or(found);
-            if found.is_none() {
-                return;
-            }
+            found = self.source(&folder).or(found.map(|_| folder.clone()));
         }
-        let Some(found) = found else { return };
+        let Some(found) = self.source(&folder.join(last)).or(found) else { return };
         let top = package(&self.root, self.file);
         let roof = top.is_some_and(|top| found == top || found == top.join("__init__.py"));
         let target = if roof { Target::Root(found) } else { Target::Source(found) };

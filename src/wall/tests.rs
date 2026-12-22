@@ -212,6 +212,17 @@ fn the_packages_root_itself_crosses() {
 }
 
 #[test]
+fn a_module_that_git_does_not_see_lies_where_its_path_says() {
+    let elsewhere = "from gallery._version import version\nfrom .._version import version\nimport gallery._version\n\
+                     from gallery.built.deep import x\n";
+    assert_eq!(python(elsewhere), [""; 0]);
+    let within = "from gallery.run._speedups import fast\nimport gallery.run._speedups\n";
+    assert_eq!(python(within), ["1 gallery.run._speedups.fast", "2 gallery.run._speedups"]);
+    // Nothing tells a module that git does not see from a name that the package holds.
+    assert_eq!(python("from gallery import _version\n"), ["1 gallery._version"]);
+}
+
+#[test]
 fn a_package_without_an_init_file_is_read() {
     let others = ["src/acme/run/__init__.py"];
     let found = crossings("src/acme", &others, "src/acme/importing/__init__.py", "from acme.run import Outcome\n");

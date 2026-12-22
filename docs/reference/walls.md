@@ -55,6 +55,9 @@ expressions, and among the tokens of a macro, `$crate` included; and `extern cra
   import whose first name is not found there is another library's, and is left out.
 - A module leads to its `__init__.py`, else to its file, else to its folder, which may do without an
   `__init__.py`.
+- What stands after `import`, or between `from` and `import`, is a module. One that git does not see, such as a
+  `_version.py` that is generated or a compiled `.so`, lies where its path says. A name after `from photos import` that
+  is no module seen by git is one that `photos` holds.
 
 **Not read**, in either language:
 
