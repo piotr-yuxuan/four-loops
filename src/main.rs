@@ -8,6 +8,7 @@
 
 mod claim;
 mod concept;
+mod page;
 mod shared;
 mod syncs;
 
