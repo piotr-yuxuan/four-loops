@@ -133,6 +133,8 @@ fn an_edit_that_the_tool_refuses_is_silent() {
         assert_eq!(told(&project, tool, SESSION, input.clone()), None, "{tool} {input}");
     }
     assert_eq!(told(&project, "Edit", "src/importing/none.py", replacing("a", PYTHON)), None, "no such file");
+    std::fs::create_dir(project.root().join("src/importing/folder.py")).unwrap();
+    assert_eq!(written(&project, "src/importing/folder.py", PYTHON), None, "a folder");
     let mut each = replacing("a = 1\n", PYTHON);
     each["replace_all"] = json!(true);
     assert_eq!(told(&project, "Edit", SESSION, each), Some(example()));
