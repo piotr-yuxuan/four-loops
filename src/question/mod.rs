@@ -186,7 +186,7 @@ impl Question {
         for (number, ending) in (1..).zip(&self.endings) {
             shown.push_str(&format!("\n{number}. {}\n", ending.happens.trim()));
             if let Some(says) = &ending.says {
-                shown.push_str(&format!("   It would then hold that: \"{}\"\n", says.trim()));
+                shown.push_str(&format!("   The entry would then say: \"{}\"\n", says.trim()));
             }
         }
         shown
@@ -308,6 +308,19 @@ mod tests {
         assert!(!before.contains(&because) && !before.to_lowercase().contains("recommend"), "{before}");
         assert!(after.contains(&because) && after.contains('1'), "{after}");
         assert_eq!(Question { recommendation: None, ..asked() }.after(), None);
+    }
+
+    /// The case met on 22 December 2026: the owner took the sentence for something that the program would hold.
+    #[test]
+    fn a_question_says_whose_sentence_each_ending_is() {
+        let endings = vec![
+            Ending { happens: "The book waits.".into(), says: Some("A book waits for its reader.\n".into()) },
+            Ending { happens: "The book goes back.".into(), says: None },
+        ];
+        let before = Question { about: "how long a book waits".into(), endings, ..asked() }.before();
+        let shown = "\n1. The book waits.\n   The entry would then say: \"A book waits for its reader.\"\n\
+                     \n2. The book goes back.\n";
+        assert!(before.ends_with(shown), "{before}");
     }
 
     #[test]

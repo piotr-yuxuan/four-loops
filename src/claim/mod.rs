@@ -6,6 +6,7 @@ mod alloy;
 mod checks;
 mod counterexample;
 mod description;
+mod keyword;
 mod sentence;
 mod settings;
 
@@ -112,7 +113,10 @@ impl Checker {
             self.runner = Some(runner);
         }
         let report = report.map_err(|failure| match failure {
-            Failure::Refused(reason) => Failure::Refused(reason.replace(&*file.to_string_lossy(), &item.path)),
+            Failure::Refused(reason) => {
+                let reason = reason.replace(&*file.to_string_lossy(), &item.path);
+                Failure::Refused(keyword::explained(&item.text, &item.path, reason))
+            }
             other => other,
         })?;
         if report.undecided == 0 {
@@ -140,6 +144,26 @@ mod tests {
         let kept = Report { cached: true, ..first.clone() };
         assert_eq!(checker.report(&item, false).unwrap(), kept, "nothing changed");
         first
+    }
+
+    /// Alloy itself is asked for each word of the list, and for some that look like one of its own.
+    #[test]
+    fn alloy_keeps_each_of_its_words_for_itself() {
+        let setup = Setup::from_environment(&Settings::default()).expect("run in `nix develop`");
+        let folder = tempfile::tempdir().unwrap();
+        let mut checker = Checker { setup: Setup { cache: folder.path().join("cache"), ..setup }, runner: None };
+        let mut refused = |word: &str| {
+            let text = format!("sig B {{}}\nsig A {{ {word}: set B }}\n");
+            let item = Item { name: "shelf".into(), path: "src/shelf/CONCEPT.als".into(), text };
+            checker.report(&item, false).err().map(|failure| failure.to_string())
+        };
+        for word in keyword::KEYWORDS.split_whitespace() {
+            let said = refused(word).unwrap_or_else(|| panic!("{word} names a field"));
+            assert!(said.contains(&format!("`{word}` is a word that Alloy keeps for itself: ")), "{said}");
+        }
+        for word in ["time", "step", "trace", "event", "next", "prev"] {
+            assert_eq!(refused(word), None, "{word}");
+        }
     }
 
     /// The checks that failed, each with its subject.

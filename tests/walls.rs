@@ -120,6 +120,94 @@ fn python_code_beside_its_folder_is_noted_and_does_not_fail() {
     assert_eq!(found.len(), 3, "a note for each file, then the counts: {found:#?}");
 }
 
+/// A package whose *queue* and *shared* import *loan*, and where *queue* imports what the root holds; no entry is
+/// there yet.
+fn queue_that_imports_loan() -> Project {
+    let project = Project::new();
+    project.configure("");
+    for (path, text) in [
+        ("src/tools/__init__.py", "LIMIT = 3\n"),
+        ("src/tools/queue/__init__.py", "import json\n\nfrom tools.loan import Loans\nfrom tools import LIMIT\n"),
+        ("src/tools/loan/__init__.py", "class Loans: ...\n"),
+        ("src/shared/__init__.py", "from tools.loan import Loans\n"),
+    ] {
+        project.write(path, text);
+    }
+    project
+}
+
+/// The case met on 22 December 2026: the check passed, and would have failed once the owner accepted both.
+#[test]
+fn an_import_between_proposed_concepts_is_told_and_fails_nothing() {
+    let project = queue_that_imports_loan();
+    project.write("src/tools/loan/CONCEPT.proposed.md", &entry("Loan"));
+    project.write("src/tools/queue/CONCEPT.proposed.md", &entry("Queue"));
+    // A concept whose folder holds its proposal alone.
+    project.write("src/tools/late/CONCEPT.proposed.md", &entry("Late loan"));
+    let found = said(&project, 0);
+    let advice = "If this is a reaction of one to the other, it belongs in src/syncs/; if it is a name or a value \
+                  without meaning, in src/shared/. A value with a meaning stays where it is, and a synchronization \
+                  hands it over. Do not copy the type.";
+    assert_eq!(
+        found[1],
+        format!(
+            "note: wall: src/tools/queue/__init__.py:3: `tools.loan.Loans` will cross the wall between queue and loan \
+             once the owner accepts them. {advice}"
+        ),
+        "{found:#?}"
+    );
+    let alone = [
+        "note: wall: src/shared/__init__.py:1: `tools.loan.Loans` will cross the wall between the shared folder and \
+         loan once the owner accepts loan. ",
+        "note: wall: src/tools/queue/__init__.py:4: `tools.LIMIT` will go round the walls once the owner \
+         accepts queue, through the root, src/tools/__init__.py. ",
+    ];
+    assert!(found[0].starts_with(alone[0]) && found[2].starts_with(alone[1]), "{found:#?}");
+    assert_eq!(found.len(), 4, "then the counts: {found:#?}");
+    // What was told comes true.
+    assert_eq!(project.at_terminal(&["accept"], "", &["yes", "yes", "yes"]).code(), 0);
+    let crossings = said(&project, 1);
+    let crossings = crossings.iter().filter(|line| line.starts_with("error: wall: src/")).count();
+    assert_eq!(crossings, 3);
+}
+
+#[test]
+fn an_import_of_a_written_concept_by_a_proposed_one_is_told() {
+    let project = queue_that_imports_loan();
+    project.write("src/shared/__init__.py", "");
+    project.concept("tools/loan", &entry("Loan"), None);
+    assert_eq!(project.at_terminal(&["accept"], "", &["yes"]).code(), 0);
+    assert_eq!(said(&project, 0).len(), 1, "the counts alone");
+    project.write("src/tools/queue/CONCEPT.proposed.md", &entry("Queue"));
+    let found = said(&project, 0);
+    assert!(
+        found[0].starts_with(
+            "note: wall: src/tools/queue/__init__.py:3: `tools.loan.Loans` will cross the wall between queue and loan \
+             once the owner accepts queue. If this is a reaction"
+        ),
+        "{found:#?}"
+    );
+}
+
+/// Its imports cross nothing before the acceptance nor after it, so that no crossing is to be told of.
+#[test]
+fn code_beside_the_folder_of_a_proposed_concept_is_told_once_it_is_accepted() {
+    let project = Project::new();
+    project.configure("");
+    project.write("src/tools/__init__.py", "");
+    project.write("src/tools/loan/__init__.py", "class Loans: ...\n");
+    project.write("src/tools/queue.py", "from tools.loan import Loans\n");
+    project.write("src/tools/loan/CONCEPT.proposed.md", &entry("Loan"));
+    project.write("src/tools/queue/CONCEPT.proposed.md", &entry("Queue"));
+    assert_eq!(said(&project, 0).len(), 1, "the counts alone");
+    assert_eq!(project.at_terminal(&["accept"], "", &["yes", "yes"]).code(), 0);
+    assert_eq!(
+        said(&project, 0)[0],
+        "note: wall: src/tools/queue.py: the code of queue is not in its folder yet: 1 of its imports will cross a wall \
+         once it is src/tools/queue/__init__.py"
+    );
+}
+
 #[test]
 fn the_configuration_is_written_for_the_languages_of_the_concepts() {
     let exists = |project: &Project, file: &str| project.root().join(file).exists();

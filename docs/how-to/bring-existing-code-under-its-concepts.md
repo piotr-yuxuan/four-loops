@@ -20,6 +20,10 @@ src/run/CONCEPT.md
 This is a sound state to be in. Rust reads `src/run.rs` as it always did, and nothing crosses a wall
 yet, because no code lies behind one.
 
+It is different where a folder already holds parts of its module, such as `src/run/parts.rs` beside `src/run.rs`. Those
+parts are behind the wall of *Run* as soon as the entry is there. An import that leads from them into another concept's
+folder, or to what `main.rs` holds, fails the check: mend it first.
+
 ## Choose the first concept
 
 ```console

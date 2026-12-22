@@ -157,6 +157,13 @@ has a verdict:
 error: claim: src/run/CONCEPT.als:4:21: The name "Wrok" cannot be found.
 ```
 
+Where a word that Alloy keeps for itself, such as `since`, `set` or `open`, stands as a name, the finding names the
+word before it gives Alloy's message, which says only which marks could stand there:
+
+```console
+error: claim: src/loan/CONCEPT.als:4:12: `since` is a word that Alloy keeps for itself: choose another name. Alloy says: There are 1 possible tokens that can appear here: }
+```
+
 A carriage return alone is one too, at the line and the column where a reader finds it:
 
 ```console
@@ -192,6 +199,10 @@ error: claim: src/run/CONCEPT.als:23: EndsOnce breaks: "A run ends once."
 - Then comes a line for each atom that a variable names, in that order: its subset signatures, `in
   Lent`, then each of its fields, with `nothing` for an empty one. The atoms that no variable names
   follow in the same way, and at last, on one line, those that have neither field nor subset.
+- No atom is left out, since any of them may be what breaks the claim. In `all b: Book | lone of.b`, which says that a
+  book is lent once at most, no variable names the two loans of the book. In `all s: State - last | s.done in
+  s.next.done`, which says that what is done stays done, none names the moment after `s`. Some atoms may therefore have
+  no part in the case: `State$0` here is only a moment that Alloy added to fill the scope.
 - The last line is the command that puts the case to the owner [as a
   question](questions.md#a-claim-that-breaks). It names the concept by the last part of its folder or, where that
   names another concept or several, by the whole folder, `src/run.EndsOnce`. A claim without a name has

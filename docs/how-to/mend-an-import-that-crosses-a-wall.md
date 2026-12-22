@@ -185,6 +185,9 @@ pub fn last_import(folder: &str, run: &Run) -> String {
 If the concept needs so much of the other's value that no plain text or number will do, the function is
 probably in the wrong folder. Move it whole into the synchronizations.
 
+One function or two may go so. If most of the concept would have to, stop, and ask the owner: the edge between the two
+concepts is in the wrong place, and no move of code mends that.
+
 ## Check again
 
 In Python, a new folder that holds code, such as `shared/` with its first file, changes the walls' configuration.

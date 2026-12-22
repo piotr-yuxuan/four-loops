@@ -292,6 +292,19 @@ fn unchanged_claims_come_from_the_cache_and_a_changed_scope_misses_it() {
     assert_eq!(ending(&["check"]), "ran");
 }
 
+/// The case met on 22 December 2026: `since`, as a field, gave no more than Alloy's message.
+#[test]
+fn a_name_that_alloy_keeps_for_itself_is_named() {
+    assert_eq!(
+        found("sig Shelf {}\nsig Loan { since: one Shelf }\n"),
+        ["2:12: `since` is a word that Alloy keeps for itself: choose another name. Alloy says: There are 1 possible \
+          tokens that can appear here: }"]
+    );
+    // One that is not used as a name is left to Alloy's message.
+    let missing = found("sig Shelf {\npred kept { some Shelf }\n");
+    assert!(!missing[0].contains("keeps for itself"), "{missing:#?}");
+}
+
 #[test]
 fn claims_that_do_not_parse_are_an_error_with_its_place() {
     let run = project("sig A {}\nsig B { f: one Nope }\n", "").run(&["check"], "");
@@ -605,6 +618,29 @@ fn a_broken_claim_is_told_with_its_case_and_the_command_that_asks_it() {
     assert!(lines[1].starts_with("  pre = State$") && lines[1].contains(", r = Run$"), "{lines:#?}");
     assert!(lines[2].starts_with("  State$") && lines[2].contains(": started Run$"), "{lines:#?}");
     assert_eq!(lines.last().unwrap(), "  four-loops question ask <id> --claim run.EndsOnce");
+}
+
+/// Each claim names one moment, and breaks on another, which no variable names and to which no field leads.
+#[test]
+fn a_case_shows_the_moment_that_breaks_the_claim_though_none_names_it() {
+    // The lines of the moments, for a claim on what is done.
+    let moments = |opened: &str, claim: &str| {
+        let claims = format!(
+            "{opened}sig Run {{}}\nsig State {{ done: set Run }}\nassert Kept {{ {claim} }}\ncheck Kept for 3\n"
+        );
+        let lines = told(&project(&claims, ""), 1);
+        let (_, run) = lines.iter().find_map(|line| line.strip_prefix("  s = ")?.split_once(", r = ")).unwrap();
+        let moments = lines.iter().filter(|line| line.starts_with("  State$"));
+        moments.map(|line| line.contains(run)).collect::<Vec<bool>>()
+    };
+    // What is done stays done: it breaks on the moment after `s`, which only the library's `next` gives. An order
+    // holds as many moments as the scope.
+    let stays = moments("open util/ordering[State]\n", "all s: State - last, r: s.done | r in s.next.done");
+    assert_eq!((stays.len(), stays[0]), (3, true), "the moment of the claim comes first");
+    assert!(stays.contains(&false), "the moment at which the run is no longer done");
+    // A run is done at one moment only.
+    let once = moments("", "all s: State, r: s.done | lone done.r");
+    assert!(once.iter().filter(|done| **done).count() > 1, "both moments at which the run is done: {once:?}");
 }
 
 #[test]

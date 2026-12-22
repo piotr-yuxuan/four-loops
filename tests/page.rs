@@ -228,12 +228,43 @@ fn a_page_out_of_step_by_what_awaits_the_owner_does_not_fail() {
     assert!(verdict.starts_with("passed; 1 awaits the owner: "), "{verdict}");
 }
 
-/// A proposal changes nothing before it is accepted, so that it excuses nothing either.
+/// The case met on 22 December 2026: a session that starts before the owner answers invents a word of its own.
+#[test]
+fn the_page_names_a_concept_that_is_only_proposed() {
+    let project = accepted();
+    project.write("src/late/CONCEPT.proposed.md", &entry("Late loan").replace("Keep books", "Hide books"));
+    assert_eq!(project.ok(&["page"]), format!("written: {HOST}\n"), "and no file in its folder");
+    let page = project.read(HOST);
+    let late = "- **Late loan** (`src/late/`): only proposed. Its text waits for the owner in `CONCEPT.proposed.md`.";
+    assert!(page.contains(&format!("\n\n{LOAN}\n{SHELF}\n{late}\n<!-- /four-loops:page -->\n")), "{page}");
+    assert!(!page.contains("hide books"), "{page}");
+    assert_eq!(said(&project, 0), Vec::<String>::new());
+    // The owner's no takes the line away, and the line for git keeps that.
+    let run = project.at_terminal(&["decline", "late"], "", &[]);
+    assert_eq!(run.code(), 0, "{}", run.stdout());
+    assert_eq!((project.read(HOST).contains("Late loan"), said(&project, 0)), (false, vec![]));
+}
+
+#[test]
+fn a_page_that_lacks_a_proposed_concept_awaits_the_owner() {
+    let project = accepted();
+    project.write("src/late/CONCEPT.proposed.md", &entry("Late loan"));
+    assert_eq!(said(&project, 0), [awaiting(HOST)]);
+    // Also on a page that has no line yet.
+    let project = Project::new();
+    project.configure("");
+    project.write("src/late/CONCEPT.proposed.md", &entry("Late loan"));
+    assert_eq!(said(&project, 0), [awaiting(HOST)]);
+    accept(&project, &["yes"]);
+    assert!(project.read(HOST).contains("- **Late loan** (`src/late/`): keep books where"));
+    assert_eq!(said(&project, 0), Vec::<String>::new());
+}
+
+/// The proposal of a change changes nothing before it is accepted, so that it excuses nothing either.
 #[test]
 fn a_proposal_leaves_the_page_as_the_entry_gives_it() {
     let project = accepted();
     project.write("src/shelf/CONCEPT.proposed.md", &entry("Shelf").replace("Keep books", "Hide books"));
-    project.write("src/late/CONCEPT.proposed.md", &entry("Late loan"));
     assert_eq!(said(&project, 0), Vec::<String>::new());
     assert!(!project.ok(&["page"]).contains("written: "));
     edit(&project, HOST, SHELF, "- **Shelf** (`src/shelf/`): edited by hand.");

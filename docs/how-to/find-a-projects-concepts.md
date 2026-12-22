@@ -8,7 +8,8 @@ The example is a small program in Python, `photos`, which imports folders of pic
 in albums. Agents wrote most of it, and nobody has said yet what its ideas are.
 
 If your project has its concepts already and lacks one, go to [add a concept to a project that has
-some](#add-a-concept-to-a-project-that-has-some).
+some](#add-a-concept-to-a-project-that-has-some). If a page of it states them already, such as `docs/concepts.md`,
+read the sitting below, then [what is different for you](#where-a-page-states-the-concepts-already).
 
 <!-- The conversation below was written from the skill `concept-design`, not recorded from a session.
 The question was asked, answered and checked with the commands shown, and their output is real. -->
@@ -37,8 +38,8 @@ say where the concepts are to live, and the two skills of this sitting: `concept
 ## Start the sitting
 
 Start Claude Code at the project's root and type `/concept-design`. The agent first looks whether the
-project states its ideas somewhere, in a glossary for instance. If it does, the agent begins from
-there. If not, it reads no further, and asks:
+project states its ideas somewhere, in a glossary for instance. If it does, the agent [begins from
+there](#where-a-page-states-the-concepts-already). If not, it reads no further, and asks:
 
 > Before I look any further: which five to ten words name what this project does for somebody? One
 > line for each, the word and what it is for. If you would rather see mine first, say so.
@@ -118,7 +119,8 @@ there.
 
 At the end, the agent has each entry read by a stranger, the skill `cold-reader`, and mends what that
 reader took wrongly. Its last message says what your answers changed, which sentences are its own and
-not yours, and what only you can do. That is one command, which the check gives whole:
+not yours, and what only you can do. That is the command or commands of
+the last line of the check, in their order:
 
 ```console
 $ four-loops check
@@ -129,9 +131,43 @@ awaiting the owner: acceptance: Run has a proposal: src/photos/run/CONCEPT.propo
 passed; 3 await the owner: `cd '/home/me/photos' && four-loops accept`
 ```
 
-Run it yourself. It shows you each entry whole, and asks for `yes` or `no`. Read the sentences that
-the agent called its own with the most care: those are the ones that nobody asked you about. Then run
-the `git` line that the command prints at its end, so that your yes is kept.
+While a question about one of these entries is open, the line gives the command that answers it before this one: your
+[answer](answer-a-question.md) may still change the text.
+
+Run it yourself. It shows you one concept after another, and asks for `yes` or `no` after each.
+
+Where a concept has claims, they come first, and they are in Alloy, a language made for a program. You need not read
+them. A line above them says whether they hold, and each one stands under the sentence of the entry that it restates.
+If that line says that one does not hold, type nothing, and ask the agent for the case.
+
+The entry comes after them, whole, in plain words. That is what you judge. Your `yes` says that its sentences are what
+you mean. Read those that the agent called its own with the most care: nobody asked you about them.
+
+Then run the `git` line that the command prints at its end, so that your yes is kept.
+
+## Where a page states the concepts already
+
+Suppose that `photos` has a page, `docs/concepts.md`, which defines *import*, *album* and *run*, and that the first
+lines of `AGENTS.md` send every agent there. The agent does not ask you for a list. It carries each definition, in the
+page's words, into the proposal of an entry, and asks you only about what the page leaves open, contradicts or lacks.
+
+For some days there are then two texts on *run*. Only one counts at a time: the page until your yes, and the entry from
+then on.
+
+An entry is not laid out as such a page is, so look for each thing where it now stands:
+
+| The page holds | Where it goes |
+|---|---|
+| what a thing is: "a run is a piece of work that has begun" | on the line of its word, under *Words to use*: `- run: a piece of work that has begun` |
+| what it is for, often not said at all | under *Purpose*; where the page never said it, the sentence is the agent's own, and the agent tells you so |
+| a list of the types or functions of the code | it stays on the page: an entry has no place for it |
+| scenarios, one after the other | they stay on the page, but for the one story that the entry tells |
+
+Read the purposes with the most care: they may be new to you.
+
+The agent's last message names each line of `AGENTS.md` that still leads to the old page. Once you have accepted, have
+these lines changed, and the definitions taken off the page. Otherwise the next agent finds two answers to what a run
+is. Where a test of the project reads the page, change the test in the same commit.
 
 ## Add a concept to a project that has some
 
@@ -157,7 +193,8 @@ awaiting the owner: acceptance: Album has a proposal: src/photos/album/CONCEPT.p
 passed; 1 awaits the owner: `cd '/home/me/photos' && four-loops accept`
 ```
 
-After your yes, the page in `AGENTS.md` has a line for *Album*, and the agent may begin on its code.
+After your yes, the line of *Album* on the page in `AGENTS.md`, which gave its name alone, says what it is for, and the
+agent may begin on its code.
 
 You may also write the entry yourself, as [a new project in
 Python](../tutorials/a-new-project-in-python.md#write-an-idea-of-your-own) does: a `CONCEPT.md` in a new folder, then

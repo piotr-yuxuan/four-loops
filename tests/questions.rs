@@ -86,6 +86,25 @@ fn a_question_is_shown_without_its_recommendation() {
 }
 
 #[test]
+fn a_question_is_shown_with_the_command_that_answers_it() {
+    let project = project();
+    let command = |id: &str| {
+        let root = project.root().display();
+        format!("\nThe owner answers with `cd '{root}' && four-loops question answer {id}`\n")
+    };
+    let shown = project.ok(&["question", "show", ID]);
+    assert!(shown.trim_end().ends_with(command(ID).trim_end()), "{shown}");
+    ask(&project, "again");
+    let shown = project.ok(&["question", "show"]);
+    assert!(shown.contains(&command(ID)) && shown.contains(&command("again")), "{shown}");
+    // One that they answered through an agent, and that nothing else shows them, is theirs to confirm.
+    relay(&project, "2", "Two copies.");
+    assert!(project.ok(&["question", "show", ID]).contains(&command(ID)));
+    answer(&project, &["2"]);
+    assert!(!project.ok(&["question", "show", ID]).contains("The owner answers with"), "nothing is left to answer");
+}
+
+#[test]
 fn the_recommendation_appears_after_the_answer() {
     for lines in [["2, Bob buys his own", ""].as_slice(), &["2, Bob buys his own"], &["2, Bob buys his own", "I see"]] {
         let project = project();

@@ -157,6 +157,27 @@ mod tests {
         assert_eq!(Counterexample::read(&case, &sigs).unwrap().lines(), told);
     }
 
+    /// What breaks each of these claims is an atom that no variable names, and to which nothing leads.
+    #[test]
+    fn a_case_keeps_the_atoms_that_break_the_claim() {
+        let sigs = [sig("Book", false, &[]), sig("Loan", false, &["of"]), sig("Librarian", false, &[])];
+        let case = |name: &str, value: &str| {
+            let case = json!({
+                "variables": [{"name": name, "value": [value]}],
+                "atoms": {
+                    "Book": ["Book$0"], "Loan": ["Loan$0", "Loan$1"], "Librarian": ["Librarian$0", "Librarian$1"],
+                },
+                "facts": {"Loan.of": [["Loan$0", "Book$0"], ["Loan$1", "Book$0"]]},
+            });
+            Counterexample::read(&case, &sigs).unwrap().lines()
+        };
+        // `all b: Book | lone of.b`, and `all b: Book | lone Librarian`.
+        let told = ["b = Book$0", "Loan$0: of Book$0", "Loan$1: of Book$0", "Book$0, Librarian$0, Librarian$1"];
+        assert_eq!(case("b", "Book$0"), told);
+        // `all l: Loan | lone l.of.~of`.
+        assert_eq!(case("l", "Loan$0"), [["l = Loan$0"].as_slice(), &told[1..]].concat());
+    }
+
     #[test]
     fn values_and_subsets_are_told_and_a_case_may_have_no_variable() {
         let sigs = [sig("Book", false, &[]), sig("Lent", true, &["to"]), sig("Reader", false, &[])];

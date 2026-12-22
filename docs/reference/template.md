@@ -86,8 +86,9 @@ not written at all.
 
 ## The example
 
-*Run* is a whole concept, to be read and copied, then thrown away: an entry, four claims, its code and the test of the
-code. The claims pass, and the owner has not accepted it, so that the first `four-loops check` says:
+*Run* is a whole concept, to be read and copied, then removed once the owner has accepted one of their own: an entry,
+four claims, its code and the test of the code. The claims pass, and the owner has not accepted it, so that the first
+`four-loops check` says:
 
 ```console
 $ four-loops check
@@ -113,8 +114,9 @@ left as it is: .claude/skills/cold-reader/SKILL.md
 Then, each when there is something to say:
 
 - the files that git ignores, each with the rule that does it: no worktree or clone will have them;
-- the `git add` that keeps in git what was created or completed, without the files that git ignores; it begins with
-  `git init &&` where there is no repository;
+- the line that keeps in git what was created or completed: `git add -A` where nothing else in the repository waits to be
+  added and git ignores none of these files, else a `git add` that names each of them but the ignored ones; it begins
+  with `git init &&` where there is no repository;
 - in a project that has code, or whose `Makefile` was left as it is, the line to add to the project's own check:
 
   ```bash
