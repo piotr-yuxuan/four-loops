@@ -5,9 +5,9 @@ plain words, and accept them. Then you write the code, and see what happens when
 folder of the other. At the end you have a project whose tests pass, whose words are yours, and in which an
 agent can go to work.
 
-It takes about half an hour. You need `git`, `make`, Python 3.11 or later, and `four-loops`, for which
-there is [a guide](../how-to/install-four-loops.md). You need no agent today, and no knowledge of
-four-loops.
+It takes about half an hour. You need `git`, `make`, Python 3.11 or later, and `four-loops`, with its Java
+and its Alloy ([install four-loops](../how-to/install-four-loops.md)): without these two, the first check below
+does not pass. You need no agent today, and no knowledge of four-loops.
 
 Type each command that follows a `$`. What it prints is shown below it, where `...` stands for something
 that is left out, or that differs on your machine. Where a file is shown, save it whole, under the path that
@@ -58,7 +58,8 @@ passed; 1 awaits the owner: `cd '.../photos' && four-loops accept`
 
 The tests ran first, then `four-loops check`. It passed, and it says that one thing awaits the owner. The
 owner is you. (The *claims* are sentences that a program has tried to break. You can leave them for another
-day, and read then [what a claim is worth](../explanation/what-a-claim-is-worth.md).)
+day, and read then [what a claim is worth](../explanation/what-a-claim-is-worth.md). The *walls* stand between
+ideas, and you will run into one below.)
 
 Keep this beginning in git:
 
@@ -121,13 +122,34 @@ The *operational principle* is a short story in which it does its work. The last
 part of the program may do: decide how a piece of work ended.
 
 Is this an idea that your program needs? It is. To import a folder of pictures is a piece of work, and you
-will want to know how it ended. So take it as your own. `four-loops accept` shows you the whole text once
-more, then waits at a `>`. Type `yes` there:
+will want to know how it ended. So take it as your own, with `four-loops accept`.
+
+That command fills the screen, and what comes first is not what you have just read. It shows two files. The
+first, `CONCEPT.als`, holds the claims: sentences of the entry, each written once more in a language in which a
+program, Alloy, can look for a case that makes it false. The second is the entry itself. You need not read the
+first one today. What the program found stands above it, *its claims hold*, and each claim comes under the
+sentence of the entry that it restates.
+
+Then the command waits at a `>`. By typing `yes` you say that the sentences of the entry are what you mean.
+The claims are recorded with them, so that nobody can change either file later without your being asked:
 
 ```console
 $ four-loops accept
 
 Run, in src/photos/run/ (1 of 1)
+
+Its claims hold: 14 of 14 checks passed in ...
+You have not accepted it yet.
+This is its whole text.
+
+---- CONCEPT.als
+-- Run: the sentences of CONCEPT.md, each stated so that it can break.
+...
+-- "A run ends once."
+assert EndsOnce {
+...
+---- CONCEPT.md
+# Run
 ...
 `yes` accepts it, with words after it if you like. Anything else changes nothing.
 > yes
@@ -477,11 +499,16 @@ Then keep your work:
 ```console
 $ make check
 ...
+walls: 7 files and 6 imports read, 2 files in no concept's folder
 passed
 $ git add -A
 $ git commit -q -m "Import the pictures of a folder"
 $ git status --short
 ```
+
+The two files *in no concept's folder* are the command that you have just written and
+`src/photos/__init__.py`, which came with the project and holds nothing but a few words. That is no error. The
+check counts such files because an idea without an entry could be hiding in one, and none is in these.
 
 ## The next day
 
