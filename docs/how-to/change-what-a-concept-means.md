@@ -83,7 +83,8 @@ Without reading it again, `four-loops decline importing` does the same.
 ## Commit it
 
 An acceptance is a change to files, and no other worktree has it until it is committed. The command
-ends with the line that commits what it wrote, and nothing else that you may have staged:
+ends with the line that commits what it wrote, with the new concepts that the page names, and nothing else that you may
+have staged:
 
 ```console
 This line keeps it in git, without which no other worktree has it:

@@ -1,7 +1,7 @@
 //! What git is asked, and the line by which the owner keeps in it what they accepted or declined: four-loops itself
 //! commits nothing.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -23,6 +23,9 @@ pub struct Changed {
     /// The files that git is to keep and those that are gone, from the root.
     pub written: BTreeSet<String>,
     pub removed: BTreeSet<String>,
+    /// Once something made from the entries was written again, the files of every concept that the page names, from the
+    /// root, each with the name of its concept.
+    pub named: BTreeMap<String, String>,
 }
 
 impl Changed {
@@ -30,7 +33,19 @@ impl Changed {
     /// a pick is under way, git takes no commit of some files alone, and in a rebase such a commit would take the
     /// place of the one that is replayed: the line then adds them to it. A removed file that git does not track is
     /// no path that it knows. Outside git there is no such line.
+    ///
+    /// With a page go the files of the concepts that it names and that the last commit does not hold, staged or not: the
+    /// check would fail wherever the page came without them.
     pub fn kept(mut self, root: &Path) {
+        // One that the page named may have been accepted since, and its proposal removed.
+        self.named.retain(|file, _| !self.written.contains(file) && root.join(file).is_file());
+        let named: Vec<&str> = self.named.keys().map(String::as_str).collect();
+        let untracked = ["--literal-pathspecs", "ls-files", "-z", "--others", "--"].as_slice();
+        let staged = ["--literal-pathspecs", "diff", "--cached", "-z", "--name-only", "--no-renames", "--relative"];
+        let staged = [staged.as_slice(), &["--diff-filter=A", "--"]].concat();
+        let new = [untracked, &staged].map(|asked| git(root, &[asked, &named].concat()).unwrap_or_default()).concat();
+        self.named.retain(|file, _| new.split('\0').any(|new| new == file));
+        self.written.extend(self.named.keys().cloned());
         // A round may write again a file that it removed: one concept took the name that another left.
         self.removed.retain(|file| !self.written.contains(file));
         let files = self.written.iter().chain(&self.removed).map(String::as_str);
@@ -64,7 +79,7 @@ impl Changed {
     }
 
     /// The message of the commit, as the arguments of `git commit`: what the owner did to one concept or, under a
-    /// title that stays short, to several.
+    /// title that stays short, to several; then the concepts that go with the page.
     fn message(&self) -> String {
         let acts = [("accept", &self.accepted), ("decline", &self.declined)];
         let acts: Vec<_> = acts.into_iter().filter(|(_, names)| !names.is_empty()).collect();
@@ -79,7 +94,9 @@ impl Changed {
             text.replace_range(..1, &text[..1].to_uppercase());
             format!(" -m {}", terminal::quoted(&text))
         };
-        title.into_iter().chain([named.join("; ")]).map(argument).collect()
+        let others: Vec<&str> = self.named.values().collect::<BTreeSet<_>>().into_iter().map(String::as_str).collect();
+        let others = (!others.is_empty()).then(|| format!("add what the page names too: {}", others.join(", ")));
+        title.into_iter().chain([named.join("; ")]).chain(others).map(argument).collect()
     }
 }
 

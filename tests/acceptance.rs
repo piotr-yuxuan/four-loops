@@ -45,6 +45,12 @@ fn changes(project: &Project) -> String {
     project.git(&["status", "--porcelain", "-uall"])
 }
 
+/// The last commit: the lines of its message, then its files.
+fn commit(project: &Project) -> Vec<String> {
+    let shown = project.git(&["show", "--format=%B", "--name-only", "HEAD"]);
+    shown.lines().filter(|line| !line.is_empty()).map(str::to_owned).collect()
+}
+
 fn exists(project: &Project, file: &str) -> bool {
     project.root().join(file).exists()
 }
@@ -849,6 +855,109 @@ fn accept_ends_with_the_commit_that_keeps_it() {
     }
 }
 
+/// The page that an acceptance writes names every concept, those that no commit holds yet included: the check passes
+/// in a clone of what the line keeps, and the others await the owner there too.
+#[test]
+fn the_line_keeps_what_the_page_names() {
+    common::alloy();
+    for staged in [false, true] {
+        let project = accepted();
+        project.write("src/loan/CONCEPT.proposed.md", &entry("Loan"));
+        project.write("src/queue/CONCEPT.proposed.md", &entry("Queue"));
+        project.concept("reader", &entry("Reader"), Some("sig Reader {}\n"));
+        // The page says nothing of a proposal that changes an entry.
+        project.write(PROPOSAL, &entry("Shelf").replace("A catalogue.", "A room."));
+        if staged {
+            project.git(&["add", "-A"]);
+        }
+        let line = accept(&project, &["loan"], "yes").lines(0).pop().unwrap();
+        assert_eq!(project.shell(&line).code(), 0, "{line}");
+        let kept = [
+            "Accept Loan",
+            "Add what the page names too: Queue, Reader",
+            ".four-loops/accepted/loan.toml",
+            "AGENTS.md",
+            "src/loan/CLAUDE.md",
+            "src/loan/CONCEPT.md",
+            "src/queue/CONCEPT.proposed.md",
+            "src/reader/CLAUDE.md",
+            "src/reader/CONCEPT.als",
+            "src/reader/CONCEPT.md",
+        ];
+        assert_eq!(commit(&project), kept, "staged: {staged}");
+        assert!(changes(&project).ends_with(&format!(" {PROPOSAL}\n")), "{}", changes(&project));
+        let clone = project.shell("git clone -q . .home/clone && cd .home/clone && four-loops check").lines(0);
+        let awaits = |line: &&String| line.starts_with("awaiting the owner: acceptance: ");
+        assert_eq!(clone.iter().filter(awaits).count(), 2, "{clone:#?}");
+    }
+}
+
+/// Of two concepts that the page names, the owner accepts the second after the first: its proposal is there no more.
+#[test]
+fn the_line_keeps_a_concept_accepted_later_as_accepted() {
+    for staged in [false, true] {
+        let project = accepted();
+        for name in ["loan", "queue"] {
+            project.write(&format!("src/{name}/CONCEPT.proposed.md"), &entry(name));
+        }
+        if staged {
+            project.git(&["add", "-A"]);
+        }
+        let line = project.at_terminal(&["accept"], "", &["yes", "yes"]).lines(0).pop().unwrap();
+        assert_eq!(project.shell(&line).code(), 0, "{line}");
+        let kept = project.git(&["show", "-s", "--format=%B", "HEAD"]);
+        assert_eq!(kept.trim_end(), "Accept 2 concepts\n\nAccept loan, queue", "staged: {staged}");
+        assert_eq!((changes(&project).as_str(), project.check(0).pop().unwrap()), ("", "passed".into()));
+    }
+}
+
+/// The page stays as it was once another entry stops reading, and still speaks of the second concept as proposed.
+#[test]
+fn the_line_leaves_out_a_proposal_that_went_since_the_page_was_written() {
+    let project = accepted();
+    for name in ["loan", "queue"] {
+        project.write(&format!("src/{name}/CONCEPT.proposed.md"), &entry(name));
+    }
+    project.git(&["add", "-A"]);
+    let spoil = format!("if [ $prompt = 2 ]; then echo '## Nothing' >> {ENTRY}; fi");
+    let screen = project.at_terminal(&["accept"], &spoil, &["yes", "yes"]).lines(0);
+    assert!(screen.iter().any(|line| line.starts_with("The page and the walls stay as they were")), "{screen:#?}");
+    let line = screen.last().unwrap();
+    assert_eq!(project.shell(line).code(), 0, "{line}");
+    assert_eq!(commit(&project)[..2], ["Accept 2 concepts", "Accept loan, queue"]);
+}
+
+/// The project may lie below the root of its repository, from which git gives some paths.
+#[test]
+fn the_line_keeps_what_the_page_names_below_the_repository_s_root() {
+    let mut project = Project::new();
+    project.write("library/four-loops.toml", "concepts = \"src\"\nsyncs = \"src/syncs\"\nshared = \"src/shared\"\n");
+    project.within = "library".into();
+    for (folder, name) in [("loan", "Loan"), ("queue", "Queue"), ("reader", "Reader")] {
+        project.write(&format!("library/src/{folder}/CONCEPT.proposed.md"), &entry(name));
+    }
+    project.git(&["add", "src/queue"]);
+    let line = accept(&project, &["loan"], "yes").lines(0).pop().unwrap();
+    assert_eq!(project.shell(&line).code(), 0, "{line}");
+    let kept = commit(&project);
+    assert_eq!(kept[..2], ["Accept Loan", "Add what the page names too: Queue, Reader"]);
+    for folder in ["queue", "reader"] {
+        assert!(kept.contains(&format!("library/src/{folder}/CONCEPT.proposed.md")), "{kept:#?}");
+    }
+}
+
+/// The page that stands already is no part of an acceptance that leaves it as it is, nor what it names.
+#[test]
+fn the_line_leaves_out_what_waits_where_the_page_is_not_written() {
+    let project = accepted();
+    project.write("src/queue/CONCEPT.proposed.md", &entry("Queue"));
+    project.ok(&["page"]);
+    project.write(ENTRY, &entry("Shelf").replace("A catalogue.", "A room."));
+    let line = accept(&project, &["shelf"], "yes").lines(0).pop().unwrap();
+    assert_eq!(project.shell(&line).code(), 0, "{line}");
+    assert_eq!(commit(&project), ["Accept Shelf", RECORD, ENTRY]);
+}
+
 /// A file that no longer reads stops the round, and what the owner accepted before it is still kept.
 #[test]
 fn a_round_that_an_error_ends_still_gives_its_commit() {
@@ -873,6 +982,7 @@ fn a_round_that_an_error_ends_still_gives_its_commit() {
             "src/loan/CLAUDE.md",
             "src/loan/CONCEPT.md",
             "src/reader/CLAUDE.md",
+            "src/reader/CONCEPT.md",
         ]
     );
 }

@@ -346,8 +346,18 @@ impl Changed {
     /// files, the walls' configuration. That word stands even where nothing can be written, such as while another
     /// entry does not read.
     fn followed(&mut self, project: &Project) -> Result<(), String> {
-        match entry_revised::write(&Project::read(&project.root)?) {
+        let project = Project::read(&project.root)?;
+        let named = |found: &Found| {
+            let (entry, proposal) = (found.item.files.keys().cloned(), found.item.proposal.keys());
+            let proposed = proposal.filter(|_| found.written.is_none()).map(|file| acceptance::proposal_of(file));
+            let files = entry.chain(proposed).map(|file| (format!("{}/{file}", found.folder), found.name.clone()));
+            files.collect::<Vec<_>>()
+        };
+        match entry_revised::write(&project) {
             Ok(files) => {
+                if !files.is_empty() {
+                    self.named = project.concepts.iter().flat_map(named).collect();
+                }
                 for OutOfStep { file, text, .. } in files {
                     if text.is_some() { &mut self.written } else { &mut self.removed }.insert(file);
                 }

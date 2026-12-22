@@ -127,12 +127,19 @@ After each acceptance, what is made from the entries is written again, as [`four
 page`](commands.md#page) does. When that cannot be, such as while another entry does not read, it says so, and
 the acceptance stands.
 
-It ends with the line that keeps in git what was accepted and what was written with it, and nothing else, whatever is
-staged. Until that is committed, no other worktree has it. For several concepts, the title of the commit
-counts them and its body names them. The line is given too when an error ends the round. While a merge,
-a rebase or a cherry-pick is under way, the line adds what was accepted to it and commits nothing: the
-commit that ends it keeps it. Where git has none to make, as in a rebase stopped at `break`, the owner commits
-what was added, and a sentence above the line says so.
+It ends with the line that keeps in git what was accepted and what was written with it, whatever is staged. Until that
+is committed, no other worktree has it. For several concepts, the title of the commit counts them and its body names
+them.
+
+What is written again speaks of every concept of the project, and `check` would fail wherever the page came without the
+entries that it names. So the line then adds the entry and the claims of each other concept that the last commit does
+not hold yet, or the proposals of one that is only proposed. This accepts nothing: such a concept awaits the owner as
+before, now in every worktree. The body of the commit names it, as in `Add what the page names too: Queue`. The line
+holds nothing else: neither a proposal that changes an entry, nor an entry that was committed and edited since.
+
+The line is given too when an error ends the round. While a merge, a rebase or a cherry-pick is under way, the line
+adds all this to it and commits nothing: the commit that ends it keeps it. Where git has none to make, as in a rebase
+stopped at `break`, the owner commits what was added, and a sentence above the line says so.
 
 ```console
 $ four-loops accept
