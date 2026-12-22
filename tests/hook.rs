@@ -34,8 +34,6 @@ fn edits(project: &Project, path: &str) -> Vec<Value> {
     vec![
         call(project, "Edit", json!({ "file_path": file, "old_string": "a", "new_string": "b", "replace_all": false })),
         call(project, "Write", json!({ "file_path": file, "content": "# Run\n" })),
-        call(project, "MultiEdit", json!({ "file_path": file, "edits": [{ "old_string": "a", "new_string": "b" }] })),
-        call(project, "NotebookEdit", json!({ "notebook_path": file, "new_source": "b" })),
     ]
 }
 

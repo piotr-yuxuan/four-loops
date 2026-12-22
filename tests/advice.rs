@@ -57,8 +57,6 @@ fn an_edit_that_adds_a_type_is_told_what_its_words_mean() {
     let project = project();
     let added = format!("{PYTHON}\n\ndef bring(");
     assert_eq!(told(&project, "Edit", SESSION, replacing("def bring(", &added)), Some(example()));
-    let edits = json!({ "edits": [replacing("def bring(", "def take("), replacing("def take(", &added)] });
-    assert_eq!(told(&project, "MultiEdit", SESSION, edits), Some(example()));
     assert_eq!(told(&project, "Write", SESSION, json!({ "content": PYTHON })), Some(example()));
     // In Rust, where the words of the file's name stay as they are.
     let rust = SESSION.replace(".py", ".rs");
@@ -72,9 +70,7 @@ fn a_file_that_an_edit_creates_is_told_its_own_name() {
     let project = project();
     let starts = "`job` (src/importing/job.py): *Run* avoids *job* and says *run*: ";
     let edit = replacing("", "import sys\n");
-    for (tool, input) in
-        [("Write", json!({ "content": "" })), ("Edit", edit.clone()), ("MultiEdit", json!({ "edits": [edit] }))]
-    {
+    for (tool, input) in [("Write", json!({ "content": "" })), ("Edit", edit)] {
         let given = told(&project, tool, "src/importing/job.py", input).unwrap_or_default();
         assert!(given.starts_with(starts) && given.lines().count() == 1, "{tool}: {given}");
     }
@@ -111,10 +107,7 @@ fn an_edit_that_the_tool_refuses_is_silent() {
         ("Edit", replacing("a = 1", PYTHON)),
         ("Edit", replacing("", PYTHON)),
         ("Edit", json!({ "new_string": PYTHON })),
-        ("MultiEdit", json!({ "edits": [replacing("a = 1\na = 1\n", PYTHON), replacing("b = 1", "")] })),
-        ("MultiEdit", json!({ "edits": PYTHON })),
         ("Write", json!({})),
-        ("NotebookEdit", json!({ "new_source": PYTHON })),
     ] {
         assert_eq!(told(&project, tool, SESSION, input.clone()), None, "{tool} {input}");
     }
@@ -174,11 +167,7 @@ fn an_entry_that_does_not_read_keeps_no_other_silent() {
 fn advice_holds_no_decision() {
     let project = project();
     // `told` holds that a context is all that is answered, for each tool.
-    for (tool, input) in [
-        ("Write", json!({ "content": PYTHON })),
-        ("Edit", replacing("", PYTHON)),
-        ("MultiEdit", json!({ "edits": [replacing("", PYTHON)] })),
-    ] {
+    for (tool, input) in [("Write", json!({ "content": PYTHON })), ("Edit", replacing("", PYTHON))] {
         assert!(told(&project, tool, "src/importing/new.py", input).is_some(), "{tool}");
     }
 }

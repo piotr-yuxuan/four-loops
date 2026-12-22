@@ -41,8 +41,7 @@ pub fn claude() -> Result<(), String> {
     };
     let event = given("hook_event_name");
     let answer = match (event, given("tool_name")) {
-        ("PreToolUse", "Edit" | "Write" | "MultiEdit") => edits(tool("file_path")),
-        ("PreToolUse", "NotebookEdit") => edits(tool("notebook_path")),
+        ("PreToolUse", "Edit" | "Write") => edits(tool("file_path")),
         ("PreToolUse", "Bash") => agent_edits_entry::runs(tool("command"), &folder),
         ("SubagentStart", _) if ["Explore", "Plan"].contains(&given("agent_type")) => {
             subagent_starts::page(&folder).map_or(Answer::Silent, Answer::Told)
@@ -69,25 +68,16 @@ pub fn claude() -> Result<(), String> {
 }
 
 /// The text of a file once a tool has made its edit, from the text before, none for a file that does not exist;
-/// none when the tool refuses the edit, or changes no text.
+/// none when the tool refuses the edit.
 fn after(tool: &str, input: &Value, before: Option<&str>) -> Option<String> {
-    let replaced = |text: Option<String>, edit: &Value| {
-        let (old, new) = (edit["old_string"].as_str()?, edit["new_string"].as_str()?);
-        if old.is_empty() {
-            return text.is_none().then(|| new.to_owned());
-        }
-        let text = text?;
-        let found = text.matches(old).count();
-        (found == 1 || (found > 1 && edit["replace_all"] == true)).then(|| text.replace(old, new))
-    };
-    let before = before.map(str::to_owned);
-    match tool {
-        "Write" => input["content"].as_str().map(str::to_owned),
-        "Edit" => replaced(before, input),
-        "MultiEdit" => {
-            let mut edits = input["edits"].as_array()?.iter();
-            edits.try_fold(before, |text, edit| replaced(text, edit).map(Some)).flatten()
-        }
-        _ => None,
+    if tool == "Write" {
+        return input["content"].as_str().map(str::to_owned);
     }
+    let (old, new) = (input["old_string"].as_str()?, input["new_string"].as_str()?);
+    if old.is_empty() {
+        return before.is_none().then(|| new.to_owned());
+    }
+    let before = before?;
+    let found = before.matches(old).count();
+    (found == 1 || (found > 1 && input["replace_all"] == true)).then(|| before.replace(old, new))
 }

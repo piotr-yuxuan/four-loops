@@ -27,10 +27,8 @@ In a folder that is in no project of four-loops, every answer is silence.
 
 ## What an editing tool is refused
 
-| `tool_name` | The file is |
-|---|---|
-| `Edit`, `Write`, `MultiEdit` | `tool_input.file_path` |
-| `NotebookEdit` | `tool_input.notebook_path` |
+The file is the `tool_input.file_path` of an `Edit` or of a `Write`. `NotebookEdit` takes a notebook alone, which is never one
+of the files below, and the hook says nothing of it.
 
 | File | Decision |
 |---|---|
@@ -74,8 +72,6 @@ from the file as it is and from the call:
 |---|---|
 | `Write` | `content` |
 | `Edit` | the file, where `new_string` replaces `old_string`: its only occurrence or, with `replace_all`, each one |
-| `MultiEdit` | the same for each of `edits`, in their order |
-| `NotebookEdit` | not computed: the answer is silence |
 
 An empty `old_string` creates a file that does not exist. The answer is silence where Claude Code refuses the edit itself:
 `old_string` is not in the file, or it is there more than once without `replace_all`. It is silence too for a file that is
