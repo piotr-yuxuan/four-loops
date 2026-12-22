@@ -110,6 +110,10 @@ four-loops' own concepts are the entries of `src/<concept>/CONCEPT.md`, which `f
 and `make check` checks with the binary under development. Only the owner settles a meaning, and only
 the owner accepts an entry.
 
+Their claims, `CONCEPT.als` beside the entry, are checked with them. `tests/own_claims.rs` plants one fault
+at a time in the actions of these claims, and names every claim that then breaks. Give a claim that you add
+its fault there: one that no fault breaks says nothing.
+
 `.concepts/` is the old store of the same concepts, as the code was before it was organised by concept.
 Leave it alone until it is retired: the hook of the installed `four-loops` guards it and speaks of it, and
 nothing in the tree reads it, so that its advice on homes says nothing of the code below. Never run
