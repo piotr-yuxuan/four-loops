@@ -6,7 +6,6 @@ use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 
-use super::agent_edits_entry::Answer;
 use super::command_line::Stop;
 use super::entry_revised;
 use super::project::{self, Project, Settings};
@@ -15,12 +14,6 @@ use crate::advice::{self, Edited, Holder, Item};
 use crate::shared::path;
 use crate::shared::source::{Language, Name, is_test};
 use crate::wall::{self, Walls};
-
-/// The answer to an edit of a file, a path without `.` or `..`, that a tool is about to make with this input:
-/// what the names that it adds mean here.
-pub fn edits(file: &Path, tool: &str, input: &Value) -> Answer {
-    told(file, tool, input).map_or(Answer::Silent, Answer::Told)
-}
 
 /// Answers an agent that asks a word or a phrase before it names something.
 pub fn ask(project: &Project, phrase: &str) -> Result<u8, Stop> {
@@ -37,9 +30,10 @@ pub fn ask(project: &Project, phrase: &str) -> Result<u8, Stop> {
     Ok(0)
 }
 
-/// What the agent is told of the names that an edit adds; none when there is nothing to tell. The entries are read
-/// only once a name is added.
-fn told(file: &Path, tool: &str, input: &Value) -> Option<String> {
+/// What an agent is told of an edit of a file, a path without `.` or `..`, that a tool is about to make with this
+/// input: what the names that it adds mean here; none when there is nothing to tell. The entries are read only once
+/// a name is added.
+pub fn edits(file: &Path, tool: &str, input: &Value) -> Option<String> {
     let language = Language::of(file)?;
     let root = project::root(file.parent()?)?;
     let within = path::relative(&root, file);

@@ -21,7 +21,8 @@ pub fn claude() -> Result<(), String> {
     let edits = |file: &str| {
         let file = normalize(&folder.join(file));
         match agent_edits_entry::edits(&file) {
-            Answer::Silent => agent_names_something::edits(&file, given("tool_name"), &input["tool_input"]),
+            Answer::Silent => agent_names_something::edits(&file, given("tool_name"), &input["tool_input"])
+                .map_or(Answer::Silent, Answer::Told),
             answer => answer,
         }
     };
