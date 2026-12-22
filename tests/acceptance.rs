@@ -747,6 +747,13 @@ fn a_record_that_does_not_read_is_mended_by_accepting_again() {
 }
 
 #[test]
+fn accept_says_of_one_concept_alone_that_nothing_of_it_awaits() {
+    let project = accepted();
+    project.concept("loan", &entry("Loan"), None);
+    assert_eq!(accept(&project, &["src/shelf"], "yes").stdout(), "Nothing of Shelf awaits you here.\n");
+}
+
+#[test]
 fn accept_names_the_worktree_where_something_awaits() {
     let project = accepted();
     let nothing = accept(&project, &[], "yes").stdout();

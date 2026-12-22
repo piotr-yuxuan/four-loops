@@ -157,7 +157,8 @@ git -C '/home/me/photos' add -- '.four-loops/accepted/run.toml' 'AGENTS.md' 'src
 ```
 
 When nothing awaits the owner here, it says so, and names each other worktree of the repository in which
-something does, with the command to run there.
+something does, with the command to run there. Where they named a concept, it says so of that one alone, `Nothing of
+Shelf awaits you here.`, for another may await them.
 
 ## decline
 

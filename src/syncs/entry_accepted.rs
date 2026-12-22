@@ -56,12 +56,14 @@ struct Changed {
 pub fn accept(project: &Project, named: Option<&str>) -> Result<u8, Stop> {
     attended(project)?;
     let mut places: Vec<String> = waiting(project).iter().map(|matter| matter.place().to_owned()).collect();
+    let mut of = String::new();
     if let Some(name) = named {
-        let place = matter(project, name)?.place();
-        places.retain(|waiting| waiting == place);
+        let matter = matter(project, name)?;
+        places.retain(|waiting| waiting == matter.place());
+        of = format!(" of {}", matter.name());
     }
     if places.is_empty() {
-        terminal::show(&format!("Nothing awaits you here.\n{}", elsewhere(project)));
+        terminal::show(&format!("Nothing{of} awaits you here.\n{}", elsewhere(project)));
         return Ok(0);
     }
     let mut changed = Changed::default();
