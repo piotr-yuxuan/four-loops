@@ -87,7 +87,7 @@ struct Checker {
 
 impl Checker {
     /// The report on an item, from the cache unless it is `fresh`. A report that lacks a
-    /// verdict is never cached. Alloy reads the text alone, in a folder that holds nothing else: claims
+    /// verdict is never cached, nor one of a solver that nobody asked for: the right one may load tomorrow. Alloy reads the text alone, in a folder that holds nothing else: claims
     /// open no file but those of Alloy's own library.
     fn report(&mut self, item: &Item, fresh: bool) -> Result<Report, Failure> {
         let setup = &self.setup;
@@ -122,7 +122,7 @@ impl Checker {
             }
             other => other,
         })?;
-        if !report.undecided() {
+        if !report.undecided() && report.warning.is_none() {
             let text = serde_json::to_string(&report).expect("a report serializes");
             put(&kept, text.as_bytes()).map_err(|error| format!("{}: {error}", kept.display()))?;
         }

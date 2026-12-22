@@ -293,6 +293,24 @@ fn unchanged_claims_come_from_the_cache_and_a_changed_scope_misses_it() {
     assert_eq!(ending(&["check"]), "ran");
 }
 
+/// `docs/reference/environment.md`: a solver that does not load today may load tomorrow, with nothing changed that the
+/// cache knows of.
+#[test]
+fn the_verdicts_of_a_solver_in_place_of_another_are_not_kept() {
+    let project = project("sig A {}\n", "\n[claims]\nsolver = \"nonsense\"\n");
+    let note = "note: claim: the solver nonsense does not load here, so SAT4J runs instead";
+    for _ in 0..2 {
+        let run = project.run(&["check"], "");
+        assert!(run.stdout().lines().any(|line| line == note), "{}", run.stdout());
+        let summary = summary(&run);
+        assert!(summary.contains(", sat4j, ") && summary.ends_with(", ran"), "{summary}");
+    }
+    project.configure("\n[claims]\nsolver = \"sat4j\"\n");
+    project.run(&["check"], "");
+    let asked = project.run(&["check"], "");
+    assert!(!asked.stdout().contains("does not load") && summary(&asked).ends_with(", cached"), "{}", asked.stdout());
+}
+
 /// The case met on 22 December 2026: `since`, as a field, gave no more than Alloy's message.
 #[test]
 fn a_name_that_alloy_keeps_for_itself_is_named() {

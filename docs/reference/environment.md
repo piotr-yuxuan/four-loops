@@ -43,5 +43,10 @@ FOUR_LOOPS_ALLOY_JAR does not name the Alloy 6.2 jar, and `make install` of four
 
 Entries are checked all the same, and a project without claims needs none of this.
 
+Where the native solver does not load, for want of `LD_LIBRARY_PATH` for instance, SAT4J runs in its place and a
+note says so. Its verdicts are not kept, so that the solver runs as soon as it can load: until then, each check of
+claims asks Alloy again. `solver = "sat4j"` in [the settings](settings.md) asks for SAT4J itself, whose verdicts are
+kept, and there is no note.
+
 Alloy's home and temporary files go to a folder that each runner creates under the cache and
 removes when it ends.
