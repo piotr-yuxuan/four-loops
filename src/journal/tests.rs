@@ -209,6 +209,17 @@ fn a_remark_is_open_until_it_ends() {
 }
 
 #[test]
+fn a_remark_given_again_before_it_has_ended_counts_once() {
+    let given = named(What::RemarkGiven, "A");
+    let elsewhere = Event { agent: Some("a1".into()), ..given.clone() };
+    let mended = named(What::RemarkMended, "A");
+    let mut events = vec![given.clone(), given.clone(), elsewhere, given.clone()];
+    assert_eq!(line(&recorded(&events), "remarks"), "remarks: 2 given, 0 mended, 0 kept, 0 unanswered, 2 open");
+    events.extend([mended, given]);
+    assert_eq!(line(&recorded(&events), "remarks"), "remarks: 3 given, 1 mended, 0 kept, 0 unanswered, 2 open");
+}
+
+#[test]
 fn an_end_is_that_of_the_same_remark_to_the_same_agent() {
     let given = |name: &str, session: &str, agent: Option<&str>, root: &str| Event {
         session: Some(session.into()),

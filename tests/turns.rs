@@ -278,8 +278,9 @@ fn a_remark_given_again_is_asked_about_once() {
     project.write(SESSION, "");
     writes(&project, SESSION, RESULT, &none());
     assert_eq!(stops(&project), None);
-    let ends = ["remark given", "remark asked", "remark unanswered"];
-    assert_eq!(project.whats(), ends);
+    let twice = ["remark given", "remark given", "remark asked", "remark given", "remark unanswered"];
+    assert_eq!(project.whats(), twice);
+    assert!(project.ok(&["journal"]).contains("\nremarks: 1 given, 0 mended, 0 kept, 1 unanswered, 0 open\n"));
     for place in ["", ".worktree/loan/"] {
         project.write(&format!("{place}{SESSION}"), "");
         writes(&project, &format!("{place}{SESSION}"), RESULT, &none());

@@ -41,22 +41,6 @@ pub fn read(folder: &Path) -> Result<Option<Journal>, String> {
     read.map_err(|error| format!("the journal cannot be read: {error}"))
 }
 
-/// Records the remarks of one edit, given in the project of this root, but for each that was given to the same agent
-/// before and has no end yet: an edit that was refused and is tried again gives no other remark.
-pub fn given(root: &Path, remarks: Vec<Event>) {
-    if remarks.is_empty() {
-        return;
-    }
-    let journal = read(root).ok().flatten().unwrap_or_default();
-    let open = journal::open(&journal.events);
-    for remark in remarks {
-        let remark = Event { root: Some(root.to_string_lossy().into_owned()), ..remark };
-        if !open.iter().any(|open| open.is_of(&remark)) {
-            record(root, remark);
-        }
-    }
-}
-
 /// Records what a check found of the claims and of the imports, where the last line on that claim or on that import
 /// says otherwise: a change, and never a run.
 pub fn changes(root: &Path, checked: &Checked) {

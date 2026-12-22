@@ -93,10 +93,10 @@ for project in ours made; do
   measure $project "hook, a shell command" $hook "${budgets[@]:0:2}" "$folder/shell.json" hook claude
   measure $project "check, every verdict cached" $cached "${budgets[@]:2:2}" /dev/null check
   measure $project "check --fresh" $fresh "${budgets[4]}" - /dev/null check --fresh
-  # The journal only ever grows, and the edits above left a line or three in it.
+  # The journal only ever grows, and each edit above that added a name left a line in it.
   fill "$folder/$project/.git/four-loops/journal.jsonl"
   "$folder/four-loops" journal >"$folder/$project.journal.txt"
-  grep -qE '^since .*: 500[0-9] events$' "$folder/$project.journal.txt"
+  grep -qE '^since .*: 5[0-9]{3} events$' "$folder/$project.journal.txt"
   measure $project "hook, an edit that adds a name, 5,000 events more in the journal" $hook "${budgets[@]:0:2}" \
     "$folder/named.json" hook claude
   measure $project "check, every verdict cached, 5,000 events more in the journal" $cached "${budgets[@]:2:2}" /dev/null check

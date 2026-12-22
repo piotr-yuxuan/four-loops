@@ -300,12 +300,12 @@ fn a_journal_that_cannot_be_written_costs_no_edit() {
 /// Linux tells whoever watches a file each time that somebody opens or closes it, and whether they could write.
 #[cfg(target_os = "linux")]
 #[test]
-fn an_edit_reads_the_journal_once_at_most() {
+fn an_edit_never_reads_the_journal() {
     use rustix::fs::inotify;
     let project = project();
     project.ok(&["ask", "outcome"]);
     let watch = inotify::init(inotify::CreateFlags::NONBLOCK).unwrap();
-    // An event like the one before it is not told: the openings keep two reads in a row apart.
+    // An event like the one before it is not told: the openings keep two lines in a row apart.
     let uses = inotify::WatchFlags::OPEN | inotify::WatchFlags::CLOSE_NOWRITE | inotify::WatchFlags::CLOSE_WRITE;
     inotify::add_watch(&watch, project.root().join(".git/four-loops/journal.jsonl"), uses).unwrap();
     // How the journal was closed since the last time, one after another.
@@ -317,8 +317,7 @@ fn an_edit_reads_the_journal_once_at_most() {
     };
     let edit = |file: &str, content: &str| project.hook(&project.writing(file, content)).is_some();
     assert!(edit("src/shelf/import.rs", "pub struct ImportResult;\npub struct ExportResult;\n"));
-    let [read, written] = [inotify::ReadFlags::CLOSE_NOWRITE, inotify::ReadFlags::CLOSE_WRITE];
-    assert_eq!(closed(), [read, written, written], "read once, then a line for each remark");
+    assert_eq!(closed(), [inotify::ReadFlags::CLOSE_WRITE; 2], "a line for each remark, and nothing read");
     assert_eq!(project.whats(), ["word asked", "remark given", "remark given"]);
     closed();
     assert!(!edit("src/shelf/import.rs", "pub struct Import;\n"));

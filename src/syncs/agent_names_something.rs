@@ -86,7 +86,7 @@ pub fn edits(file: &Path, after: impl Fn(Option<&str>) -> Option<String>, given:
         said: Some(remark.to_string()),
         ..given.clone()
     };
-    recorded::given(&root, advice.remarks.iter().map(remark).collect());
+    advice.remarks.iter().map(remark).for_each(|given| recorded::record(&root, given));
     (!advice.is_silent()).then(|| advice.to_string())
 }
 

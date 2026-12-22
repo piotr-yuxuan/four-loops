@@ -155,7 +155,7 @@ pub struct Open<'a> {
 
 impl Open<'_> {
     /// Whether an event is about this remark, in the same place and by the same agent.
-    pub fn is_of(&self, event: &Event) -> bool {
+    fn is_of(&self, event: &Event) -> bool {
         let Event { root, session, agent, .. } = self.remark;
         self.remark.subject() == event.subject()
             && [root, session, agent] == [&event.root, &event.session, &event.agent]
@@ -240,11 +240,11 @@ type Counted = fn(&[Numbered]) -> String;
 /// said of them.
 const PARTS: [(&str, &str, Counted); 6] = [
     ("remark", "remarks", |events| {
-        let [given, dropped, mended, kept, unanswered] =
-            [What::RemarkGiven, What::RemarkDropped, What::RemarkMended, What::RemarkKept, What::RemarkUnanswered]
-                .map(|what| count(events, &what));
-        // A remark on an edit that was never made counts for nothing.
-        let (given, open) = (given.saturating_sub(dropped), open(events).len());
+        let [mended, kept, unanswered] =
+            [What::RemarkMended, What::RemarkKept, What::RemarkUnanswered].map(|what| count(events, &what));
+        let open = open(events).len();
+        // Not its lines: one given again before it ended is still one, and one on an edit never made counts for nothing.
+        let given = mended + kept + unanswered + open;
         format!("{given} given, {mended} mended, {kept} kept, {unanswered} unanswered, {open} open")
     }),
     ("word", "words", |events| format!("{} asked", count(events, &What::WordAsked))),
