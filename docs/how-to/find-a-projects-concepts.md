@@ -119,7 +119,8 @@ there.
 
 At the end, the agent has each entry read by a stranger, the skill `cold-reader`, and mends what that
 reader took wrongly. Its last message says what your answers changed, which sentences are its own and
-not yours, and what only you can do. That is one command, which the check gives whole:
+not yours, and what only you can do. That is the command or commands of
+the last line of the check, in their order:
 
 ```console
 $ four-loops check
