@@ -27,8 +27,8 @@ Throughout the sitting:
 Look, quickly, whether the project states its concepts: a `CONCEPT.md` in a folder, but for the example *Run* that a
 new project came with; `CONCEPTS.md`, `docs/concepts.md`, a kernel or a glossary in `AGENTS.md`.
 
-- **A `CONCEPT.proposed.md`, or a question in `.four-loops/questions/`, is there**: this is a later sitting. Ask for
-  no list: run `four-loops check` and `four-loops question show`, and go on from the step that they leave off.
+- **A sitting was left unfinished**: a `CONCEPT.proposed.md` is there, `four-loops question show` prints an open
+  question, or `four-loops check` notes an answer that no entry holds yet. Ask for no list; go on where these show it stopped.
 - **It does**: ask for no list. Carry each definition that no `CONCEPT.md` holds yet, in its own words, into the
   proposal of its entry, and ask only about what these leave open, contradict or lack. A term that the others define
   belongs in their entries, not in one of its own.
