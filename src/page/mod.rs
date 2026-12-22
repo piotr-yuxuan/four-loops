@@ -226,6 +226,8 @@ in the owner's words what it means: read it before you write there.
 - Use each word for what it means here, in names, comments and conversation. For a word to avoid, say what
   stands beside it.
 - Before you add a type or a function, look for the concept that already holds the idea, and extend it.
+- Before you name a new type or function, run `four-loops ask <word>`: it says what the word means here and
+  which names hold it.
 - What is done in one concept is done there and nowhere else.
 - No concept's folder imports another's. A reaction between concepts lives in `{syncs}/`; a name, a path or
   another value without meaning lives in `{shared}/`.
@@ -310,6 +312,12 @@ mod tests {
         assert!(text.contains("\n## The words of this project\n"));
         assert!(text.contains("`lib/reactions/`") && text.contains("`lib/values/`"), "{text}");
         assert!(text.ends_with(&format!("\n\n{RUN}\n{}\n<!-- /four-loops:page -->", shelf())), "{text}");
+    }
+
+    #[test]
+    fn the_page_says_when_to_ask() {
+        let text = page(vec![]).to_string();
+        assert!(text.contains("\n- Before you name a new type or function, run `four-loops ask <word>`: "), "{text}");
     }
 
     #[test]

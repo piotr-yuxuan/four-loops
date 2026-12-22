@@ -6,7 +6,8 @@ use std::io::Read;
 use serde_json::{Value, json};
 
 use super::agent_edits_entry::{self, Answer};
-use super::subagent_starts;
+use super::{agent_names_something, recorded, subagent_starts, turn_ends};
+use crate::journal::{Event, What};
 use crate::shared::path::normalize;
 
 /// Answers one event of Claude Code, or says why its input does not read.
@@ -18,7 +19,26 @@ pub fn claude() -> Result<(), String> {
     let tool = |key: &str| input["tool_input"][key].as_str().unwrap_or_default();
     let here = std::env::current_dir().map_err(|error| format!("the current folder: {error}"))?;
     let folder = here.join(given("cwd"));
-    let edits = |file: &str| agent_edits_entry::edits(&normalize(&folder.join(file)));
+    let known = |key: &str| Some(given(key).to_owned()).filter(|text| !text.is_empty());
+    // An event of the journal, by the session and the subagent that Claude Code names.
+    let event_of = |what| Event { session: known("session_id"), agent: known("agent_id"), ..recorded::event(what) };
+    let edits = |file: &str| {
+        let file = normalize(&folder.join(file));
+        match agent_edits_entry::edits(&file) {
+            Answer::Silent => {
+                agent_edits_entry::proposes(&file, tool("content"), event_of(What::EntryProposed));
+                let remarks = event_of(What::RemarkGiven);
+                agent_names_something::edits(&file, given("tool_name"), &input["tool_input"], &remarks)
+                    .map_or(Answer::Silent, Answer::Told)
+            }
+            answer => answer,
+        }
+    };
+    let ends = |agent: Option<&str>| {
+        let session = known("session_id");
+        let asked = session.and_then(|session| turn_ends::follow_up(&folder, &session, agent));
+        asked.map_or(Answer::Silent, Answer::Held)
+    };
     let event = given("hook_event_name");
     let answer = match (event, given("tool_name")) {
         ("PreToolUse", "Edit" | "Write" | "MultiEdit") => edits(tool("file_path")),
@@ -27,20 +47,23 @@ pub fn claude() -> Result<(), String> {
         ("SubagentStart", _) if ["Explore", "Plan"].contains(&given("agent_type")) => {
             subagent_starts::page(&folder).map_or(Answer::Silent, Answer::Told)
         }
+        ("Stop", _) => ends(None),
+        ("SubagentStop", _) => known("agent_id").map_or(Answer::Silent, |agent| ends(Some(&agent))),
         _ => Answer::Silent,
     };
     let output = match answer {
         Answer::Silent => return Ok(()),
-        Answer::Refused(reason) => json!({
+        Answer::Refused(reason) => json!({ "hookSpecificOutput": {
             "hookEventName": event,
             "permissionDecision": "deny",
             "permissionDecisionReason": format!("four-loops: {reason}"),
-        }),
-        Answer::Told(text) => json!({
+        } }),
+        Answer::Told(text) => json!({ "hookSpecificOutput": {
             "hookEventName": event,
             "additionalContext": format!("four-loops: {text}"),
-        }),
+        } }),
+        Answer::Held(request) => json!({ "decision": "block", "reason": format!("four-loops: {request}") }),
     };
-    println!("{}", json!({ "hookSpecificOutput": output }));
+    println!("{output}");
     Ok(())
 }

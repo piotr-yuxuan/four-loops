@@ -58,6 +58,11 @@ enum Target {
 pub struct Crossing {
     pub file: String,
     pub line: usize,
+    /// What is imported, as the message shows it.
+    pub path: String,
+    /// The folder of the concept that holds the file or, for a file of the shared folder, to which the import leads;
+    /// none where that is no concept's either.
+    pub concept: Option<PathBuf>,
     said: String,
 }
 
@@ -121,6 +126,11 @@ impl Walls {
         }
     }
 
+    /// Where a file lies, as if all code beside its folder already lay in it.
+    pub fn moved(&self, file: &Path) -> Place {
+        self.place(self.beside(file).as_deref().unwrap_or(file))
+    }
+
     /// Reads the imports of these sources, each a path and its text, and says which cross a wall.
     pub fn verify<'a>(&self, sources: impl IntoIterator<Item = (&'a Path, &'a str)>) -> Verified {
         let mut verified = Verified::default();
@@ -138,7 +148,12 @@ impl Walls {
                 let to = self.target(import, false);
                 if !may_import(&from, &to) {
                     let said = format!("`{}` {}", import.path, self.advice(&from, &to));
-                    verified.crossings.push(Crossing { file: slashed(file), line: import.line, said });
+                    let concept = match (&from, &to) {
+                        (Place::Concept(folder), _) | (_, Place::Concept(folder)) => Some(folder.clone()),
+                        _ => None,
+                    };
+                    let (file, line, path) = (slashed(file), import.line, import.path.clone());
+                    verified.crossings.push(Crossing { file, line, path, concept, said });
                 }
             }
             if let Some(folder) = self.beside(file) {
@@ -160,8 +175,8 @@ impl Walls {
     /// Where an import leads; once `moved`, as if all code beside its folder already lay in it.
     fn target(&self, import: &Import, moved: bool) -> Place {
         let (Target::Source(file) | Target::Root(file)) = &import.target;
-        let folder = if moved { self.beside(file) } else { None };
-        match (self.place(folder.as_deref().unwrap_or(file)), &import.target) {
+        let place = if moved { self.moved(file) } else { self.place(file) };
+        match (place, &import.target) {
             (Place::Elsewhere, Target::Root(root)) => Place::Root(root.clone()),
             (place, _) => place,
         }

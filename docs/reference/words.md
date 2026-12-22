@@ -13,7 +13,7 @@ question may be *marked* as followed.
 | Word | Means here | Concept |
 |---|---|---|
 | accept | say, as the owner and at a terminal, *yes, this is what we mean*, of a text that is shown | [Acceptance](acceptance.md) |
-| advice | what an agent is told of a word at the moment it uses it in a name; it is to come | Advice |
+| advice | what an agent is told of a word at the moment it uses it in a name | [Advice](advice.md) |
 | answer | what the owner chose, `1`, `2`, `neither` or `not yet`, with their words | [Question](questions.md) |
 | awaiting | what the owner has not accepted or answered yet, which fails nothing | [Acceptance](acceptance.md) |
 | case | the small story of a question, told by what one sees or types | [Question](questions.md) |
@@ -22,14 +22,14 @@ question may be *marked* as followed.
 | counterexample | the case that a solver found, in which a claim is false | [Claim](claims.md) |
 | ending | one of the two ways in which the case of a question may end | [Question](questions.md) |
 | entry | the file `CONCEPT.md` of a concept: what it means, in the owner's words | [Concept](entry.md) |
-| event | one thing that happened, a line of the journal; it is to come | Journal |
+| event | one thing that happened, a line of the journal | [Journal](journal.md) |
 | folder | the one place of a concept in the code, where its entry lies | [Wall](walls.md) |
-| journal | the record of what the tool did and what came of it; it is to come | Journal |
-| mark | what the owner notes on a line of the journal; it is to come | Journal |
+| journal | the record of what the tool did and what came of it | [Journal](journal.md) |
+| mark | what the owner notes on a line of the journal | [Journal](journal.md) |
 | page | the part of `AGENTS.md`, between two markers, that gives every agent the project's words | [Page](page.md) |
 | proposal | the whole new text of an entry or of its claims, in a file beside it, until the owner accepts or declines it | [Acceptance](acceptance.md) |
 | question | a decision put to the owner, as one case with two endings | [Question](questions.md) |
-| remark | one advice given, which stands until the name is mended or the agent says why it stays; it is to come | Advice |
+| remark | one advice given, which stands until the name is mended or the agent says why it stays | [Advice](advice.md) |
 | scope | how many things of each kind Alloy may put in the worlds that it searches | [Claim](claims.md) |
 | shared | what has no meaning of its own, a name or a path, which any concept may use from the shared folder | [Wall](walls.md) |
 | synchronization | a reaction between concepts, *when this happens here, that happens there*, in the folder that alone imports them | [Wall](walls.md) |

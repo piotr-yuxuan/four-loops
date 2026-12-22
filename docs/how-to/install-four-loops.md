@@ -30,7 +30,8 @@ Install the new one as below. Then, for each of these projects, either bring it 
 
 - **To bring it over**, run `four-loops init rust` or `four-loops init python` there, and [find its
   concepts](find-a-projects-concepts.md) again, with the old ones to begin from. The guard holds for each entry, `CONCEPT.md`,
-  as soon as `init` has run; for the old files, never again.
+  as soon as `init` has run; for the old files, never again. `init` adds its page to the project's `AGENTS.md` and takes
+  nothing out: remove by hand what still tells an agent to use the former commands.
 - **To go on with 0.1 until you have the time**, put the copy back, for every project at once. `make install` brings 0.2
   again on the day when you want it:
 

@@ -27,6 +27,8 @@ in the owner's words what it means: read it before you write there.
 - Use each word for what it means here, in names, comments and conversation. For a word to avoid, say what
   stands beside it.
 - Before you add a type or a function, look for the concept that already holds the idea, and extend it.
+- Before you name a new type or function, run `four-loops ask <word>`: it says what the word means here and
+  which names hold it.
 - What is done in one concept is done there and nowhere else.
 - No concept's folder imports another's. A reaction between concepts lives in `src/syncs/`; a name, a path or
   another value without meaning lives in `src/shared/`.
@@ -65,15 +67,15 @@ Every change follows the skill `workflow:plans`: load it before the first edit. 
   commit.
 - A decision about the tool whose reasons will be asked for again is a page of `docs/decisions/`, in
   MADR's short form.
-- The hook of `.claude/settings.json` runs the `four-loops` on `PATH`. If it blocks every edit, put the
-  kept copy of version 0.1.0 back: `cp ~/.local/bin/four-loops-0.1.0 ~/.local/bin/four-loops`.
+- The hook of `.claude/settings.json` runs the `four-loops` on `PATH`, which `make install` puts there from
+  this tree. After a merge that changes the hook, or what `check` says, install it again.
 
 Write en-US in code, comments and entries. clippy's `cognitive_complexity` at 10 stands for the
 owner's McCabe limit of 10; a flat dispatch of the command line's verbs is the one exception.
 
 Try a command of four-loops in a scratch project under `/var/tmp`, never by `cargo run -- <command>`
 here, which would act on this repository. Two are for this repository: `make concepts` runs `check`, which
-writes nothing, and `cargo run --locked -- page` writes again what `check` finds out of step.
+writes nothing in the tree, and `cargo run --locked -- page` writes again what `check` finds out of step.
 
 ## Tools, and when to use each
 
@@ -134,17 +136,18 @@ Their claims, `CONCEPT.als` beside the entry, are checked with them. `tests/own_
 at a time in the actions of these claims, and names every claim that then breaks. Give a claim that you add
 its fault there: one that no fault breaks says nothing.
 
-`.concepts/` is the old store of the same concepts, as the code was before it was organised by concept.
-Leave it alone until it is retired: the hook of the installed `four-loops` guards it and speaks of it, and
-nothing in the tree reads it, so that its advice on homes says nothing of the code below. Never run
-`four-loops decision accept` or `four-loops open` in the owner's place: give them the command.
+An entry and its claims are the owner's, here as in any project of four-loops: the hook refuses an agent's edit of
+them, in every worktree. Write the whole new text to `CONCEPT.proposed.md` or
+`CONCEPT.proposed.als` beside the file, say in the plan what it changes and why, and commit it: `check` then
+reads the claims as proposed, and says that the proposal awaits the owner. Never run `four-loops accept`,
+`decline`, or `question answer` without `--choice`, in their place: give them the command. When a proposal changes
+a text that `tests/own_claims.rs` plants a fault in, make the test hold with the text as it is and as proposed.
 
 ## Layout
 
 ```
 four-loops.toml      where four-loops finds the concepts of this repository
 .four-loops/walls/   the walls between the concepts for ast-grep, written by `four-loops page`
-.concepts/           the old store, which waits to be retired
 src/main.rs          the entry point, which only calls `syncs`
 src/concept/         Concept: the format of an entry, read, with all that is wrong with one
 src/claim/           Claim: all that runs Alloy, an item's claims checked, the report cached
@@ -170,8 +173,10 @@ src/wall/            Wall: where a file lies, whether it may import another, the
 src/wall/rust.rs     the imports of a source in Rust; `python.rs`, of one in Python
 src/wall/configuration.rs
                      the walls written for ast-grep and for import-linter
-src/advice/          Advice and Journal: their entries, without code yet
-src/journal/
+src/advice/          Advice: what an item says of a word, asked or held by a name that an edit adds, the
+                     items nearest to a new type, and what is asked of the remarks that still stand
+src/journal/         Journal: an event a line, appended and read, the owner's marks, the remarks that have no
+                     end yet, the counts by part
 src/syncs/           the synchronizations, one file per reaction: `check.rs`, all that is wrong
                      with a project's concepts and what awaits the owner; `project.rs`, its
                      settings, its concepts as proposed and as accepted, and its questions, read
@@ -180,13 +185,19 @@ src/syncs/           the synchronizations, one file per reaction: `check.rs`, al
                      follows from an acceptance; `claim_broken.rs`, what the check says of a claim that
                      breaks, and the question that it raises; `question_answered.rs`, `question`;
                      `agent_edits_entry.rs`, the edits and the commands that an agent is refused;
+                     `agent_names_something.rs`, `ask`, and what an agent is told of the names that an
+                     edit adds;
+                     `turn_ends.rs`, the remarks that still stand at the end of a turn, and `keep`;
+                     `recorded.rs`, the one way to the journal, and what a check finds changed;
+                     `event_marked.rs`, `journal`, read and marked by the owner;
                      `subagent_starts.rs`, the page given to a subagent; `template.rs`, `init`, what a
                      project is given; `claude_settings.rs`, what Claude Code's settings of a
                      project lack; `hook.rs`, Claude Code's protocol alone; `shell.rs`, the
                      simple commands of a shell's line, which the hook reads; `terminal.rs`, the
                      owner's prompt; `command_line.rs`, the verbs
-src/shared/          values without meaning: days, digests, paths, lines typed, files read,
-                     found and written, the syntax trees of sources
+src/shared/          values without meaning: days, digests, paths, lines typed, sentences, files read,
+                     found and written, the words of names, the syntax trees of sources and the names
+                     at their top level, where git keeps a repository
 template/            what `four-loops init` gives a project, embedded in the binary by `build.rs` and
                      `src/syncs/template.rs`: `common/` to each; `new/`, and `rust/` or `python/`, to
                      one without sources. A name ends in `.tmpl`, and `dot-` begins one that begins
@@ -194,7 +205,8 @@ template/            what `four-loops init` gives a project, embedded in the bin
                      their agent are those of `.claude/`, embedded too
 docs/                tutorials, how-to guides, reference, explanation (Diátaxis), and the
                      decisions about the tool; `book/` is the design of the two books
-tests/               integration tests, and the claims of a real project as a fixture
+tests/               integration tests, and as fixtures the claims of a real project and the names that
+                     two histories added, each remark on them judged
 scripts/             the build of optimised native solvers, the links to Alloy, a JDK and these
                      solvers that `make install` makes beside the binary, and what `make measure` runs
 scripts/minisat/     the JNI wrapper of MiniSat that the build compiles, which runs

@@ -3,8 +3,10 @@
 //! values without meaning.
 
 mod acceptance;
+mod advice;
 mod claim;
 mod concept;
+mod journal;
 mod page;
 mod question;
 mod shared;
