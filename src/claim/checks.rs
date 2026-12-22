@@ -669,10 +669,15 @@ impl<'a> Checks<'a> {
                 expects => expects > 0,
             };
             let found = satisfiable(&answer);
-            let nothing = || format!("nothing satisfies it at its scope, `{}`", command.scope);
-            let detail = if wanted && !found { nothing() } else { String::new() };
-            let counterexample = (found && !wanted).then(|| Counterexample::read(&answer["case"], &description.sigs));
-            let counterexample = counterexample.transpose()?;
+            let scope = &command.scope;
+            let (detail, counterexample) = match (found, wanted, command.check) {
+                (true, false, _) => (String::new(), Some(Counterexample::read(&answer["case"], &description.sigs)?)),
+                (false, true, false) => (format!("nothing satisfies it at its scope, `{scope}`"), None),
+                (false, true, true) => {
+                    (format!("the assertion holds at its scope, `{scope}`, where a counterexample was expected"), None)
+                }
+                _ => (String::new(), None),
+            };
             let verdict = self.verdict(Kind::Asserted, command.label.clone(), Outcome::of(found == wanted), detail);
             (verdict.line, verdict.claim) = (Some(line), claim(counterexample));
         }

@@ -224,6 +224,16 @@ The scope is nearly always what is wrong: write `for 4`, or `for 2 but 3 State`.
 tells a story that the actions forbid. The owner is asked only when nobody but them can say whether it should happen,
 and [the case](questions.md#a-claim-that-breaks) is then yours to tell.
 
+A `check` that ends in `expect 1` says that its assertion is false, and wants a counterexample. When it finds none, its lines say
+so, as here for `check EndsOnce for 4 expect 1`:
+
+```console
+error: claim: src/run/CONCEPT.als:23: EndsOnce breaks: "A run ends once."
+  the assertion holds at its scope, `for 4`, where a counterexample was expected
+  remove `expect 1`, or mend the assertion
+  to ask the owner instead, write the case and its two endings in case.toml: four-loops question ask <id> --claim run.EndsOnce < case.toml
+```
+
 A claim that breaks is an error until a question about it is asked. While that question is open the
 check says that it awaits the owner, and does not fail for it:
 
