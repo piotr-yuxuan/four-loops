@@ -237,19 +237,8 @@ a turn that ended with the remark unanswered; when the reason is empty; and when
 
 ### How often a remark is right
 
-The remarks were tried on every name that two real histories added, this repository's and that of static-sql-lineage,
-as if each had been added alone. In the first trial, the 12 remarks on functions were all wrong, and are no longer made.
-On types, modules and files there are four, and one is right:
-
-| Name | Remark | Judgement |
-|---|---|---|
-| `SpecSettings`, in this repository | *Concept* avoids *spec* | right: the type has since been renamed |
-| `Response`, in static-sql-lineage | *Answer* avoids *response* | wrong: it is what the program sends to an editor, and no answer about lineage |
-| `Engine`, in static-sql-lineage | *Dialect* avoids *engine* | wrong: it is the program that parses, which the entry itself tells from a dialect |
-| `Outputs`, in static-sql-lineage | *Answer* avoids *output* | wrong: they are the columns that a write gives to its target |
-
-The nearest entries, below, were right for 3 types of the 18 for which some were shown. Neither meets the bound that the
-project sets itself, one wrong in ten. So a remark is a meaning to weigh, not an order.
+A remark is a meaning to weigh, not an order: on two real histories, [one in four was
+right](../explanation/how-good-it-is.md#how-often-is-a-remark-right).
 
 ## The nearest entries of a new type
 
