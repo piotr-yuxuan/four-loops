@@ -59,7 +59,6 @@ import java.util.TreeSet;
  * holds    SCOPE INDEX            whether some values satisfy the predicate of that index
  * conflict SCOPE                  the facts that no instance satisfies together, when none satisfies them all
  * command  INDEX                  the claims' own command of that index
- * quit
  * </pre>
  *
  * A refusal is an object with `error`, the message, and `at`, its line and its column when it has a place.
@@ -107,7 +106,7 @@ public final class FourLoopsRunner {
         watchdog.start();
         OUT.println(new Json().put("alloy", Version.version()).put("solver", runner.solver.id()).put("warning", warning));
         BufferedReader in = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));
-        for (String line; (line = in.readLine()) != null && !line.equals("quit");) {
+        for (String line; (line = in.readLine()) != null;) {
             try {
                 OUT.println(runner.answer(line.split("\t", -1)));
             } catch (Err e) {

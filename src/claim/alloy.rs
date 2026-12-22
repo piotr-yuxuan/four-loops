@@ -235,7 +235,6 @@ impl Runner {
         let classes = setup.classes().map_err(Failure::Missing)?;
         let scratch =
             tempfile::Builder::new().prefix("runner-").tempdir_in(&setup.cache).map_err(|error| error.to_string())?;
-        let separator = if cfg!(windows) { ";" } else { ":" };
         let mut command = Command::new(&setup.java);
         command
             .arg(format!("-Duser.home={}", scratch.path().display()))
@@ -254,7 +253,7 @@ impl Runner {
         }
         command
             .arg("-cp")
-            .arg(format!("{}{separator}{}", classes.display(), setup.jar.display()))
+            .arg(format!("{}:{}", classes.display(), setup.jar.display()))
             .arg(CLASS)
             .arg(&setup.settings.solver)
             .arg(setup.settings.timeout.to_string());
@@ -357,15 +356,7 @@ fn stamp(file: &Path) -> String {
 
 impl Drop for Runner {
     fn drop(&mut self) {
-        let _ = writeln!(self.input, "quit");
-        let _ = self.input.flush();
-        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
-        while std::time::Instant::now() < deadline {
-            if let Ok(Some(_)) = self.child.try_wait() {
-                return;
-            }
-            std::thread::sleep(std::time::Duration::from_millis(10));
-        }
+        // Every answer has been read. Waited for, Java is gone before its temporary folder is removed.
         let _ = self.child.kill();
         let _ = self.child.wait();
     }
