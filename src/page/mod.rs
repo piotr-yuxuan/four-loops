@@ -1,7 +1,7 @@
 //! The page: the project's words, given to every agent before it writes. Its form is that of
 //! `docs/reference/page.md`. An item is whatever has a line: its name, its folder, what it is for.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::ops::Range;
 
@@ -86,6 +86,8 @@ fn ended(clause: &str) -> String {
 pub struct Page {
     opening: String,
     lines: Vec<Line>,
+    /// The lines of the items that are only proposed, by folder, which come last.
+    proposed: BTreeMap<String, String>,
 }
 
 /// What of a page, as it is written, differs from what it is to be.
@@ -118,7 +120,18 @@ impl Page {
     /// shared values, paths from the project's root.
     pub fn new(syncs: &str, shared: &str, mut lines: Vec<Line>) -> Page {
         lines.sort_by(|one, other| one.folder.cmp(&other.folder));
-        Page { opening: OPENING.replace("{syncs}", syncs).replace("{shared}", shared), lines }
+        let opening = OPENING.replace("{syncs}", syncs).replace("{shared}", shared);
+        Page { opening, lines, proposed: BTreeMap::new() }
+    }
+
+    /// Adds the line of an item that is only proposed: its name and its folder, and nothing of what its text says,
+    /// which is not the owner's yet.
+    pub fn proposing(mut self, name: &str, folder: &str) -> Page {
+        let line = format!(
+            "- **{name}** (`{folder}/`): only proposed. Its text waits for the owner in `CONCEPT.proposed.md`."
+        );
+        self.proposed.insert(folder.to_owned(), line);
+        self
     }
 
     /// The host text with this page: in the place of the one that it holds, else at its end. The rest of
@@ -132,14 +145,18 @@ impl Page {
 
     /// What differs between this page and the one that a host text holds; nothing when they are in step.
     pub fn verify(&self, host: &str) -> Result<OutOfStep, Unpaired> {
-        let (given, written) = (self.to_string(), place(host)?.map_or("", |place| &host[place]));
+        let written = place(host)?.map_or("", |place| &host[place]).replace("\r\n", "\n");
+        // The sentence above the lines comes and goes with them, so that it is compared with those written there.
+        let headed = written.contains(ABOVE) == written.lines().any(|line| named(line).is_some());
+        let (given, written) = (self.to_string().replacen(ABOVE, "", 1), written.replacen(ABOVE, "", 1));
         let (given, written): (Vec<&str>, Vec<&str>) = (given.lines().collect(), written.lines().collect());
         let pick = |from: &[&str], other: &[&str], common: bool| -> Vec<String> {
             from.iter().filter(|line| other.contains(line) == common).map(|line| (*line).to_owned()).collect()
         };
         let differing = [pick(&given, &written, false), pick(&written, &given, false)].concat();
         let names = differing.iter().filter_map(|line| named(line)).map(str::to_owned).collect();
-        let opening = differing.iter().any(|line| named(line).is_none())
+        let opening = !headed
+            || differing.iter().any(|line| named(line).is_none())
             || pick(&given, &written, true) != pick(&written, &given, true);
         Ok(OutOfStep { opening, names })
     }
@@ -149,8 +166,11 @@ impl Page {
 impl fmt::Display for Page {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         writeln!(f, "{OPENS}: written by `four-loops page` from the CONCEPT.md files; edit those, not this -->")?;
-        writeln!(f, "{}", self.opening)?;
-        for line in &self.lines {
+        f.write_str(&self.opening)?;
+        if !(self.lines.is_empty() && self.proposed.is_empty()) {
+            f.write_str(ABOVE)?;
+        }
+        for line in self.lines.iter().map(Line::to_string).chain(self.proposed.values().cloned()) {
             writeln!(f, "{line}")?;
         }
         write!(f, "{CLOSES}")
@@ -217,7 +237,7 @@ pub fn folder_file(entry: &str, written: &str) -> String {
     )
 }
 
-/// What stands above the lines. It is paid for in every session: each sentence tells an agent what to do.
+/// What the page begins with. It is paid for in every session: each sentence tells an agent what to do.
 const OPENING: &str = r#"## The words of this project
 
 Each concept of this project is one idea, with one folder. Its entry, the `CONCEPT.md` of that folder, says
@@ -238,9 +258,10 @@ in the owner's words what it means: read it before you write there.
   `four-loops accept <concept>`. Where such a file is there already, go on from it: it waits for the owner too.
   When an edit is refused with "File is in a directory that is denied by your permission settings", this is why.
 - Before each commit, run `four-loops check` and mend every error. What awaits the owner is no error.
-
-The concepts, each with its folder:
 "#;
+
+/// What stands between the opening and the lines, where there are some.
+const ABOVE: &str = "\nThe concepts, each with its folder:\n\n";
 
 #[cfg(test)]
 mod tests {
@@ -312,6 +333,33 @@ mod tests {
         assert!(text.contains("\n## The words of this project\n"));
         assert!(text.contains("`lib/reactions/`") && text.contains("`lib/values/`"), "{text}");
         assert!(text.ends_with(&format!("\n\n{RUN}\n{}\n<!-- /four-loops:page -->", shelf())), "{text}");
+    }
+
+    #[test]
+    fn a_page_without_concepts_has_no_sentence_for_them() {
+        let above = "\nThe concepts, each with its folder:\n\n";
+        let none = page(vec![]);
+        assert!(!none.to_string().contains("The concepts, each"), "{none}");
+        assert!(none.to_string().ends_with("What awaits the owner is no error.\n<!-- /four-loops:page -->"), "{none}");
+        let one = page(vec![]).proposing("Loan", "src/loan");
+        assert!(one.to_string().contains(&format!("{above}- **Loan** (`src/loan/`): ")), "{one}");
+        // The sentence comes with the first line, whose name alone is told.
+        for (given, written, expected) in [
+            (&one, none.to_string(), out_of_step(false, &["Loan"])),
+            (&none, one.to_string(), out_of_step(false, &["Loan"])),
+            (&one, one.to_string().replace(above, "\n"), out_of_step(true, &[])),
+            (&none, none.to_string().replace("<!-- /", &format!("{above}<!-- /")), out_of_step(true, &[])),
+        ] {
+            assert_eq!(given.verify(&written), expected, "{written}");
+        }
+    }
+
+    #[test]
+    fn what_is_only_proposed_comes_after_the_others_by_folder() {
+        let page = page(vec![run()]).proposing("Queue", "src/queue").proposing("Loan", "src/loan").to_string();
+        let waits = "only proposed. Its text waits for the owner in `CONCEPT.proposed.md`.";
+        let lines = format!("{RUN}\n- **Loan** (`src/loan/`): {waits}\n- **Queue** (`src/queue/`): {waits}\n<!-- /");
+        assert!(page.contains(&lines), "{page}");
     }
 
     #[test]

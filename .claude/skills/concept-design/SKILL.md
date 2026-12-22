@@ -13,7 +13,7 @@ it stores. Its entry, `CONCEPT.md`, says so in plain words; its claims, `CONCEPT
 
 Throughout the sitting:
 
-- **Write proposals and nothing else**, but for the index of step 2: `CONCEPT.proposed.md`, the whole text, and
+- **Write proposals and nothing else**, but for the index of step 2 and the page of step 3: `CONCEPT.proposed.md`, the whole text, and
   `CONCEPT.proposed.als`, in the concept's folder, which you create. Never a `CONCEPT.md` or a `CONCEPT.als`, nor a
   file of `.four-loops/`; never run `four-loops accept` or `four-loops decline`. A proposal of yours that is dropped,
   delete. Work where the project's instructions let you write.
@@ -56,7 +56,9 @@ ideas with two names (two types with the same fields, one made from the other); 
 Read [criteria.md](criteria.md): the form of an entry, the criteria, the moves; and [example.md](example.md). Group
 what people can do by the purpose that it serves: three to nine concepts, which the owner can answer for. Put them in
 one table: concept, purpose, folder, what of today's code it gathers, by name and file. The folder is
-`<concepts>/<name>/`, with the `concepts` of `four-loops.toml`. Keep the owner's words where they serve. Write the proposals.
+`<concepts>/<name>/`, with the `concepts` of `four-loops.toml`. Keep the owner's words where they serve. Write the
+proposals, then run `four-loops page`: whoever starts a session before the owner accepts finds their names there.
+Run it again when a proposal comes, goes or changes its name.
 
 ## 4. Check it against the criteria
 

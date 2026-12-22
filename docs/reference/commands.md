@@ -30,7 +30,7 @@ Paths are from the project's root. A command that is not here writes nothing in 
 | `init` | [the files of the template](template.md#the-files), none in the place of another | |
 | `page` | `AGENTS.md`, the `CLAUDE.md` of each concept's folder, `.four-loops/walls/` | a file of `.four-loops/walls/` that would hold no rule any more |
 | `accept` | `CONCEPT.md` and `CONCEPT.als` from their proposals, `.four-loops/accepted/`, the day on which an answer was followed, and all that `page` writes | the proposals accepted or declined; the record of a concept that is gone |
-| `decline` | | the proposals of the concept |
+| `decline` | for a concept that was only proposed, all that `page` writes | the proposals of the concept |
 | `question ask`, `question answer` | `.four-loops/questions/<id>.toml` | |
 | `question withdraw` | | that file |
 
@@ -101,7 +101,8 @@ written: AGENTS.md
 ```
 
 The line begins with `removed:` for a configuration that would hold no rule any more. A file that is in step is left
-alone; when all are, it says so. `four-loops accept` does the same after each acceptance.
+alone; when all are, it says so. `four-loops accept` does the same after each acceptance, and so does the owner's no to
+a concept that was only proposed.
 
 It writes nothing at all, says why and exits 1 when a `CONCEPT.md` does not read, or when the markers of the
 page are [not one pair](page.md#where-the-page-stands).

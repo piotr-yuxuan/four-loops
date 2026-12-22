@@ -37,7 +37,8 @@ The page opens with what an agent does with the words: use each for what it mean
 concept that already holds an idea before adding to the code; [ask what a word means](advice.md#asking) before naming a
 type or a function with it; keep to [the walls](walls.md); propose a
 change of an entry rather than make it, and go on from a proposal that is there already; run `four-loops check` before each commit. The folders that it
-names, that of the synchronizations and that of the shared values, come from [the settings](settings.md).
+names, that of the synchronizations and that of the shared values, come from [the settings](settings.md). Its last
+sentence, `The concepts, each with its folder:`, stands there only when a line follows it.
 
 ## The line of a concept
 
@@ -62,11 +63,22 @@ A word to avoid is followed, in brackets, by what to say instead and by the note
 some: `job (say run)`, `status (say outcome, once the run has ended)`, `rule (a claim is to be broken, not
 obeyed)`, or `layer` alone.
 
-A concept that is only proposed has no line until its entry is accepted.
+## The line of a concept that is only proposed
+
+A concept whose folder holds a `CONCEPT.proposed.md` and no `CONCEPT.md` comes after all the others, by folder too. Its
+line gives its name and its folder, so that nobody gives the idea a second name or a second place while the proposal
+waits:
+
+```markdown
+- **Queue** (`src/queue/`): only proposed. Its text waits for the owner in `CONCEPT.proposed.md`.
+```
+
+It says nothing of what the text says, which is not the owner's yet. A proposal that changes an entry changes nothing on
+the page before it is accepted.
 
 ## The file of a folder
 
-The `CLAUDE.md` of each concept's folder imports the entry. Where there is none, `four-loops page` writes one
+The `CLAUDE.md` of each concept's folder imports the entry; a concept that is only proposed has none yet. Where there is none, `four-loops page` writes one
 of two lines, a comment that says who wrote it and the import:
 
 ```markdown
@@ -90,7 +102,7 @@ error: page: AGENTS.md is out of step with the entries: `four-loops page` writes
 awaiting the owner: page: AGENTS.md is out of step with an entry that awaits them: their `accept` writes it again, as `four-loops page` does
 ```
 
-A concept whose entry awaits the owner, because it is new, was edited in place or is gone, may put its own line and
+A concept whose entry awaits the owner, because it is new, only proposed, was edited in place or is gone, may put its own line and
 its folder's file out of step. That is said as awaiting the owner, and fails nothing. Anything else that is
 out of step is an error, which `four-loops page` mends. For a concept that awaits, a line edited by hand
 cannot be told from a line that waits, since only digests of the accepted text are kept.

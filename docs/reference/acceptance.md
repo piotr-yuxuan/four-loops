@@ -159,8 +159,10 @@ something does, with the command to run there.
 ## decline
 
 `four-loops decline <concept>`, for the owner, at a terminal, removes the proposal of a concept at once, and
-prints the line that keeps this in git when git tracked the proposal. Where none waits, it
-changes nothing and says how the concept stands.
+prints the line that keeps this in git when git tracked the proposal. When the concept was only proposed, [the
+page](page.md#the-line-of-a-concept-that-is-only-proposed) loses its line, as after a `no`: what is made from the
+entries is then written again, as after an acceptance. Where no proposal waits, it changes nothing and says how the
+concept stands.
 
 ## Exit statuses
 
