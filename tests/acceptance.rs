@@ -194,6 +194,7 @@ fn a_proposal_that_renames_a_concept_takes_one_yes() {
     assert_eq!(awaiting(&project), [format!("acceptance: Shelf has a proposal: {PROPOSAL}")]);
     let run = accept(&project, &["shelf"], "yes");
     assert!(run.stdout().contains("- # Shelf\n+ # Book case\n"), "{}", run.stdout());
+    assert!(!run.stdout().contains("## Purpose"), "a title heads no section: {}", run.stdout());
     assert_eq!((exists(&project, RECORD), exists(&project, ".four-loops/accepted/book-case.toml")), (false, true));
     assert_eq!(project.check(0), ["claims: none", "passed"]);
 }
