@@ -219,7 +219,6 @@ impl<'p> Matter<'p> {
             Standing::Accepted => "It stands as you last accepted it.\n".into(),
             Standing::Never if found.accepted.is_some() => "The record of your acceptance does not read.\n".into(),
             Standing::Never => "You have not accepted it yet.\n".into(),
-            Standing::Gone { since } => format!("You accepted it on {since}, and its entry was gone since.\n"),
             Standing::Changed { since, files } => {
                 let gone = files.iter().filter(|file| !item.files.contains_key(*file));
                 let gone: String = gone.map(|file| format!("{file} is no longer there.\n")).collect();

@@ -52,10 +52,6 @@ pub enum Standing {
         since: Day,
         files: Vec<String>,
     },
-    /// Accepted on that day, and no file is left.
-    Gone {
-        since: Day,
-    },
 }
 
 /// What the owner says of an item that awaits them, with the words that they add.
@@ -77,10 +73,6 @@ impl Item {
 
     pub fn standing(&self, accepted: Option<&Acceptance>) -> Standing {
         let Some(accepted) = accepted else { return Standing::Never };
-        let since = accepted.on;
-        if self.files.is_empty() {
-            return Standing::Gone { since };
-        }
         let mut names: Vec<&String> = self.files.keys().chain(accepted.files.keys()).collect();
         names.sort();
         names.dedup();
@@ -88,7 +80,7 @@ impl Item {
             self.files.get(name).map(|text| digest(text.as_bytes())) == accepted.files.get(name).cloned()
         };
         let files: Vec<String> = names.into_iter().filter(|name| !as_accepted(name)).cloned().collect();
-        if files.is_empty() { Standing::Accepted } else { Standing::Changed { since, files } }
+        if files.is_empty() { Standing::Accepted } else { Standing::Changed { since: accepted.on, files } }
     }
 
     /// Whether the owner has something to say of the item.
@@ -216,7 +208,7 @@ mod tests {
         assert_eq!(standing(&[both[0], ("CONCEPT.md", "# Run\r\n")]), Standing::Accepted, "a checkout on Windows");
         assert_eq!(standing(&[both[0], ("CONCEPT.md", "# Run.\n")]), changed(&["CONCEPT.md"]));
         assert_eq!(standing(&both[1..]), changed(&["CONCEPT.als"]), "claims removed");
-        assert_eq!(standing(&[]), Standing::Gone { since });
+        assert_eq!(standing(&[]), changed(&["CONCEPT.als", "CONCEPT.md"]), "no file is left");
         let entry_alone = item(&both[1..], &[]).accept("Run", since, None);
         assert_eq!(item(&both, &[]).standing(Some(&entry_alone)), changed(&["CONCEPT.als"]), "claims added");
     }

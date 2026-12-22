@@ -190,6 +190,6 @@ fn revised(found: &Found) -> bool {
     match found.standing() {
         Standing::Accepted => false,
         Standing::Changed { files, .. } => files.iter().any(|file| file == concept::FILE),
-        Standing::Never | Standing::Gone { .. } => true,
+        Standing::Never => true,
     }
 }

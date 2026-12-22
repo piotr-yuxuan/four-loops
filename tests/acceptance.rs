@@ -722,6 +722,26 @@ fn claims_that_went_are_told_and_go_with_the_acceptance() {
     assert_eq!(changes(&project), "");
 }
 
+/// The entry and the claims went, and a proposal brings the entry alone back.
+#[test]
+fn claims_that_went_with_their_entry_are_told_and_go_with_the_acceptance() {
+    let mut project = project();
+    project.without_alloy = true;
+    project.write("src/shelf/CONCEPT.als", "sig Shelf {}\n");
+    accept(&project, &[], "yes");
+    project.commit("Accept");
+    std::fs::remove_dir_all(project.root().join("src/shelf")).unwrap();
+    project.write(PROPOSAL, &entry("Shelf"));
+    let screen = accept(&project, &[], "yes").lines(0);
+    let changed = format!("It changed since you accepted it on {}: CONCEPT.als, CONCEPT.md.", today(&project));
+    for told in [changed.as_str(), "CONCEPT.als is no longer there.", "CONCEPT.md is no longer there."] {
+        assert!(screen.iter().any(|line| line == told), "{told}: {screen:#?}");
+    }
+    let line = screen.last().unwrap();
+    assert_eq!(project.shell(line).code(), 0, "{line}");
+    assert_eq!(changes(&project), "");
+}
+
 /// A line that makes git ignore a file, in a place that git shows nobody, hides nothing of what the owner accepted.
 #[test]
 fn a_record_that_git_ignores_still_tells_what_the_owner_accepted() {
