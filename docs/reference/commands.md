@@ -14,7 +14,7 @@ commands, `four-loops <command> --help` gives the options of one, and `four-loop
 | `accept [<concept>]` | Shows the owner what awaits them, or one concept, and takes `yes` or `no`. | [acceptance](acceptance.md#accept) |
 | `decline <concept>` | Removes, for the owner, the proposal of a concept. | [acceptance](acceptance.md#decline) |
 | `question ask <id> [--claim <concept>.<claim>]` | Asks the owner a question, read on standard input, or about a claim that breaks. | [questions](questions.md#what-is-asked) |
-| `question show [<id>]` | Shows a question, or each open one, without its recommendation. | [questions](questions.md#show) |
+| `question show [<id>]` | Shows a question, or each one that awaits the owner, without its recommendation until it is answered. | [questions](questions.md#show) |
 | `question answer <id> [--choice <choice> [--words <words>]]` | Takes the owner's answer or, with `--choice`, records what they said in conversation. | [questions](questions.md#answer) |
 | `question withdraw <id>` | Removes a question that no longer matters. | [questions](questions.md#withdraw) |
 | `journal` | Shows the owner what each part of four-loops did, and what came of it. | [the journal](journal.md#what-the-owner-reads) |
@@ -36,6 +36,7 @@ Paths are from the project's root. A command that is not here writes nothing in 
 | `decline` | for a concept that was only proposed, all that `page` writes | the proposals of the concept |
 | `question ask`, `question answer` | `.four-loops/questions/<id>.toml` | |
 | `question withdraw` | | that file |
+| `hook claude` | that file too, when the owner answers in [Claude's dialog](questions.md#in-claudes-dialog), `AskUserQuestion` | |
 
 `ask`, `keep`, `check`, `accept`, `decline`, `journal mark`, `hook` and the commands of `question` but `show` also add [what
 happened](journal.md#what-is-recorded) to the journal, which lies in git's own folder and not in the project's tree.
