@@ -67,9 +67,9 @@ import java.util.TreeMap;
  *
  * Alloy 6.2 releases leave Version.experimental true, which adds Pardinus's symbolic bounds to
  * every field and signature at translation, quadratic in the number of relations. Parsing keeps
- * it true, so that every Alloy 6 syntax parses; translation sets it to the setting, false by
- * default, as Alloy 5.1 had no symbolic bounds. A command past its deadline halts the JVM
- * with status 3, an exhausted heap with status 4: the caller starts a new runner.
+ * it true, so that every Alloy 6 syntax parses; translation sets it to false, as Alloy 5.1 had
+ * no symbolic bounds. A command past its deadline halts the JVM with status 3, an exhausted heap
+ * with status 4: the caller starts a new runner.
  */
 public final class FourLoopsRunner {
     private static final PrintStream OUT = new PrintStream(new FileOutputStream(FileDescriptor.out), true, StandardCharsets.UTF_8);
@@ -81,26 +81,24 @@ public final class FourLoopsRunner {
 
     private final Map<String, Module> modules = new HashMap<>();
     private final SATFactory solver;
-    private final boolean symbolic;
     private final long timeoutNanos;
     private final String temp;
     private String warning;
 
-    private FourLoopsRunner(String solverId, boolean symbolic, long timeoutSeconds, String temp) {
+    private FourLoopsRunner(String solverId, long timeoutSeconds, String temp) {
         SATFactory chosen = SATFactory.find(solverId).filter(f -> f.isPresent() && f.check() == null).orElse(null);
         if (chosen == null) {
             warning = "the solver " + solverId + " does not load here, so SAT4J runs instead";
             chosen = SATFactory.find("sat4j").orElseThrow();
         }
         this.solver = chosen;
-        this.symbolic = symbolic;
         this.timeoutNanos = timeoutSeconds * 1_000_000_000L;
         this.temp = temp;
     }
 
     public static void main(String[] args) throws Exception {
         System.setOut(System.err);
-        FourLoopsRunner runner = new FourLoopsRunner(args[0], Boolean.parseBoolean(args[1]), Long.parseLong(args[2]), args[3]);
+        FourLoopsRunner runner = new FourLoopsRunner(args[0], Long.parseLong(args[1]), args[2]);
         Thread watchdog = new Thread(() -> {
             while (true) {
                 try {
@@ -391,25 +389,14 @@ public final class FourLoopsRunner {
         return false;
     }
 
-    /** The size of the last translation to SAT: primary variables, variables, clauses. */
-    private static final class Sizes extends A4Reporter {
-        int primary = -1, variables = -1, clauses = -1;
-
-        @Override
-        public void solve(int length, int primary, int variables, int clauses) {
-            this.primary = primary;
-            this.variables = variables;
-            this.clauses = clauses;
-        }
-    }
-
     /** Runs a command to its end, or until the watchdog halts the JVM. */
-    private A4Solution solve(Module module, Command command, A4Reporter reporter) throws Err {
-        Version.experimental = symbolic;
+    private A4Solution solve(Module module, Command command) throws Err {
+        // No test would see the bounds come back: they change no verdict, and only slow a large file.
+        Version.experimental = false;
         deadline = System.nanoTime() + timeoutNanos;
         boolean partial = !temporal(module.world());
         try {
-            return TranslateAlloyToKodkod.execute_command(reporter, module.world().getAllReachableSigs(), command, options(partial));
+            return TranslateAlloyToKodkod.execute_command(A4Reporter.NOP, module.world().getAllReachableSigs(), command, options(partial));
         } finally {
             deadline = Long.MAX_VALUE;
         }
@@ -442,11 +429,9 @@ public final class FourLoopsRunner {
     /** Runs a command that four-loops made, and tells what came of it. */
     private Json answer(Module module, String label, Command command) throws Exception {
         long start = System.nanoTime();
-        Sizes sizes = new Sizes();
-        A4Solution solution = solve(module, command, sizes);
+        A4Solution solution = solve(module, command);
         Json json = new Json().put("label", label).put("outcome", solution.satisfiable() ? "sat" : "unsat")
-                .put("ms", (System.nanoTime() - start) / 1_000_000).put("solver", solver.id())
-                .put("primary", sizes.primary).put("clauses", sizes.clauses);
+                .put("ms", (System.nanoTime() - start) / 1_000_000).put("solver", solver.id());
         if (solution.satisfiable()) json.put("probes", values(module, solution));
         return json;
     }
@@ -489,7 +474,7 @@ public final class FourLoopsRunner {
             List<Expr> rest = new ArrayList<>(kept);
             rest.remove(fact);
             Expr formula = library.and(ExprList.make(null, null, ExprList.Op.AND, rest));
-            if (!solve(module, new Command(false, scope, -1, -1, null, formula), A4Reporter.NOP).satisfiable()) kept = rest;
+            if (!solve(module, new Command(false, scope, -1, -1, null, formula)).satisfiable()) kept = rest;
         }
         List<Json> facts = new ArrayList<>();
         for (Expr fact : kept) {
@@ -505,7 +490,7 @@ public final class FourLoopsRunner {
         Module module = module(name);
         Command command = module.world().getAllCommands().get(index);
         long start = System.nanoTime();
-        A4Solution solution = solve(module, command, A4Reporter.NOP);
+        A4Solution solution = solve(module, command);
         Json json = new Json().put("label", command.label).put("check", command.check).put("expects", command.expects)
                 .put("outcome", solution.satisfiable() ? "sat" : "unsat").put("ms", (System.nanoTime() - start) / 1_000_000);
         if (solution.satisfiable()) json.put("case", found(module, command, solution));

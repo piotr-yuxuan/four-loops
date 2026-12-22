@@ -15,19 +15,10 @@ pub struct Settings {
     pub solver: String,
     /// The deadline of one command, in seconds; past it, the verdict is undecided.
     pub timeout: u32,
-    /// Joint non-vacuity and the reuse of instances across checks. No project sets it: false runs
-    /// every item alone, for the tests that compare the verdicts.
-    #[serde(skip)]
-    pub shortcuts: bool,
-    /// Pardinus's symbolic bounds, which Alloy 6.2 adds to every field and make it quadratic in the
-    /// number of relations. No project sets it: Alloy 5.1 had none, and the tests compare.
-    #[serde(skip)]
-    pub symbolic_bounds: bool,
 }
 
 impl Default for Settings {
     fn default() -> Self {
-        let solver = "minisat".into();
-        Settings { scope: 3, confirm_scope: 5, solver, timeout: 60, shortcuts: true, symbolic_bounds: false }
+        Settings { scope: 3, confirm_scope: 5, solver: "minisat".into(), timeout: 60 }
     }
 }

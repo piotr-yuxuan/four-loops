@@ -96,8 +96,7 @@ impl Setup {
             .flat_map(|folder| NATIVES.map(|name| folder.join(format!("lib{name}.so"))))
             .map(|file| stamp(&file))
             .collect();
-        let settings =
-            format!("{}\n{}\n{}", self.settings.solver, self.settings.symbolic_bounds, self.settings.timeout);
+        let settings = format!("{}\n{}", self.settings.solver, self.settings.timeout);
         digest(format!("{}\n{PROTOCOL}\n{settings}\n{}", self.compiled(), natives.join(",")).as_bytes())
     }
 
@@ -252,7 +251,6 @@ impl Runner {
             .arg(format!("{}{separator}{}", classes.display(), setup.jar.display()))
             .arg(CLASS)
             .arg(&setup.settings.solver)
-            .arg(setup.settings.symbolic_bounds.to_string())
             .arg(setup.settings.timeout.to_string())
             .arg(scratch.path());
         let log = std::fs::File::create(scratch.path().join("stderr.log")).map_err(|error| error.to_string())?;

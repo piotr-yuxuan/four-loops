@@ -195,7 +195,6 @@ mod tests {
         assert_eq!((failed(&report), report.verdicts.len(), report.undecided()), (vec![], 41, false));
         let runs = |kind: Kind| report.runs.get(kind.word()).copied().unwrap_or(0);
         assert_eq!([Kind::Consistent, Kind::NotVacuous, Kind::Independent, Kind::Asserted].map(runs), [1, 1, 28, 10]);
-        assert_eq!(report.pairs, 8);
         assert!((1..8).contains(&runs(Kind::Distinct)), "{:?}", report.runs);
     }
 
@@ -293,29 +292,25 @@ mod tests {
         assert_eq!(case.variables.iter().map(|variable| variable.name.as_str()).collect::<Vec<_>>(), ["pre", "post"]);
     }
 
+    /// `f` and `g` are one, and so are the two functions; nothing else is.
     #[test]
-    fn shortcuts_change_the_runs_and_not_the_verdicts() {
+    fn each_pair_that_nothing_tells_apart_is_found_and_no_other() {
         let text = "sig B {}\nsig A { f, g, h: set B }\nfact Same { all a: A | a.g = a.f }\n\
                     fun all1: A -> B { f + h }\nfun all2: A -> B { h + g }\n";
-        let with = report(text, &Settings::default());
-        let alone = Settings { shortcuts: false, ..Settings::default() };
-        let without = report(text, &alone);
-        assert!(failed(&with).contains(&(Kind::Distinct, "all1 and all2")), "{with:#?}");
-        assert_eq!(failed(&with), failed(&without));
+        let report = report(text, &Settings::default());
+        let same = failed(&report).into_iter().filter(|(kind, _)| *kind == Kind::Distinct);
+        assert_eq!(same.map(|(_, pair)| pair).collect::<Vec<_>>(), ["A.f and A.g", "all1 and all2"]);
     }
 
-    /// Each field contains the next: telling them all apart takes several instances, which the
+    /// Each field contains the next: telling the fifteen pairs apart takes several instances, which the
     /// joint search must keep finding rather than stop after its first.
     #[test]
-    fn shortcuts_keep_separating_until_no_instance_can() {
+    fn pairs_are_told_apart_together_until_none_is_left() {
         let text = "sig B {}\nsig A { a, b, c, d, e, f: set B }\n\
                     fact { all x: A | x.a in x.b and x.b in x.c and x.c in x.d and x.d in x.e and x.e in x.f }\n";
-        let with = report(text, &Settings::default());
-        let alone = Settings { shortcuts: false, ..Settings::default() };
-        let without = report(text, &alone);
-        assert_eq!((failed(&with), failed(&without)), (vec![], vec![]));
-        let runs = |report: &Report| report.runs.values().sum::<u32>();
-        assert!(runs(&with) < runs(&without), "shortcuts save runs");
+        let report = report(text, &Settings::default());
+        assert_eq!(failed(&report), vec![]);
+        assert!(report.runs[Kind::Distinct.word()] < 15, "fewer runs than pairs: {:?}", report.runs);
     }
 
     /// The solver chooses the instance, so that a fact has the two fields differ in every one.
@@ -323,9 +318,6 @@ mod tests {
     fn a_pair_that_another_check_told_apart_takes_no_run() {
         let report = report("sig B {}\nsig A { f, g: set B }\nfact { some f - g }\n", &Settings::default());
         assert_eq!((failed(&report), report.runs.get(Kind::Distinct.word())), (vec![], None));
-        let told: Vec<&str> =
-            report.verdicts.iter().filter(|v| v.kind == Kind::Distinct).map(|v| v.subject.as_str()).collect();
-        assert_eq!((told, report.reused), (vec!["1 pairs of the same type"], 1));
     }
 
     /// `C` is empty and `f` is `g` at every scope: one failure of each kind, tried again at a larger scope alone.
@@ -333,24 +325,12 @@ mod tests {
     fn a_check_that_fails_is_tried_again_at_a_larger_scope_alone() {
         let text = "sig B {}\nsig A { f, g: set B }\nsig C {}\nfact { no C and f = g }\n";
         let runs = |confirm_scope: u32| {
-            let report = report(text, &Settings { confirm_scope, shortcuts: false, ..Settings::default() });
+            let report = report(text, &Settings { confirm_scope, ..Settings::default() });
             assert!(failed(&report).contains(&(Kind::NotVacuous, "C")), "{report:#?}");
             [Kind::NotVacuous, Kind::Distinct].map(|kind| report.runs[kind.word()])
         };
         let once = runs(Settings::default().scope);
         assert_eq!(runs(Settings::default().confirm_scope), once.map(|runs| runs + 1));
-        assert_eq!(once, [5, 1], "one for each subject, and one for the pair");
-    }
-
-    #[test]
-    fn symbolic_bounds_give_the_same_verdicts_with_more_clauses() {
-        let text = "sig B {}\nsig A { f, g: set B, next: lone A }\nsig C in A {}\n\
-                    fact { all a: A | a.g in a.f and a not in a.^next }\nfun firsts: set A { A - A.next }\n\
-                    assert Acyclic { no a: A | a in a.^next }\ncheck Acyclic for 3\n";
-        let off = report(text, &Settings::default());
-        let bounds = Settings { symbolic_bounds: true, ..Settings::default() };
-        let on = report(text, &bounds);
-        assert_eq!(failed(&off), failed(&on));
-        assert!(0 < off.clauses && off.clauses < on.clauses, "{} clauses, then {}", off.clauses, on.clauses);
+        assert_eq!(once, [6, 1], "one for all, one for each subject, and one for the pair");
     }
 }

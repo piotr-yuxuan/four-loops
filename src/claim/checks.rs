@@ -116,12 +116,6 @@ pub struct Report {
     pub warned: Vec<Warning>,
     /// Runs of the solver, by kind of check.
     pub runs: BTreeMap<String, u32>,
-    /// Pairs of candidates of the same type, which the distinctness check must tell apart.
-    pub pairs: usize,
-    /// Pairs of candidates that an instance found for another check told apart.
-    pub reused: usize,
-    /// Clauses of every translation to SAT, added up: what symbolic bounds inflate.
-    pub clauses: u64,
     /// The solver that ran, and how its native library was built.
     pub solver: String,
     /// Why the solver asked for did not run, when it did not.
@@ -245,7 +239,7 @@ impl<'a> Checks<'a> {
         };
         let solver = format!("{}{build}, Alloy {}", ready.solver, ready.alloy);
         let (warned, warning) = (context.description.warnings.clone(), ready.warning.clone());
-        let report = Report { solver, warned, warning, pairs: pairs.len(), ..Report::default() };
+        let report = Report { solver, warned, warning, ..Report::default() };
         Checks { runner, context, probes, pairs, variant: false, restarts: 0, report }
     }
 
@@ -299,19 +293,15 @@ impl<'a> Checks<'a> {
     }
 
     /// Runs a command; after a timeout, starts the runner again and answers None, undecided.
-    /// An instance found for another check tells apart the pairs whose values it separates;
-    /// the distinctness check removes its own, in [`Checks::separate`].
+    /// Each instance found tells apart the pairs whose values it separates.
     fn ask(&mut self, kind: Kind, command: &Exec) -> Result<Option<Value>, Failure> {
         *self.report.runs.entry(kind.word().to_owned()).or_default() += 1;
         let answer = self.runner.exec(command);
-        if let Ok(answer) = &answer {
-            self.report.clauses += answer["clauses"].as_u64().unwrap_or(0);
-            let reuse = kind != Kind::Distinct && command.module == "main" && self.context.setup.settings.shortcuts;
-            if reuse && satisfiable(answer) {
-                let apart = told_apart(&self.pairs, &self.probes, &answer["probes"]);
-                self.report.reused += apart.len();
-                self.pairs = &self.pairs - &apart;
-            }
+        if let Ok(answer) = &answer
+            && command.module == "main"
+            && satisfiable(answer)
+        {
+            self.pairs = &self.pairs - &told_apart(&self.pairs, &self.probes, &answer["probes"]);
         }
         self.in_time(answer)
     }
@@ -415,19 +405,17 @@ impl<'a> Checks<'a> {
         let terms: Vec<(String, String)> =
             terms.map(|probe| (probe.name.clone(), format!("some {}", probe.expression))).collect();
         subjects.extend(terms);
-        if self.context.setup.settings.shortcuts {
-            let joint: Vec<String> = subjects.iter().map(|(_, formula)| format!("({formula})")).collect();
-            let command = Exec {
-                module: "main",
-                label: "not vacuous",
-                formula: Formula::Expression(&joint.join(" and ")),
-                scope: self.context.setup.settings.scope,
-                steps: 1,
-            };
-            if self.ask(Kind::NotVacuous, &command)?.as_ref().is_some_and(satisfiable) {
-                self.verdict(Kind::NotVacuous, format!("{} declarations at once", subjects.len()), Outcome::Passed, "");
-                return Ok(());
-            }
+        let joint: Vec<String> = subjects.iter().map(|(_, formula)| format!("({formula})")).collect();
+        let command = Exec {
+            module: "main",
+            label: "not vacuous",
+            formula: Formula::Expression(&joint.join(" and ")),
+            scope: self.context.setup.settings.scope,
+            steps: 1,
+        };
+        if self.ask(Kind::NotVacuous, &command)?.as_ref().is_some_and(satisfiable) {
+            self.verdict(Kind::NotVacuous, format!("{} declarations at once", subjects.len()), Outcome::Passed, "");
+            return Ok(());
         }
         for (subject, formula) in subjects {
             let label = format!("not vacuous: {subject}");
@@ -482,26 +470,27 @@ impl<'a> Checks<'a> {
 
     /// Asks for an instance in which one of the remaining pairs differs, until none remains
     /// or none can, at the scope then at the confirming scope: the pairs left then mean the
-    /// same in every instance. Without shortcuts, each pair is asked alone. A run past its
-    /// deadline leaves the pairs not yet told apart undecided.
+    /// same in every instance. A run past its deadline leaves them undecided.
     fn distinct(&mut self) -> Result<(), Failure> {
-        let candidates = self.pairs.len() + self.report.reused;
         let mut decided = true;
         for scope in self.scopes() {
-            if !decided {
-                break;
-            }
-            let groups: Vec<Vec<(usize, usize)>> = if self.context.setup.settings.shortcuts {
-                vec![self.pairs.iter().copied().collect()]
-            } else {
-                self.pairs.iter().map(|pair| vec![*pair]).collect()
-            };
-            for group in groups {
-                decided &= self.separate(group, scope)?;
+            let mut separating = decided;
+            while separating && !self.pairs.is_empty() {
+                let left = self.pairs.len();
+                let expression = |index: usize| &self.probes[index].expression;
+                let differ: Vec<String> =
+                    self.pairs.iter().map(|&(a, b)| format!("{} != {}", expression(a), expression(b))).collect();
+                let formula = differ.join(" or ");
+                let formula = Formula::Expression(&formula);
+                let command = Exec { module: "main", label: "distinct", formula, scope, steps: 1 };
+                decided = self.ask(Kind::Distinct, &command)?.is_some();
+                separating = self.pairs.len() < left;
             }
         }
-        let same: Vec<(usize, usize)> = self.pairs.iter().copied().collect();
-        for (a, b) in same {
+        if self.pairs.is_empty() {
+            self.verdict(Kind::Distinct, "each pair of the same type", Outcome::Passed, "");
+        }
+        for (a, b) in std::mem::take(&mut self.pairs) {
             let subject = format!("{} and {}", self.probes[a].name, self.probes[b].name);
             let (outcome, detail) = match decided {
                 true => (
@@ -512,37 +501,7 @@ impl<'a> Checks<'a> {
             };
             self.verdict(Kind::Distinct, subject, outcome, detail);
         }
-        if self.pairs.is_empty() {
-            self.verdict(Kind::Distinct, format!("{candidates} pairs of the same type"), Outcome::Passed, "");
-        }
         Ok(())
-    }
-
-    /// Separates the pairs of a group: while one of them may differ, find an instance and
-    /// drop the pairs it tells apart. False when a run passed its deadline.
-    fn separate(&mut self, mut group: Vec<(usize, usize)>, scope: u32) -> Result<bool, Failure> {
-        group.retain(|pair| self.pairs.contains(pair));
-        while !group.is_empty() {
-            let differ: Vec<String> = group
-                .iter()
-                .map(|&(a, b)| format!("{} != {}", self.probes[a].expression, self.probes[b].expression))
-                .collect();
-            let expression = differ.join(" or ");
-            let command =
-                Exec { module: "main", label: "distinct", formula: Formula::Expression(&expression), scope, steps: 1 };
-            let answer = match self.ask(Kind::Distinct, &command)? {
-                None => return Ok(false),
-                Some(answer) if !satisfiable(&answer) => return Ok(true),
-                Some(answer) => answer,
-            };
-            let apart = told_apart(&self.pairs, &self.probes, &answer["probes"]);
-            if apart.is_empty() {
-                return Ok(true);
-            }
-            self.pairs = &self.pairs - &apart;
-            group.retain(|pair| !apart.contains(pair));
-        }
-        Ok(true)
     }
 
     /// Each field, and the extent of each subset signature, changes while every other field
