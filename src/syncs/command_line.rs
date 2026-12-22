@@ -2,11 +2,11 @@
 
 use std::process::ExitCode;
 
-use clap::{Parser, Subcommand};
+use clap::{Parser, Subcommand, ValueEnum};
 
 use super::check::Checked;
 use super::project::Project;
-use super::{entry_accepted, question_answered};
+use super::{entry_accepted, hook, question_answered};
 
 #[derive(Parser)]
 #[command(name = "four-loops", version, about = "Keep a project's concepts clean while coding agents write its code")]
@@ -36,6 +36,15 @@ enum Command {
     /// Bring the owner a decision that is theirs, and keep their answer
     #[command(subcommand)]
     Question(Verb),
+    /// Answer a coding agent's hook: one event in JSON on standard input
+    Hook { agent: Agent },
+}
+
+/// A coding agent whose hooks are answered.
+#[derive(Clone, ValueEnum)]
+enum Agent {
+    /// Claude Code
+    Claude,
 }
 
 /// What is done with a question.
@@ -77,9 +86,17 @@ impl From<String> for Stop {
 }
 
 /// Reads the command line and does what it asks. Status 1 when it refuses; 2 when it cannot: arguments
-/// that do not read, no project, settings that do not read.
+/// that do not read, no project, settings that do not read. The hook has no status 2, which Claude Code
+/// takes for a refusal of whatever the agent does.
 pub fn run() -> ExitCode {
-    let (status, reason) = match obey(CommandLine::parse().command) {
+    let line = CommandLine::try_parse().unwrap_or_else(|error| {
+        if error.exit_code() == 2 && std::env::args_os().nth(1).is_some_and(|verb| verb == "hook") {
+            eprint!("{error}");
+            std::process::exit(1);
+        }
+        error.exit()
+    });
+    let (status, reason) = match obey(line.command) {
         Ok(status) => return ExitCode::from(status),
         Err(Stop::Refused(reason)) => (1, reason),
         Err(Stop::Unable(reason)) => (2, reason),
@@ -90,21 +107,21 @@ pub fn run() -> ExitCode {
 
 /// Runs a command, and gives its exit status, or why it stops.
 fn obey(command: Command) -> Result<u8, Stop> {
-    let project = Project::here()?;
     match command {
         Command::Check { fresh } => {
-            let checked = Checked::of(&project, fresh);
+            let checked = Checked::of(&Project::here()?, fresh);
             print!("{checked}");
             Ok(checked.status())
         }
-        Command::Accept { concept } => entry_accepted::accept(&project, concept.as_deref()),
-        Command::Decline { concept } => entry_accepted::decline(&project, &concept),
-        Command::Question(Verb::Ask { id }) => question_answered::ask(&project, &id),
-        Command::Question(Verb::Show { id }) => question_answered::show(&project, id.as_deref()),
+        Command::Accept { concept } => entry_accepted::accept(&Project::here()?, concept.as_deref()),
+        Command::Decline { concept } => entry_accepted::decline(&Project::here()?, &concept),
+        Command::Question(Verb::Ask { id }) => question_answered::ask(&Project::here()?, &id),
+        Command::Question(Verb::Show { id }) => question_answered::show(&Project::here()?, id.as_deref()),
         Command::Question(Verb::Answer { id, choice, words }) => match choice {
-            Some(choice) => question_answered::relay(&project, &id, &choice, words),
-            None => question_answered::answer(&project, &id),
+            Some(choice) => question_answered::relay(&Project::here()?, &id, &choice, words),
+            None => question_answered::answer(&Project::here()?, &id),
         },
-        Command::Question(Verb::Withdraw { id }) => question_answered::withdraw(&project, &id),
+        Command::Question(Verb::Withdraw { id }) => question_answered::withdraw(&Project::here()?, &id),
+        Command::Hook { agent: Agent::Claude } => hook::claude().map(|()| 0).map_err(Stop::Refused),
     }
 }

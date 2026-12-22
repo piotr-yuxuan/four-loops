@@ -132,17 +132,9 @@ pub fn root(from: &Path) -> Option<PathBuf> {
     nearest.filter(|folder| marked(folder)).map(Path::to_owned)
 }
 
-impl Project {
-    /// The project of the current folder.
-    pub fn here() -> Result<Project, String> {
-        let folder = std::env::current_dir().map_err(|error| format!("the current folder: {error}"))?;
-        let none = || format!("no {SETTINGS} in {} or above it: this is no project of four-loops", folder.display());
-        Project::read(&root(&folder).ok_or_else(none)?)
-    }
-
-    /// Reads the project of this root, or says why it cannot be read. An entry with problems is no such
-    /// reason: the check tells of it.
-    pub fn read(root: &Path) -> Result<Project, String> {
+impl Settings {
+    /// Reads the settings of the project of this root, or says why they do not read.
+    pub fn read(root: &Path) -> Result<Settings, String> {
         let mut settings: Settings =
             toml::from_str(&file::read(&root.join(SETTINGS))?).map_err(|error| format!("{SETTINGS}: {error}"))?;
         let folders =
@@ -156,6 +148,22 @@ impl Project {
             }
             *folder = path::relative(Path::new(""), &path::normalize(given));
         }
+        Ok(settings)
+    }
+}
+
+impl Project {
+    /// The project of the current folder.
+    pub fn here() -> Result<Project, String> {
+        let folder = std::env::current_dir().map_err(|error| format!("the current folder: {error}"))?;
+        let none = || format!("no {SETTINGS} in {} or above it: this is no project of four-loops", folder.display());
+        Project::read(&root(&folder).ok_or_else(none)?)
+    }
+
+    /// Reads the project of this root, or says why it cannot be read. An entry with problems is no such
+    /// reason: the check tells of it.
+    pub fn read(root: &Path) -> Result<Project, String> {
+        let settings = Settings::read(root)?;
         let concepts = root.join(&settings.concepts);
         if !concepts.is_dir() {
             return Err(format!("{SETTINGS}: concepts = {:?} names no folder", settings.concepts));

@@ -13,6 +13,7 @@ project is](settings.md#where-the-project-is)). `four-loops --help` lists the co
 | `question show [<id>]` | Shows a question, or each open one, without its recommendation ([questions](questions.md#show)). |
 | `question answer <id>` | Takes the owner's answer, or records one with `--choice` and `--words` ([questions](questions.md#answer)). |
 | `question withdraw <id>` | Removes a question that no longer matters ([questions](questions.md#withdraw)). |
+| `hook claude` | Answers Claude Code's hooks ([the hook](hook.md)). |
 
 `accept`, `decline` and `question answer` are the owner's: they need a terminal, and refuse without one.
 

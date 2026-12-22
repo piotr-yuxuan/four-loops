@@ -144,7 +144,10 @@ src/syncs/           the synchronizations, one file per reaction: `check.rs`, al
                      settings, its concepts as proposed and as accepted, and its questions, read
                      once; `entry_accepted.rs`, `accept` and `decline`, and `after`, all that
                      follows from an acceptance; `question_answered.rs`, `question`;
-                     `terminal.rs`, the owner's prompt; `command_line.rs`, the verbs
+                     `agent_edits_entry.rs`, the edits and the commands that an agent is refused;
+                     `subagent_starts.rs`, the page given to a subagent; `hook.rs`, Claude Code's
+                     protocol alone; `shell.rs`, the simple commands of a shell's line, which the
+                     hook reads; `terminal.rs`, the owner's prompt; `command_line.rs`, the verbs
 src/shared/          values without meaning: days, digests, paths, lines typed, files read,
                      found and written
 docs/                tutorials, how-to guides, reference, explanation (Diátaxis), and the
