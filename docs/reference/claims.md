@@ -19,6 +19,8 @@ check Placed for 4
 - The file is written for Alloy 6.2, one module per concept. It opens no other file of the project:
   Alloy reads it alone, so that only the modules of Alloy's own library, such as `util/ordering`,
   can be opened.
+- A line ends at `\n` or `\r\n`. A carriage return alone is an error, for which Alloy is not needed: it ends a line,
+  and so a comment, for Alloy, but not for whoever reads the file.
 - Each `run` and each `check` of the file is a claim. A `run` expects an instance, a `check` no
   counterexample; `expect 0` and `expect 1` say otherwise.
 - Where a `CONCEPT.proposed.als` waits for the owner's [acceptance](acceptance.md), its claims are the ones checked.
@@ -63,6 +65,12 @@ the line and the column that Alloy gives; no check of that file then has a verdi
 
 ```console
 error: claim: src/shelf/CONCEPT.als:1:24: The name "Bok" cannot be found.
+```
+
+A carriage return alone is one too, at the line and the column where a reader finds it:
+
+```console
+error: claim: src/shelf/CONCEPT.als:2:10: a carriage return alone, where Alloy ends the line: write a newline, or remove it
 ```
 
 A command without a verdict reads so:

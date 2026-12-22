@@ -224,12 +224,16 @@ impl Checked {
         }
     }
 
-    /// Each check of the claims that failed or has no verdict, and the line that counts them.
+    /// Each check of the claims that failed or has no verdict, and the line that counts them. Claims that Alloy would
+    /// misread are an error of which it is not asked, so that they are one without it too.
     fn claims(&mut self, settings: &claim::Settings, items: &[&claim::Item], fresh: bool) {
         if items.is_empty() {
             self.claims = "none".into();
             return;
         }
+        let misread = items.iter().filter_map(|item| item.misread());
+        self.findings.extend(misread.map(|message| Finding { level: Level::Error, area: "claim", message }));
+        let items: Vec<_> = items.iter().filter(|item| item.misread().is_none()).collect();
         let setup = match claim::Setup::from_environment(settings) {
             Ok(setup) => setup,
             Err(reason) => {

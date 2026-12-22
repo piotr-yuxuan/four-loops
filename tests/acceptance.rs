@@ -270,6 +270,29 @@ fn accept_refuses_claims_that_do_not_read() {
     assert!(!exists(&project, "src/shelf/CONCEPT.proposed.als"));
 }
 
+/// Alloy ends a line, and so a comment, at a carriage return alone, where the owner sees one line go on: they would
+/// take for a comment what Alloy obeys. No Alloy is needed to know it.
+#[test]
+fn accept_refuses_claims_that_hold_a_carriage_return_alone() {
+    let mut project = project();
+    project.without_alloy = true;
+    let hiding = "sig Shelf {}\n// a note\rfact Cheat { no Shelf }\n";
+    let refused = |file: &str| {
+        let before = changes(&project);
+        let run = project.at_terminal(&["accept"], "", &["yes"]);
+        assert_eq!((run.code(), changes(&project)), (1, before), "{}", run.stdout());
+        assert!(run.stdout().contains(&format!("error: claim: src/shelf/{file}:2:10: ")), "{}", run.stdout());
+        assert!(!run.stdout().contains("\n> "), "the owner is asked nothing: {}", run.stdout());
+    };
+    project.write("src/shelf/CONCEPT.als", hiding);
+    refused("CONCEPT.als");
+    project.write("src/shelf/CONCEPT.als", "sig Shelf {}\r\n// a note\r\n");
+    accept(&project, &[], "yes");
+    assert!(project.read(RECORD).contains("CONCEPT.als"), "the ends of lines of Windows are accepted");
+    project.write("src/shelf/CONCEPT.proposed.als", hiding);
+    refused("CONCEPT.proposed.als");
+}
+
 /// Where no Alloy can be asked, nobody knows whether they read, and the owner still has the last word.
 #[test]
 fn claims_that_nobody_can_check_do_not_prevent_accepting() {
@@ -423,6 +446,46 @@ fn a_character_that_shows_nothing_is_shown_escaped() {
     let screen = accept(&project, &[], "").stdout();
     let shown = r"A catalogue.\u{e0079}\u{e0065}\u{e0073}\u{ad}\u{34f}\u{115f}\u{180e}\u{206a}\u{3164}\u{fe0f}\u{ffa0}\u{e0100}";
     assert!(screen.contains(shown), "{screen}");
+}
+
+/// A line ends at `\n` alone: whatever else a carriage return stands before, the owner sees it in its line.
+#[test]
+fn a_carriage_return_alone_is_shown_in_a_changed_line() {
+    let project = Project::new();
+    project.configure("");
+    let using = |bullet: &str| format!("{}\n## Words to use\n\n- shelf\n{bullet}", entry("Shelf"));
+    project.concept("shelf", &using("- board\n"), None);
+    accept(&project, &[], "yes");
+    let unended = "   (the text ends here, without an end of line)";
+    let bullets = [
+        ("- board\r## Words to avoid\r- plank\n", r"- board\u{d}## Words to avoid\u{d}- plank", ""),
+        ("- board\r\r\n", r"- board\u{d}", ""),
+        ("- board\r", r"- board\u{d}", unended),
+    ];
+    for (bullet, shown, end) in bullets {
+        project.write(PROPOSAL, &using(bullet));
+        let screen = accept(&project, &[], "").stdout();
+        let lines = format!("\n---- CONCEPT.md\n  ## Words to use\n- - board\n+ {shown}{end}\n\n");
+        assert!(screen.contains(&lines), "{bullet:?}\n{screen}");
+    }
+    std::fs::remove_file(project.root().join(RECORD)).unwrap();
+    for (bullet, shown, _) in bullets {
+        project.write(PROPOSAL, &using(bullet));
+        let screen = accept(&project, &[], "").stdout();
+        assert!(screen.contains(&format!("{}\n\n", using(shown))), "the whole text, {bullet:?}\n{screen}");
+    }
+}
+
+#[test]
+fn windows_line_endings_change_nothing() {
+    let project = accepted();
+    let windows = |text: &str| text.replace('\n', "\r\n");
+    project.write(ENTRY, &windows(&entry("Shelf")));
+    assert_eq!(awaiting(&project), Vec::<String>::new());
+    project.write(ENTRY, &entry("Shelf"));
+    project.write(PROPOSAL, &windows(&entry("Shelf")));
+    let screen = accept(&project, &[], "").stdout();
+    assert!(screen.contains("\n---- CONCEPT.md\n(no line changes)\n\n"), "{screen}");
 }
 
 /// A title is an agent's to write, and could draw another line over the one that holds it.
@@ -692,6 +755,24 @@ fn accept_mends_a_record_in_a_merge_under_way() {
         assert!(project.git(&["show", &format!("HEAD:{RECORD}")]).contains("words = \"three\""));
         assert_eq!(project.check(0), ["claims: none", "passed"]);
     }
+}
+
+/// A rebase that stops between two commits makes none itself, and refuses to go on over what was added.
+#[test]
+fn accept_says_who_commits_where_git_has_no_commit_to_make() {
+    let project = project();
+    project.commit("Leave the rest as it is");
+    let stopped = project.shell("GIT_SEQUENCE_EDITOR='sed -i 1ibreak' git rebase -q -i HEAD~1");
+    assert_eq!(stopped.code(), 0, "{}", stopped.stderr());
+    let screen = accept(&project, &[], "yes").lines(0);
+    let said = "Where git has none to make, as in a rebase stopped at `break`, you commit it yourself.";
+    assert!(screen.iter().any(|line| line == said), "{screen:#?}");
+    let line = screen.last().unwrap();
+    let run =
+        project.shell(&format!("{line} && git commit -q --no-gpg-sign -m 'Accept Shelf' && git rebase --continue"));
+    assert_eq!(run.code(), 0, "{line}\n{}", run.stderr());
+    assert_eq!(project.git(&["log", "-1", "--format=%s", "--", RECORD]).trim_end(), "Accept Shelf");
+    assert_eq!((awaiting(&project), changes(&project).as_str()), (vec![], ""));
 }
 
 #[test]
