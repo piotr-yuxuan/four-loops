@@ -155,7 +155,12 @@ pub fn answer(project: &Project, id: &str) -> Result<u8, Stop> {
         Ok(match Said::read(&terminal::ask()?.unwrap_or_default()) {
             Said::Nothing => None,
             Said::NotYet => Some(Question { answer: None, ..question.clone() }),
-            Said::Chosen(choice, words) => Some(answered(project, question, choice, words, false)),
+            Said::Chosen(choice, words) => {
+                // The same choice without words confirms the answer kept, words included.
+                let former = question.answer.as_ref().filter(|former| former.choice == choice);
+                let words = words.or_else(|| former?.words.clone());
+                Some(answered(project, question, choice, words, false))
+            }
         })
     };
     let Some(mut kept) = typed(question)? else {
@@ -166,12 +171,7 @@ pub fn answer(project: &Project, id: &str) -> Result<u8, Stop> {
     if let Some(recommendation) = question.after().filter(|_| kept.answer.is_some()) {
         terminal::show(&format!("\nYour answer is kept. {recommendation}"));
         terminal::show("\nEnter keeps your answer; another one replaces it, and `not yet` opens the question again.\n");
-        // The same choice without words agrees with the answer kept, words included.
-        let agrees = |again: &Question| match (&again.answer, &kept.answer) {
-            (Some(again), Some(kept)) => again.choice == kept.choice && again.words.is_none(),
-            _ => false,
-        };
-        if let Some(again) = typed(question)?.filter(|again| !agrees(again)) {
+        if let Some(again) = typed(&kept)?.filter(|again| *again != kept) {
             keep(project, id, &kept, &again)?;
             kept = again;
         }

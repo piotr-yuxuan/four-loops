@@ -301,6 +301,10 @@ fn the_owner_confirms_a_relayed_answer() {
     let screen = answer(&project, &["2"]).stdout();
     assert!(screen.contains("Two copies."), "they see what was recorded in their name: {screen}");
     assert_eq!((kept(&project).unwrap().contains_key("relayed"), said(&project)), (false, vec![]));
+    assert_eq!(choice(&project), Some(("2".into(), Some("Two copies.".into()))), "the words that they confirm");
+    // Their other choice is another answer, to which these words do not belong, even once they come back to the first.
+    answer(&project, &["1", "2"]);
+    assert_eq!(choice(&project), Some(("2".into(), None)));
 }
 
 #[test]

@@ -113,8 +113,8 @@ After the recommendation it takes a second line. An empty line, the end of the i
 the same choice without words keeps the answer and its words; another answer replaces it, its words included;
 `not yet` opens the question again.
 
-The owner may answer again a question that is already answered. That is also how they confirm an answer that an agent
-relayed: `relayed` then goes.
+The owner may answer again a question that is already answered, and there too the same choice without words keeps the
+words. That is also how they confirm an answer that an agent relayed: `relayed` then goes.
 
 **In conversation.** An agent to which the owner gave their answer records it with `four-loops question answer <id> --choice
 <choice> --words "<their words>"`, where the choice is `1`, `2`, `neither` or `not yet`. It needs no terminal, prints the
