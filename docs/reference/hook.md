@@ -42,7 +42,9 @@ The file's name and its place decide, whether the file exists or not. A link is 
 ### Beside the deny rules
 
 The settings that [`four-loops init`](template.md#claudesettingsjson) writes name the same files in Claude Code's own
-deny rules, which hold even where `four-loops` is not installed. On `Edit` and `Write`, Claude Code applies such a rule
+deny rules, which hold even where `four-loops` is not installed. Two things differ. An entry or claims that do not lie
+in a folder right below `concepts`, as `src/photos/album/CONCEPT.md`, are guarded by the hook alone. And the rules also hold for the
+shell commands in which Claude Code sees a file written: redirections, `tee`, `rm`, `mv`, `cp`, `touch` and `sed`. On `Edit` and `Write`, Claude Code applies such a rule
 before it asks any hook. In such a project an agent therefore sees Claude Code's own words, and not the reason above:
 
 ```text

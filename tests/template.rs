@@ -156,7 +156,7 @@ fn a_new_python_project_passes_and_checks() {
     let package = "src/project_2026_photos";
     let [concepts, syncs, shared] = folders(&read("four-loops.toml"));
     assert_eq!([concepts, syncs, shared], [package, &format!("{package}/syncs"), &format!("{package}/shared")]);
-    assert!(read(SETTINGS).contains(&format!("\"Edit(**/{package}/**/CONCEPT.md)\"")));
+    assert!(read(SETTINGS).contains(&format!("\"Edit(**/{package}/*/CONCEPT.md)\"")));
 }
 
 /// Each of these names would shadow what the example's own tests use, or be no name in a `use` or an `import`.
@@ -314,7 +314,7 @@ fn settings_that_are_completed_keep_every_line_in_its_order() {
     }
     let settings: Value = serde_json::from_str(&settings).unwrap();
     let deny = &settings["permissions"]["deny"];
-    let rules = ["Edit(**/src/photos/**/CONCEPT.md)", "Edit(**/src/photos/**/CONCEPT.als)"];
+    let rules = ["Edit(**/src/photos/*/CONCEPT.md)", "Edit(**/src/photos/*/CONCEPT.als)"];
     let owners = ["accept*", "decline*", "journal mark*"].map(|command| format!("Bash(four-loops {command})"));
     let owners = owners.each_ref().map(String::as_str);
     let expected = [&["Read(.env)", "Edit(**/.four-loops/**)"], &rules[..], &owners[..]].concat();
@@ -389,7 +389,7 @@ fn a_package_that_cannot_be_told_is_left_to_be_set() {
         let settings = project.read("four-loops.toml").replace("\"src", "\"src/photos");
         project.write("four-loops.toml", &settings);
         project.ok(&["init", "python"]);
-        assert!(project.read(SETTINGS).contains("Edit(**/src/photos/**/CONCEPT.md)"));
+        assert!(project.read(SETTINGS).contains("Edit(**/src/photos/*/CONCEPT.md)"));
         assert_eq!(project.read("four-loops.toml"), settings);
     }
 }
@@ -655,8 +655,35 @@ fn the_settings_ask_the_hook_of_each_tool_that_it_answers() {
     }
 }
 
-/// Claude Code reads the rules of files as git reads its own patterns, from the folder where the session starts,
-/// and those of commands as a beginning before `*`.
+/// The files that these rules name: Claude Code reads them as git reads its own patterns, from the folder where the
+/// session starts.
+fn patterns(project: &Project, rules: &[&str]) -> ignore::gitignore::Gitignore {
+    let mut patterns = ignore::gitignore::GitignoreBuilder::new(project.root());
+    for rule in rules {
+        patterns.add_line(None, rule).unwrap();
+    }
+    patterns.build().unwrap()
+}
+
+/// Claude Code asks its rules about the file that a copy would make if its target were a folder.
+#[test]
+fn the_deny_rules_let_the_copy_that_begins_a_proposal() {
+    let project = Project::new();
+    project.ok(&["init", "rust"]);
+    let settings = project.read(SETTINGS);
+    let rules = ["**/src/*/CONCEPT.md", "**/src/*/CONCEPT.als"];
+    assert!(rules.iter().all(|rule| settings.contains(&format!("\"Edit({rule})\""))), "{settings}");
+    let patterns = patterns(&project, &rules);
+    for proposal in ["src/run/CONCEPT.proposed.md/CONCEPT.md", "src/run/CONCEPT.proposed.als/CONCEPT.als"] {
+        assert!(!patterns.matched(proposal, false).is_ignore(), "{proposal}");
+    }
+    // For that, an entry that lies deeper is guarded by the hook alone.
+    let deeper = "src/photos/album/CONCEPT.md";
+    assert!(!patterns.matched(deeper, false).is_ignore());
+    assert!(refused(&project, "Edit", json!({ "file_path": project.root().join(deeper) })));
+}
+
+/// Claude Code reads the rules of commands as a beginning before `*`.
 #[test]
 fn the_deny_rules_and_the_hook_name_the_same() {
     let project = Project::new();
@@ -672,15 +699,10 @@ fn the_deny_rules_and_the_hook_name_the_same() {
     };
     assert_eq!(named("Edit").len() + named("Bash").len(), rules.len());
 
-    let mut patterns = ignore::gitignore::GitignoreBuilder::new(project.root());
-    for pattern in named("Edit") {
-        patterns.add_line(None, pattern).unwrap();
-    }
-    let patterns = patterns.build().unwrap();
+    let patterns = patterns(&project, &named("Edit"));
     for (file, owners) in [
         ("src/run/CONCEPT.md", true),
         ("src/run/CONCEPT.als", true),
-        ("src/photos/album/CONCEPT.md", true),
         (".four-loops/accepted/run.toml", true),
         (".four-loops/questions/run-ends-once.toml", true),
         ("src/run/CONCEPT.proposed.md", false),
