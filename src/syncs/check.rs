@@ -4,6 +4,7 @@
 use std::collections::BTreeMap;
 use std::fmt;
 
+use super::claim_broken;
 use super::entry_revised::{self, OutOfStep};
 use super::project::{Found, Project};
 use super::question_answered::{self, Left};
@@ -52,6 +53,8 @@ pub struct Checked {
     pub claims: String,
     /// The line on the walls, without its `walls: `.
     pub walls: String,
+    /// The names of the claims that break, asked of the owner or not.
+    pub broken: Vec<String>,
     /// The number of concepts of which some claim has no verdict.
     pub undecided: usize,
     /// The whole command by which the owner answers what awaits them, when something does.
@@ -66,8 +69,7 @@ impl Checked {
         checked.acceptances(project);
         checked.page(project);
         checked.walls(project);
-        let items: Vec<&claim::Item> = project.concepts.iter().filter_map(|found| found.claims.as_ref()).collect();
-        checked.claims(&project.settings.claims, &items, fresh);
+        checked.claims(project, &project.concepts.iter().collect::<Vec<_>>(), fresh);
         checked.questions(project);
         checked
     }
@@ -75,7 +77,7 @@ impl Checked {
     /// Checks the claims of one concept alone, as proposed.
     pub fn of_claims(project: &Project, found: &Found) -> Checked {
         let mut checked = Checked::default();
-        checked.claims(&project.settings.claims, &found.claims.iter().collect::<Vec<_>>(), false);
+        checked.claims(project, &[found], false);
         checked
     }
 
@@ -224,40 +226,38 @@ impl Checked {
         }
     }
 
-    /// Each check of the claims that failed or has no verdict, and the line that counts them. Claims that Alloy would
-    /// misread are an error of which it is not asked, so that they are one without it too.
-    fn claims(&mut self, settings: &claim::Settings, items: &[&claim::Item], fresh: bool) {
+    /// Each check of the claims of these concepts that failed or has no verdict, and the line that counts them. Claims
+    /// that Alloy would misread are an error of which it is not asked, so that they are one without it too.
+    fn claims(&mut self, project: &Project, concepts: &[&Found], fresh: bool) {
+        let claimed = concepts.iter().filter_map(|found| Some((*found, found.claims.clone()?)));
+        let (misread, claimed): (Vec<_>, Vec<_>) = claimed.partition(|(_, item)| item.misread().is_some());
+        let refused = misread.iter().filter_map(|(_, item)| item.misread());
+        self.findings.extend(refused.map(|message| Finding { level: Level::Error, area: "claim", message }));
+        let (concepts, items): (Vec<&Found>, Vec<claim::Item>) = claimed.into_iter().unzip();
         if items.is_empty() {
-            self.claims = "none".into();
+            self.claims = if misread.is_empty() { "none" } else { NOT_CHECKED }.into();
             return;
         }
-        let misread = items.iter().filter_map(|item| item.misread());
-        self.findings.extend(misread.map(|message| Finding { level: Level::Error, area: "claim", message }));
-        let items: Vec<_> = items.iter().filter(|item| item.misread().is_none()).collect();
-        let setup = match claim::Setup::from_environment(settings) {
-            Ok(setup) => setup,
-            Err(reason) => {
-                self.found(Level::Note, "claim", format!("undecided: {reason}"));
-                self.undecided = items.len();
-                self.claims = NOT_CHECKED.into();
-                return;
-            }
-        };
         let (mut passed, mut checks, mut milliseconds, mut solver, mut ran) = (0, 0, 0, None, false);
-        for item in items {
-            match claim::check(&setup, item, fresh) {
-                Ok((report, cached)) => {
-                    passed += self.verdicts(&item.path, &report);
+        let reports = claim::check(&items, &project.settings.claims, fresh);
+        for ((found, item), report) in concepts.into_iter().zip(&items).zip(reports) {
+            match report {
+                Ok(report) => {
+                    passed += self.verdicts(project, found, item, &report);
                     checks += report.verdicts.len();
                     milliseconds += report.milliseconds;
                     solver = Some(report.solver);
-                    ran |= !cached;
+                    ran |= !report.cached;
                 }
                 Err(Failure::Refused(reason)) => {
                     // Alloy says where, but for what lies in no place of the text.
                     let placed = reason.starts_with(&item.path);
                     let message = if placed { reason } else { format!("{}: {reason}", item.path) };
                     self.found(Level::Error, "claim", message);
+                }
+                Err(Failure::Missing(reason)) => {
+                    self.undecided += 1;
+                    self.found(Level::Note, "claim", format!("undecided: {reason}"));
                 }
                 Err(failure) => {
                     self.undecided += 1;
@@ -273,21 +273,54 @@ impl Checked {
     }
 
     /// The findings of one report of the claims; the number of its checks that passed.
-    fn verdicts(&mut self, path: &str, report: &claim::Report) -> usize {
+    fn verdicts(&mut self, project: &Project, found: &Found, item: &claim::Item, report: &claim::Report) -> usize {
         for verdict in &report.verdicts {
-            let level = match verdict.outcome {
+            let place = verdict.line.map_or_else(|| item.path.clone(), |line| format!("{}:{line}", item.path));
+            if let Some(claim) = &verdict.claim {
+                self.sentence(found, &format!("{place}: {}", claim_broken::name(verdict)), claim);
+            }
+            let (level, said) = match verdict.outcome {
                 claim::Outcome::Passed => continue,
-                claim::Outcome::Failed => Level::Error,
-                claim::Outcome::Undecided => Level::Note,
+                claim::Outcome::Failed if verdict.claim.is_some() => {
+                    self.broken.push(claim_broken::name(verdict));
+                    claim_broken::told(project, found, item, verdict)
+                }
+                outcome => {
+                    let level = if outcome == claim::Outcome::Failed { Level::Error } else { Level::Note };
+                    (level, format!("{}: {}: {}", verdict.kind.word(), verdict.subject, verdict.detail))
+                }
             };
-            let message = format!("{path}: {}: {}: {}", verdict.kind.word(), verdict.subject, verdict.detail);
-            self.found(level, "claim", message);
+            self.found(level, "claim", format!("{place}: {said}"));
         }
         if let Some(warning) = &report.warning {
             self.found(Level::Note, "claim", warning.clone());
         }
         self.undecided += usize::from(report.undecided > 0);
         report.verdicts.iter().filter(|verdict| verdict.outcome == claim::Outcome::Passed).count()
+    }
+
+    /// Holds a claim, named by its place, to the entry as proposed, where the sentence that it quotes must stand. A
+    /// sentence that only a proposal changes fails nothing: the claims are to follow it.
+    fn sentence(&mut self, found: &Found, claimed: &str, claim: &claim::Claim) {
+        let Ok(entry) = &found.concept.entry else { return };
+        let Some(sentence) = &claim.sentence else {
+            if claim.check {
+                let message =
+                    format!("{claimed} quotes no sentence: quote, in the comment above it, the one that it states");
+                self.found(Level::Note, "claim", message);
+            }
+            return;
+        };
+        if entry.holds(sentence) {
+            return;
+        }
+        let stood = matches!(&found.written, Some(Ok(written)) if written.holds(sentence));
+        let (level, why) = if stood {
+            (Level::Note, format!("changes: state the new sentence in {}", acceptance::proposal_of(claim::FILE)))
+        } else {
+            (Level::Error, "does not hold: the claims and the entry have drifted apart".into())
+        };
+        self.found(level, "claim", format!("{claimed} states \"{sentence}\", which {} {why}", found.file));
     }
 }
 
@@ -306,9 +339,11 @@ impl fmt::Display for Checked {
             (errors, _) => write!(f, "failed: {}; {undecided}", counted(errors, "error")),
         }?;
         if let Some(command) = &self.command {
-            // What is only out of step until the owner accepts an entry asks nothing more of them.
-            let asks =
-                |finding: &&Finding| finding.level == Level::Awaiting && !["page", "wall"].contains(&finding.area);
+            // What is only out of step until the owner accepts an entry asks nothing more of them, and a claim that
+            // breaks awaits them by its question.
+            let asks = |finding: &&Finding| {
+                finding.level == Level::Awaiting && !["page", "wall", "claim"].contains(&finding.area)
+            };
             let count = self.findings.iter().filter(asks).count();
             write!(f, "; {count} await{} the owner: `{command}`", if count == 1 { "s" } else { "" })?;
         }

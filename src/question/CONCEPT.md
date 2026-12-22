@@ -18,9 +18,9 @@ yet" allowed, the recommendation shown only after; the owner answers, and the an
 
 ## Actions
 
-- ask.
-- answer.
-- withdraw.
+- ask: anyone's.
+- answer: the owner's; an agent may record what they said in conversation.
+- withdraw: anyone's, until it is answered; then the owner's alone.
 
 ## Words to use
 
