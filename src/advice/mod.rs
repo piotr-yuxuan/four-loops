@@ -181,12 +181,9 @@ pub fn advise(items: &[Item], edited: Edited, added: &[Name]) -> Advice {
 }
 
 /// The remarks on the names that an edit adds, those on words to avoid first: one for each item whose word a
-/// name holds, unless it stands where the item's own words belong or is a word to avoid that some item uses
-/// itself, since the project then has another sense for it. A function gets none: read in two real
+/// name holds, unless it stands where the item's own words belong. A function gets none: read in two real
 /// histories, no remark on a function's name was right.
 pub fn remarks(items: &[Item], edited: Edited, added: &[Name]) -> Vec<Remark> {
-    let uses = |item: &Item, word: &str| position(&words(&format!("{} {}", item.purpose, item.text)), &words(word));
-    let avoids = |word: &str| items.iter().all(|item| uses(item, word).is_none());
     let speaks = |meaning: &Meaning| match edited.place {
         _ if meaning.avoided.is_some() => true,
         Place::Item(item) => item != meaning.item.name,
@@ -204,7 +201,7 @@ pub fn remarks(items: &[Item], edited: Edited, added: &[Name]) -> Vec<Remark> {
     for name in added.iter().filter(|name| name.kind != Kind::Function) {
         let phrase = words(&name.name);
         if !(declared && name.kind == Kind::File) && told.insert(phrase.clone()) {
-            let meanings = items.iter().filter_map(|item| meant(item, &phrase, avoids)).filter(speaks);
+            let meanings = items.iter().filter_map(|item| meant(item, &phrase)).filter(speaks);
             remarks.extend(meanings.map(|meaning| meaning.remark(name, edited)));
         }
     }
@@ -261,18 +258,17 @@ fn near_line(item: &Item) -> String {
 /// What a word or a phrase means here: one meaning for each item that has a word in it.
 pub fn asked<'a>(items: &'a [Item], phrase: &str) -> Vec<Meaning<'a>> {
     let phrase = words(phrase);
-    items.iter().filter_map(|item| meant(item, &phrase, |_| true)).collect()
+    items.iter().filter_map(|item| meant(item, &phrase)).collect()
 }
 
-/// What an item says of the first of its words that a phrase holds: one to avoid, of those that count, before
-/// one of its own.
-fn meant<'a>(item: &'a Item, phrase: &[String], counts: impl Fn(&str) -> bool) -> Option<Meaning<'a>> {
+/// What an item says of the first of its words that a phrase holds: one to avoid before one of its own.
+fn meant<'a>(item: &'a Item, phrase: &[String]) -> Option<Meaning<'a>> {
     let held = |word: &str| position(phrase, &words(word)).is_some();
     let own = |word: &str| {
         let bullet = item.words.iter().find(|(own, _)| position(&words(word), &words(own)).is_some());
         bullet.and_then(|(_, meaning)| meaning.clone()).unwrap_or_else(|| sentence::first(&item.purpose))
     };
-    if let Some((word, instead, note)) = item.avoided.iter().find(|(word, ..)| held(word) && counts(word)) {
+    if let Some((word, instead, note)) = item.avoided.iter().find(|(word, ..)| held(word)) {
         let meaning = own(instead.as_deref().unwrap_or(&item.name));
         return Some(Meaning { item, word, avoided: Some((instead.as_deref(), note.as_deref())), meaning });
     }

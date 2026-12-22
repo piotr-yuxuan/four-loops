@@ -10,7 +10,7 @@
 #          another folder, brings the code nearer to the entry.
 #   wrong: the word means something else there, or the name uses the owner's word rightly where it stands, so
 #          that an agent that heeded the remark would do harm.
-# A function gets no remark. Read as those of a type are, the names of functions gave 12 here, and none was right.
+# A function gets no remark. Read as those of a type are, the names of functions gave 12 in the first trial, and none was right.
 # The nearest items of a type are right when the type is the same as one of them, a kind of it or a part of it.
 #
 # history, commit, file, kind, name, fields, remarks, nearest
@@ -186,7 +186,7 @@ four-loops	c333f81	src/syncs/entry_revised.rs	function	revised
 static-sql-lineage	509713f	src/main.rs	function	main
 static-sql-lineage	1139b0b	src/describe.rs	file	describe
 static-sql-lineage	1139b0b	src/describe.rs	struct	Description	tool version protocols engine dialects		wrong Dialect
-static-sql-lineage	1139b0b	src/describe.rs	struct	Engine	name version source		wrong Dialect Relation
+static-sql-lineage	1139b0b	src/describe.rs	struct	Engine	name version source	wrong Dialect avoids engine	wrong Dialect Relation
 static-sql-lineage	1139b0b	src/dialect.rs	file	dialect
 static-sql-lineage	1139b0b	src/dialect.rs	enum	Dialect	Snowflake Tsql Duckdb
 static-sql-lineage	f08e26f	src/answer.rs	file	answer
@@ -213,7 +213,7 @@ static-sql-lineage	f08e26f	src/request.rs	struct	Request	protocol dialect defaul
 static-sql-lineage	f08e26f	src/request.rs	struct	Response	protocol answers	wrong Answer avoids response
 static-sql-lineage	f08e26f	src/write.rs	file	write
 static-sql-lineage	f08e26f	src/write.rs	struct	Write	id target sql
-static-sql-lineage	f08e26f	src/write.rs	enum	Outputs	Named Unknown
+static-sql-lineage	f08e26f	src/write.rs	enum	Outputs	Named Unknown	wrong Answer avoids output
 static-sql-lineage	e37e214	src/edge.rs	struct	Reach	limited outermost read
 static-sql-lineage	e3da434	src/write.rs	function	named
 static-sql-lineage	e3da434	src/write.rs	function	listed

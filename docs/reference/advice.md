@@ -117,8 +117,6 @@ There is no remark on:
 
 - the name of a function, which [asking](#asking) finds all the same;
 - a word that no entry holds;
-- a word to avoid that some entry uses itself, in its purpose, its state or its actions: the project has
-  another sense for it, as when *Dialect* avoids *engine* and says that a dialect is not the engine;
 - a word that a concept owns, in that concept's own folder, in the file beside it (`src/run.rs` for
   `src/run/`), or in the synchronizations, whose names are made of the concepts' words;
 - the name of a file that stands for a declared folder: that of a concept, of the synchronizations or of the
@@ -131,13 +129,15 @@ words to avoid first.
 ### How often a remark is right
 
 The remarks were tried on every name that two real histories added, this repository's and that of static-sql-lineage,
-as if each had been added alone. Of 14 remarks, one was right. The 12 on functions were all wrong, and are no longer
-made. Two are left:
+as if each had been added alone. In the first trial, the 12 remarks on functions were all wrong, and are no longer made.
+On types, modules and files there are four, and one is right:
 
 | Name | Remark | Judgement |
 |---|---|---|
 | `SpecSettings`, in this repository | *Concept* avoids *spec* | right: the type has since been renamed |
 | `Response`, in static-sql-lineage | *Answer* avoids *response* | wrong: it is what the program sends to an editor, and no answer about lineage |
+| `Engine`, in static-sql-lineage | *Dialect* avoids *engine* | wrong: it is the program that parses, which the entry itself tells from a dialect |
+| `Outputs`, in static-sql-lineage | *Answer* avoids *output* | wrong: they are the columns that a write gives to its target |
 
 The nearest entries, below, were right for 3 types of the 18 for which some were shown. Neither meets the bound that the
 project sets itself, one wrong in ten. So a remark is a meaning to weigh, not an order.

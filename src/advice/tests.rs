@@ -187,20 +187,12 @@ fn a_word_that_no_entry_knows_is_silent() {
 }
 
 #[test]
-fn a_word_to_avoid_that_an_entry_uses_itself_is_silent() {
+fn a_word_to_avoid_that_an_entry_uses_itself_is_told() {
     let mut items = items();
-    let added = Language::Rust.names("struct Layer;\n");
-    let said = |items: &[Item]| remarks(items, edited("src/a.rs", Place::Elsewhere), &added).len();
-    assert_eq!(said(&items), 1);
     items[1].text.push_str("\n- The layers of each picture.");
-    assert_eq!(said(&items), 0);
-    items[1].text = String::new();
     items[1].purpose = "Bring each layer in.".into();
-    assert_eq!(said(&items), 0);
-    // The other words of the same name are told all the same.
-    items[3].avoided.push(("tier".into(), None, None));
-    let both = Language::Rust.names("struct LayerTier;\n");
-    assert_eq!(remarks(&items, edited("src/a.rs", Place::Elsewhere), &both)[0].word, "tier");
+    let given = remarks(&items, edited("src/a.rs", Place::Elsewhere), &Language::Rust.names("struct Layer;\n"));
+    assert_eq!(given.iter().map(|remark| remark.word.as_str()).collect::<Vec<_>>(), ["layer"]);
 }
 
 #[test]
@@ -420,5 +412,5 @@ fn the_remarks_on_two_real_histories_are_judged() {
     }
     // Right, then wrong. The bound of one wrong in ten is not met: these counts
     // stand here so that a change of what is told shows whether it comes nearer to it.
-    assert_eq!((remarked, shown), ((1, 1), (3, 15)));
+    assert_eq!((remarked, shown), ((1, 3), (3, 15)));
 }
