@@ -5,6 +5,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::ops::Range;
 
+use crate::shared::sentence;
+
 /// The file that holds the page, at the project's root.
 pub const HOST: &str = "AGENTS.md";
 
@@ -29,17 +31,12 @@ impl Line {
     /// The line of an item in its folder, a path from the project's root: the first sentence of its
     /// purpose, and what is done there and nowhere else.
     pub fn new(name: &str, folder: &str, purpose: &str, done_here: &str) -> Line {
-        let purpose = clause(purpose);
-        let ends = |&(at, mark): &(usize, char)| {
-            ['.', '?', '!'].contains(&mark) && [None, Some(' ')].contains(&purpose[at + 1..].chars().next())
-        };
-        let end = purpose.char_indices().find(ends).map_or(purpose.len(), |(at, _)| at + 1);
         Line {
             name: name.to_owned(),
             folder: folder.to_owned(),
-            purpose: ended(&purpose[..end]),
+            purpose: ended(&sentence::first(purpose)),
             avoided: Vec::new(),
-            done_here: ended(&clause(done_here)),
+            done_here: ended(&sentence::clause(done_here)),
         }
     }
 
@@ -59,19 +56,6 @@ impl fmt::Display for Line {
             write!(f, " Avoid: {}.", self.avoided.join(", "))?;
         }
         write!(f, " Done only there: {}", self.done_here)
-    }
-}
-
-/// A text on one line, its first letter in lower case unless its first word holds another capital.
-fn clause(text: &str) -> String {
-    let words: Vec<&str> = text.split_whitespace().collect();
-    let text = words.join(" ");
-    let mut letters = text.chars();
-    match letters.next() {
-        Some(first) if !words[0].chars().skip(1).any(char::is_uppercase) => {
-            first.to_lowercase().chain(letters).collect()
-        }
-        _ => text,
     }
 }
 
