@@ -66,6 +66,8 @@ pub struct Meaning<'a> {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Remark {
     pub name: String,
+    /// The path from the project's root, with `/`.
+    file: String,
     pub item: String,
     pub word: String,
     /// Whether the item avoids the word, rather than owns it.
@@ -105,23 +107,24 @@ impl Meaning<'_> {
     /// The remark on a name that holds the word.
     fn remark(&self, name: &Name, edited: Edited) -> Remark {
         let Item { name: item, folder, .. } = self.item;
-        let (word, meaning, Edited { file, syncs, .. }) = (self.word, &self.meaning, edited);
+        let (meaning, Edited { file, syncs, .. }) = (&self.meaning, edited);
         let said = match self.avoided {
             Some(_) => format!(
-                "*{item}* {} {meaning} ({folder}/). Keep the name only if it means something else here.",
+                "{} {meaning} ({folder}/). Keep the name only if it means something else here.",
                 self.verb(" and says")
             ),
             None => format!(
-                "*{word}* is a word of *{item}*: {meaning} ({folder}/). If it means that, it belongs in {folder}/ \
-                 or, for a reaction, in {syncs}/; if it means something else, choose another word."
+                "{meaning} ({folder}/). If it means that, it belongs in {folder}/ or, for a reaction, in {syncs}/; \
+                 if it means something else, choose another word."
             ),
         };
         Remark {
             name: name.name.clone(),
+            file: file.to_owned(),
             item: item.clone(),
-            word: word.to_owned(),
+            word: self.word.to_owned(),
             avoided: self.avoided.is_some(),
-            said: format!("`{}` ({file}): {said}", name.name),
+            said,
         }
     }
 }
@@ -134,7 +137,9 @@ impl fmt::Display for Meaning<'_> {
 
 impl fmt::Display for Remark {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        f.write_str(&self.said)
+        let Remark { name, file, item, word, avoided, said } = self;
+        let speaks = if *avoided { format!("*{item}*") } else { format!("*{word}* is a word of *{item}*:") };
+        write!(f, "`{name}` ({file}): {speaks} {said}")
     }
 }
 
@@ -177,7 +182,8 @@ pub fn advise(items: &[Item], edited: Edited, added: &[Name]) -> Advice {
 
 /// The remarks on the names that an edit adds, those on words to avoid first: one for each item whose word a
 /// name holds, unless it stands where the item's own words belong or is a word to avoid that some item uses
-/// itself, since the project then has another sense for it.
+/// itself, since the project then has another sense for it. A function gets none: read in two real
+/// histories, no remark on a function's name was right.
 pub fn remarks(items: &[Item], edited: Edited, added: &[Name]) -> Vec<Remark> {
     let uses = |item: &Item, word: &str| position(&words(&format!("{} {}", item.purpose, item.text)), &words(word));
     let avoids = |word: &str| items.iter().all(|item| uses(item, word).is_none());
@@ -195,7 +201,7 @@ pub fn remarks(items: &[Item], edited: Edited, added: &[Name]) -> Vec<Remark> {
     let declared = declared.any(|declared| folder == Path::new(declared));
     let mut told = BTreeSet::new();
     let mut remarks = Vec::new();
-    for name in added {
+    for name in added.iter().filter(|name| name.kind != Kind::Function) {
         let phrase = words(&name.name);
         if !(declared && name.kind == Kind::File) && told.insert(phrase.clone()) {
             let meanings = items.iter().filter_map(|item| meant(item, &phrase, avoids)).filter(speaks);

@@ -90,7 +90,8 @@ What the entry says of a word to avoid comes with it:
 ## A remark on a name
 
 An edit adds a name when the file holds it after the edit and did not hold it before. A name that the edit
-moves within the file, or that it leaves, is not added. The file's own name is added when the file is new.
+moves within the file, or that it leaves, is not added. The file's own name is added when the file is new. A remark is
+made on the name of a type, of a module or of a file.
 
 A name that holds a word that a concept avoids gets a remark, in whatever folder its file lies:
 
@@ -107,6 +108,7 @@ none:
 
 There is no remark on:
 
+- the name of a function, which [asking](#asking) finds all the same;
 - a word that no entry holds;
 - a word to avoid that some entry uses itself, in its purpose, its state or its actions: the project has
   another sense for it, as when *Dialect* avoids *engine* and says that a dialect is not the engine;
@@ -118,6 +120,20 @@ There is no remark on:
 A name gets one remark for each concept at most, on the word to avoid if it holds one. Names of the same words, such as
 `session.rs` and the `Session` that it declares, are one name. An edit gets three remarks at most, those on
 words to avoid first.
+
+### How often a remark is right
+
+The remarks were tried on every name that two real histories added, this repository's and that of static-sql-lineage,
+as if each had been added alone. Of 14 remarks, one was right. The 12 on functions were all wrong, and are no longer
+made. Two are left:
+
+| Name | Remark | Judgement |
+|---|---|---|
+| `SpecSettings`, in this repository | *Concept* avoids *spec* | right: the type has since been renamed |
+| `Response`, in static-sql-lineage | *Answer* avoids *response* | wrong: it is what the program sends to an editor, and no answer about lineage |
+
+The nearest entries, below, were right for 3 types of the 18 for which some were shown. Neither meets the bound that the
+project sets itself, one wrong in ten. So a remark is a meaning to weigh, not an order.
 
 ## The nearest entries of a new type
 

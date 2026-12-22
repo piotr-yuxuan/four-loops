@@ -10,6 +10,7 @@
 #          another folder, brings the code nearer to the entry.
 #   wrong: the word means something else there, or the name uses the owner's word rightly where it stands, so
 #          that an agent that heeded the remark would do harm.
+# A function gets no remark. Read as those of a type are, the names of functions gave 12 here, and none was right.
 # The nearest items of a type are right when the type is the same as one of them, a kind of it or a part of it.
 #
 # history, commit, file, kind, name, fields, remarks, nearest
@@ -41,7 +42,7 @@ four-loops	e95587f	src/concept/mod.rs	struct	Avoided	word instead note
 four-loops	e95587f	src/concept/mod.rs	struct	Problem	line message
 four-loops	e95587f	src/concept/mod.rs	struct	Section	level heading line body
 four-loops	e95587f	src/concept/mod.rs	function	outline
-four-loops	e95587f	src/concept/mod.rs	function	fence_marks		wrong Journal owns mark
+four-loops	e95587f	src/concept/mod.rs	function	fence_marks
 four-loops	e95587f	src/concept/mod.rs	function	heading
 four-loops	e95587f	src/concept/mod.rs	function	misplaced
 four-loops	e95587f	src/concept/mod.rs	function	bullets
@@ -104,7 +105,7 @@ four-loops	1212c21	src/syncs/entry_accepted.rs	function	decline
 four-loops	1212c21	src/syncs/entry_accepted.rs	function	attended
 four-loops	1212c21	src/syncs/entry_accepted.rs	function	waiting
 four-loops	1212c21	src/syncs/entry_accepted.rs	function	matter
-four-loops	1212c21	src/syncs/entry_accepted.rs	function	refusal		wrong Advice avoids refusal
+four-loops	1212c21	src/syncs/entry_accepted.rs	function	refusal
 four-loops	1212c21	src/syncs/entry_accepted.rs	function	text
 four-loops	1212c21	src/syncs/entry_accepted.rs	function	claims
 four-loops	1212c21	src/syncs/entry_accepted.rs	function	git
@@ -128,7 +129,7 @@ four-loops	6ea83ef	src/page/mod.rs	struct	OutOfStep	opening names
 four-loops	6ea83ef	src/page/mod.rs	struct	Unpaired	line
 four-loops	6ea83ef	src/page/mod.rs	function	named
 four-loops	6ea83ef	src/page/mod.rs	function	place
-four-loops	6ea83ef	src/page/mod.rs	function	folder_file		wrong Wall owns folder
+four-loops	6ea83ef	src/page/mod.rs	function	folder_file
 four-loops	5d8e07a	src/wall/mod.rs	file	wall
 four-loops	5d8e07a	src/wall/mod.rs	struct	Walls	concepts syncs shared sources
 four-loops	5d8e07a	src/wall/mod.rs	enum	Place	Concept Synchronizations Shared Root Elsewhere
@@ -224,7 +225,7 @@ static-sql-lineage	75cfe0b	src/write.rs	function	select_list
 static-sql-lineage	e6232b2	src/write.rs	struct	Key	owner column join right
 static-sql-lineage	e6232b2	src/write.rs	function	natural
 static-sql-lineage	7c8ec13	src/write.rs	function	query_of
-static-sql-lineage	486aa41	src/write.rs	function	sources		wrong Catalog avoids sources; wrong Relation avoids source
+static-sql-lineage	486aa41	src/write.rs	function	sources
 static-sql-lineage	53e3665	src/write.rs	struct	Piece	text columns
 static-sql-lineage	53e3665	src/write.rs	function	view_columns
 static-sql-lineage	53e3665	src/write.rs	function	with
@@ -293,7 +294,7 @@ static-sql-lineage	9cb5bb6	src/workaround.rs	function	traced_in_ctes
 static-sql-lineage	45d5503	src/script.rs	function	upper_words
 static-sql-lineage	97091c8	src/write.rs	function	holds_merged_star
 static-sql-lineage	05a4569	src/relation.rs	function	apart_by_case
-static-sql-lineage	cb5195a	src/write.rs	function	relations_of		wrong Relation owns Relation
+static-sql-lineage	cb5195a	src/write.rs	function	relations_of
 static-sql-lineage	2698e18	src/workaround.rs	function	folded
 static-sql-lineage	2698e18	src/workaround.rs	function	folded_keys
 static-sql-lineage	2698e18	src/workaround.rs	function	folded_natural
@@ -303,7 +304,7 @@ static-sql-lineage	5b0d4bf	src/workaround.rs	function	unlisted
 static-sql-lineage	2ba3166	src/write.rs	function	upper_words
 static-sql-lineage	2ba3166	src/write.rs	function	nestings
 static-sql-lineage	eb7f79d	src/write.rs	function	under_pivot
-static-sql-lineage	be32978	src/write.rs	function	source_columns		wrong Relation avoids source
+static-sql-lineage	be32978	src/write.rs	function	source_columns
 static-sql-lineage	b2c2d0e	src/workaround.rs	function	unread_pivots
 static-sql-lineage	b2c2d0e	src/workaround.rs	function	misnamed_pivots
 static-sql-lineage	c46e6fc	src/workaround.rs	function	folded_through_pivots
@@ -322,7 +323,7 @@ static-sql-lineage	56e1706	src/command.rs	enum	Format	Text Json Jsonl Csv
 static-sql-lineage	a6685b1	src/workaround.rs	function	reordered
 static-sql-lineage	69bdf8f	src/workaround.rs	function	wildcard_arguments
 static-sql-lineage	cb8bd67	src/workaround.rs	function	identifier_literals
-static-sql-lineage	3fa0192	src/workaround.rs	function	ambiguous_relations		wrong Relation owns Relation
+static-sql-lineage	3fa0192	src/workaround.rs	function	ambiguous_relations
 static-sql-lineage	224076e	src/workaround.rs	function	unplaced_selects
 static-sql-lineage	37453aa	src/workaround.rs	function	stop
 static-sql-lineage	344eae3	src/workaround.rs	function	view_columns
@@ -333,12 +334,12 @@ static-sql-lineage	7a60a0e	src/write/naming.rs	function	scopes
 static-sql-lineage	7a60a0e	src/write/naming.rs	function	scope_steps
 static-sql-lineage	7a60a0e	src/write/naming.rs	function	joined
 static-sql-lineage	7a60a0e	src/write/naming.rs	function	named
-static-sql-lineage	7a60a0e	src/write/naming.rs	function	source_columns		wrong Relation avoids source
+static-sql-lineage	7a60a0e	src/write/naming.rs	function	source_columns
 static-sql-lineage	7a60a0e	src/write/naming.rs	function	under_pivot
 static-sql-lineage	7a60a0e	src/write/naming.rs	function	listed
-static-sql-lineage	7a60a0e	src/write/naming.rs	function	sources		wrong Catalog avoids sources; wrong Relation avoids source
+static-sql-lineage	7a60a0e	src/write/naming.rs	function	sources
 static-sql-lineage	7a60a0e	src/write/naming.rs	function	starred
-static-sql-lineage	7a60a0e	src/write/naming.rs	function	relations_of		wrong Relation owns Relation
+static-sql-lineage	7a60a0e	src/write/naming.rs	function	relations_of
 static-sql-lineage	7a60a0e	src/write/naming.rs	function	known_by
 static-sql-lineage	7a60a0e	src/write/naming.rs	function	ctes_in_scope
 static-sql-lineage	7a60a0e	src/write/naming.rs	function	query_of

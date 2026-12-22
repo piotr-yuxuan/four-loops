@@ -73,7 +73,7 @@ fn on_the_page(text: &str) -> bool {
 fn a_name_with_a_word_to_avoid_is_told_its_meaning() {
     for (name, remark) in [
         (
-            "run_status",
+            "RunStatus",
             "*Run* avoids *status* and says *outcome*, once the run has ended: carry out a piece of work and \
                         say how it ended, so that nobody has to guess whether it was done (src/run/).",
         ),
@@ -82,11 +82,11 @@ fn a_name_with_a_word_to_avoid_is_told_its_meaning() {
             "*Claim* avoids *rule*: a claim is to be broken, not obeyed; *Claim*: find where a definition is at \
                       odds with itself (src/claim/).",
         ),
-        ("layer", "*Wall* avoids *layer*: give each concept one place (src/wall/)."),
+        ("Layer", "*Wall* avoids *layer*: give each concept one place (src/wall/)."),
     ] {
         // Wherever the file lies, the item's own folder and the synchronizations included.
         for place in [Place::Elsewhere, Place::Item("Run"), Place::Item("Claim"), Place::Synchronizations] {
-            let given = told("src/a.rs", place, &format!("fn {name}() {{}}\n"));
+            let given = told("src/a.rs", place, &format!("struct {name};\n"));
             let whole = format!("`{name}` (src/a.rs): {remark} Keep the name only if it means something else here.");
             assert_eq!(given[0], whole, "{place:?}");
             assert_eq!(given.iter().filter(|line| line.contains("avoids")).count(), 1);
@@ -102,7 +102,7 @@ fn a_word_owned_elsewhere_is_told_outside_its_folder() {
         assert_eq!(given.len(), 1, "{given:?}");
         assert!(on_the_page(&given[0].replace(file, "src/importing/session.py")), "{given:?}");
     }
-    let given = told("src/main.rs", Place::Elsewhere, "fn walls() {}\n");
+    let given = told("src/main.rs", Place::Elsewhere, "mod walls {}\n");
     assert!(given[0].starts_with("`walls` (src/main.rs): *Wall* is a word of *Wall*: give"), "{given:?}");
 }
 
@@ -141,14 +141,14 @@ fn the_meaning_is_the_words_own_where_its_bullet_gives_one() {
 
 #[test]
 fn an_owned_word_in_its_own_folder_is_silent() {
-    let text = "struct Outcome;\nfn run() {}\n";
+    let text = "struct Outcome;\nmod run {}\n";
     assert!(told("src/run/mod.rs", Place::Item("Run"), text).is_empty());
     assert_eq!(told("src/importing/mod.rs", Place::Item("Importing"), text).len(), 2);
 }
 
 #[test]
 fn an_owned_word_in_a_synchronization_is_silent() {
-    assert!(told("src/syncs/run_ended.rs", Place::Synchronizations, "fn outcome() {}\n").is_empty());
+    assert!(told("src/syncs/run_ended.rs", Place::Synchronizations, "struct Outcome;\n").is_empty());
 }
 
 #[test]
@@ -181,7 +181,7 @@ fn code_beside_its_folder_is_silent() {
 
 #[test]
 fn a_word_that_no_entry_knows_is_silent() {
-    let advice = advise(&items(), edited("src/a.rs", Place::Elsewhere), &Language::Rust.names("fn resulting() {}\n"));
+    let advice = advise(&items(), edited("src/a.rs", Place::Elsewhere), &Language::Rust.names("struct Resulting;\n"));
     assert!(advice.is_silent(), "{advice}");
     assert_eq!(advice.to_string(), "");
 }
@@ -204,6 +204,17 @@ fn a_word_to_avoid_that_an_entry_uses_itself_is_silent() {
 }
 
 #[test]
+fn the_name_of_a_function_is_silent() {
+    let text = "fn run_result() {}\nfn outcome() {}\n";
+    assert!(told("src/a.rs", Place::Elsewhere, text).is_empty());
+    assert!(told("src/a.py", Place::Elsewhere, "def run_result(): pass\n").is_empty());
+    // It does not hide a type of the same words.
+    let added = Language::Rust.names("fn layer() {}\nstruct Layer;\n");
+    let given = remarks(&items(), edited("src/a.rs", Place::Elsewhere), &added);
+    assert_eq!(given.iter().map(|remark| remark.name.as_str()).collect::<Vec<_>>(), ["Layer"]);
+}
+
+#[test]
 fn a_name_that_an_edit_moves_is_silent() {
     let added = Language::Rust.added("struct JobResult;\nfn a() {}\n", "fn a() {}\nstruct JobResult;\n");
     assert!(advise(&items(), edited("src/a.rs", Place::Elsewhere), &added).is_silent());
@@ -212,24 +223,24 @@ fn a_name_that_an_edit_moves_is_silent() {
 #[test]
 fn tests_locals_and_a_traits_members_are_silent() {
     let text = "impl Work for A { fn result(&self) { let job = 1; struct Status; } }\n\
-                #[cfg(test)]\nmod tests { struct Result; }\n#[test]\nfn job() {}\n";
+                #[cfg(test)]\nmod tests { struct Result; }\n#[cfg(test)]\nstruct Job;\n";
     assert!(told("src/a.rs", Place::Elsewhere, text).is_empty());
 }
 
 #[test]
 fn three_remarks_at_most_the_avoided_words_first() {
-    let text = "fn outcome() {}\nfn layer() {}\nfn run_result() {}\nfn rule() {}\nfn job() {}\n";
+    let text = "struct Outcome;\nstruct Layer;\nstruct RunResult;\nstruct Rule;\nstruct Job;\n";
     let given = remarks(&items(), edited("src/a.rs", Place::Elsewhere), &Language::Rust.names(text));
     let named: Vec<&str> = given.iter().map(|remark| remark.name.as_str()).collect();
-    assert_eq!(named, ["layer", "run_result", "rule"]);
-    let text = "fn outcome() {}\nfn layer() {}\n";
+    assert_eq!(named, ["Layer", "RunResult", "Rule"]);
+    let text = "struct Outcome;\nstruct Layer;\n";
     let given = remarks(&items(), edited("src/a.rs", Place::Elsewhere), &Language::Rust.names(text));
     assert_eq!(given.iter().map(|remark| remark.avoided).collect::<Vec<_>>(), [true, false]);
 }
 
 #[test]
 fn names_of_the_same_words_are_told_once() {
-    let mut added = Language::Rust.names("struct Layer;\nfn layer() {}\n");
+    let mut added = Language::Rust.names("struct Layer;\nmod layer {}\n");
     added.insert(0, Name::of(Path::new("src/layer.rs")).unwrap());
     let given = remarks(&items(), edited("src/layer.rs", Place::Elsewhere), &added);
     assert_eq!(given.iter().map(|remark| remark.name.as_str()).collect::<Vec<_>>(), ["layer"]);
@@ -407,7 +418,7 @@ fn the_remarks_on_two_real_histories_are_judged() {
             count(&mut shown, near);
         }
     }
-    // Right, then wrong. The bound that the owner's record sets, one wrong in ten, is not met: these counts
+    // Right, then wrong. The bound of one wrong in ten is not met: these counts
     // stand here so that a change of what is told shows whether it comes nearer to it.
-    assert_eq!((remarked, shown), ((1, 13), (3, 15)));
+    assert_eq!((remarked, shown), ((1, 1), (3, 15)));
 }
