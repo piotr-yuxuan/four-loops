@@ -547,6 +547,8 @@ mod tests {
                 "{found:#?}"
             );
         }
+        let (line, message, place) = problem("- job: say run", "**Generic over**\n- job: say run", "**Generic over**");
+        assert_eq!((line, message.as_str()), (place, "`**Generic over**` is no heading: write `## Generic over`"));
         let fenced = example().replacen("- For each run", "```\n**State**\n##State\n```\n\n- For each run", 1);
         assert!(Entry::read(&fenced).unwrap().state.contains("**State**"));
         for (first, text) in [("- outcome", "* state"), ("- For each run", "* state\n  * *actions*\n- For each run")] {

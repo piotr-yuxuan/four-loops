@@ -249,7 +249,7 @@ fn an_end_is_that_of_the_same_remark_to_the_same_agent() {
     }
     // A reason may come from a session that was given nothing; what became of a file, only from its own.
     let elsewhere = given("Other", "three", None, "/a");
-    assert_eq!(left(&[then(What::RemarkKept, &elsewhere)]).len(), 4);
+    assert_eq!(left(&[then(What::RemarkKept, &elsewhere)]), [(0, false), (1, false), (2, false), (3, false)]);
     assert_eq!(left(&[then(What::RemarkMended, &elsewhere)]).len(), 5);
     // Given again while the first has no end, it is not asked about again; after the first has ended, it is.
     let asked = then(What::RemarkAsked, &remarks[4]);
