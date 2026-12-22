@@ -130,5 +130,9 @@ The order is the same. `src/photos/run.py` waits beside `src/photos/run/`, and m
 $ git mv src/photos/run.py src/photos/run/__init__.py
 ```
 
-Until then, do not put an `__init__.py` in `src/photos/run/`: Python would load that folder in place of
+Then add one dot to each relative import of the file, since it now lies one folder deeper: `from .config import LIMIT`
+becomes `from ..config import LIMIT`, and `from . import config` becomes `from .. import config`. An absolute import, such
+as `from photos.config import LIMIT`, stays as it is, and so does every import of `photos.run`.
+
+Until the move, do not put an `__init__.py` in `src/photos/run/`: Python would load that folder in place of
 `run.py`.
