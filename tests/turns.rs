@@ -234,6 +234,23 @@ fn keep_ends_every_open_remark_on_the_name_and_no_other() {
     refused(&["keep", "job", "It is so."], "no remark stands on `job`");
 }
 
+/// Nobody can tell what became of a name in a file that cannot be read.
+#[test]
+fn a_file_that_cannot_be_read_mends_nothing() {
+    use std::os::unix::fs::PermissionsExt;
+    let project = project();
+    writes(&project, SESSION, RESULT, &none());
+    let allow = |mode| {
+        let file = project.root().join(SESSION);
+        std::fs::set_permissions(file, std::fs::Permissions::from_mode(mode)).unwrap();
+    };
+    allow(0o000);
+    assert_eq!(stops(&project), None);
+    assert_eq!(whats(&project), ["remark given"]);
+    allow(0o600);
+    assert_eq!(stops(&project).as_deref(), Some(request()));
+}
+
 /// Two projects may lie in one repository, whose journal is one.
 #[test]
 fn a_reason_ends_nothing_in_another_project_of_the_repository() {

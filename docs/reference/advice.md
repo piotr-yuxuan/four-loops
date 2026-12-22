@@ -164,7 +164,7 @@ not. [The journal](journal.md#what-is-recorded) keeps it:
 Only a remark that was given can stand. The hook says nothing of a name that a shell command wrote, nor does the
 end of the turn. A remark is that of the agent that was given it: the end of the session's turn does not ask about what
 a subagent was told, which is asked at its own end. Nothing is asked in a project that is gone, or whose settings do not read, nor
-of a file in another repository than that of the session's folder.
+of a file that cannot be read, or that lies in another repository than the session's folder: the remark then stays open.
 
 Two mistakes remain. The time of a file has the last word on whether an edit was made: when an edit is refused and
 the agent then makes another one in the same file, the first remark counts as mended. And a file that is moved takes its
