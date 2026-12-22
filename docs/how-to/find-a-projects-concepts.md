@@ -129,9 +129,16 @@ awaiting the owner: acceptance: Run has a proposal: src/photos/run/CONCEPT.propo
 passed; 3 await the owner: `cd '/home/me/photos' && four-loops accept`
 ```
 
-Run it yourself. It shows you each entry whole, and asks for `yes` or `no`. Read the sentences that
-the agent called its own with the most care: those are the ones that nobody asked you about. Then run
-the `git` line that the command prints at its end, so that your yes is kept.
+Run it yourself. It shows you one concept after another, and asks for `yes` or `no` after each.
+
+Where a concept has claims, they come first, and they are in Alloy, a language made for a program. You need not read
+them. A line above them says whether they hold, and each one stands under the sentence of the entry that it restates.
+If that line says that one does not hold, type nothing, and ask the agent for the case.
+
+The entry comes after them, whole, in plain words. That is what you judge. Your `yes` says that its sentences are what
+you mean. Read those that the agent called its own with the most care: nobody asked you about them.
+
+Then run the `git` line that the command prints at its end, so that your yes is kept.
 
 ## Add a concept to a project that has some
 
