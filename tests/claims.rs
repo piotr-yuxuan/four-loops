@@ -397,6 +397,18 @@ fn the_verdicts_of_a_solver_in_place_of_another_are_not_kept() {
     assert!(!asked.stdout().contains("does not load") && summary(&asked).ends_with(", cached"), "{}", asked.stdout());
 }
 
+/// `docs/reference/environment.md`: each file of the folder of optimised solvers replaces the jar's own build. This one
+/// is empty, and so does not load.
+#[test]
+fn a_solver_of_the_folder_runs_in_place_of_the_jars() {
+    let project = project("sig A {}\n", "");
+    let run = project.shell(
+        "mkdir natives && : > natives/libminisat.so && FOUR_LOOPS_ALLOY_NATIVE=\"$PWD/natives\" four-loops check",
+    );
+    let note = "note: claim: the solver minisat does not load here, so SAT4J runs instead";
+    assert!(run.stdout().lines().any(|line| line == note), "the jar's own ran: {}", run.stdout());
+}
+
 /// The case met on 22 December 2026: `since`, as a field, gave no more than Alloy's message.
 #[test]
 fn a_name_that_alloy_keeps_for_itself_is_named() {
