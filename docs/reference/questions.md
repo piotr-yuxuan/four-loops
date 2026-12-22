@@ -1,0 +1,129 @@
+# Questions
+
+A decision that is the owner's reaches them as a question: one small case with two endings. They choose
+one, and only then see what the asker recommends. Their answer is kept.
+
+## What is asked
+
+`four-loops question ask <id>` reads the question on standard input, in TOML:
+
+```toml
+about = "Run"
+from = "session.py:41 and report.py:17 disagree"
+case = """
+The import of Monday's pictures is interrupted at noon, when the laptop sleeps. The laptop wakes at one, and
+the import, still alive, writes that it is done."""
+
+[[ending]]
+happens = "The run says interrupted. What was written at one is refused."
+says = "A run ends once, and what it says after is refused."
+
+[[ending]]
+happens = "The run says done: its last word counts."
+says = "A run that was interrupted may still say that it is done."
+
+[recommendation]
+ending = 1
+because = "Whoever read 'interrupted' at half past twelve may already have started the work again."
+```
+
+| Key | | Holds |
+|---|---|---|
+| `about` | required | the subject, such as the name of a concept |
+| `from` | required | where the question came from |
+| `case` | required | the case, told by what one sees or types |
+| `[[ending]]` | two of them | `happens`, what then happens; and `says`, the sentence that the entry would hold, which may be left out |
+| `[recommendation]` | may be left out | `ending`, 1 or 2, and `because`; nobody sees it before the answer |
+
+Any other key is refused, `asked` and `answer` included: these are four-loops' to write.
+
+The **id** is a few words that whoever asks chooses, such as `run-ends-once`: a letter or a digit of ASCII, then
+letters, digits, `.`, `_` and `-`. An id that is already in use is refused.
+
+## The file
+
+The question is kept in `.four-loops/questions/<id>.toml`: what was asked, the day in `asked` and, once it is given,
+the answer:
+
+```toml
+[answer]
+on = 2026-12-23
+choice = "1"
+words = "I start things again quickly."
+relayed = true
+followed = 2026-12-24
+```
+
+| Key | Holds |
+|---|---|
+| `on` | the day of the answer |
+| `choice` | `"1"`, `"2"` or `"neither"` |
+| `words` | the owner's own words, when they gave some |
+| `relayed` | `true` when an agent recorded what the owner said in conversation, else absent |
+| `followed` | the day since which nothing more is to follow from the answer ([below](#what-follows-from-an-answer)) |
+
+## show
+
+`four-loops question show <id>` prints the case and its endings. It says nothing of the recommendation, not even that
+there is one, until the question is answered; then it prints the answer and the recommendation too. Without an id, it
+prints each open question.
+
+## answer
+
+`four-loops question answer <id>`, for the owner, at a terminal, shows the case and its endings, and takes one line: the
+choice, then words if they like, such as `1, I start things again quickly.`
+
+| Line | Does |
+|---|---|
+| `1`, `2` or `neither`, with words after it or not | Keeps the answer, then shows the recommendation, if there is one. |
+| `not yet` | Leaves the question open, or opens it again. |
+| anything else, an empty line included | Changes nothing. |
+
+After the recommendation it takes a second line. An empty line, the end of the input or a line that is no answer
+keeps the answer; another answer replaces it, its words included; `not yet` opens the question again.
+
+The owner may answer again a question that is already answered. That is also how they confirm an answer that an agent
+relayed: `relayed` then goes.
+
+**In conversation.** An agent to which the owner gave their answer records it with `four-loops question answer <id> --choice
+<choice> --words "<their words>"`, where the choice is `1`, `2`, `neither` or `not yet`. It needs no terminal, prints the
+recommendation then, and marks the answer as relayed. It never replaces an answer given at a terminal.
+
+What is shown at the terminal is escaped as [`accept`](acceptance.md#accept) says.
+
+## withdraw
+
+`four-loops question withdraw <id>` removes a question that no longer matters. One that holds an answer, or whose file does
+not read, only the owner withdraws, at a terminal.
+
+## What follows from an answer
+
+An answer changes no entry by itself. `answer` ends by saying what follows:
+
+- The ending chosen says a sentence: an agent writes it in the [proposal](acceptance.md) of the entry, with the claim that
+  states it, for the owner to accept.
+- It says none: the code is to change, and no entry does.
+- `neither`: the owner's words say what is to follow.
+
+Until then, [`four-loops check`](commands.md#check) gives one line for each question of which something is left, and passes
+all the same:
+
+| Line | When |
+|---|---|
+| `awaiting the owner: question: run-ends-once, about Run, is open` | no answer is given |
+| `awaiting the owner: question: run-ends-once was answered through an agent` | the answer was relayed, and nothing else shows it to the owner: it says no sentence, or one that stood in the accepted entry already |
+| `note: question: run-ends-once was answered, and no entry holds yet "..."` | the sentence chosen stands in no entry, as proposed where a proposal waits |
+
+Once the owner has accepted a text that holds the sentence, the answer is marked `followed`, and nothing more is said of it,
+even if they later accept another text without it. An answer given at a terminal is marked at once when the accepted entry
+already holds its sentence.
+
+A file that does not read is an error.
+
+## Exit statuses
+
+| Status | When |
+|---|---|
+| 0 | Done; for `answer` at a terminal, whatever the owner types. |
+| 1 | Refused: what is asked is no question, its id is in use, `answer` without a terminal or `--choice`, an answer of the owner that an agent would replace, an answered question withdrawn without a terminal, a file that does not read or that changed meanwhile. |
+| 2 | The project has no question of that name, the id or the choice does not read, or there is no project. |

@@ -110,12 +110,15 @@ impl Project {
         Run(child.wait_with_output().unwrap())
     }
 
-    /// Runs four-loops at a terminal of its own, as the owner does, and answers with these words on
-    /// a line: `python3` opens the terminal, and what it shows is the output.
-    pub fn answer(&self, args: &[&str], words: &str) -> Run {
+    /// Runs four-loops at a terminal of its own, as the owner does: `python3` opens the terminal, and what it
+    /// shows is the output. Each new prompt, `> ` at the start of a line, gets the next of these lines, and the
+    /// end of the input once none is left, so that no test can wait for ever. `before` is a shell command run in
+    /// the project at the first prompt, before the first line is typed; empty for none.
+    pub fn at_terminal(&self, arguments: &[&str], before: &str, lines: &[&str]) -> Run {
         let mut command = Command::new("python3");
-        self.isolate(&mut command).args(["-c", TERMINAL, env!("CARGO_BIN_EXE_four-loops"), words]);
-        Run(command.args(args).output().expect("python3 runs"))
+        self.isolate(&mut command).args(["-c", TERMINAL, env!("CARGO_BIN_EXE_four-loops"), before]);
+        command.arg(lines.len().to_string()).args(lines).args(arguments);
+        Run(command.output().expect("python3 runs"))
     }
 
     /// Runs a shell command line in the project, `four-loops` on its `PATH`, as a reader of
@@ -168,16 +171,19 @@ Deciding where a book stands.
     )
 }
 
-/// Runs a program, `argv[1]`, with the arguments after `argv[2]`, at a terminal where `argv[2]` is
-/// typed once the program shows its prompt, `> `, and gives what the terminal shows and the
-/// program's status.
+/// Runs a program at a terminal, and gives what the terminal shows and the program's status. The arguments:
+/// the program, a shell command for its first prompt, the number of lines to type, these lines, then the
+/// program's arguments. A program that asks for nothing and does not end is killed after two minutes.
 const TERMINAL: &str = r#"
-import os, pty, sys
-program, words, *arguments = sys.argv[1:]
+import os, pty, signal, subprocess, sys
+program, before, count, *rest = sys.argv[1:]
+lines, arguments = rest[:int(count)], rest[int(count):]
 child, terminal = pty.fork()
 if child == 0:
     os.execv(program, [program, *arguments])
-screen, asked = b"", False
+signal.signal(signal.SIGALRM, lambda *_: os.kill(child, signal.SIGKILL))
+signal.alarm(120)
+screen = b""
 while True:
     try:
         shown = os.read(terminal, 4096)
@@ -186,9 +192,11 @@ while True:
     if not shown:
         break
     screen += shown
-    if screen.endswith(b"\n> ") and not asked:
-        asked = True
-        os.write(terminal, words.encode() + b"\n")
+    if screen.endswith(b"\n> "):
+        if before:
+            subprocess.run(before, shell=True, check=True)
+            before = ""
+        os.write(terminal, lines.pop(0).encode() + b"\n" if lines else b"\x04")
 sys.stdout.buffer.write(screen.replace(b"\r\n", b"\n"))
 sys.exit(os.waitstatus_to_exitcode(os.waitpid(child, 0)[1]))
 "#;
@@ -208,6 +216,12 @@ impl Run {
     pub fn stderr(&self) -> String {
         String::from_utf8_lossy(&self.0.stderr).into_owned()
     }
+
+    /// The lines of its output, once its exit status is the one expected.
+    pub fn lines(&self, status: i32) -> Vec<String> {
+        assert_eq!(self.code(), status, "{}\n{}", self.stdout(), self.stderr());
+        self.stdout().lines().map(str::to_owned).collect()
+    }
 }
 
 /// Whether Java and the Alloy jar are there, as `nix develop` provides them; the tests that
@@ -218,3 +232,28 @@ pub fn alloy() {
         "FOUR_LOOPS_ALLOY_JAR is not set: run the tests in `nix develop`, which provides the JDK and the Alloy jar"
     );
 }
+
+/// Asks a question about the concept *Shelf*, whose first ending says a sentence and which recommends that
+/// ending, while its second says none.
+pub fn ask(project: &Project, id: &str) {
+    let run = project.run(&["question", "ask", id], QUESTION);
+    assert_eq!(run.code(), 0, "{}", run.stderr());
+}
+
+/// The question that `ask` asks, as its asker writes it.
+pub const QUESTION: &str = r#"about = "Shelf"
+from = "two readers"
+case = """
+Ann puts a book on the shelf of the hall. Bob, who has not seen it, looks for it in the study."""
+
+[[ending]]
+happens = "Bob does not find it."
+says = "A book stands on one shelf at a time."
+
+[[ending]]
+happens = "Bob finds a second copy."
+
+[recommendation]
+ending = 1
+because = "A reader who is sent to two shelves trusts neither."
+"#;

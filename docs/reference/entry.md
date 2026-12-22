@@ -118,4 +118,5 @@ failed: 2 errors
 ## A concept proposed for the first time
 
 A folder that holds a `CONCEPT.proposed.md` and no `CONCEPT.md` is a concept's too. Its entry is
-checked as proposed, and so are its claims, `CONCEPT.proposed.als`.
+checked as proposed, and so are its claims, `CONCEPT.proposed.als`. It becomes the entry once the owner
+[accepts](acceptance.md) it.

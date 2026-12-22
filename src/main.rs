@@ -6,9 +6,11 @@
 // removes this line, and the compiler then finds what nothing uses.
 #![allow(dead_code, unused_imports)]
 
+mod acceptance;
 mod claim;
 mod concept;
 mod page;
+mod question;
 mod shared;
 mod syncs;
 mod wall;

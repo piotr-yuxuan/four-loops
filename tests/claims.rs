@@ -238,5 +238,6 @@ fn claims_open_no_file_of_the_project() {
     project.write("src/shelf/loan.als", "sig Loan {}\n");
     let run = project.run(&["check"], "");
     assert_eq!(run.code(), 1, "{}", run.stdout());
-    assert!(run.stdout().starts_with("error: claim: src/shelf/CONCEPT.als"), "{}", run.stdout());
+    let refused = |line: &str| line.starts_with("error: claim: src/shelf/CONCEPT.als");
+    assert!(run.stdout().lines().any(refused), "{}", run.stdout());
 }
