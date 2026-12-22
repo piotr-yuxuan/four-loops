@@ -143,7 +143,12 @@ pub fn answer(project: &Project, id: &str) -> Result<u8, Stop> {
     if let Some(recommendation) = question.after().filter(|_| kept.answer.is_some()) {
         terminal::show(&format!("\nYour answer is kept. {recommendation}"));
         println!("\nEnter keeps your answer; another one replaces it, and `not yet` opens the question again.");
-        if let Some(again) = typed(question)? {
+        // The same choice without words agrees with the answer kept, words included.
+        let agrees = |again: &Question| match (&again.answer, &kept.answer) {
+            (Some(again), Some(kept)) => again.choice == kept.choice && again.words.is_none(),
+            _ => false,
+        };
+        if let Some(again) = typed(question)?.filter(|again| !agrees(again)) {
             keep(project, id, &kept, &again)?;
             kept = again;
         }

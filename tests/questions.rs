@@ -115,6 +115,15 @@ fn another_choice_replaces_the_answer_after_the_recommendation() {
 }
 
 #[test]
+fn the_same_choice_after_the_recommendation_keeps_the_words() {
+    let project = project();
+    answer(&project, &["1, I never keep two copies", "1"]);
+    assert_eq!(choice(&project), Some(("1".into(), Some("I never keep two copies".into()))));
+    answer(&project, &["1, I never keep two copies", "1, nor three"]);
+    assert_eq!(choice(&project), Some(("1".into(), Some("nor three".into()))), "new words replace them");
+}
+
+#[test]
 fn a_line_typed_before_the_recommendation_is_shown_replaces_nothing() {
     let project = project();
     let screen = answer(&project, &["2, Bob buys his own\n1"]).stdout();

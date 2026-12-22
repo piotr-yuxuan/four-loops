@@ -80,8 +80,9 @@ choice, then words if they like, such as `1, I start things again quickly.` What
 | `not yet` | Leaves the question open, or opens it again. |
 | anything else, an empty line included | Changes nothing. |
 
-After the recommendation it takes a second line. An empty line, the end of the input or a line that is no answer
-keeps the answer; another answer replaces it, its words included; `not yet` opens the question again.
+After the recommendation it takes a second line. An empty line, the end of the input, a line that is no answer or
+the same choice without words keeps the answer and its words; another answer replaces it, its words included;
+`not yet` opens the question again.
 
 The owner may answer again a question that is already answered. That is also how they confirm an answer that an agent
 relayed: `relayed` then goes.
