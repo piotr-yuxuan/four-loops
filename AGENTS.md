@@ -16,6 +16,8 @@ calls it.
 The folders are filled one plan after another: *Layout*, at the end, gives the tree as it is. A folder
 that holds its entry alone still waits for its code.
 
+Before you write in `docs/` or in `tests/`, read the `CLAUDE.md` of that folder.
+
 <!-- four-loops:page: written by `four-loops page` from the CONCEPT.md files; edit those, not this -->
 ## The words of this project
 
@@ -93,11 +95,13 @@ a dated page of `docs/explanation/`:
 - **hyperfine**, for time.
 - **heaptrack**, for memory: `heaptrack --record-only -o target/heaptrack <command>`, then
   `heaptrack_print target/heaptrack.zst`. Without `--record-only` it opens a window and waits.
-  Valgrind's **massif** does the same more slowly: `--massif-out-file=target/massif.out`. Linux only.
+  Valgrind's **massif** does the same more slowly:
+  `valgrind --tool=massif --massif-out-file=target/massif.out <command>`. Linux only.
 
 To judge the tests of a concept:
 
-- **cargo-mutants**: `TMPDIR=/var/tmp cargo mutants --test-tool nextest -o target -f 'src/<concept>/**'`.
+- **cargo-mutants**, in a temporary folder of its own, removed afterwards:
+  `(d=$(mktemp -d /var/tmp/mutants.XXXXXX) && trap 'rm -rf "$d"' EXIT && TMPDIR="$d" cargo mutants --test-tool nextest -o target -f 'src/<concept>/**')`.
   Use **nextest** for this alone: it runs each test in a process of its own, and each one that needs
   Alloy then compiles the Java runner again.
 
