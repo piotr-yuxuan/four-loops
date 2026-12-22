@@ -59,7 +59,7 @@ The first word of `what` is the part of the tool by which the journal counts.
 | `remark kept` | The agent [said why](advice.md#saying-why-a-name-stays) the name stays; `said` is the reason. |
 | `remark unanswered` | The agent was asked, and ended its turn again with the name there and no reason. |
 | `remark dropped` | The edit on which the remark was given was never made, as [the file tells](advice.md#at-the-end-of-a-turn). |
-| `word asked` | Somebody [asked](advice.md#asking) what a word means; `word` is the word or the phrase. |
+| `word asked` | Somebody [asked](advice.md#asking) what a word means; `word` is the word or the phrase. To [list every name](advice.md#without-a-word) asks no word, and is not recorded. |
 | `claim broken` | [A claim](claims.md) breaks that did not break before; `name` is the claim, `said` the counterexample. |
 | `claim holds` | A claim that broke holds again. |
 | `question asked` | [A question](questions.md) is put to the owner, or an answer is taken back by `not yet`; `name` is its id, `concept` its subject, `said` where it came from. |

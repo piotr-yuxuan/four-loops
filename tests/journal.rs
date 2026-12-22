@@ -139,6 +139,15 @@ fn each_act_run_through_the_binary_leaves_its_line() {
     assert_eq!(lines(&project), expected);
 }
 
+#[test]
+fn listing_every_name_is_not_a_word_asked() {
+    let project = project();
+    assert_ne!(project.ok(&["ask"]), "", "there are names to list");
+    assert_eq!(whats(&project), [] as [&str; 0]);
+    project.ok(&["ask", "outcome"]);
+    assert_eq!(whats(&project), ["word asked"]);
+}
+
 /// A new concept has no entry yet: its proposal gives its title.
 #[test]
 fn a_proposal_of_a_new_concept_is_recorded_by_its_title() {
