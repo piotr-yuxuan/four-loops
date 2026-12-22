@@ -125,5 +125,6 @@ The line begins with `removed:` for a configuration that would hold no rule any 
 alone; when all are, it says so. `four-loops accept` does the same after each acceptance, and so does the owner's no to
 a concept that was only proposed.
 
-It writes nothing at all, says why and exits 1 when a `CONCEPT.md` does not read, or when the markers of the
-page are [not one pair](page.md#where-the-page-stands).
+It writes nothing at all, says why and exits 1 when a `CONCEPT.md` does not read, when the markers of the
+page are [not one pair](page.md#where-the-page-stands), or when a link stands [where it would
+write](page.md#the-file-of-a-folder).

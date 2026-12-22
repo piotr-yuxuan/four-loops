@@ -573,6 +573,7 @@ fn settings_that_do_not_parse_and_links_are_left_as_they_are() {
         ("AGENTS.md", "../elsewhere.md", "AGENTS.md"),
         (SETTINGS, "../elsewhere/mine.json", SETTINGS),
         (".claude", "elsewhere", SETTINGS),
+        ("src/run/CLAUDE.md", "../../elsewhere/mine.md", "src/run/CLAUDE.md"),
     ] {
         let project = Project::new();
         project.write("elsewhere/mine.md", "Mine.\n");

@@ -42,7 +42,8 @@ pub fn write(project: &Project) -> Result<Vec<OutOfStep>, Stop> {
     Ok(files)
 }
 
-/// All that is to be written again; nothing while an entry does not read, or while the page has no place.
+/// All that is to be written again; nothing while an entry does not read, or while the page or a folder's file has no
+/// place.
 pub fn out_of_step(project: &Project) -> Result<Vec<OutOfStep>, Stop> {
     let unread = |found: &Found| -> String {
         let problems = found.written.iter().filter_map(|entry| entry.as_ref().err()).flatten();
@@ -62,7 +63,7 @@ pub fn out_of_step(project: &Project) -> Result<Vec<OutOfStep>, Stop> {
 }
 
 /// The page and the folders' files that are not what the entries give, but for the line of an entry that does not read;
-/// or why the page has no place.
+/// or why one of these files has no place.
 pub fn pages(project: &Project) -> Result<Vec<OutOfStep>, Stop> {
     let host = host(project).map_err(Stop::Refused)?;
     let (written, page) = (project.text(&host)?.unwrap_or_default(), words(project));
@@ -87,6 +88,13 @@ pub fn pages(project: &Project) -> Result<Vec<OutOfStep>, Stop> {
     for (found, file) in folder_files(project) {
         let written = project.text(&file)?.unwrap_or_default();
         let text = page::folder_file(concept::FILE, &written);
+        if text != written && project.root.join(&file).is_symlink() {
+            // What it leads to may serve others, and a file in its place would part from that unseen.
+            return Err(Stop::Refused(format!(
+                "{file} is a link, and lacks the line `@{}`: put a file in its place",
+                concept::FILE
+            )));
+        }
         if text != written {
             files.push(OutOfStep { file, text: Some(text), awaits: revised(found) });
         }

@@ -138,6 +138,48 @@ fn a_host_that_is_a_link_stays_one() {
     assert_eq!(project.read("CLAUDE.md"), format!("# A library\n\n{page}"));
 }
 
+/// What such a link leads to may serve other projects, and a copy in its place would drift from it.
+#[test]
+fn a_link_that_the_page_cannot_be_written_through_stops_page_and_fails_the_check() {
+    let elsewhere = tempfile::tempdir().unwrap();
+    let ours = elsewhere.path().join("ours.md");
+    std::fs::write(&ours, "Ours.\n").unwrap();
+    for (link, to, reason) in [
+        (HOST, ours.to_str().unwrap(), "is a link out of the project: put a file in its place"),
+        (HOST, "nowhere.md", "is a link out of the project: put a file in its place"),
+        (FOLDER_FILE, "AGENTS.md", "is a link, and lacks the line `@CONCEPT.md`: put a file in its place"),
+    ] {
+        let project = accepted();
+        project.write("src/shelf/AGENTS.md", "Mind the books.\n");
+        remove(&project, link);
+        remove(&project, "src/loan/CLAUDE.md");
+        std::os::unix::fs::symlink(to, project.root().join(link)).unwrap();
+        assert_eq!(said(&project, 1), [format!("error: page: {link} {reason}")]);
+        let run = project.run(&["page"], "");
+        assert_eq!((run.code(), run.stdout()), (1, String::new()));
+        assert_eq!(run.stderr(), format!("error: nothing is written: {link} {reason}\n"));
+        // An acceptance stands all the same, and says it.
+        edit(&project, ENTRY, "Keep books", "Hide books");
+        let screen = accept(&project, &["yes"]);
+        assert!(screen.contains("Accepted: Shelf.") && screen.contains(&format!("{link} {reason}")), "{screen}");
+        assert_eq!(std::fs::read_link(project.root().join(link)).unwrap(), std::path::Path::new(to));
+        assert_eq!(project.read("src/shelf/AGENTS.md"), "Mind the books.\n");
+        assert_eq!(std::fs::read_to_string(&ours).unwrap(), "Ours.\n");
+        assert!(!project.root().join("src/loan/CLAUDE.md").exists(), "nothing at all is written");
+    }
+}
+
+#[test]
+fn a_folders_file_that_is_a_link_and_imports_the_entry_is_in_step() {
+    let project = accepted();
+    remove(&project, FOLDER_FILE);
+    project.write("src/shelf/AGENTS.md", "Mind the books.\n@CONCEPT.md\n");
+    std::os::unix::fs::symlink("AGENTS.md", project.root().join(FOLDER_FILE)).unwrap();
+    assert_eq!(said(&project, 0), Vec::<String>::new());
+    project.ok(&["page"]);
+    assert!(project.root().join(FOLDER_FILE).is_symlink());
+}
+
 #[test]
 fn marks_that_are_no_pair_stop_page_and_fail_the_check() {
     let project = accepted();
