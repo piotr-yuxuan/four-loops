@@ -23,7 +23,7 @@ use std::fmt::Write;
 
 use serde::{Deserialize, Serialize};
 
-use super::alloy::{Answer, Failure, Formula, Runner, Setup};
+use super::alloy::{Failure, Formula, Runner, Setup, Solution};
 use super::counterexample;
 use super::description::{Assertion, Description, Warning};
 use super::sentence;
@@ -280,10 +280,10 @@ impl<'a> Checks<'a> {
 
     /// Runs a command; after a timeout, starts the runner again and answers None, undecided.
     /// Each instance found tells apart the pairs whose values it separates.
-    fn ask(&mut self, kind: Kind, formula: Formula, scope: u32) -> Result<Option<Answer>, Failure> {
+    fn ask(&mut self, kind: Kind, formula: Formula, scope: u32) -> Result<Option<Solution>, Failure> {
         *self.report.runs.entry(kind.word().to_owned()).or_default() += 1;
         let answer = self.runner.run(formula, scope);
-        if let Ok(Answer { probes, .. }) = &answer
+        if let Ok(Solution { probes, .. }) = &answer
             && !probes.is_empty()
         {
             self.pairs = alike(&self.pairs, probes);

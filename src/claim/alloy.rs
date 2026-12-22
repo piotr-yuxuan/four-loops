@@ -220,9 +220,9 @@ pub enum Formula<'a> {
     Predicate(usize),
 }
 
-/// What came of a command.
+/// What Alloy finds for a command.
 #[derive(Debug, Deserialize)]
-pub struct Answer {
+pub struct Solution {
     /// Whether it found an instance.
     pub found: bool,
     /// The value of each probe in that instance, as a digest.
@@ -334,7 +334,7 @@ impl Runner {
     }
 
     /// Asks one formula, at a scope; see [`Failure::Deadline`].
-    pub fn run(&mut self, formula: Formula, scope: u32) -> Result<Answer, Failure> {
+    pub fn run(&mut self, formula: Formula, scope: u32) -> Result<Solution, Failure> {
         let scope = scope.to_string();
         match formula {
             Formula::Expression(expression) => self.request(&["run", &scope, expression]),
@@ -349,7 +349,7 @@ impl Runner {
     }
 
     /// Runs one of the claims' own commands, as declared, by its index in the description.
-    pub fn command(&mut self, index: usize) -> Result<Answer, Failure> {
+    pub fn command(&mut self, index: usize) -> Result<Solution, Failure> {
         self.request(&["command", &index.to_string()])
     }
 }
