@@ -68,6 +68,49 @@ fn a_contradiction_is_found_and_its_facts_named_by_their_lines() {
     }
 }
 
+/// The facts named are those that conflict, and each is needed: the declarations and the other facts take no part.
+#[test]
+fn the_facts_that_take_no_part_in_a_contradiction_are_not_named() {
+    let found = found(
+        "sig Book {}\nsig Shelf { holds: set Book }\nfact Books { some Book }\n\
+         fact Lent {\n  all b: Book | lone holds.b\n  some Shelf\n}\nfact None { no Shelf }\n",
+    );
+    assert_eq!(
+        found,
+        ["consistent: the claims: no instance satisfies every fact up to scope 5; with the declarations, these \
+          conflict: src/shelf/CONCEPT.als:6 some Shelf; src/shelf/CONCEPT.als:8 no Shelf"]
+    );
+}
+
+#[test]
+fn declarations_that_allow_nothing_are_told_so() {
+    assert_eq!(
+        found("sig B {}\none sig A { f: one B } { no f }\nfact { lone B }\n"),
+        ["consistent: the claims: no instance satisfies every fact up to scope 5; the declarations alone allow none"]
+    );
+}
+
+/// Twelve pigeons in eleven holes: no search settles in time whether they fit.
+fn pigeons() -> String {
+    let ones = |name: &str, count: usize| (0..count).map(|n| format!("{name}{n}")).collect::<Vec<_>>().join(", ");
+    let (pigeons, holes) = (ones("P", 12), ones("H", 11));
+    format!(
+        "abstract sig Pigeon {{}}\none sig {pigeons} extends Pigeon {{}}\nabstract sig Hole {{}}\n\
+         one sig {holes} extends Hole {{}}\none sig Loft {{ nests: Pigeon -> lone Hole }}\n\
+         pred fit {{ (all p: Pigeon | one Loft.nests[p]) and (all h: Hole | lone Loft.nests.h) }}\n"
+    )
+}
+
+/// The contradiction is seen at once; which facts make it asks whether the pigeons fit, which is not known in time.
+#[test]
+fn a_contradiction_stays_one_when_its_facts_are_not_found_in_time() {
+    let claims = format!("{}sig A {{}}\nfact {{ some A }}\nfact {{ no A }}\nfact {{ fit }}\n", pigeons());
+    let run = project(&claims, "\n[claims]\ntimeout = 3\n").run(&["check"], "");
+    let said = "consistent: the claims: no instance satisfies every fact up to scope 5; which facts conflict was not \
+                found in time";
+    assert_eq!(findings(&run), [said]);
+}
+
 #[test]
 fn a_vacuous_signature_is_named() {
     let found = found("sig A {}\nsig B { f: set A }\nfact { no B }\n");

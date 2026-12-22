@@ -112,7 +112,7 @@ them.
 
 | Check | Subject | Passes when | Runs |
 |---|---|---|---|
-| consistent | the claims as a whole | an instance satisfies every fact | one; when none fits the scope, one more at `confirm_scope`, which names the facts that conflict when there is no instance there either |
+| consistent | the claims as a whole | an instance satisfies every fact | one; when none fits the scope, one more at `confirm_scope`; when there is none there either, one for each fact, to find those that conflict |
 | not vacuous | each signature that may be empty, each field, each function without parameters | some instance has it non-empty | one for all; one per subject only when that one finds nothing |
 | | each predicate with parameters that no `run` names | some values satisfy it | one per predicate |
 | distinct | each pair of fields, functions without parameters or subset signatures of the same type | some instance gives them different values | none for a pair that an earlier instance told apart; then one per round, until no instance separates any pair that is left |
@@ -127,7 +127,15 @@ them.
   `check` whose scope leaves nothing to try, such as `check EndsOnce for 0`, finds no counterexample, and
   passes without a word.
 - A **consistency check that fails stops the rest**: with no instance at all, every other verdict
-  would be empty.
+  would be empty. It names facts that no instance satisfies together, each of them needed. The declarations, and the
+  facts that stand after one in braces, hold throughout and are not named:
+
+  ```console
+  error: claim: src/shelf/CONCEPT.als: consistent: the claims: no instance satisfies every fact up to scope 5; with the declarations, these conflict: src/shelf/CONCEPT.als:5 some Shelf; src/shelf/CONCEPT.als:6 no Shelf
+  ```
+
+  Where no fact is needed, it ends in `the declarations alone allow none`. When the search for these facts passes
+  `timeout`, it may name more than are needed, or say `which facts conflict was not found in time`.
 - A failure of *distinct* means that one idea is declared twice: keep one of the two declarations.
 - **An action that can never happen** makes every claim about it hold for nothing, which is why a
   predicate is checked too. One that a `run` names, as `run finish for 6` does, is left to that

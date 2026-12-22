@@ -3,7 +3,7 @@
 //! The runner is one Java file embedded in this binary. On first use it is compiled with the
 //! JDK's `javac` against the Alloy jar into the cache, then run as one child process for every
 //! item of a check, so that the JVM starts once. A request is one line of tab-separated
-//! words: `load`, `variant`, `probes`, `exec`, `holds`, `command`, `quit`. Each answer is JSON
+//! words: `load`, `variant`, `probes`, `exec`, `holds`, `conflict`, `command`, `quit`. Each answer is JSON
 //! objects, one per line, closed by `{"done":true}`; an object with `error` is a refusal,
 //! such as claims that do not parse, with its position. Standard output carries
 //! the protocol only. A command past its deadline halts the JVM with status 3, which this
@@ -21,14 +21,12 @@ use super::settings::Settings;
 use crate::shared::digest::digest;
 
 const SOURCE: &str = include_str!("java/FourLoopsRunner.java");
-/// Kodkod's MiniSat prover as upstream fixed it, ahead of the jar's copy, whose cores are empty.
-const PROVER: &str = include_str!("java/MiniSatProver.java");
 /// This module, which phrases every request: a change to it may change the answers as much
 /// as a change to the runner may.
 const PROTOCOL: &str = include_str!("alloy.rs");
 const CLASS: &str = "FourLoopsRunner";
 /// The native solvers that Alloy 6.2 loads from a file named by `alloy.native.lib.<name>`.
-const NATIVES: [&str; 3] = ["minisat", "glucose", "minisatprover"];
+const NATIVES: [&str; 2] = ["minisat", "glucose"];
 
 /// Where Java and Alloy are, and how the runner solves.
 #[derive(Debug, Clone)]
@@ -103,10 +101,10 @@ impl Setup {
         digest(format!("{}\n{PROTOCOL}\n{settings}\n{}", self.compiled(), natives.join(",")).as_bytes())
     }
 
-    /// A digest of what the compiled runner depends on: its sources and the jar it was
+    /// A digest of what the compiled runner depends on: its source and the jar it was
     /// compiled against.
     fn compiled(&self) -> String {
-        digest(format!("{SOURCE}{PROVER}\n{}", stamp(&self.jar)).as_bytes())
+        digest(format!("{SOURCE}\n{}", stamp(&self.jar)).as_bytes())
     }
 
     /// Compiles the runner into the cache unless it is there: into a folder of its own, then
@@ -119,17 +117,13 @@ impl Setup {
         std::fs::create_dir_all(&self.cache).map_err(|error| format!("{}: {error}", self.cache.display()))?;
         let building = tempfile::tempdir_in(&self.cache).map_err(|error| error.to_string())?;
         let source = building.path().join(format!("{CLASS}.java"));
-        let prover = building.path().join("MiniSatProver.java");
-        for (file, text) in [(&source, SOURCE), (&prover, PROVER)] {
-            std::fs::write(file, text).map_err(|error| format!("{}: {error}", file.display()))?;
-        }
+        std::fs::write(&source, SOURCE).map_err(|error| format!("{}: {error}", source.display()))?;
         let output = Command::new(&self.javac)
             .args(["--release", "17", "-nowarn", "-encoding", "UTF-8", "-cp"])
             .arg(&self.jar)
             .arg("-d")
             .arg(building.path())
             .arg(&source)
-            .arg(&prover)
             .output()
             .map_err(|error| {
                 format!("cannot run {}: {error}; four-loops needs a JDK 17 or later", self.javac.display())
@@ -223,8 +217,6 @@ pub struct Exec<'a> {
     pub scope: u32,
     /// Trace length: 1 for a static command, 2 for the independence checks, where every fact holds in each state.
     pub steps: u32,
-    /// Whether to ask for the facts that make an unsatisfiable command so.
-    pub core: bool,
     pub formula: Formula<'a>,
 }
 
@@ -355,15 +347,20 @@ impl Runner {
                 return single(self.request(&["holds", exec.module, exec.label, &index.to_string(), &scope])?);
             }
         };
-        single(self.request(&[
-            "exec",
-            exec.module,
-            exec.label,
-            &scope,
-            &steps,
-            if exec.core { "1" } else { "0" },
-            expression,
-        ])?)
+        single(self.request(&["exec", exec.module, exec.label, &scope, &steps, expression])?)
+    }
+
+    /// The facts that no instance satisfies together, once none satisfies them all: the line and the text of each.
+    pub fn conflict(&mut self, module: &str, scope: u32) -> Result<Vec<(usize, String)>, Failure> {
+        #[derive(Deserialize)]
+        struct Fact {
+            line: usize,
+            text: String,
+        }
+        let answer = single(self.request(&["conflict", module, &scope.to_string()])?)?;
+        let facts =
+            Vec::<Fact>::deserialize(&answer["facts"]).map_err(|error| format!("the runner's facts: {error}"))?;
+        Ok(facts.into_iter().map(|fact| (fact.line, fact.text)).collect())
     }
 
     /// Runs one of the module's own commands, as declared, by its index in the description.

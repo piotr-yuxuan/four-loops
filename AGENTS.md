@@ -163,8 +163,7 @@ src/claim/description.rs
 src/claim/keyword.rs the words that Alloy keeps for itself, named where one stands as a name
 src/claim/settings.rs
                      the table `[claims]` of `four-loops.toml`
-src/claim/java/      the runner, one Java file embedded in the binary, and Kodkod's
-                     MiniSat prover as upstream fixed it
+src/claim/java/      the runner, one Java file embedded in the binary
 src/acceptance/      Acceptance: the record of what the owner accepted, how an item stands against it,
                      the lines that a proposal changes
 src/question/        Question: a case with its two endings, the recommendation held back, the answer

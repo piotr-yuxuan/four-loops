@@ -8,7 +8,9 @@ import edu.mit.csail.sdg.ast.Command;
 import edu.mit.csail.sdg.ast.Decl;
 import edu.mit.csail.sdg.ast.Expr;
 import edu.mit.csail.sdg.ast.ExprBinary;
+import edu.mit.csail.sdg.ast.ExprConstant;
 import edu.mit.csail.sdg.ast.ExprHasName;
+import edu.mit.csail.sdg.ast.ExprList;
 import edu.mit.csail.sdg.ast.ExprQt;
 import edu.mit.csail.sdg.ast.ExprUnary;
 import edu.mit.csail.sdg.ast.ExprVar;
@@ -55,8 +57,9 @@ import java.util.TreeMap;
  * load     NAME ROOT              parse a file of claims, describe it, forget every other
  * variant  NAME FROM              the module FROM with every field variable, described
  * probes   NAME FILE              expressions to evaluate in every instance found, NAME TAB EXPR
- * exec     NAME LABEL SCOPE STEPS CORE EXPRESSION; past one step, every fact holds in each
+ * exec     NAME LABEL SCOPE STEPS EXPRESSION; past one step, every fact holds in each
  * holds    NAME LABEL INDEX SCOPE whether some values satisfy the predicate of that index
+ * conflict NAME SCOPE             the facts that no instance satisfies together, when none satisfies them all
  * command  NAME INDEX             the module's own command of that index
  * quit
  * </pre>
@@ -77,7 +80,6 @@ public final class FourLoopsRunner {
 
     private final Map<String, Module> modules = new HashMap<>();
     private final SATFactory solver;
-    private final SATFactory prover;
     private final boolean symbolic;
     private final long timeoutNanos;
     private final String temp;
@@ -90,7 +92,6 @@ public final class FourLoopsRunner {
             chosen = SATFactory.find("sat4j").orElseThrow();
         }
         this.solver = chosen;
-        this.prover = SATFactory.find("minisat.prover").filter(f -> f.isPresent() && f.check() == null).orElse(null);
         this.symbolic = symbolic;
         this.timeoutNanos = timeoutSeconds * 1_000_000_000L;
         this.temp = temp;
@@ -112,7 +113,7 @@ public final class FourLoopsRunner {
         watchdog.setDaemon(true);
         watchdog.start();
         Json natives = new Json();
-        for (String name : new String[] {"minisat", "glucose", "minisatprover"}) {
+        for (String name : new String[] {"minisat", "glucose"}) {
             String file = System.getProperty("alloy.native.lib." + name);
             natives.put(name, file != null && new File(file).isFile() ? file : "jar");
         }
@@ -153,6 +154,7 @@ public final class FourLoopsRunner {
             case "probes" -> OUT.println(probes(words[1], words[2]));
             case "exec" -> OUT.println(exec(words));
             case "holds" -> OUT.println(holds(words[1], words[2], Integer.parseInt(words[3]), Integer.parseInt(words[4])));
+            case "conflict" -> OUT.println(new Json().put("facts", conflict(module(words[1]), Integer.parseInt(words[2]))));
             case "command" -> OUT.println(command(words[1], Integer.parseInt(words[2])));
             default -> OUT.println(new Json().put("error", "unknown request " + words[0]));
         }
@@ -358,17 +360,13 @@ public final class FourLoopsRunner {
      * The options of one command. Partial-instance inference, which tightens bounds from facts
      * of the form `X = e` or `X in e`, is kept for static modules only: without symbolic bounds
      * it would also fix a variable relation from a fact that holds in the first state alone,
-     * and give wrong answers on temporal modules (the sibling study's verification, finding 1);
-     * an unsat core asks for it off too, so that the core names facts rather than the
-     * simplifier's shortcut.
+     * and give wrong answers on temporal modules (the sibling study's verification, finding 1).
      */
-    private A4Options options(SATFactory factory, boolean partial) {
+    private A4Options options(boolean partial) {
         A4Options options = new A4Options();
-        options.solver = factory;
+        options.solver = solver;
         options.tempDirectory = temp;
         options.inferPartialInstance = partial;
-        // Read by the MiniSat prover only: the smallest core, at the price of more solving.
-        options.coreMinimization = 0;
         return options;
     }
 
@@ -397,12 +395,12 @@ public final class FourLoopsRunner {
     }
 
     /** Runs a command to its end, or until the watchdog halts the JVM. */
-    private A4Solution solve(Module module, Command command, SATFactory factory, A4Reporter reporter, boolean core) throws Err {
+    private A4Solution solve(Module module, Command command, A4Reporter reporter) throws Err {
         Version.experimental = symbolic;
         deadline = System.nanoTime() + timeoutNanos;
-        boolean partial = !core && !temporal(module.world());
+        boolean partial = !temporal(module.world());
         try {
-            return TranslateAlloyToKodkod.execute_command(reporter, module.world().getAllReachableSigs(), command, options(factory, partial));
+            return TranslateAlloyToKodkod.execute_command(reporter, module.world().getAllReachableSigs(), command, options(partial));
         } finally {
             deadline = Long.MAX_VALUE;
         }
@@ -412,13 +410,12 @@ public final class FourLoopsRunner {
         Module module = module(words[1]);
         int scope = Integer.parseInt(words[3]);
         int steps = Integer.parseInt(words[4]);
-        boolean core = words[5].equals("1") && prover != null;
-        Expr body = CompUtil.parseOneExpression_fromString(module.world(), words[6]);
+        Expr body = CompUtil.parseOneExpression_fromString(module.world(), words[5]);
         Expr facts = module.world().getAllReachableFacts();
         Command command = steps > 1
                 ? new Command(false, scope, -1, -1, steps, steps, null, body.and(ExprUnary.Op.ALWAYS.make(null, facts)))
                 : new Command(false, scope, -1, -1, null, body.and(facts));
-        return answer(module, words[2], command, core);
+        return answer(module, words[2], command);
     }
 
     /**
@@ -430,19 +427,18 @@ public final class FourLoopsRunner {
         Func predicate = functions(module.world(), module.root()).get(index);
         Expr some = ExprQt.Op.SOME.make(null, null, predicate.decls, predicate.getBody());
         Expr formula = some.and(module.world().getAllReachableFacts());
-        return answer(module, label, new Command(false, scope, -1, -1, null, formula), false);
+        return answer(module, label, new Command(false, scope, -1, -1, null, formula));
     }
 
     /** Runs a command that four-loops made, and tells what came of it. */
-    private Json answer(Module module, String label, Command command, boolean core) throws Exception {
+    private Json answer(Module module, String label, Command command) throws Exception {
         long start = System.nanoTime();
         Sizes sizes = new Sizes();
-        A4Solution solution = solve(module, command, core ? prover : solver, sizes, core);
+        A4Solution solution = solve(module, command, sizes);
         Json json = new Json().put("label", label).put("outcome", solution.satisfiable() ? "sat" : "unsat")
-                .put("ms", (System.nanoTime() - start) / 1_000_000).put("solver", (core ? prover : solver).id())
+                .put("ms", (System.nanoTime() - start) / 1_000_000).put("solver", solver.id())
                 .put("primary", sizes.primary).put("clauses", sizes.clauses);
         if (solution.satisfiable()) json.put("probes", values(module, solution));
-        else if (core) json.put("core", core(module, solution));
         return json;
     }
 
@@ -463,17 +459,36 @@ public final class FourLoopsRunner {
         return values;
     }
 
-    /** The claims' facts in an unsatisfiable run's core: where each starts, and its first line. */
-    private static List<Json> core(Module module, A4Solution solution) {
-        List<Json> parts = new ArrayList<>();
-        for (Pos pos : solution.highLevelCore().a) {
-            if (!own(pos.filename, module.root())) continue;
-            String text = module.sources().get(pos.filename);
-            String excerpt = text == null ? "" : pos.substring(text);
-            String first = excerpt == null ? "" : excerpt.strip().lines().findFirst().orElse("");
-            parts.add(new Json().put("file", pos.filename).put("line", pos.y).put("column", pos.x).put("text", first));
+    /**
+     * The claims' facts that no instance satisfies together, each with its line and its first line: one is left out for
+     * good when the rest still have no instance. The declarations, and the facts of a library, hold throughout. An unsat
+     * core would name them all where two are plainly opposed, since Kodkod then answers before any search that a core
+     * could be read from. Past the deadline of one command, the facts not yet tried stay.
+     */
+    private List<Json> conflict(Module module, int scope) throws Err {
+        Expr library = ExprConstant.TRUE;
+        List<Expr> kept = new ArrayList<>();
+        for (CompModule part : module.world().getAllReachableModules()) for (Pair<String, Expr> fact : part.getAllFacts()) {
+            Expr stated = fact.b.deNOP();
+            if (!own(part.span().filename, module.root())) library = library.and(stated);
+            else if (stated instanceof ExprList list && list.op == ExprList.Op.AND) kept.addAll(list.args);
+            else kept.add(stated);
         }
-        return parts;
+        long start = System.nanoTime();
+        for (Expr fact : List.copyOf(kept)) {
+            if (System.nanoTime() - start > timeoutNanos) break;
+            List<Expr> rest = new ArrayList<>(kept);
+            rest.remove(fact);
+            Expr formula = library.and(ExprList.make(null, null, ExprList.Op.AND, rest));
+            if (!solve(module, new Command(false, scope, -1, -1, null, formula), A4Reporter.NOP).satisfiable()) kept = rest;
+        }
+        List<Json> facts = new ArrayList<>();
+        for (Expr fact : kept) {
+            Pos span = fact.span();
+            String text = span.substring(module.sources().get(span.filename));
+            facts.add(new Json().put("line", span.y).put("text", text.strip().lines().findFirst().orElse("")));
+        }
+        return facts;
     }
 
     /** Runs one of the module's own commands, as written, so that a deadline costs that one alone. */
@@ -481,7 +496,7 @@ public final class FourLoopsRunner {
         Module module = module(name);
         Command command = module.world().getAllCommands().get(index);
         long start = System.nanoTime();
-        A4Solution solution = solve(module, command, solver, A4Reporter.NOP, false);
+        A4Solution solution = solve(module, command, A4Reporter.NOP);
         Json json = new Json().put("label", command.label).put("check", command.check).put("expects", command.expects)
                 .put("outcome", solution.satisfiable() ? "sat" : "unsat").put("ms", (System.nanoTime() - start) / 1_000_000);
         if (solution.satisfiable()) json.put("case", found(module, command, solution));

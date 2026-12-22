@@ -1,6 +1,6 @@
 //! The Alloy checks of a file of claims, derived from its structure:
 //!
-//! - consistent: an instance of every fact exists; when none does, the facts of an unsat core;
+//! - consistent: an instance of every fact exists; when none does, the facts that conflict;
 //! - not vacuous: each signature, field and parameterless function can be non-empty, tried
 //!   jointly first, then one by one only when the joint run fails; some values satisfy each
 //!   predicate with parameters, but one that a `run` names, which that command judges;
@@ -138,7 +138,8 @@ impl Report {
         for verdict in self.verdicts.iter_mut().filter(|verdict| !verdict.conflicts.is_empty()) {
             let facts: Vec<String> =
                 verdict.conflicts.iter().map(|(line, text)| format!("{path}:{line} {text}")).collect();
-            write!(verdict.detail, "; these conflict: {}", facts.join("; ")).expect("a string takes any text");
+            write!(verdict.detail, "; with the declarations, these conflict: {}", facts.join("; "))
+                .expect("a string takes any text");
         }
         self
     }
@@ -299,22 +300,24 @@ impl<'a> Checks<'a> {
     /// the distinctness check removes its own, in [`Checks::separate`].
     fn ask(&mut self, kind: Kind, command: &Exec) -> Result<Option<Value>, Failure> {
         *self.report.runs.entry(kind.word().to_owned()).or_default() += 1;
-        match self.runner.exec(command) {
-            Ok(answer) => {
-                self.report.clauses += answer["clauses"].as_u64().unwrap_or(0);
-                let reuse = kind != Kind::Distinct && command.module == "main" && self.context.setup.settings.shortcuts;
-                if reuse && satisfiable(&answer) {
-                    let apart = told_apart(&self.pairs, &self.probes, &answer["probes"]);
-                    self.report.reused += apart.len();
-                    self.pairs = &self.pairs - &apart;
-                }
-                Ok(Some(answer))
+        let answer = self.runner.exec(command);
+        if let Ok(answer) = &answer {
+            self.report.clauses += answer["clauses"].as_u64().unwrap_or(0);
+            let reuse = kind != Kind::Distinct && command.module == "main" && self.context.setup.settings.shortcuts;
+            if reuse && satisfiable(answer) {
+                let apart = told_apart(&self.pairs, &self.probes, &answer["probes"]);
+                self.report.reused += apart.len();
+                self.pairs = &self.pairs - &apart;
             }
-            Err(Failure::Deadline) => {
-                self.restart()?;
-                Ok(None)
-            }
-            Err(error) => Err(error),
+        }
+        self.in_time(answer)
+    }
+
+    /// What the runner answered; none past a deadline, after which it is started again.
+    fn in_time<T>(&mut self, answer: Result<T, Failure>) -> Result<Option<T>, Failure> {
+        match answer {
+            Err(Failure::Deadline) => self.restart().map(|()| None),
+            answer => answer.map(Some),
         }
     }
 
@@ -346,7 +349,7 @@ impl<'a> Checks<'a> {
         steps: u32,
     ) -> Result<Option<bool>, Failure> {
         for scope in self.scopes() {
-            match self.ask(kind, &Exec { module, label, formula, scope, steps, core: false })? {
+            match self.ask(kind, &Exec { module, label, formula, scope, steps })? {
                 None => return Ok(None),
                 Some(answer) if satisfiable(&answer) => return Ok(Some(true)),
                 Some(_) => {}
@@ -372,52 +375,30 @@ impl<'a> Checks<'a> {
         format!("undecided: a command passed its deadline of {} s", self.context.setup.settings.timeout)
     }
 
-    /// An instance of every fact, at the scope, then at the confirming scope with an unsat
-    /// core when none fits the scope: facts may need more atoms than the scope gives. A run
-    /// past its deadline leaves the verdict undecided, whatever the run before it found.
+    /// An instance of every fact, at the scope, then at the confirming scope: facts may need more atoms than
+    /// the scope gives. When there is none, the facts that conflict.
     fn consistent(&mut self) -> Result<bool, Failure> {
-        let settings = &self.context.setup.settings;
-        let mut found = None;
-        let mut asks = vec![(settings.scope, false)];
-        asks.push((self.reached(), true));
-        let mut answer = Value::Null;
-        for (scope, core) in asks {
-            let command = Exec {
-                module: "main",
-                label: "consistent",
-                formula: Formula::Expression("some univ or no univ"),
-                scope,
-                steps: 1,
-                core,
-            };
-            match self.ask(Kind::Consistent, &command)? {
-                None => {
-                    found = None;
-                    break;
-                }
-                Some(reply) => {
-                    found = Some(satisfiable(&reply));
-                    answer = reply;
-                }
+        let formula = Formula::Expression("some univ or no univ");
+        let found = self.confirmed(Kind::Consistent, "main", "consistent", formula, 1)?;
+        let mut conflicts = Vec::new();
+        let detail = match found {
+            Some(true) => String::new(),
+            None => self.undecided(),
+            Some(false) => {
+                let scope = self.reached();
+                let conflict = self.runner.conflict("main", scope);
+                let facts = self.in_time(conflict)?;
+                let why = match &facts {
+                    None => "; which facts conflict was not found in time",
+                    Some(facts) if facts.is_empty() => "; the declarations alone allow none",
+                    Some(_) => "",
+                };
+                conflicts = facts.unwrap_or_default();
+                format!("no instance satisfies every fact up to scope {scope}{why}")
             }
-            if found == Some(true) {
-                break;
-            }
-        }
-        let Some(found) = found else {
-            let detail = self.undecided();
-            self.verdict(Kind::Consistent, "the claims", Outcome::Undecided, detail);
-            return Ok(false);
         };
-        let scope = self.reached();
-        let detail =
-            if found { String::new() } else { format!("no instance satisfies every fact up to scope {scope}") };
-        let core = answer["core"].as_array().into_iter().flatten().filter_map(|part| {
-            let line = usize::try_from(part["line"].as_u64()?).ok()?;
-            Some((line, part["text"].as_str().unwrap_or_default().to_owned()))
-        });
-        self.verdict(Kind::Consistent, "the claims", Outcome::of(found), detail).conflicts = core.collect();
-        Ok(found)
+        self.verdict(Kind::Consistent, "the claims", Outcome::confirmed(found), detail).conflicts = conflicts;
+        Ok(found == Some(true))
     }
 
     /// Every signature that may be empty, every field and every parameterless function,
@@ -439,7 +420,6 @@ impl<'a> Checks<'a> {
                 formula: Formula::Expression(&joint.join(" and ")),
                 scope: self.context.setup.settings.scope,
                 steps: 1,
-                core: false,
             };
             if self.ask(Kind::NotVacuous, &command)?.as_ref().is_some_and(satisfiable) {
                 self.verdict(Kind::NotVacuous, format!("{} declarations at once", subjects.len()), Outcome::Passed, "");
@@ -545,14 +525,8 @@ impl<'a> Checks<'a> {
                 .map(|&(a, b)| format!("{} != {}", self.probes[a].expression, self.probes[b].expression))
                 .collect();
             let expression = differ.join(" or ");
-            let command = Exec {
-                module: "main",
-                label: "distinct",
-                formula: Formula::Expression(&expression),
-                scope,
-                steps: 1,
-                core: false,
-            };
+            let command =
+                Exec { module: "main", label: "distinct", formula: Formula::Expression(&expression), scope, steps: 1 };
             let answer = match self.ask(Kind::Distinct, &command)? {
                 None => return Ok(false),
                 Some(answer) if !satisfiable(&answer) => return Ok(true),
