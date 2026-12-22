@@ -49,7 +49,7 @@ $ make natives
 $ make install
 ...
 linked: /home/me/.local/share/four-loops
-checked without a development shell: claims: 5 of 5 checks passed in 165 ms, minisat with optimised natives, ...
+checked without a development shell: claims: 14 of 14 checks passed in 427 ms, minisat with optimised natives, ...
 ```
 
 `make natives` may be left out. It builds optimised solvers for Alloy, on Linux, in several minutes,
@@ -62,7 +62,7 @@ Alloy](speed-up-alloy.md)).
    in `~/.cargo/bin`, which must then be on your `PATH`.
 2. It links Alloy, a JDK and the optimised solvers in your data folder, `~/.local/share/four-loops/`,
    where `four-loops` finds them. The links to Alloy and to the JDK also keep Nix from collecting the two as
-   garbage. It then checks the claim of a small project, kept in the folder `check/` beside them, with
+   garbage. It then checks the claims of a new project, which `four-loops init` makes in a temporary folder, with
    nothing set in the environment, and fails if that does not pass.
 
 Where the solvers are not built, it says so, and Alloy runs with its own: run `make natives`, then

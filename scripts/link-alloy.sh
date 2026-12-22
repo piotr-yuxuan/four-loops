@@ -9,10 +9,9 @@
 #   alloy    Alloy 6.2, whose jar is alloy/share/alloy/alloy6.jar
 #   jdk      a JDK 21
 #   natives  the optimised solvers of these sources, once `make natives` has built them
-#   check/   a small project, which stays there
 # The first two come from the nixpkgs that flake.nix pins, by links that hold them against Nix's
-# collection of garbage. It ends by checking the claim of check/ with the installed binary, in an
-# environment that names no Alloy, and fails when that does not pass. Without nix it links nothing,
+# collection of garbage. It ends by checking the claims of a new project, as `four-loops init` gives
+# it, with the installed binary, in an environment that names no Alloy, and fails when that does not pass. Without nix it links nothing,
 # says so, and succeeds: the binary works, and the variables can still name an Alloy.
 set -euo pipefail
 
@@ -52,55 +51,12 @@ else
 fi
 echo "linked: $data"
 
-mkdir -p "$data/check/src/shelf"
-cat >"$data/check/four-loops.toml" <<'EOF'
-# The project that `make install` of four-loops checks to see that Alloy runs.
-concepts = "src"
-syncs = "src/syncs"
-shared = "src/shared"
-EOF
-cat >"$data/check/src/shelf/CONCEPT.md" <<'EOF'
-# Shelf
-
-## Purpose
-
-Give each book one place, so that whoever looks for it knows where to go.
-
-## Operational principle
-
-After a book is placed on a shelf, whoever looks for it finds it there, and on no other shelf.
-
-## State
-
-- For each shelf: the books that stand on it.
-
-## Actions
-
-- place (book, shelf): the book stands on this shelf, and on no other.
-
-## What it is not
-
-A record of who borrowed a book.
-
-## Done here and nowhere else
-
-Deciding where a book stands.
-EOF
-cat >"$data/check/src/shelf/CONCEPT.als" <<'EOF'
-sig Shelf { holds: set Book }
-sig Book {}
-fact OnePlace { all b: Book | lone holds.b }
-
--- "whoever looks for it finds it there, and on no other shelf"
-assert Placed { all disj s, t: Shelf | no s.holds & t.holds }
-check Placed for 4
-EOF
-
-# The page of the small project, whose lack would fail its check whatever Alloy says.
-(cd "$data/check" && "$binary" page >/dev/null)
-if ! output="$(cd "$data/check" && env -i HOME="$HOME" XDG_DATA_HOME="$base" "$binary" check --fresh 2>&1)" \
+check="$(mktemp -d)"
+trap 'rm -r "$check"' EXIT
+(cd "$check" && "$binary" init rust >/dev/null)
+if ! output="$(cd "$check" && env -i HOME="$HOME" XDG_DATA_HOME="$base" "$binary" check --fresh 2>&1)" \
   || ! grep -q "^claims: .* checks passed .*$solvers" <<<"$output"; then
-  echo "$0: $binary does not check the claim of $data/check$solvers:" >&2
+  echo "$0: $binary does not check the claims of a new project$solvers:" >&2
   echo "$output" >&2
   exit 1
 fi
