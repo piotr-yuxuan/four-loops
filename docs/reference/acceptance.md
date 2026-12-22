@@ -129,15 +129,14 @@ After each acceptance, what is made from the entries is written again, as [`four
 page`](commands.md#page) does. When that cannot be, such as while another entry does not read, it says so, and
 the acceptance stands.
 
-It ends with the line that keeps in git what was accepted, and each file made from the entries that the last commit does
-not hold as it stands, whoever wrote it, but for one that git ignores. Whatever else is staged stays so. Until the line
-is run, no other worktree has any of this. For several concepts, the title of the commit counts them and its body names
+It ends with the line that keeps in git what was accepted and what was written with it, whatever is staged. Until that
+is committed, no other worktree has it. For several concepts, the title of the commit counts them and its body names
 them. A record removed since it did not read is no concept: the commit says `Remove a record that does not read`, in its
 title when that is all, else in its body.
 
-What is made from the entries speaks of every concept of the project, and `check` would fail wherever the page came
-without the entries that it names. So where the line holds such a file, it adds the entry and the claims of each other
-concept that the last commit does not hold yet, or the proposals of one that is only proposed. This accepts nothing: such a concept awaits the owner as
+What is written again speaks of every concept of the project, and `check` would fail wherever the page came without the
+entries that it names. So the line then adds the entry and the claims of each other concept that the last commit does
+not hold yet, or the proposals of one that is only proposed. This accepts nothing: such a concept awaits the owner as
 before, now in every worktree. The body of the commit names it, as in `Add what the page names too: Queue`. The line
 holds nothing else: neither a proposal that changes an entry, nor an entry that was committed and edited since.
 
