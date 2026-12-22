@@ -168,8 +168,9 @@ src/syncs/           the synchronizations, one file per reaction: `check.rs`, al
                      found out of step; `entry_accepted.rs`, `accept` and `decline`, and `after`, all that
                      follows from an acceptance; `question_answered.rs`, `question`;
                      `terminal.rs`, the owner's prompt; `command_line.rs`, the verbs
-src/shared/          values without meaning: days, digests, paths, lines typed, files read,
-                     found and written, the syntax trees of sources
+src/shared/          values without meaning: days, digests, paths, lines typed, sentences, files read,
+                     found and written, the words of names, the syntax trees of sources and the names
+                     at their top level
 docs/                tutorials, how-to guides, reference, explanation (Diátaxis), and the
                      decisions about the tool; `book/` is the design of the two books
 tests/               integration tests, and the specification of a real project as a fixture
