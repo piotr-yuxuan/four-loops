@@ -43,13 +43,21 @@ pub struct Entry {
     pub operational_principle: String,
     pub state: String,
     pub actions: String,
-    pub words: Vec<String>,
+    pub words: Vec<Word>,
     pub avoided: Vec<Avoided>,
     pub not: String,
     pub done_here: String,
     pub generic_over: Option<String>,
     /// The words of the whole text, in which a sentence is looked for.
     text: String,
+}
+
+/// A word or a phrase to use.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Word {
+    pub word: String,
+    /// What it means here, where the entry says so.
+    pub meaning: Option<String>,
 }
 
 /// A word or a phrase to avoid.
@@ -75,6 +83,12 @@ pub fn title(text: &str) -> Option<&str> {
     Some(title.heading).filter(|heading| !heading.is_empty())
 }
 
+/// Whether a line of an entry decides to what the lines below it belong: the heading of a section, or a mark
+/// that opens or closes a fenced block.
+pub fn divides(line: &str) -> bool {
+    heading(line).is_some_and(|(level, _)| level > 1) || fence_marks(line).is_some()
+}
+
 impl Entry {
     /// Reads an entry, or gives all that is wrong with it, in the order of its lines.
     pub fn read(text: &str) -> Result<Entry, Vec<Problem>> {
@@ -82,11 +96,11 @@ impl Entry {
         let (title, sections) = outline(text);
         let mut problems = misplaced(&title, &sections);
         let section = |heading: &str| sections.iter().find(|section| section.is(heading));
-        let words = bullets(section(WORDS_TO_USE), &mut problems, |bullet| {
-            if bullet.contains(':') {
-                return Err(format!("\"{bullet}\" is more than a word to use, which stands alone in its bullet"));
-            }
-            Ok(bullet.to_owned())
+        let words = bullets(section(WORDS_TO_USE), &mut problems, |bullet| match worded(bullet)? {
+            (word, Some("")) => Err(format!(
+                "\"{bullet}\" says nothing after its colon: write \"{word}: <meaning>\" or \"{word}\" alone"
+            )),
+            (word, meaning) => Ok(Word { word: word.to_owned(), meaning: meaning.map(str::to_owned) }),
         });
         let avoided = bullets(section(WORDS_TO_AVOID), &mut problems, avoided);
         if !problems.is_empty() {
@@ -253,15 +267,17 @@ fn bullets<T>(
     read_bullets
 }
 
+/// The word of a bullet, and what the bullet says of it after its first colon.
+fn worded(bullet: &str) -> Result<(&str, Option<&str>), String> {
+    let (word, said) = bullet.split_once(':').map_or((bullet, None), |(word, said)| (word.trim(), Some(said.trim())));
+    if word.is_empty() { Err(format!("\"{bullet}\" has no word before its colon")) } else { Ok((word, said)) }
+}
+
 /// A word to avoid, from the text of its bullet.
 fn avoided(bullet: &str) -> Result<Avoided, String> {
-    let Some((word, said)) = bullet.split_once(':') else {
-        return Ok(Avoided { word: bullet.to_owned(), instead: None, note: None });
-    };
-    let (word, said) = (word.trim().to_owned(), said.trim());
-    if word.is_empty() {
-        return Err(format!("\"{bullet}\" has no word before its colon"));
-    }
+    let (word, said) = worded(bullet)?;
+    let word = word.to_owned();
+    let Some(said) = said else { return Ok(Avoided { word, instead: None, note: None }) };
     let (instead, note) = match said.strip_prefix("say").filter(|rest| rest.is_empty() || rest.starts_with(' ')) {
         Some(rest) => match rest.split_once(',') {
             Some((instead, note)) => (Some(instead.trim()), Some(note.trim())),
@@ -308,6 +324,10 @@ mod tests {
         Avoided { word: word.into(), instead: instead.map(Into::into), note: note.map(Into::into) }
     }
 
+    fn word(word: &str, meaning: Option<&str>) -> Word {
+        Word { word: word.into(), meaning: meaning.map(Into::into) }
+    }
+
     /// The problems of a text, each as its line and its message.
     fn problems(text: &str) -> Vec<(usize, String)> {
         let problems = Entry::read(text).expect_err("the entry has a problem");
@@ -346,7 +366,7 @@ mod tests {
         ] {
             assert!(section.starts_with(says), "{section}");
         }
-        assert_eq!(entry.words, ["run", "outcome"]);
+        assert_eq!(entry.words, [word("run", None), word("outcome", None)]);
         let note = Some("once the run has ended");
         let words = [("result", "outcome", None), ("job", "run", None), ("status", "outcome", note)];
         assert_eq!(entry.avoided, words.map(|(word, instead, note)| avoided(word, Some(instead), note)));
@@ -383,6 +403,19 @@ mod tests {
         let entry = Entry::read(&windows).unwrap();
         assert_eq!(entry.avoided, Entry::read(example()).unwrap().avoided);
         assert!(entry.holds("A run ends once."));
+    }
+
+    #[test]
+    fn a_word_to_use_may_say_what_it_means_here() {
+        let bullets = "- outcome: how a run ended: done,\n  failed or interrupted\n- `late` run\n- **edge**:a column";
+        let entry = Entry::read(&example().replacen("- outcome", bullets, 1)).unwrap();
+        let expected = [
+            word("run", None),
+            word("outcome", Some("how a run ended: done, failed or interrupted")),
+            word("late run", None),
+            word("edge", Some("a column")),
+        ];
+        assert_eq!(entry.words, expected);
     }
 
     #[test]
@@ -437,8 +470,10 @@ mod tests {
             let (line, message, place) = problem("- result: say outcome", bullet, "- job: say run");
             assert!(line == place - 1 && message.contains(said), "{bullet}: {line}: {message}");
         }
-        let (line, message, place) = problem("- outcome\n", "- outcome: how it ended\n", "- outcome");
-        assert!(line == place && message.contains("stands alone"), "{line}: {message}");
+        for (bullet, said) in [("- outcome:", "says nothing"), ("- : how it ended", "no word before its colon")] {
+            let (line, message, place) = problem("- outcome\n", &format!("{bullet}\n"), bullet);
+            assert!(line == place && message.contains(said), "{bullet}: {line}: {message}");
+        }
     }
 
     #[test]

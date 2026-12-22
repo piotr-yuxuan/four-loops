@@ -15,6 +15,9 @@ pub const FOLDER_FILE: &str = "CLAUDE.md";
 const OPENS: &str = "<!-- four-loops:page";
 const CLOSES: &str = "<!-- /four-loops:page -->";
 
+/// How the file of an item's folder begins.
+const WRITTEN: &str = "<!-- Written by `four-loops page`";
+
 /// The line of one item, on one line of text.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Line {
@@ -190,7 +193,12 @@ fn place(host: &str) -> Result<Option<Range<usize>>, Unpaired> {
 
 /// The file of an item's folder, which imports the item's entry, a file of the same folder.
 pub fn folder_file(entry: &str) -> String {
-    format!("<!-- Written by `four-loops page`: an edit here is lost; the owner edits {entry}. -->\n@{entry}\n")
+    format!("{WRITTEN}: an edit here is lost; the owner edits {entry}. -->\n@{entry}\n")
+}
+
+/// Whether the text of such a file is somebody's own, and not what `folder_file` gave, edited or not.
+pub fn by_hand(text: &str) -> bool {
+    !text.trim().is_empty() && !text.starts_with(WRITTEN)
 }
 
 /// What stands above the lines. It is paid for in every session: each sentence tells an agent what to do.

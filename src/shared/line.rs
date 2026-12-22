@@ -1,15 +1,15 @@
 //! Lines that a person types: a short answer, then words of their own if they like.
 
 /// The words after an answer, none when there are none, when a line begins with that answer, whole and in
-/// any case. A space or a mark of punctuation ends it, but an apostrophe or a hyphen is part of a word:
-/// `no-one` does not begin with `no`.
+/// any case. A space or one of `,` `.` `:` `;` `!` ends it, and nothing else does: `no-one` does not begin with
+/// `no`, and whoever types `no?` is still in doubt.
 pub fn after(answer: &str, line: &str) -> Option<Option<String>> {
     let (begun, rest) = line.trim().split_at_checked(answer.len())?;
-    let goes_on = rest.starts_with(|c: char| c.is_alphanumeric() || ['\'', '\u{2019}', '-', '_'].contains(&c));
-    if goes_on || !begun.eq_ignore_ascii_case(answer) {
+    let ends = |c: char| c.is_whitespace() || [',', '.', ':', ';', '!'].contains(&c);
+    if rest.starts_with(|c| !ends(c)) || !begun.eq_ignore_ascii_case(answer) {
         return None;
     }
-    let words = rest.trim_start_matches(|c: char| c.is_whitespace() || [',', '.', ':', ';', '!'].contains(&c));
+    let words = rest.trim_start_matches(ends);
     Some(Some(words.to_owned()).filter(|words| !words.is_empty()))
 }
 
@@ -31,6 +31,9 @@ mod tests {
             ("no-one asked for it", None),
             ("né", None),
             ("oh no", None),
+            ("no?", None),
+            ("no/yes", None),
+            ("no...", Some(None)),
         ] {
             assert_eq!(after("no", line), after_no, "{line:?}");
         }
