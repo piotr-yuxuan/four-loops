@@ -1,0 +1,189 @@
+# State a claim
+
+This guide takes one sentence of an [entry](../reference/entry.md), states it in Alloy so that a
+program can try to break it, and makes sure that it could break. It is for whoever writes the claims,
+an agent or you. You need [Java and Alloy](install-four-loops.md#tell-it-where-alloy-is).
+
+The example is the concept *Album* of a small program, `photos`. Its entry gives three actions: a
+picture is put in an album, taken out of it, or chosen as its cover.
+
+<!-- The claims were run with a build of plan 031 before it was finished. Its case is real; the first
+and the last line of the error are written after docs/reference/claims.md. To run again with the
+finished command: the first `check`, `question ask --claim`, and the `check` that follows it. -->
+
+## Choose the sentence
+
+Look for one that could be false: what stays true whatever happens, or what two actions come to. A
+purpose cannot be false, and a word to use cannot either. The entry of *Album* says:
+
+> The cover of an album is one of its own pictures.
+
+Is it so after every action? That is worth asking.
+
+## Write down what the concept knows, and what each action does
+
+Write `CONCEPT.proposed.als`, beside the entry. First come the things that it speaks of, then what is
+known at one moment:
+
+```alloy
+-- Album: the sentences of its entry, each stated so that it can break.
+sig Picture {}
+sig Album {}
+
+-- What is known at one moment: the pictures that each album holds, and its cover.
+sig State { holds: Album -> Picture, cover: Album -> lone Picture }
+```
+
+`lone` means at most one: an album may be without a cover.
+
+Then each action, as a relation between the moment before it, `pre`, and the moment after it, `post`.
+Say when it can happen, then what becomes of each field, those that stay the same included. Write what
+the entry says, and nothing that it does not:
+
+```alloy
+pred put[pre, post: State, p: Picture, a: Album] {
+  post.holds = pre.holds + a -> p
+  post.cover = pre.cover
+}
+pred take_out[pre, post: State, p: Picture, a: Album] {
+  a -> p in pre.holds
+  post.holds = pre.holds - a -> p
+  post.cover = pre.cover
+}
+pred choose[pre, post: State, p: Picture, a: Album] {
+  a -> p in pre.holds
+  post.holds = pre.holds
+  post.cover = pre.cover ++ a -> p
+}
+-- Any action of the concept.
+pred step[pre, post: State] {
+  some p: Picture, a: Album | put[pre, post, p, a] or take_out[pre, post, p, a] or choose[pre, post, p, a]
+}
+```
+
+## State the sentence
+
+Quote it word for word, in double quotes, in the comment right above the assertion. The claim says that
+if it is true at one moment, no action makes it false at the next:
+
+```alloy
+-- What is true at every moment.
+pred sound[s: State] { s.cover in s.holds }
+
+-- "The cover of an album is one of its own pictures."
+assert CoverIsItsOwn {
+  all pre, post: State | sound[pre] and step[pre, post] implies sound[post]
+}
+check CoverIsItsOwn for 3
+```
+
+Do not forget the last line. It is the one that asks, here among all the worlds of at most three
+pictures, three albums and three moments.
+
+## Let Alloy try to break it
+
+```console
+$ four-loops check
+awaiting the owner: acceptance: Album has a proposal: src/photos/album/CONCEPT.proposed.als
+error: claim: src/photos/album/CONCEPT.proposed.als:31: CoverIsItsOwn breaks: "The cover of an album is one of its own pictures."
+  pre = State$1, post = State$2
+  State$1: holds Album$0 -> Picture$2, Album$1 -> Picture$1, Album$2 -> Picture$0, Album$2 -> Picture$1, Album$2 -> Picture$2; cover Album$0 -> Picture$2, Album$1 -> Picture$1, Album$2 -> Picture$2
+  State$2: holds Album$0 -> Picture$2, Album$1 -> Picture$1, Album$2 -> Picture$0, Album$2 -> Picture$1; cover Album$0 -> Picture$2, Album$1 -> Picture$1, Album$2 -> Picture$2
+  ...
+  four-loops question ask <id> --claim album.CoverIsItsOwn
+```
+
+Compare the two moments, and leave out what does not change. In the first, `Album$2` holds three
+pictures, and `Picture$2` is its cover. In the second, `Picture$2` is no longer among them, and it is
+still the cover. Somebody took the cover out of the album.
+
+## Ask whose mistake it is
+
+Tell the case as a story in the entry's words, then judge the story:
+
+- **The entry forbids it.** Then the claims are wrong, and you mend them.
+- **By the entry as it is written, it can happen.** Then the entry is silent, or contradicts itself.
+  What it should say is the owner's to decide.
+
+Here the entry says that a picture may be taken out, and nothing of the cover. Do not make the error go
+away by one more condition on `take_out`: that would be to decide in the owner's place. Ask them, with
+the command that the error ends with:
+
+```sh
+four-loops question ask cover-taken-out --claim album.CoverIsItsOwn <<'EOF'
+case = """
+Ada puts ten pictures in the album Holidays, and chooses the one of the beach as its cover. In May she takes the
+beach out of the album. She opens the list of albums."""
+
+[[ending]]
+happens = "Holidays is there without a cover, until she chooses another."
+says = "An album whose cover is taken out has no cover, until another is chosen."
+
+[[ending]]
+happens = "Holidays still shows the beach."
+says = "The cover of an album stays when its picture is taken out."
+EOF
+```
+
+While the question is open, the check says that it awaits the owner, and no longer fails for this claim.
+
+## Write the answer down
+
+The owner [answers](answer-a-question.md) that the album has no cover. Write their sentence in
+`CONCEPT.proposed.md`, and mend the action that it speaks of, which now takes the cover away too:
+
+```alloy
+pred take_out[pre, post: State, p: Picture, a: Album] {
+  a -> p in pre.holds
+  post.holds = pre.holds - a -> p
+  post.cover = pre.cover - a -> p
+}
+```
+
+The new sentence is a claim as well:
+
+```alloy
+-- "An album whose cover is taken out has no cover, until another is chosen."
+assert NoCoverLeft {
+  all pre, post: State, p: Picture, a: Album |
+    take_out[pre, post, p, a] and pre.cover[a] = p implies no post.cover[a]
+}
+check NoCoverLeft for 3
+```
+
+Both hold now, and what is left awaits the owner's yes:
+
+```console
+$ four-loops check
+awaiting the owner: acceptance: Album has a proposal: src/photos/album/CONCEPT.proposed.als, src/photos/album/CONCEPT.proposed.md
+claims: 23 of 23 checks passed in ...
+...
+passed; 1 awaits the owner: `cd '/home/me/photos' && four-loops accept`
+```
+
+The count is larger than two, because it takes in the claims of the other concepts, and the checks that
+[four-loops derives](../reference/claims.md#the-checks) by itself.
+
+## Try a claim that holds
+
+A claim that holds has said something only if it can break. So spoil an action on purpose. Take
+`a -> p in pre.holds` out of `choose`, so that any picture may be chosen, and run the check again:
+
+```console
+$ four-loops check
+...
+error: claim: src/photos/album/CONCEPT.proposed.als:30: CoverIsItsOwn breaks: "The cover of an album is one of its own pictures."
+  pre = State$1, post = State$2
+  State$1: holds Album$0 -> Picture$0; cover Album$0 -> Picture$0
+  State$2: holds Album$0 -> Picture$0; cover Album$0 -> Picture$1
+...
+```
+
+It breaks, as it should: the claim watches over that condition. Put the line back. Had the claim held
+all the same, it would have told you nothing about `choose`, and you would have looked for the sentence
+that needs the condition, or dropped the condition.
+
+## See also
+
+- [The claims of a concept](../reference/claims.md): every form, and what each error says.
+- [What a claim is worth](../explanation/what-a-claim-is-worth.md): what it does not prove.

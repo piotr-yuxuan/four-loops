@@ -18,6 +18,14 @@ thing, to look something up, and to understand why.
 ## Do one thing
 
 - [Install four-loops](how-to/install-four-loops.md)
+- [Find a project's concepts](how-to/find-a-projects-concepts.md): a sitting with an agent, from its first
+  question to your yes.
+- [Bring existing code under its concepts, one at a time](how-to/bring-existing-code-under-its-concepts.md)
+- [Mend an import that crosses a wall](how-to/mend-an-import-that-crosses-a-wall.md)
+- [Change what a concept means](how-to/change-what-a-concept-means.md)
+- [Answer a question](how-to/answer-a-question.md)
+- [State a claim](how-to/state-a-claim.md), and see whether it can break.
+- [Run the check in CI and before each commit](how-to/run-the-check-in-ci.md)
 - [Speed up Alloy](how-to/speed-up-alloy.md)
 
 ## Look something up
