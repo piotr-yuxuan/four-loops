@@ -82,6 +82,21 @@ fn the_facts_that_take_no_part_in_a_contradiction_are_not_named() {
     );
 }
 
+/// `util/ordering` holds a signature to the very scope, so that three days exist at scope 3 and not at 5. Neither scope
+/// alone tells that the week takes no part.
+#[test]
+fn a_fact_that_only_one_scope_refuses_takes_no_part_in_a_contradiction() {
+    let found = found(
+        "open util/ordering[Day]\nsig Day {}\nsig Book { due: one Day }\none sig Mon, Tue, Wed in Day {}\n\
+         fact Lent { some Book }\nfact Closed { no Book }\nfact Week { Day = Mon + Tue + Wed }\n",
+    );
+    assert_eq!(
+        found,
+        ["consistent: the claims: no instance satisfies every fact up to scope 5; with the declarations, these \
+          conflict: src/shelf/CONCEPT.als:5 some Book; src/shelf/CONCEPT.als:6 no Book"]
+    );
+}
+
 #[test]
 fn declarations_that_allow_nothing_are_told_so() {
     assert_eq!(

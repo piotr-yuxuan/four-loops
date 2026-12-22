@@ -351,8 +351,8 @@ impl<'a> Checks<'a> {
             Some(true) => String::new(),
             None => self.undecided(),
             Some(false) => {
-                let scope = self.reached();
-                let conflict = self.runner.conflict(scope);
+                let scopes = self.scopes();
+                let conflict = self.runner.conflict(&scopes);
                 let conflict = self.in_time(conflict)?;
                 self.report.cut_short = conflict.as_ref().is_none_or(|conflict| conflict.cut_short);
                 let why = match &conflict {
@@ -361,7 +361,7 @@ impl<'a> Checks<'a> {
                     Some(_) => "",
                 };
                 conflicts = conflict.map(|conflict| conflict.facts).unwrap_or_default();
-                format!("no instance satisfies every fact up to scope {scope}{why}")
+                format!("no instance satisfies every fact up to scope {}{why}", self.reached())
             }
         };
         self.verdict(Kind::Consistent, "the claims", Outcome::confirmed(found), detail).conflicts = conflicts;

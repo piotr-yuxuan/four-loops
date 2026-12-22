@@ -343,9 +343,10 @@ impl Runner {
         }
     }
 
-    /// The facts that no instance satisfies together, once none satisfies them all.
-    pub fn conflict(&mut self, scope: u32) -> Result<Conflict, Failure> {
-        self.request(&["conflict", &scope.to_string()])
+    /// The facts that no instance satisfies together at any of these scopes, once none satisfies them all.
+    pub fn conflict(&mut self, scopes: &[u32]) -> Result<Conflict, Failure> {
+        let scopes = scopes.iter().map(u32::to_string).collect::<Vec<_>>().join(",");
+        self.request(&["conflict", &scopes])
     }
 
     /// Runs one of the claims' own commands, as declared, by its index in the description.

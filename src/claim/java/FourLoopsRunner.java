@@ -40,6 +40,7 @@ import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HexFormat;
@@ -59,7 +60,8 @@ import java.util.TreeSet;
  * run      SCOPE EXPRESSION       whether an instance of the facts satisfies the expression
  * change   SCOPE EXPRESSION       whether two states satisfy it, in a copy of the claims with every field variable
  * holds    SCOPE INDEX            whether some values satisfy the predicate of that index
- * conflict SCOPE                  the facts that no instance satisfies together, when none satisfies them all
+ * conflict SCOPES                 the facts that no instance satisfies together at any of these scopes, given with a
+ *                                 comma between two, when none satisfies them all
  * command  INDEX                  the claims' own command of that index
  * </pre>
  *
@@ -155,7 +157,7 @@ public final class FourLoopsRunner {
                 // Made of the parsed predicate, not of its text; one that quantifies over sets is refused.
                 yield found(Integer.parseInt(words[1]), ExprQt.Op.SOME.make(null, null, predicate.decls, predicate.getBody()));
             }
-            case "conflict" -> conflict(Integer.parseInt(words[1]));
+            case "conflict" -> conflict(Arrays.stream(words[1].split(",")).mapToInt(Integer::parseInt).toArray());
             case "command" -> command(claims.getAllCommands().get(Integer.parseInt(words[1])));
             default -> throw new IllegalArgumentException("unknown request " + words[0]);
         };
@@ -362,7 +364,7 @@ public final class FourLoopsRunner {
      * could be read from. Past the deadline of one command, the facts not yet tried stay, and the
      * answer says that it was cut short.
      */
-    private Json conflict(int scope) throws Err {
+    private Json conflict(int[] scopes) throws Err {
         Expr library = ExprConstant.TRUE;
         List<Expr> kept = new ArrayList<>();
         for (CompModule module : claims.getAllReachableModules()) for (Pair<String, Expr> fact : module.getAllFacts()) {
@@ -379,7 +381,10 @@ public final class FourLoopsRunner {
             List<Expr> rest = new ArrayList<>(kept);
             rest.remove(fact);
             Expr formula = library.and(ExprList.make(null, null, ExprList.Op.AND, rest));
-            if (!solve(claims, new Command(false, scope, -1, -1, null, formula)).satisfiable()) kept = rest;
+            // A library may hold a signature to the very scope: what the rest lacks at one, it may have at another.
+            boolean found = false;
+            for (int scope : scopes) found = found || solve(claims, new Command(false, scope, -1, -1, null, formula)).satisfiable();
+            if (!found) kept = rest;
         }
         List<List<Object>> facts = new ArrayList<>();
         for (Expr fact : kept)
