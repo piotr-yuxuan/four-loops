@@ -338,3 +338,76 @@ fn asking_an_unknown_word_gives_the_nearest_entries() {
     assert!(on_the_page(&given.join("\n")), "{given:?}");
     assert_eq!(answered("zebra", &[]), ["no concept and no name holds *zebra*"]);
 }
+
+/// The items of a history of the replay, from its entries.
+fn replayed(entries: &str) -> Vec<Item> {
+    let table: toml::Table = entries.parse().unwrap();
+    let text = |value: &toml::Value| value.as_str().unwrap().to_owned();
+    let bullets = |value: &toml::Value| -> Vec<Vec<String>> {
+        let bullets = value.as_array().unwrap().iter();
+        bullets.map(|bullet| bullet.as_array().unwrap().iter().map(text).collect()).collect()
+    };
+    let said = |bullet: &[String], at: usize| bullet.get(at).filter(|said| !said.is_empty()).cloned();
+    let item = |item: &toml::Value| Item {
+        name: text(&item["name"]),
+        folder: text(&item["folder"]),
+        purpose: text(&item["purpose"]),
+        words: bullets(&item["words"]).iter().map(|word| (word[0].clone(), said(word, 1))).collect(),
+        avoided: bullets(&item["avoided"]).iter().map(|word| (word[0].clone(), said(word, 1), said(word, 2))).collect(),
+        text: text(&item["text"]),
+    };
+    table["item"].as_array().unwrap().iter().map(item).collect()
+}
+
+/// Every name that two real histories added, each with the judgement of whoever read what is told of it: the
+/// head of `tests/fixtures/advice/names.tsv` says how.
+#[test]
+fn the_remarks_on_two_real_histories_are_judged() {
+    let histories = [
+        ("four-loops", include_str!("../../tests/fixtures/advice/four-loops.toml")),
+        ("static-sql-lineage", include_str!("../../tests/fixtures/advice/static-sql-lineage.toml")),
+    ]
+    .map(|(history, entries)| (history, replayed(entries)));
+    let names = include_str!("../../tests/fixtures/advice/names.tsv");
+    let kinds = [Kind::File, Kind::Module, Kind::Struct, Kind::Enum, Kind::Union, Kind::Trait, Kind::Type];
+    let kinds = kinds.into_iter().chain([Kind::Class, Kind::Function]).map(|kind| (kind.word(), kind));
+    let kinds: std::collections::BTreeMap<&str, Kind> = kinds.collect();
+    let mut remarked = (0, 0);
+    let mut shown = (0, 0);
+    let count = |(right, wrong): &mut (usize, usize), judged: &str| match judged.split_once(' ').unwrap().0 {
+        "right" => *right += 1,
+        "wrong" => *wrong += 1,
+        verdict => panic!("{verdict} is no judgement"),
+    };
+    let without = |judged: &str| judged.split_once(' ').unwrap().1.to_owned();
+    for line in names.lines().filter(|line| !line.starts_with('#')) {
+        let mut cells = line.split('\t').chain(std::iter::repeat(""));
+        let [history, _, file, kind, name, fields, judged, near] = std::array::from_fn(|_| cells.next().unwrap());
+        let items = &histories.iter().find(|(name, _)| *name == history).unwrap().1;
+        // As the walls read it, the file beside a concept's folder is that concept's.
+        let within = |folder: &str| file.starts_with(&format!("{folder}/")) || file == format!("{folder}.rs");
+        let place = match items.iter().find(|item| within(&item.folder)) {
+            Some(item) => Place::Item(&item.name),
+            None if within("src/syncs") => Place::Synchronizations,
+            None => Place::Elsewhere,
+        };
+        let fields = fields.split_whitespace().map(str::to_owned).collect();
+        let name = Name { kind: kinds[kind], name: name.into(), line: 1, fields };
+        let remarks = remarks(items, edited(file, place), std::slice::from_ref(&name));
+        let told: Vec<String> = remarks
+            .iter()
+            .map(|remark| format!("{} {} {}", remark.item, if remark.avoided { "avoids" } else { "owns" }, remark.word))
+            .collect();
+        let judged: Vec<&str> = judged.split("; ").filter(|judged| !judged.is_empty()).collect();
+        assert_eq!(told, judged.iter().map(|judged| without(judged)).collect::<Vec<_>>(), "judge it: {line}");
+        judged.iter().for_each(|judged| count(&mut remarked, judged));
+        let nearest: Vec<&str> = nearest(items, place, &name).iter().map(|item| item.name.as_str()).collect();
+        assert_eq!(nearest.join(" "), if near.is_empty() { String::new() } else { without(near) }, "judge it: {line}");
+        if !near.is_empty() {
+            count(&mut shown, near);
+        }
+    }
+    // Right, then wrong. The bound that the owner's record sets, one wrong in ten, is not met: these counts
+    // stand here so that a change of what is told shows whether it comes nearer to it.
+    assert_eq!((remarked, shown), ((1, 13), (3, 15)));
+}

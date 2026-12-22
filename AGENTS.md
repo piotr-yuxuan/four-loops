@@ -174,7 +174,8 @@ src/shared/          values without meaning: days, digests, paths, lines typed, 
                      at their top level
 docs/                tutorials, how-to guides, reference, explanation (Diátaxis), and the
                      decisions about the tool; `book/` is the design of the two books
-tests/               integration tests, and the specification of a real project as a fixture
+tests/               integration tests, and as fixtures the specification of a real project and the
+                     names that two histories added, each remark on them judged
 scripts/             the build of optimised native solvers
 scripts/minisat/     the JNI wrapper of MiniSat that the build compiles, which runs
                      variable elimination past a budget, and its check

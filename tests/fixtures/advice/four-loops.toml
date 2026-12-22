@@ -1,0 +1,108 @@
+# The entries of this repository's concepts, src/*/CONCEPT.md, as they stood at c777142: what an item of
+# Advice holds of each. `text` is the state and the actions. A word to avoid is followed by what to say
+# instead, empty when nothing replaces it, and by the note.
+
+[[item]]
+name = "Acceptance"
+folder = "src/acceptance"
+purpose = "Keep the meaning the owner's: an item counts as the owner last accepted it, and only the owner accepts."
+words = [["accept"], ["proposal"], ["awaiting"]]
+avoided = [["approve", "accept"], ["ruling", "acceptance"], ["lock", "", "it is retired"], ["freeze", "", "it is retired"], ["open", "", "it is retired"]]
+text = """
+- For each item: the digest last accepted, when, and the owner's words if any.
+- The proposals that wait.
+- propose: anyone's.
+- accept, decline: the owner's, at a terminal.
+- verify."""
+
+[[item]]
+name = "Advice"
+folder = "src/advice"
+purpose = "Tell an agent, at the moment it names something, what a word means here."
+words = [["advice"], ["remark"]]
+avoided = [["lint"], ["violation"], ["refusal", "", "advice never refuses"]]
+text = """
+- The words of each item, with their meanings.
+- The remarks of the current turn, and whether each still stands.
+- ask: the agent's.
+- advise.
+- follow up: at the end of a turn."""
+
+[[item]]
+name = "Claim"
+folder = "src/claim"
+purpose = "Find where a definition is at odds with itself before code is built on it."
+words = [["claim"], ["counterexample"], ["scope"]]
+avoided = [["rule", "", "a claim is to be broken, not obeyed"], ["specification", "claims", "since it is retired"]]
+text = """
+- For each item: its claims.
+- For each claim: the solver's last verdict, with its counterexample.
+- The derived checks: consistent, not vacuous, distinct, independent.
+- state.
+- check."""
+
+[[item]]
+name = "Concept"
+folder = "src/concept"
+purpose = "State, in the owner's words, what each idea of a project is for, so that people and agents share one definition."
+words = [["concept"], ["entry"]]
+avoided = [["model", "concept"], ["definition file", "entry"], ["spec", "claim", "for the Alloy part"]]
+text = """
+- For each concept: its name, its folder and its entry.
+- For each entry: its purpose, its operational principle, its state and its actions; the words to use;
+  the words to avoid, each with its replacement; what it is not; one line, "done here and nowhere else".
+- define, revise, retire: the owner's, by writing the entry.
+- read: any reader's."""
+
+[[item]]
+name = "Journal"
+folder = "src/journal"
+purpose = "Let the owner know whether the tool helps, from what happened rather than from impressions."
+words = [["journal"], ["event"], ["mark"]]
+avoided = [["log", "journal"], ["metric"]]
+text = """
+- Events in order: what, where, when, in which session.
+- Each response.
+- The owner's marks.
+- record.
+- mark.
+- read."""
+
+[[item]]
+name = "Page"
+folder = "src/page"
+purpose = "Give every agent the project's words before it writes, at no cost to the owner."
+words = [["page"]]
+avoided = [["summary", "page"], ["index", "page"]]
+text = """
+- The lines of the page: the word, its purpose in a clause, the words to avoid with their replacements,
+  its folder, what is done there.
+- The folders' files.
+- write.
+- verify."""
+
+[[item]]
+name = "Question"
+folder = "src/question"
+purpose = "Bring the owner a decision in the form in which they decide best, when it is needed, and keep their answer."
+words = [["question"], ["case"], ["ending"], ["answer"]]
+avoided = [["ticket"], ["difference", "question", "since it is retired"]]
+text = """
+- Questions: the case, its endings, where it came from, the recommendation held back.
+- Answers.
+- ask.
+- answer.
+- withdraw."""
+
+[[item]]
+name = "Wall"
+folder = "src/wall"
+purpose = "Give each concept one place in the code, so that an idea is neither scattered nor copied unseen."
+words = [["wall"], ["folder"], ["synchronization"], ["shared"]]
+avoided = [["layer"], ["home", "folder", "since it is retired"]]
+text = """
+- The concept folders, the synchronizations' folder and the shared folder.
+- The imports between files.
+- declare a folder.
+- verify.
+- write the walls' configuration: an ast-grep rule for Rust, an import-linter contract for Python."""

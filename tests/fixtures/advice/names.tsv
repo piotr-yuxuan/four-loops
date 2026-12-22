@@ -1,0 +1,380 @@
+# The names that two real histories added at the top level of their sources below src/, tests aside, one for each
+# file and commit, and what is told of each as if an edit added it alone. A script beside src/ is not read, so
+# that 48 names of static-sql-lineage's scripts/ are not here.
+#   four-loops: this repository, 8f190de..c777142, with the entries of four-loops.toml.
+#   static-sql-lineage: its whole history up to 0108334, with those of static-sql-lineage.toml.
+# Merges aside, a commit stands for an edit.
+#
+# Each remark, `<item> avoids|owns <word>`, was judged where it is read, in the file as that commit left it:
+#   right: the name uses the word for what the entry speaks of, and heeding the remark, a better name or
+#          another folder, brings the code nearer to the entry.
+#   wrong: the word means something else there, or the name uses the owner's word rightly where it stands, so
+#          that an agent that heeded the remark would do harm.
+# The nearest items of a type are right when the type is the same as one of them, a kind of it or a part of it.
+#
+# history, commit, file, kind, name, fields, remarks, nearest
+four-loops	a6a01e4	src/claim/description.rs	file	description
+four-loops	a6a01e4	src/claim/mod.rs	file	claim
+four-loops	58a290e	src/claim/mod.rs	function	check
+four-loops	58a290e	src/claim/settings.rs	file	settings
+four-loops	58a290e	src/claim/settings.rs	struct	SpecSettings	scope confirm_scope shortcuts	right Concept avoids spec
+four-loops	58a290e	src/claim/settings.rs	function	default_scope
+four-loops	58a290e	src/claim/settings.rs	function	default_confirm_scope
+four-loops	58a290e	src/claim/settings.rs	function	default_true
+four-loops	58a290e	src/claim/settings.rs	struct	AlloySettings	solver symbolic_bounds timeout
+four-loops	58a290e	src/claim/settings.rs	function	default_solver
+four-loops	58a290e	src/claim/settings.rs	function	default_timeout
+four-loops	58a290e	src/shared/digest.rs	file	digest
+four-loops	58a290e	src/shared/digest.rs	function	digest
+four-loops	58a290e	src/shared/file.rs	file	file
+four-loops	58a290e	src/shared/file.rs	function	put
+four-loops	58a290e	src/shared/mod.rs	file	shared
+four-loops	58a290e	src/shared/path.rs	file	path
+four-loops	58a290e	src/shared/path.rs	function	normalize
+four-loops	58a290e	src/syncs/mod.rs	file	syncs
+four-loops	58a290e	src/syncs/mod.rs	struct	CommandLine
+four-loops	58a290e	src/syncs/mod.rs	function	main
+four-loops	e95587f	src/concept/mod.rs	file	concept
+four-loops	e95587f	src/concept/mod.rs	struct	Concept	folder entry
+four-loops	e95587f	src/concept/mod.rs	struct	Entry	name purpose operational_principle state actions words avoided not done_here generic_over text		wrong Claim Page
+four-loops	e95587f	src/concept/mod.rs	struct	Avoided	word instead note
+four-loops	e95587f	src/concept/mod.rs	struct	Problem	line message
+four-loops	e95587f	src/concept/mod.rs	struct	Section	level heading line body
+four-loops	e95587f	src/concept/mod.rs	function	outline
+four-loops	e95587f	src/concept/mod.rs	function	fence_marks		wrong Journal owns mark
+four-loops	e95587f	src/concept/mod.rs	function	heading
+four-loops	e95587f	src/concept/mod.rs	function	misplaced
+four-loops	e95587f	src/concept/mod.rs	function	bullets
+four-loops	e95587f	src/concept/mod.rs	function	avoided
+four-loops	e95587f	src/concept/mod.rs	function	plain
+four-loops	78ecca2	src/claim/alloy.rs	enum	Failure	Refused Deadline Stopped
+four-loops	78ecca2	src/claim/checks.rs	enum	Outcome	Passed Failed Undecided
+four-loops	78ecca2	src/claim/mod.rs	struct	Item	path text
+four-loops	78ecca2	src/claim/settings.rs	struct	Settings	scope confirm_scope solver timeout shortcuts symbolic_bounds
+four-loops	6d9540d	src/shared/file.rs	function	read
+four-loops	6d9540d	src/shared/file.rs	function	below
+four-loops	6d9540d	src/shared/path.rs	function	relative
+four-loops	6d9540d	src/syncs/check.rs	file	check
+four-loops	6d9540d	src/syncs/check.rs	enum	Level	Error Note
+four-loops	6d9540d	src/syncs/check.rs	struct	Finding	level area message
+four-loops	6d9540d	src/syncs/check.rs	struct	Checked	findings claims undecided
+four-loops	6d9540d	src/syncs/command_line.rs	file	command_line
+four-loops	6d9540d	src/syncs/command_line.rs	struct	CommandLine	command
+four-loops	6d9540d	src/syncs/command_line.rs	enum	Command	Check
+four-loops	6d9540d	src/syncs/command_line.rs	function	run
+four-loops	6d9540d	src/syncs/command_line.rs	function	obey
+four-loops	6d9540d	src/syncs/project.rs	file	project
+four-loops	6d9540d	src/syncs/project.rs	struct	Settings	concepts syncs shared claims		right Wall
+four-loops	6d9540d	src/syncs/project.rs	struct	Project	root settings concepts
+four-loops	6d9540d	src/syncs/project.rs	struct	Found	concept file claims
+four-loops	6d9540d	src/syncs/project.rs	function	root
+four-loops	d5961d2	src/shared/day.rs	file	day
+four-loops	d5961d2	src/shared/day.rs	function	today
+four-loops	d5961d2	src/shared/line.rs	file	line
+four-loops	d5961d2	src/shared/line.rs	function	after
+four-loops	1a7ec9b	src/acceptance/mod.rs	file	acceptance
+four-loops	1a7ec9b	src/acceptance/mod.rs	type	Texts
+four-loops	1a7ec9b	src/acceptance/mod.rs	struct	Item	name files proposal
+four-loops	1a7ec9b	src/acceptance/mod.rs	struct	Acceptance	name on words files
+four-loops	1a7ec9b	src/acceptance/mod.rs	enum	Standing	Accepted Never Changed Gone
+four-loops	1a7ec9b	src/acceptance/mod.rs	enum	Said	Yes No Nothing
+four-loops	1a7ec9b	src/acceptance/mod.rs	function	key
+four-loops	1a7ec9b	src/acceptance/mod.rs	function	path
+four-loops	1a7ec9b	src/acceptance/mod.rs	function	proposal_of
+four-loops	1a7ec9b	src/acceptance/mod.rs	function	proposed_for
+four-loops	1a7ec9b	src/acceptance/mod.rs	function	changes
+four-loops	dbe2738	src/question/mod.rs	file	question
+four-loops	dbe2738	src/question/mod.rs	struct	Question	about from asked case endings recommendation answer
+four-loops	dbe2738	src/question/mod.rs	struct	Ending	happens says
+four-loops	dbe2738	src/question/mod.rs	struct	Recommendation	ending because
+four-loops	dbe2738	src/question/mod.rs	struct	Answer	on choice words relayed followed
+four-loops	dbe2738	src/question/mod.rs	enum	Choice	First Second Neither
+four-loops	dbe2738	src/question/mod.rs	enum	Said	Chosen NotYet Nothing
+four-loops	dbe2738	src/question/mod.rs	struct	Asked	about from case endings recommendation
+four-loops	dbe2738	src/question/mod.rs	function	is_id
+four-loops	dbe2738	src/question/mod.rs	function	path
+four-loops	1212c21	src/concept/mod.rs	function	title
+four-loops	1212c21	src/syncs/command_line.rs	enum	Stop	Refused Unable
+four-loops	1212c21	src/syncs/entry_accepted.rs	file	entry_accepted
+four-loops	1212c21	src/syncs/entry_accepted.rs	function	after
+four-loops	1212c21	src/syncs/entry_accepted.rs	enum	Matter	Concept Gone
+four-loops	1212c21	src/syncs/entry_accepted.rs	struct	Changed	acts written removed
+four-loops	1212c21	src/syncs/entry_accepted.rs	function	accept
+four-loops	1212c21	src/syncs/entry_accepted.rs	function	decline
+four-loops	1212c21	src/syncs/entry_accepted.rs	function	attended
+four-loops	1212c21	src/syncs/entry_accepted.rs	function	waiting
+four-loops	1212c21	src/syncs/entry_accepted.rs	function	matter
+four-loops	1212c21	src/syncs/entry_accepted.rs	function	refusal		wrong Advice avoids refusal
+four-loops	1212c21	src/syncs/entry_accepted.rs	function	text
+four-loops	1212c21	src/syncs/entry_accepted.rs	function	claims
+four-loops	1212c21	src/syncs/entry_accepted.rs	function	git
+four-loops	1212c21	src/syncs/entry_accepted.rs	function	elsewhere
+four-loops	1212c21	src/syncs/project.rs	struct	Gone	name file accepted
+four-loops	1212c21	src/syncs/project.rs	function	kept
+four-loops	1212c21	src/syncs/terminal.rs	file	terminal
+four-loops	1212c21	src/syncs/terminal.rs	function	attended
+four-loops	1212c21	src/syncs/terminal.rs	function	show
+four-loops	1212c21	src/syncs/terminal.rs	function	ask
+four-loops	1212c21	src/syncs/terminal.rs	function	quoted
+four-loops	1212c21	src/syncs/terminal.rs	function	command
+four-loops	8036764	src/shared/source.rs	file	source
+four-loops	8036764	src/shared/source.rs	enum	Language	Rust Python		wrong Wall
+four-loops	6ea83ef	src/page/mod.rs	file	page
+four-loops	6ea83ef	src/page/mod.rs	struct	Line	name folder purpose avoided done_here		right Concept
+four-loops	6ea83ef	src/page/mod.rs	function	clause
+four-loops	6ea83ef	src/page/mod.rs	function	ended
+four-loops	6ea83ef	src/page/mod.rs	struct	Page	opening lines
+four-loops	6ea83ef	src/page/mod.rs	struct	OutOfStep	opening names
+four-loops	6ea83ef	src/page/mod.rs	struct	Unpaired	line
+four-loops	6ea83ef	src/page/mod.rs	function	named
+four-loops	6ea83ef	src/page/mod.rs	function	place
+four-loops	6ea83ef	src/page/mod.rs	function	folder_file		wrong Wall owns folder
+four-loops	5d8e07a	src/wall/mod.rs	file	wall
+four-loops	5d8e07a	src/wall/mod.rs	struct	Walls	concepts syncs shared sources
+four-loops	5d8e07a	src/wall/mod.rs	enum	Place	Concept Synchronizations Shared Root Elsewhere
+four-loops	5d8e07a	src/wall/mod.rs	struct	Import	line path target
+four-loops	5d8e07a	src/wall/mod.rs	enum	Target	Source Root
+four-loops	5d8e07a	src/wall/mod.rs	struct	Crossing	file line said
+four-loops	5d8e07a	src/wall/mod.rs	struct	Verified	crossings notes files imports elsewhere
+four-loops	5d8e07a	src/wall/mod.rs	function	may_import
+four-loops	5d8e07a	src/wall/mod.rs	function	slashed
+four-loops	5d8e07a	src/wall/python.rs	file	python
+four-loops	5d8e07a	src/wall/python.rs	function	imports
+four-loops	5d8e07a	src/wall/python.rs	function	root
+four-loops	5d8e07a	src/wall/python.rs	function	package
+four-loops	5d8e07a	src/wall/python.rs	struct	Reader	sources root file text imports
+four-loops	5d8e07a	src/wall/rust.rs	file	rust
+four-loops	5d8e07a	src/wall/rust.rs	function	imports
+four-loops	5d8e07a	src/wall/rust.rs	function	root
+four-loops	5d8e07a	src/wall/rust.rs	function	module
+four-loops	5d8e07a	src/wall/rust.rs	struct	Reader	sources root text begun imports
+four-loops	ca883e4	src/wall/configuration.rs	file	configuration
+four-loops	ca883e4	src/wall/configuration.rs	enum	Tool	AstGrep ImportLinter
+four-loops	ca883e4	src/wall/configuration.rs	enum	OutOfStep	Folders Otherwise
+four-loops	ca883e4	src/wall/configuration.rs	function	entering
+four-loops	c80ab40	src/syncs/command_line.rs	enum	Verb	Ask Show Answer Withdraw		right Question
+four-loops	c80ab40	src/syncs/question_answered.rs	file	question_answered
+four-loops	c80ab40	src/syncs/question_answered.rs	enum	Left	Nothing Owner Sentence
+four-loops	c80ab40	src/syncs/question_answered.rs	function	left
+four-loops	c80ab40	src/syncs/question_answered.rs	function	follow
+four-loops	c80ab40	src/syncs/question_answered.rs	function	holds
+four-loops	c80ab40	src/syncs/question_answered.rs	function	stood
+four-loops	c80ab40	src/syncs/question_answered.rs	function	ask
+four-loops	c80ab40	src/syncs/question_answered.rs	function	show
+four-loops	c80ab40	src/syncs/question_answered.rs	function	answer
+four-loops	c80ab40	src/syncs/question_answered.rs	function	relay
+four-loops	c80ab40	src/syncs/question_answered.rs	function	withdraw
+four-loops	c80ab40	src/syncs/question_answered.rs	function	known
+four-loops	c80ab40	src/syncs/question_answered.rs	function	answered
+four-loops	c80ab40	src/syncs/question_answered.rs	function	keep
+four-loops	c80ab40	src/syncs/question_answered.rs	function	follows
+four-loops	8ef9cc4	src/concept/mod.rs	struct	Word	word meaning
+four-loops	8ef9cc4	src/concept/mod.rs	function	worded
+four-loops	c333f81	src/syncs/entry_revised.rs	file	entry_revised
+four-loops	c333f81	src/syncs/entry_revised.rs	struct	OutOfStep	file awaits
+four-loops	c333f81	src/syncs/entry_revised.rs	function	page
+four-loops	c333f81	src/syncs/entry_revised.rs	function	write
+four-loops	c333f81	src/syncs/entry_revised.rs	function	verify_page
+four-loops	c333f81	src/syncs/entry_revised.rs	function	verify_walls
+four-loops	c333f81	src/syncs/entry_revised.rs	function	words
+four-loops	c333f81	src/syncs/entry_revised.rs	function	host
+four-loops	c333f81	src/syncs/entry_revised.rs	function	folder_files
+four-loops	c333f81	src/syncs/entry_revised.rs	function	walls
+four-loops	c333f81	src/syncs/entry_revised.rs	function	holds
+four-loops	c333f81	src/syncs/entry_revised.rs	function	revised
+static-sql-lineage	509713f	src/main.rs	function	main
+static-sql-lineage	1139b0b	src/describe.rs	file	describe
+static-sql-lineage	1139b0b	src/describe.rs	struct	Description	tool version protocols engine dialects		wrong Dialect
+static-sql-lineage	1139b0b	src/describe.rs	struct	Engine	name version source		wrong Dialect Relation
+static-sql-lineage	1139b0b	src/dialect.rs	file	dialect
+static-sql-lineage	1139b0b	src/dialect.rs	enum	Dialect	Snowflake Tsql Duckdb
+static-sql-lineage	f08e26f	src/answer.rs	file	answer
+static-sql-lineage	f08e26f	src/answer.rs	struct	Answer	write columns edges gaps refusal
+static-sql-lineage	f08e26f	src/answer.rs	struct	Gap	reason relation column detail
+static-sql-lineage	f08e26f	src/answer.rs	enum	GapReason	AmbiguousRelation AnalysisFailed UnknownRelation UnresolvedReference Wildcard		wrong Catalog
+static-sql-lineage	f08e26f	src/answer.rs	struct	Refusal	reason detail
+static-sql-lineage	f08e26f	src/answer.rs	enum	RefusalReason	Unparsed NotAQuery Invalid UnnamedColumn DuplicateColumn
+static-sql-lineage	f08e26f	src/catalog.rs	file	catalog
+static-sql-lineage	f08e26f	src/catalog.rs	struct	Declared	relation columns
+static-sql-lineage	f08e26f	src/catalog.rs	struct	Catalog	relations
+static-sql-lineage	f08e26f	src/edge.rs	file	edge
+static-sql-lineage	f08e26f	src/edge.rs	enum	Kind	Copy Derive
+static-sql-lineage	f08e26f	src/edge.rs	struct	End	relation column
+static-sql-lineage	f08e26f	src/edge.rs	struct	Edge	parent child kind
+static-sql-lineage	f08e26f	src/relation.rs	file	relation
+static-sql-lineage	f08e26f	src/relation.rs	struct	Name	spelling text normalised		wrong Dialect
+static-sql-lineage	f08e26f	src/relation.rs	struct	RelationName	spelling text parts		wrong Dialect
+static-sql-lineage	f08e26f	src/relation.rs	struct	Defaults	database schema		wrong Dialect
+static-sql-lineage	f08e26f	src/relation.rs	function	repeated
+static-sql-lineage	f08e26f	src/request.rs	file	request
+static-sql-lineage	f08e26f	src/request.rs	struct	Protocol
+static-sql-lineage	f08e26f	src/request.rs	struct	Request	protocol dialect defaults catalog writes		wrong Dialect
+static-sql-lineage	f08e26f	src/request.rs	struct	Response	protocol answers	wrong Answer avoids response
+static-sql-lineage	f08e26f	src/write.rs	file	write
+static-sql-lineage	f08e26f	src/write.rs	struct	Write	id target sql
+static-sql-lineage	f08e26f	src/write.rs	enum	Outputs	Named Unknown
+static-sql-lineage	e37e214	src/edge.rs	struct	Reach	limited outermost read
+static-sql-lineage	e3da434	src/write.rs	function	named
+static-sql-lineage	e3da434	src/write.rs	function	listed
+static-sql-lineage	a0b4c8e	src/write.rs	function	scopes
+static-sql-lineage	c25b8ce	src/write.rs	function	name
+static-sql-lineage	001eac3	src/write.rs	enum	Holder	Clause Tuple Output Column
+static-sql-lineage	5f8f163	src/write.rs	function	joined
+static-sql-lineage	75cfe0b	src/write.rs	function	select_list
+static-sql-lineage	e6232b2	src/write.rs	struct	Key	owner column join right
+static-sql-lineage	e6232b2	src/write.rs	function	natural
+static-sql-lineage	7c8ec13	src/write.rs	function	query_of
+static-sql-lineage	486aa41	src/write.rs	function	sources		wrong Catalog avoids sources; wrong Relation avoids source
+static-sql-lineage	53e3665	src/write.rs	struct	Piece	text columns
+static-sql-lineage	53e3665	src/write.rs	function	view_columns
+static-sql-lineage	53e3665	src/write.rs	function	with
+static-sql-lineage	4bf0ea6	src/write.rs	function	columns
+static-sql-lineage	8a75bb1	src/write.rs	function	synthetic
+static-sql-lineage	1b68ef7	src/write.rs	function	whens
+static-sql-lineage	cd11c9f	src/write.rs	function	assigned
+static-sql-lineage	4255f06	src/write.rs	enum	Columns	Named Listed
+static-sql-lineage	4255f06	src/write.rs	struct	Reading	table replaces own pieces		wrong Catalog
+static-sql-lineage	a6b993f	src/command.rs	file	command
+static-sql-lineage	a6b993f	src/command.rs	struct	Command	paths
+static-sql-lineage	8f13179	src/script.rs	file	script
+static-sql-lineage	8f13179	src/script.rs	struct	Scripted	id target reads
+static-sql-lineage	8f13179	src/script.rs	enum	Finding	Refused NotRead
+static-sql-lineage	8f13179	src/script.rs	struct	Script	writes findings skipped path defaults
+static-sql-lineage	8f13179	src/write.rs	struct	Place	line column
+static-sql-lineage	e0c651a	src/graph.rs	file	graph
+static-sql-lineage	e0c651a	src/graph.rs	struct	Graph	writes findings skipped
+static-sql-lineage	e0c651a	src/graph.rs	struct	Search	depends places searched stack component components
+static-sql-lineage	74edd06	src/script.rs	function	nesting
+static-sql-lineage	c7a5970	src/script.rs	function	parse
+static-sql-lineage	302652c	src/lineage.rs	file	lineage
+static-sql-lineage	302652c	src/lineage.rs	struct	Lineage	writes answers edges declared dialect
+static-sql-lineage	302652c	src/lineage.rs	struct	Walk	edges gaps refusals cycles
+static-sql-lineage	a6847cc	src/write.rs	function	nesting
+static-sql-lineage	f65f216	src/answer.rs	function	spelled
+static-sql-lineage	f65f216	src/command.rs	enum	Verb	Graph Trace Uses Outline
+static-sql-lineage	855765f	src/write.rs	function	word
+static-sql-lineage	2474886	src/write.rs	function	scope_steps
+static-sql-lineage	78e32ce	src/relation.rs	function	listing
+static-sql-lineage	7f9c95f	src/relation.rs	function	names_cte
+static-sql-lineage	1fb5c70	src/write.rs	function	known_by
+static-sql-lineage	7d530ca	src/relation.rs	function	one_line
+static-sql-lineage	5fdfec8	src/command.rs	struct	Cli	describe verb
+static-sql-lineage	5fdfec8	src/command.rs	struct	Options	dialect database schema json paths
+static-sql-lineage	14592b9	src/dialect.rs	struct	Rules	name polyglot schema lowered keys_first		wrong Catalog Relation
+static-sql-lineage	1e69fd7	src/write.rs	struct	Reach	limited outermost read every holders keys steps
+static-sql-lineage	2d459d4	src/command.rs	struct	Argument	argument options
+static-sql-lineage	69c4d25	src/write.rs	struct	Step	kind name place at scope		wrong Edge Relation
+static-sql-lineage	e535ee8	src/write.rs	function	expressed
+static-sql-lineage	3d6b3c8	src/edge.rs	struct	Hop	step column kind
+static-sql-lineage	6607ce9	src/lineage.rs	function	start
+static-sql-lineage	8e92a13	src/lineage.rs	enum	Start	Column Step
+static-sql-lineage	db3568b	src/edge.rs	type	Paths
+static-sql-lineage	391881e	src/write.rs	function	first_name
+static-sql-lineage	ea1a4f3	src/write.rs	function	same
+static-sql-lineage	4d8bd08	src/write.rs	function	filters
+static-sql-lineage	26b90f8	src/write.rs	struct	Sql	chars catalog dialect defaults		wrong Dialect
+static-sql-lineage	0b7e2cb	src/write.rs	function	ctes_in_scope
+static-sql-lineage	1d3e019	src/main.rs	function	in_parallel
+static-sql-lineage	952c8cf	src/script.rs	function	blank
+static-sql-lineage	3cf6a4c	src/workaround.rs	file	workaround
+static-sql-lineage	3cf6a4c	src/workaround.rs	function	uncommented
+static-sql-lineage	774a46e	src/script.rs	function	nestings
+static-sql-lineage	fd988df	src/workaround.rs	function	unparenthesised
+static-sql-lineage	00713b2	src/workaround.rs	function	without_grants_and_tags
+static-sql-lineage	9e68433	src/workaround.rs	function	equals_aliased
+static-sql-lineage	ed08c4d	src/workaround.rs	function	taken_for_ctes
+static-sql-lineage	2312410	src/workaround.rs	function	unswapped
+static-sql-lineage	f587450	src/write.rs	function	merges_keys
+static-sql-lineage	a895f8a	src/workaround.rs	function	unswapped_by_derived_tables
+static-sql-lineage	a895f8a	src/write.rs	function	star_listed
+static-sql-lineage	4fad6c0	src/workaround.rs	function	order_without_cte_lists
+static-sql-lineage	9f0102c	src/answer.rs	function	star_alone
+static-sql-lineage	9cb5bb6	src/workaround.rs	function	traced_in_ctes
+static-sql-lineage	45d5503	src/script.rs	function	upper_words
+static-sql-lineage	97091c8	src/write.rs	function	holds_merged_star
+static-sql-lineage	05a4569	src/relation.rs	function	apart_by_case
+static-sql-lineage	cb5195a	src/write.rs	function	relations_of		wrong Relation owns Relation
+static-sql-lineage	2698e18	src/workaround.rs	function	folded
+static-sql-lineage	2698e18	src/workaround.rs	function	folded_keys
+static-sql-lineage	2698e18	src/workaround.rs	function	folded_natural
+static-sql-lineage	2698e18	src/workaround.rs	function	ends_apart_by_case
+static-sql-lineage	debc1d6	src/workaround.rs	function	keys_a_side_lacks
+static-sql-lineage	5b0d4bf	src/workaround.rs	function	unlisted
+static-sql-lineage	2ba3166	src/write.rs	function	upper_words
+static-sql-lineage	2ba3166	src/write.rs	function	nestings
+static-sql-lineage	eb7f79d	src/write.rs	function	under_pivot
+static-sql-lineage	be32978	src/write.rs	function	source_columns		wrong Relation avoids source
+static-sql-lineage	b2c2d0e	src/workaround.rs	function	unread_pivots
+static-sql-lineage	b2c2d0e	src/workaround.rs	function	misnamed_pivots
+static-sql-lineage	c46e6fc	src/workaround.rs	function	folded_through_pivots
+static-sql-lineage	ec2ec5c	src/workaround.rs	function	folded_pivot_columns
+static-sql-lineage	adca8ce	src/write.rs	function	starred
+static-sql-lineage	836a747	src/workaround.rs	function	select_items_rewritten
+static-sql-lineage	b36fd72	src/workaround.rs	function	strings_aliased
+static-sql-lineage	3d06a65	src/workaround.rs	function	pivoted_columns
+static-sql-lineage	7c2e32b	src/workaround.rs	function	dropped_through_pivots
+static-sql-lineage	f02a0c7	src/workaround.rs	function	unread_functions
+static-sql-lineage	f02a0c7	src/workaround.rs	function	without_function_columns
+static-sql-lineage	f02a0c7	src/workaround.rs	function	table_function_calls
+static-sql-lineage	5795d7c	src/workaround.rs	function	listed_tables
+static-sql-lineage	c5f02bf	src/workaround.rs	function	unplaced_values
+static-sql-lineage	56e1706	src/command.rs	enum	Format	Text Json Jsonl Csv
+static-sql-lineage	a6685b1	src/workaround.rs	function	reordered
+static-sql-lineage	69bdf8f	src/workaround.rs	function	wildcard_arguments
+static-sql-lineage	cb8bd67	src/workaround.rs	function	identifier_literals
+static-sql-lineage	3fa0192	src/workaround.rs	function	ambiguous_relations		wrong Relation owns Relation
+static-sql-lineage	224076e	src/workaround.rs	function	unplaced_selects
+static-sql-lineage	37453aa	src/workaround.rs	function	stop
+static-sql-lineage	344eae3	src/workaround.rs	function	view_columns
+static-sql-lineage	0f33f4b	src/workaround.rs	function	tsql_strategy
+static-sql-lineage	19fa885	src/workaround.rs	function	star_alone
+static-sql-lineage	7a60a0e	src/write/naming.rs	file	naming
+static-sql-lineage	7a60a0e	src/write/naming.rs	function	scopes
+static-sql-lineage	7a60a0e	src/write/naming.rs	function	scope_steps
+static-sql-lineage	7a60a0e	src/write/naming.rs	function	joined
+static-sql-lineage	7a60a0e	src/write/naming.rs	function	named
+static-sql-lineage	7a60a0e	src/write/naming.rs	function	source_columns		wrong Relation avoids source
+static-sql-lineage	7a60a0e	src/write/naming.rs	function	under_pivot
+static-sql-lineage	7a60a0e	src/write/naming.rs	function	listed
+static-sql-lineage	7a60a0e	src/write/naming.rs	function	sources		wrong Catalog avoids sources; wrong Relation avoids source
+static-sql-lineage	7a60a0e	src/write/naming.rs	function	starred
+static-sql-lineage	7a60a0e	src/write/naming.rs	function	relations_of		wrong Relation owns Relation
+static-sql-lineage	7a60a0e	src/write/naming.rs	function	known_by
+static-sql-lineage	7a60a0e	src/write/naming.rs	function	ctes_in_scope
+static-sql-lineage	7a60a0e	src/write/naming.rs	function	query_of
+static-sql-lineage	7a60a0e	src/write/naming.rs	function	merges_keys
+static-sql-lineage	7a60a0e	src/write/naming.rs	function	natural
+static-sql-lineage	7a60a0e	src/write/naming.rs	function	name
+static-sql-lineage	7a60a0e	src/write/reach.rs	file	reach
+static-sql-lineage	7a60a0e	src/write/reach.rs	struct	Reach	relations limited outermost filtering read order holders keys steps dialect lineage scoped		wrong Edge
+static-sql-lineage	dc0aeec	src/workaround.rs	function	star_listed
+static-sql-lineage	dc0aeec	src/workaround.rs	function	holds_merged_star
+static-sql-lineage	6a166b4	src/workaround.rs	function	lineages
+static-sql-lineage	e43b861	src/workaround.rs	function	filtering_kind
+static-sql-lineage	9ee875b	src/workaround.rs	function	listed_reads
+static-sql-lineage	9ee875b	src/workaround.rs	function	bare_read
+static-sql-lineage	9ee875b	src/workaround.rs	function	merged_keys
+static-sql-lineage	9ee875b	src/workaround.rs	function	merged_at
+static-sql-lineage	9ee875b	src/workaround.rs	function	sides_of
+static-sql-lineage	9ee875b	src/workaround.rs	function	own_kind
+static-sql-lineage	9ee875b	src/workaround.rs	function	side_kind
+static-sql-lineage	9ee875b	src/workaround.rs	function	stands
+static-sql-lineage	fd035f9	src/workaround.rs	function	in_filtering_branch
+static-sql-lineage	fd035f9	src/workaround.rs	function	listed_holders
+static-sql-lineage	fd035f9	src/workaround.rs	function	clause_holders
+static-sql-lineage	fd035f9	src/workaround.rs	function	later_clause_holders
+static-sql-lineage	fd035f9	src/workaround.rs	function	subqueries_held
+static-sql-lineage	fd035f9	src/workaround.rs	function	holders_at
+static-sql-lineage	152d25e	src/workaround.rs	function	declared_list
+static-sql-lineage	152d25e	src/workaround.rs	function	without_sparse_or_filestream
+static-sql-lineage	152d25e	src/workaround.rs	function	without_storage_clauses
+static-sql-lineage	152d25e	src/workaround.rs	function	blank
+static-sql-lineage	0e074c8	src/workaround.rs	function	passing_through
+static-sql-lineage	0141047	src/write/naming.rs	function	added_columns
+static-sql-lineage	1f51b11	src/write.rs	function	depths
+static-sql-lineage	111abe1	src/workaround.rs	function	failed
+static-sql-lineage	d3aa197	src/relation.rs	function	unrepeated
+static-sql-lineage	1bee9a7	src/workaround.rs	function	lineage_kind
+static-sql-lineage	8b8e7f9	src/answer.rs	struct	Clause	keyword place end reads first last within
+static-sql-lineage	715918a	src/command.rs	struct	Marks	header footer cluster end node note arrows escapes		wrong Relation
+static-sql-lineage	715918a	src/command.rs	struct	Drawing	clusters grouped nodes found apart arrows notes
