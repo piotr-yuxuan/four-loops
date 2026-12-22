@@ -210,8 +210,7 @@ pub fn withdraw(project: &Project, id: &str) -> Result<u8, Stop> {
     project.remove(&question::path(id))?;
     let about = question.as_ref().ok().map(|question| question.about.clone());
     let withdrawn = Event { name: Some(id.into()), concept: about, ..recorded::event(What::QuestionWithdrawn) };
-    // The question is gone, whether the journal can say so or not.
-    recorded::record(&project.root, withdrawn).ok();
+    recorded::record(&project.root, withdrawn);
     terminal::show(&format!("withdrawn: {id}\n"));
     Ok(0)
 }
@@ -262,10 +261,10 @@ fn keep(project: &Project, id: &str, read: &Question, kept: &Question) -> Result
     Ok(())
 }
 
-/// Records what happened to a question, which stands whether the journal can say so or not.
+/// Records what happened to a question.
 fn record(project: &Project, id: &str, question: &Question, what: What, said: Option<String>) {
     let (name, concept) = (Some(id.to_owned()), Some(question.about.clone()));
-    recorded::record(&project.root, Event { name, concept, said, ..recorded::event(what) }).ok();
+    recorded::record(&project.root, Event { name, concept, said, ..recorded::event(what) });
 }
 
 /// What follows from an answer, in the words of whoever is to do it.

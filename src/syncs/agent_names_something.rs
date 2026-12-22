@@ -34,7 +34,7 @@ pub fn ask(project: &Project, phrase: &str) -> Result<u8, Stop> {
         return Ok(0);
     }
     terminal::show(&format!("{}\n", advice::answer(&items, phrase, &holders)));
-    recorded::record(&project.root, Event { word: Some(phrase.into()), ..recorded::event(What::WordAsked) }).ok();
+    recorded::record(&project.root, Event { word: Some(phrase.into()), ..recorded::event(What::WordAsked) });
     Ok(0)
 }
 

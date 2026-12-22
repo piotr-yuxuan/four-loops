@@ -68,8 +68,7 @@ pub fn proposes(proposal: &Path, text: &str, proposed: Event) {
     let texts = entries.iter().filter_map(|entry| file::read(&folder.join(entry)).ok()).chain([text.to_owned()]);
     let title = texts.filter_map(|text| concept::title(&text).map(str::to_owned)).next();
     let concept = title.unwrap_or_else(|| folder.file_name().unwrap_or_default().to_string_lossy().into_owned());
-    // The proposal is free, whether the journal can keep it or not.
-    recorded::record(&root, Event { file: Some(place), concept: Some(concept), ..proposed }).ok();
+    recorded::record(&root, Event { file: Some(place), concept: Some(concept), ..proposed });
 }
 
 /// The answer to a shell's command line run in this folder. A word counts by its name alone, since a

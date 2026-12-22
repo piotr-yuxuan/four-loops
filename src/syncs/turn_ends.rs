@@ -11,14 +11,13 @@ use super::project::{self, Project, Settings};
 use super::{recorded, terminal};
 use crate::advice;
 use crate::journal::{self, Event, What};
-use crate::shared::git;
 use crate::shared::source::{Language, Name};
 
 /// What an agent is asked before it ends its turn, none when nothing that it was given stands without an answer:
 /// `session` and, for a subagent, `agent` say who ends a turn, in a session of this folder. A remark is asked about
 /// once, whatever else keeps the agent at work.
 pub fn follow_up(folder: &Path, session: &str, agent: Option<&str>) -> Option<String> {
-    let events = journal::read(&git::common(folder)?).ok()?.events;
+    let events = recorded::read(folder).ok()??.events;
     let own = |remark: &Event| remark.session.as_deref() == Some(session) && remark.agent.as_deref() == agent;
     let mut standing: Vec<&Event> = Vec::new();
     for open in journal::open(&events).into_iter().filter(|open| own(open.remark)) {
@@ -70,8 +69,7 @@ pub fn keep(project: &Project, name: &str, why: &str) -> Result<u8, Stop> {
         return Err(Stop::Refused(format!("say why `{name}` stays")));
     }
     let none = || Stop::Refused(format!("no remark stands on `{name}`"));
-    let journal = journal::read(&git::common(&project.root).ok_or_else(none)?);
-    let events = journal.map_err(|error| Stop::Refused(format!("the journal cannot be read: {error}")))?.events;
+    let events = recorded::read(&project.root).map_err(Stop::Refused)?.ok_or_else(none)?.events;
     let here = within(&Some(project.root.to_string_lossy().into_owned()));
     let mut open = journal::open(&events);
     open.retain(|open| open.remark.name.as_deref() == Some(name) && within(&open.remark.root) == here);
@@ -91,7 +89,7 @@ pub fn keep(project: &Project, name: &str, why: &str) -> Result<u8, Stop> {
 fn follows(remark: &Event, what: What, said: Option<String>) -> Result<(), String> {
     let Event { at, what, .. } = recorded::event(what);
     let root = remark.root.clone().unwrap_or_default();
-    recorded::record(Path::new(&root), Event { at, what, said, ..remark.clone() })
+    recorded::try_record(Path::new(&root), Event { at, what, said, ..remark.clone() })
 }
 
 /// The place of a project in its worktree, which is the same in each; none for a project that is gone, with its
