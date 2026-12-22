@@ -29,6 +29,7 @@ thing, to look something up, and to understand why.
 - [Commands](reference/commands.md): what each prints, and its exit statuses.
 - [The page of concepts](reference/page.md): what every agent is given before it writes, and from what.
 - [The walls between concepts](reference/walls.md): what may import what, and what a crossing says.
+- [Advice on names](reference/advice.md): what an agent is told of a word, when it asks and when it adds a name.
 - [Settings](reference/settings.md): `four-loops.toml`, and where a project's concepts are found.
 - [Environment](reference/environment.md): the variables that four-loops reads.
 
