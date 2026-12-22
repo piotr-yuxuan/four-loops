@@ -6,7 +6,7 @@ use clap::{Parser, Subcommand};
 
 use super::check::Checked;
 use super::project::Project;
-use super::{entry_accepted, entry_revised, question_answered};
+use super::{entry_accepted, entry_revised, question_answered, terminal};
 
 #[derive(Parser)]
 #[command(name = "four-loops", version, about = "Keep a project's concepts clean while coding agents write its code")]
@@ -86,7 +86,7 @@ pub fn run() -> ExitCode {
         Err(Stop::Refused(reason)) => (1, reason),
         Err(Stop::Unable(reason)) => (2, reason),
     };
-    eprintln!("error: {reason}");
+    eprintln!("error: {}", terminal::escaped(&reason));
     ExitCode::from(status)
 }
 
@@ -96,7 +96,7 @@ fn obey(command: Command) -> Result<u8, Stop> {
     match command {
         Command::Check { fresh } => {
             let checked = Checked::of(&project, fresh);
-            print!("{checked}");
+            terminal::show(&checked.to_string());
             Ok(checked.status())
         }
         Command::Page => entry_revised::page(&project),

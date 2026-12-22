@@ -30,6 +30,12 @@ pub struct Item {
     pub text: String,
 }
 
+/// Whether a line of a file of claims may decide to what the lines below it belong: it holds a brace, which opens or
+/// closes a claim, or a mark that opens or closes a comment.
+pub fn divides(line: &str) -> bool {
+    ["{", "}", "/*", "*/"].iter().any(|mark| line.contains(mark))
+}
+
 /// Checks an item's claims, and says whether the report came from the cache, unless `fresh` asks for
 /// Alloy again. A report with a command left undecided is never cached. Alloy reads the text alone, in a
 /// folder that holds nothing else: claims open no file but those of Alloy's own library.

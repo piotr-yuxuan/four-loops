@@ -54,7 +54,7 @@ It prints, in this order:
 1. One line per finding, `<level>: <area>: <message>`. The level is `error`, which fails the check,
    `awaiting the owner`, or `note`; neither of these fails it. The area is `entry`, `acceptance`, `page`,
    `wall`, `claim` or `question`. A message on a file names it by its path from the project's root, with its line
-   when it has one.
+   when it has one. A character that could hide a text is [shown escaped](acceptance.md#accept).
 2. One line on the claims of all the concepts: how many checks passed, the milliseconds that Alloy
    took for them, the solver, and `ran`, or `cached` when no claim had to be checked again. It reads
    `claims: none` when no concept has claims, and `claims: not checked` when Alloy gave no verdict
