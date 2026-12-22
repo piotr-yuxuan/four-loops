@@ -83,8 +83,9 @@ not written at all.
 
 ## The example
 
-*Run* is a whole concept, to be read and copied, then thrown away: an entry, four claims, its code and the test of the
-code. The claims pass, and the owner has not accepted it, so that the first `four-loops check` says:
+*Run* is a whole concept, to be read and copied, then removed once the owner has accepted one of their own: an entry,
+four claims, its code and the test of the code. The claims pass, and the owner has not accepted it, so that the first
+`four-loops check` says:
 
 ```console
 $ four-loops check

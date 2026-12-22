@@ -140,4 +140,4 @@ still open. Then what only they can do, at a terminal:
 
 Say what comes next, and begin none of it unasked: the code moves into its folders one concept at a time,
 `four-loops check` naming what crosses a wall; the old page gives up what the accepted entries hold, and
-those lines of `AGENTS.md` lead to it no more; the example *Run* goes.
+those lines of `AGENTS.md` lead to it no more; the example *Run* goes once they have accepted a concept of their own.
