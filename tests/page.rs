@@ -86,6 +86,7 @@ fn page_mends_what_is_out_of_step() {
     edit(&project, HOST, "keep books", "keep papers");
     project.write(FOLDER_FILE, "Mind the books.\n");
     assert_eq!(project.ok(&["page"]), format!("written: {HOST}\nwritten: {FOLDER_FILE}\n"));
+    assert_eq!(project.read(FOLDER_FILE), "Mind the books.\n\n@CONCEPT.md\n", "what somebody wrote is kept");
     assert_eq!((project.read(HOST), said(&project, 0)), (whole, vec![]));
     assert!(!project.ok(&["page"]).contains("written: "), "nothing is left to write");
     project.git(&["mv", "src/shelf", "src/furniture"]);
@@ -174,18 +175,21 @@ fn each_folder_imports_its_entry() {
         let text = project.read(&format!("src/{folder}/CLAUDE.md"));
         assert_eq!(
             text,
-            "<!-- Written by `four-loops page`: an edit here is lost; the owner edits CONCEPT.md. -->\n@CONCEPT.md\n"
+            "<!-- Written by `four-loops page`, which keeps what you add; what the concept means is in CONCEPT.md. -->\n\
+             @CONCEPT.md\n"
         );
     }
 }
 
 #[test]
-fn a_folders_file_edited_by_hand_is_out_of_step() {
+fn a_folders_file_that_does_not_import_the_entry_is_out_of_step() {
     let project = accepted();
     let whole = project.read(FOLDER_FILE);
     project.write(FOLDER_FILE, &whole.replace('\n', "\r\n"));
     assert_eq!(said(&project, 0), Vec::<String>::new(), "a checkout on Windows");
-    project.write(FOLDER_FILE, &format!("{whole}Mind the books.\n"));
+    project.write(FOLDER_FILE, "Mind the books.\n@CONCEPT.md\n");
+    assert_eq!(said(&project, 0), Vec::<String>::new(), "what somebody adds is theirs");
+    project.write(FOLDER_FILE, "Mind the books.\n");
     assert_eq!(said(&project, 1), [stale(FOLDER_FILE)]);
     remove(&project, FOLDER_FILE);
     assert_eq!(said(&project, 1), [stale(FOLDER_FILE)]);

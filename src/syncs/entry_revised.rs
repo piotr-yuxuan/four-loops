@@ -48,7 +48,10 @@ pub fn write(project: &Project) -> Result<Vec<String>, Stop> {
     let put = words(project).put(&text);
     let put = put.map_err(|mark| Stop::Refused(format!("nothing is written: {host}:{}: {mark}", mark.line)))?;
     let mut files = vec![(host, put)];
-    files.extend(folder_files(project).map(|(_, file)| (file, page::folder_file(concept::FILE))));
+    for (_, file) in folder_files(project) {
+        let text = page::folder_file(concept::FILE, &project.text(&file)?.unwrap_or_default());
+        files.push((file, text));
+    }
     let (walls, _) = walls(project)?;
     let configured = |tool: wall::Tool| Some((tool.file().to_owned(), walls.configuration(tool)?));
     files.extend(wall::Tool::ALL.into_iter().filter_map(configured));
@@ -83,7 +86,8 @@ pub fn verify_page(project: &Project) -> Result<Vec<OutOfStep>, String> {
         files.push(OutOfStep { file: host, awaits: !differs.opening && names.iter().all(awaits) });
     }
     for (found, file) in folder_files(project) {
-        if !holds(project, &file, &page::folder_file(concept::FILE))? {
+        let written = project.text(&file)?.unwrap_or_default();
+        if page::folder_file(concept::FILE, &written) != written {
             files.push(OutOfStep { file, awaits: revised(found) });
         }
     }
