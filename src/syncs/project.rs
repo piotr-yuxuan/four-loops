@@ -38,8 +38,7 @@ pub struct Project {
     pub concepts: Vec<Found>,
 }
 
-/// A concept as its folder gives it: accepted or not, and read from its proposal when it has nothing
-/// else.
+/// A concept as its folder gives it: from its entry or, when it has none yet, from the proposal of one.
 pub struct Found {
     pub concept: concept::Concept,
     /// The path of the file that gave the entry, from the root.
@@ -88,9 +87,9 @@ impl Project {
         let entry = |file: &&PathBuf| file.ends_with(concept::FILE) || file.ends_with(PROPOSED_ENTRY);
         let folders: BTreeSet<&Path> = files.iter().filter(entry).filter_map(|file| file.parent()).collect();
         let found = folders.into_iter().filter(|folder| *folder != concepts).map(|folder| {
-            let accepted = files.contains(&folder.join(concept::FILE));
+            let written = files.contains(&folder.join(concept::FILE));
             let (entry, claims) =
-                if accepted { (concept::FILE, claim::FILE) } else { (PROPOSED_ENTRY, PROPOSED_CLAIMS) };
+                if written { (concept::FILE, claim::FILE) } else { (PROPOSED_ENTRY, PROPOSED_CLAIMS) };
             let (entry, claims) = (folder.join(entry), folder.join(claims));
             let read = |file: &PathBuf| -> Result<claim::Item, String> {
                 Ok(claim::Item { path: path::relative(root, file), text: file::read(file)? })

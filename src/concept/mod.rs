@@ -279,7 +279,7 @@ fn plain(text: &str) -> String {
         let characters: Vec<char> = word.chars().filter(|c| !['*', '`'].contains(c)).collect();
         let inside = |at: usize| {
             let beside = [at.checked_sub(1), Some(at + 1)].map(|beside| beside.and_then(|at| characters.get(at)));
-            beside.into_iter().all(|c| c.is_some_and(|c| c.is_alphanumeric() || *c == '_'))
+            beside.into_iter().all(|c| c.is_some_and(|c| c.is_alphanumeric()))
         };
         let kept = characters.iter().enumerate().filter(|&(at, c)| *c != '_' || inside(at));
         kept.map(|(_, c)| *c).collect::<String>()
@@ -407,12 +407,21 @@ mod tests {
             ("- result: say", "says nothing"),
             ("- result: say outcome,", "says nothing"),
             ("result", "in no bullet"),
+            ("* result: say outcome\nor ending", "in no bullet"),
         ] {
             let (line, message, place) = problem("- result: say outcome", bullet, "- job: say run");
             assert!(line == place - 1 && message.contains(said), "{bullet}: {line}: {message}");
         }
         let (line, message, place) = problem("- outcome\n", "- outcome: how it ended\n", "- outcome");
         assert!(line == place && message.contains("stands alone"), "{line}: {message}");
+    }
+
+    #[test]
+    fn a_second_title_is_no_title() {
+        let (line, message, place) = problem("# Run\n", "\n# Run\n# Launch\n", "# Launch");
+        assert!(line == place && message.contains("`# Launch`"), "{line}: {message}");
+        let found = problems(&format!("\n\n{}", example().replacen("## State", "", 1)));
+        assert_eq!(found, [(3, "no section \"State\"".into())], "at the title's line");
     }
 
     #[test]
@@ -424,8 +433,12 @@ mod tests {
 
     #[test]
     fn a_heading_in_a_fenced_block_is_text() {
-        for block in ["```sh\n## Not a section\n```", "~~~~\n~~~\n## Not a section\n```\n~~~~", "    ## Not a section"]
-        {
+        for block in [
+            "```sh\n## Not a section\n```",
+            "~~~~\n~~~\n## Not a section\n```\n~~~~",
+            "    ## Not a section",
+            "```sh``` is no fence, and\n~~~\n## Not a section\n~~~",
+        ] {
             let entry = Entry::read(&example().replacen("- For each run", &format!("{block}\n\n- For each run"), 1));
             assert!(entry.unwrap().state.contains("## Not a section"), "{block}");
         }
@@ -436,9 +449,13 @@ mod tests {
         let entry =
             Entry::read(&example().replace("A run ends once.", "A **run**\nends `once`, _always_, in run_end."))
                 .unwrap();
-        for sentence in
-            ["A run ends once", "*A run* ends\n  once, always", "whoever asks later is told how it ended", "run_end"]
-        {
+        for sentence in [
+            "A run ends once",
+            "*A run* ends\n  once, always",
+            "whoever asks later is told how it ended",
+            "always, in",
+            "run_end",
+        ] {
             assert!(entry.holds(sentence), "{sentence}");
         }
         for sentence in ["", "run ends on", "un ends once", "A run ends twice", "a run ends once", "runend"] {
