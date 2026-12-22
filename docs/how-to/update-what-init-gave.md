@@ -21,7 +21,15 @@ Back in your project, `four-loops check` may now fail although nobody has change
 what the new version would write. `four-loops init` puts that right: it writes the page, the file of each concept's folder
 and the walls' configuration again, and completes the settings.
 
-It never writes over any other file that is there, since you may have changed it. So to have the new text of the skills and
+Do so in each project, even where `check` passes. The new version tells an agent what its names mean once an edit is made,
+which the settings of the first 0.2.0 do not ask for: until `init` has completed them, agents there are told nothing of the
+names that they add.
+
+One thing `init` cannot put right: an entry that no longer reads. A new version may refuse what an older one lost without a
+word, such as two words in one bullet, `- rack, stand: say shelf`. `check` names the line, and the mending is a change like any
+other, which an agent proposes and you [accept](change-what-a-concept-means.md).
+
+`init` never writes over any other file that is there, since you may have changed it. So to have the new text of the skills and
 of their agent, remove those that you have, then run `init` with the language that you gave the first time.
 
 First see that git holds every change that you made to these files. What was never committed is lost when they are removed:

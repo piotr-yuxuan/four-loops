@@ -107,7 +107,8 @@ not end with a newline. The file is never written again from its start: no event
 
 A line that does not read is passed over, and stays in the file: one that was cut short, or one that another version
 of four-loops wrote with a value of `what` that this one does not know, such as `remark dropped`, which an earlier one
-wrote. `four-loops journal` says how many there are. A key that is not known is passed over too, and its line counts.
+wrote of a remark on an edit that was never made: that remark then shows as open. `four-loops journal` says how many there
+are. A key that is not known is passed over too, and its line counts.
 
 ## The number of an event
 
