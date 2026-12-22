@@ -95,7 +95,9 @@ assert AProposalWaits {
 check AProposalWaits for 4
 
 -- "For each item, the proposal that waits, if any: whoever proposes next goes on from it."
--- Two agents propose for one item in one night: the owner finds what each asked.
+-- Two agents propose for one item in one night: the owner finds what each asked. That whoever proposes goes on from the
+-- proposal that waits is a condition of propose, and so assumed here, not found: no program holds them to it. What is
+-- found is that nothing else that anybody but the owner does loses a proposal.
 assert EachProposalWaits {
   all pre, post: State, who: Person - Owner, i: Item | step[pre, post, who] and some pre.proposed[i] implies
     some post.proposed[i] and pre.proposed[i].asks in post.proposed[i].asks
