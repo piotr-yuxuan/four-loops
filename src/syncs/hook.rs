@@ -6,7 +6,7 @@ use std::io::Read;
 use serde_json::{Value, json};
 
 use super::agent_edits_entry::{self, Answer};
-use super::{agent_names_something, recorded, subagent_starts};
+use super::{agent_names_something, recorded, subagent_starts, turn_ends};
 use crate::journal::{Event, What};
 use crate::shared::path::normalize;
 
@@ -34,6 +34,11 @@ pub fn claude() -> Result<(), String> {
             answer => answer,
         }
     };
+    let ends = |agent: Option<&str>| {
+        let session = known("session_id");
+        let asked = session.and_then(|session| turn_ends::follow_up(&folder, &session, agent));
+        asked.map_or(Answer::Silent, Answer::Held)
+    };
     let event = given("hook_event_name");
     let answer = match (event, given("tool_name")) {
         ("PreToolUse", "Edit" | "Write" | "MultiEdit") => edits(tool("file_path")),
@@ -42,20 +47,23 @@ pub fn claude() -> Result<(), String> {
         ("SubagentStart", _) if ["Explore", "Plan"].contains(&given("agent_type")) => {
             subagent_starts::page(&folder).map_or(Answer::Silent, Answer::Told)
         }
+        ("Stop", _) => ends(None),
+        ("SubagentStop", _) => known("agent_id").map_or(Answer::Silent, |agent| ends(Some(&agent))),
         _ => Answer::Silent,
     };
     let output = match answer {
         Answer::Silent => return Ok(()),
-        Answer::Refused(reason) => json!({
+        Answer::Refused(reason) => json!({ "hookSpecificOutput": {
             "hookEventName": event,
             "permissionDecision": "deny",
             "permissionDecisionReason": format!("four-loops: {reason}"),
-        }),
-        Answer::Told(text) => json!({
+        } }),
+        Answer::Told(text) => json!({ "hookSpecificOutput": {
             "hookEventName": event,
             "additionalContext": format!("four-loops: {text}"),
-        }),
+        } }),
+        Answer::Held(request) => json!({ "decision": "block", "reason": format!("four-loops: {request}") }),
     };
-    println!("{}", json!({ "hookSpecificOutput": output }));
+    println!("{output}");
     Ok(())
 }

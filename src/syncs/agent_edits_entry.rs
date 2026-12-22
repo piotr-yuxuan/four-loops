@@ -21,6 +21,8 @@ pub enum Answer {
     Refused(String),
     /// Whatever it does happens, and it is told this.
     Told(String),
+    /// Its turn does not end before it did this.
+    Held(String),
 }
 
 /// The answer to an edit of a file, a path without `.` or `..`: its name and its place decide.

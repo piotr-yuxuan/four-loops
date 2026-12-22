@@ -75,6 +75,7 @@ fn each_value_of_what_reads_back_as_the_page_names_it() {
         (What::RemarkMended, "remark mended"),
         (What::RemarkKept, "remark kept"),
         (What::RemarkUnanswered, "remark unanswered"),
+        (What::RemarkDropped, "remark dropped"),
         (What::WordAsked, "word asked"),
         (What::ClaimBroken, "claim broken"),
         (What::ClaimHolds, "claim holds"),
@@ -200,6 +201,50 @@ fn a_remark_is_open_until_it_ends() {
     let given = std::iter::repeat_n(What::RemarkGiven, 7);
     let all: Vec<Event> = given.chain([What::RemarkAsked, What::RemarkAsked]).chain(ends).map(event).collect();
     assert_eq!(line(&recorded(&all), "remarks"), "remarks: 7 given, 2 mended, 1 kept, 1 unanswered, 3 open");
+    let dropped = [all, vec![event(What::RemarkDropped)]].concat();
+    assert_eq!(line(&recorded(&dropped), "remarks"), "remarks: 6 given, 2 mended, 1 kept, 1 unanswered, 2 open");
+}
+
+#[test]
+fn an_end_is_that_of_the_same_remark_to_the_same_agent() {
+    let given = |name: &str, session: &str, agent: Option<&str>, root: &str| Event {
+        session: Some(session.into()),
+        agent: agent.map(str::to_owned),
+        root: Some(root.into()),
+        ..named(What::RemarkGiven, name)
+    };
+    let remarks = [
+        given("Result", "one", None, "/a"),
+        given("Result", "two", None, "/a"),
+        given("Result", "one", Some("a1"), "/a"),
+        given("Result", "one", None, "/b"),
+        given("Other", "one", None, "/a"),
+    ];
+    let then = |what: What, of: &Event| Event { what, ..of.clone() };
+    let left = |more: &[Event]| -> Vec<(usize, bool)> {
+        let journal = recorded(&[&remarks, more].concat());
+        let at = |open: Open| (remarks.iter().position(|remark| remark == open.remark).unwrap(), open.asked);
+        open(&journal.events).into_iter().map(at).collect()
+    };
+    assert_eq!(left(&[]), [(0, false), (1, false), (2, false), (3, false), (4, false)]);
+    for (at, remark) in remarks.iter().enumerate() {
+        let others = |asked| (0..5).filter(|other| *other != at).map(|other| (other, asked)).collect::<Vec<_>>();
+        for what in [What::RemarkMended, What::RemarkKept, What::RemarkUnanswered, What::RemarkDropped] {
+            assert_eq!(left(&[then(what.clone(), remark)]), others(false), "{what} {at}");
+        }
+        let mut asked = others(false);
+        asked.insert(at, (at, true));
+        assert_eq!(left(&[then(What::RemarkAsked, remark)]), asked, "{at}");
+    }
+    // A reason may come from a session that was given nothing; what became of a file, only from its own.
+    let elsewhere = given("Other", "three", None, "/a");
+    assert_eq!(left(&[then(What::RemarkKept, &elsewhere)]).len(), 4);
+    assert_eq!(left(&[then(What::RemarkMended, &elsewhere)]).len(), 5);
+    // Given again while the first has no end, it is not asked about again; after the first has ended, it is.
+    let asked = then(What::RemarkAsked, &remarks[4]);
+    assert_eq!(left(&[asked.clone(), remarks[4].clone()])[4..], [(4, true), (4, true)]);
+    let ended = then(What::RemarkUnanswered, &remarks[4]);
+    assert_eq!(left(&[asked, ended, remarks[4].clone()])[4..], [(4, false)]);
 }
 
 #[test]

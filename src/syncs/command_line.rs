@@ -8,6 +8,7 @@ use super::check::Checked;
 use super::project::Project;
 use super::{
     agent_names_something, entry_accepted, entry_revised, hook, question_answered, recorded, template, terminal,
+    turn_ends,
 };
 use crate::shared::source::Language;
 
@@ -33,6 +34,13 @@ enum Command {
         /// A word, or a phrase of several
         #[arg(required = true, value_name = "WORD")]
         phrase: Vec<String>,
+    },
+    /// Say why a name stays, on which you were given a remark
+    Keep {
+        /// The name, as the remark gives it
+        name: String,
+        /// Why it stays, between single quotes
+        why: String,
     },
     /// Write again what is made from the entries: the page, the folders' files, the walls' configuration
     Page,
@@ -133,6 +141,7 @@ fn obey(command: Command) -> Result<u8, Stop> {
             Ok(checked.status())
         }
         Command::Ask { phrase } => agent_names_something::ask(&Project::here()?, &phrase.join(" ")),
+        Command::Keep { name, why } => turn_ends::keep(&Project::here()?, &name, &why),
         Command::Page => entry_revised::page(&Project::here()?),
         Command::Accept { concept } => entry_accepted::accept(&Project::here()?, concept.as_deref()),
         Command::Decline { concept } => entry_accepted::decline(&Project::here()?, &concept),

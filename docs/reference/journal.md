@@ -55,9 +55,10 @@ The first word of `what` is the part of the tool by which the journal counts.
 |---|---|
 | `remark given` | An agent is given [a remark on a name](advice.md#a-remark-on-a-name) that it adds; `said` is the remark. |
 | `remark asked` | At the end of its turn, the agent is asked to mend the name or to say why it stays. |
-| `remark mended` | The name no longer stands in its file. |
-| `remark kept` | The agent said why the name stays; `said` is the reason. |
+| `remark mended` | At the end of its turn, the name no longer stands in its file. |
+| `remark kept` | The agent [said why](advice.md#saying-why-a-name-stays) the name stays; `said` is the reason. |
 | `remark unanswered` | The agent was asked, and ended its turn again with the name there and no reason. |
+| `remark dropped` | The edit on which the remark was given was never made, as [the file tells](advice.md#at-the-end-of-a-turn). |
 | `word asked` | Somebody [asked](advice.md#asking) what a word means; `word` is the word or the phrase. |
 | `claim broken` | [A claim](claims.md) breaks that did not break before; `name` is the claim, `said` the counterexample. |
 | `claim holds` | A claim that broke holds again. |
@@ -71,8 +72,10 @@ The first word of `what` is the part of the tool by which the journal counts.
 | `wall mended` | A crossing is gone. |
 | `mark` | The owner marked an event; `said` is their words. |
 
-`remark mended`, `remark kept` and `remark unanswered` end a remark. Each remark that ends has a line of its own, even when
-one reason ends several.
+`remark mended`, `remark kept`, `remark unanswered` and `remark dropped` end a remark. Each remark that ends has a line of its
+own, even when one reason ends several. Whatever follows a remark repeats the keys that tell it, `agent`, `root`, `file`,
+`line`, `name`, `word` and `concept`; its `session` is that of the remark, but for `remark kept`, which gives that of whoever
+said why.
 
 `four-loops check` records a claim and an import when they change, and not each time that it runs: a claim that stays
 broken for three days, while the check runs fifty times, is one event. What changed is told from the last line on that claim, or
@@ -153,7 +156,7 @@ walls: 0 crossed, 0 mended
 
 | Part | What its counts say |
 |---|---|
-| `remarks` | The remarks given and how each ended. *Open* are those that have not ended. That a remark was asked about is in the list, and not in the counts. |
+| `remarks` | The remarks given and how each ended, those dropped left out of all these numbers. *Open* are those that have not ended: the turn goes on, or it was interrupted, or the worktree is gone. That a remark was asked about is in the list, and not in the counts. |
 | `words` | The words asked. |
 | `claims` | How many times a claim broke, and how many times one held again. Then, of those breaks, after how many the question that the claim raised was answered, and after how many an entry of the same concept was accepted. This second half is left out when no claim broke. |
 | `questions` | Each question once, by its id and the last thing that happened to it: *open* when it was asked and nothing more. Then, of the answers to a question that had a recommendation, how many chose it, and how many of these replaced another answer after the owner saw it. This second half is left out when there is no such answer. |

@@ -17,5 +17,6 @@ mod shell;
 mod subagent_starts;
 mod template;
 mod terminal;
+mod turn_ends;
 
 pub use command_line::run as main;

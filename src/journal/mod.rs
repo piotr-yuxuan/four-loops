@@ -61,6 +61,9 @@ pub enum What {
     RemarkKept,
     #[serde(rename = "remark unanswered")]
     RemarkUnanswered,
+    /// The edit on which it was given was never made.
+    #[serde(rename = "remark dropped")]
+    RemarkDropped,
     #[serde(rename = "word asked")]
     WordAsked,
     #[serde(rename = "claim broken")]
@@ -133,6 +136,48 @@ impl Event {
         let (session, agent, root, file, line) = (None, None, None, None, None);
         Event { at, what, session, agent, root, file, line, name: None, word: None, concept: None, said: None }
     }
+
+    /// Whether two events are about the same remark: a name, the word that it holds and its concept, in a file.
+    pub fn about(&self, other: &Event) -> bool {
+        let subject = |event: &Event| [&event.file, &event.name, &event.word, &event.concept].map(Clone::clone);
+        subject(self) == subject(other)
+    }
+}
+
+/// A remark that has no end yet.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Open<'a> {
+    /// How it was given.
+    pub remark: &'a Event,
+    /// Whether whoever was given it was asked about it since.
+    pub asked: bool,
+}
+
+/// The remarks that have no end yet, in the order in which they were given. An end is that of a remark given in the
+/// same place to the same agent; a reason may also come from another session.
+pub fn open(events: &[Numbered]) -> Vec<Open<'_>> {
+    let mut open: Vec<Open> = Vec::new();
+    for event in events.iter().map(|numbered| &numbered.event) {
+        let same = |open: &Open| open.remark.root == event.root && open.remark.about(event);
+        let own = |open: &Open| same(open) && open.remark.session == event.session && open.remark.agent == event.agent;
+        let ended = match event.what {
+            What::RemarkGiven => {
+                // Given again before the first has ended, it is not asked about again.
+                let asked = open.iter().any(|open| own(open) && open.asked);
+                open.push(Open { remark: event, asked });
+                None
+            }
+            What::RemarkAsked => {
+                open.iter_mut().filter(|open| own(open)).for_each(|open| open.asked = true);
+                None
+            }
+            What::RemarkMended | What::RemarkUnanswered | What::RemarkDropped => open.iter().position(own),
+            What::RemarkKept => open.iter().position(own).or_else(|| open.iter().position(same)),
+            _ => None,
+        };
+        ended.map(|at| open.remove(at));
+    }
+    open
 }
 
 impl fmt::Display for What {
@@ -187,10 +232,11 @@ type Counted = fn(&[Numbered]) -> String;
 /// said of them.
 const PARTS: [(&str, &str, Counted); 6] = [
     ("remark", "remarks", |events| {
-        let [given, mended, kept, unanswered] =
-            [What::RemarkGiven, What::RemarkMended, What::RemarkKept, What::RemarkUnanswered]
+        let [given, dropped, mended, kept, unanswered] =
+            [What::RemarkGiven, What::RemarkDropped, What::RemarkMended, What::RemarkKept, What::RemarkUnanswered]
                 .map(|what| count(events, &what));
-        let open = given.saturating_sub(mended + kept + unanswered);
+        // A remark on an edit that was never made counts for nothing.
+        let (given, open) = (given.saturating_sub(dropped), open(events).len());
         format!("{given} given, {mended} mended, {kept} kept, {unanswered} unanswered, {open} open")
     }),
     ("word", "words", |events| format!("{} asked", count(events, &What::WordAsked))),
