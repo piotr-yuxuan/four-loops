@@ -30,7 +30,7 @@ link, or one that leads nowhere, `~/.local/share/` is looked in too. So Alloy is
 
 `java` is never taken from the `PATH`: the solvers need a JDK that can load them. A variable that names
 something that is not there is said, and its link is not tried in its place. The verdicts kept in the
-cache are those of the jar and the solvers that the links lead to, so that a new `make install` never answers
+cache are those of the jar and the solver that the links lead to, so that a new `make install` never answers
 with the verdicts of another Alloy.
 
 Without an Alloy to ask, a concept's claims have no verdict, and `check` says `undecided`

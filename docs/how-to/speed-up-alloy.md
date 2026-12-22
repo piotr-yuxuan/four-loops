@@ -26,7 +26,7 @@ Java: see the last step of the next section.
 [The measurements](../explanation/alloy-measurements.md#the-example-store-26-november-2026)
 give the times of one real project's claims with each solver.
 
-## Build the optimised native solvers
+## Build the optimised native solver
 
 The jar's MiniSat is compiled without optimisation. The build gives you the same one, optimised.
 
@@ -67,7 +67,7 @@ The jar's MiniSat is compiled without optimisation. The build gives you the same
    Temurin on NixOS, give `LD_LIBRARY_PATH` the folder of that `libstdc++`
    ([environment](../reference/environment.md)).
 
-The solver is part of the cache's key, so the first check after a change of solvers runs Alloy.
+The solver is part of the cache's key, so the first check after a change of solver runs Alloy.
 
 ## Choose scope and confirm_scope
 

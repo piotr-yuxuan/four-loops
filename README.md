@@ -58,7 +58,7 @@ serves any agent that reads that file. It does not check that the code does what
 
 ```console
 $ nix develop
-$ make natives    # optional, on Linux: faster solvers for Alloy
+$ make natives    # optional, on Linux: a faster solver for Alloy
 $ make install
 ```
 
