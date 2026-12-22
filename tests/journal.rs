@@ -285,6 +285,32 @@ fn a_journal_that_cannot_be_written_costs_no_edit() {
     assert_eq!(accepted.code(), 0, "{}", accepted.stdout());
 }
 
+/// Linux tells whoever watches a file each time that somebody closes it, and whether they could write.
+#[cfg(target_os = "linux")]
+#[test]
+fn an_edit_reads_the_journal_once_at_most() {
+    use rustix::fs::inotify;
+    let project = project();
+    project.ok(&["ask", "outcome"]);
+    let watch = inotify::init(inotify::CreateFlags::NONBLOCK).unwrap();
+    let ends = inotify::WatchFlags::CLOSE_NOWRITE | inotify::WatchFlags::CLOSE_WRITE;
+    inotify::add_watch(&watch, project.root().join(".git/four-loops/journal.jsonl"), ends).unwrap();
+    // How the journal was closed since the last time, one after another: an event like the one before it is not told.
+    let closed = || {
+        let mut buffer = [std::mem::MaybeUninit::uninit(); 4096];
+        let mut events = inotify::Reader::new(&watch, &mut buffer);
+        std::iter::from_fn(|| Some(events.next().ok()?.events())).collect::<Vec<_>>()
+    };
+    let edit = |file: &str, content: &str| project.hook(&writes(&project, file, content)).is_some();
+    assert!(edit("src/shelf/import.rs", "pub struct ImportResult;\npub struct ExportResult;\n"));
+    let once = [inotify::ReadFlags::CLOSE_NOWRITE, inotify::ReadFlags::CLOSE_WRITE];
+    assert_eq!(closed(), once, "read, then written");
+    assert_eq!(whats(&project), ["word asked", "remark given", "remark given"]);
+    closed();
+    assert!(!edit("src/shelf/import.rs", "pub struct Import;\n"));
+    assert_eq!(closed(), [], "an edit without a remark");
+}
+
 #[test]
 fn outside_git_nothing_is_recorded() {
     let project = project();

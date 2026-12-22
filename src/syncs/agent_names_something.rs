@@ -76,12 +76,16 @@ pub fn edits(file: &Path, tool: &str, input: &Value, given: &Event) -> Option<St
         (None, _) => advice::Place::Elsewhere,
     };
     let advice = advice::advise(&items, Edited { file: &within, syncs, shared, place }, &added);
-    for remark in &advice.remarks {
-        let line = added.iter().find(|name| name.name == remark.name).map(|name| name.line);
-        let (name, word, concept) = (remark.name.clone(), remark.word.clone(), remark.item.clone());
-        let about = Event { name: Some(name), word: Some(word), concept: Some(concept), ..given.clone() };
-        recorded::given(&root, Event { file: Some(within.clone()), line, said: Some(remark.to_string()), ..about });
-    }
+    let remark = |remark: &advice::Remark| Event {
+        file: Some(within.clone()),
+        line: added.iter().find(|name| name.name == remark.name).map(|name| name.line),
+        name: Some(remark.name.clone()),
+        word: Some(remark.word.clone()),
+        concept: Some(remark.item.clone()),
+        said: Some(remark.to_string()),
+        ..given.clone()
+    };
+    recorded::given(&root, advice.remarks.iter().map(remark).collect());
     (!advice.is_silent()).then(|| advice.to_string())
 }
 
