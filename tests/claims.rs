@@ -221,6 +221,76 @@ fn claims_without_an_alloy_to_check_them_are_undecided() {
     }
 }
 
+/// Runs `check --fresh` with none of the variables that name Alloy, after this shell line.
+fn check_without_variables(project: &Project, before: &str) -> common::Run {
+    let unset = "unset FOUR_LOOPS_ALLOY_JAR JAVA_HOME FOUR_LOOPS_ALLOY_NATIVE XDG_DATA_HOME";
+    project.shell(&format!("{before} && {unset} && four-loops check --fresh"))
+}
+
+/// Makes a link in the user's data folder, as `make install` does.
+const LINK: &str = "mkdir -p ~/.local/share/four-loops && cd ~/.local/share/four-loops && ln -s";
+
+/// `docs/reference/environment.md`, *Where Alloy is looked for*: the links of `make install` serve where no
+/// variable is set, each by itself.
+#[test]
+fn alloy_is_found_by_the_links_of_make_install() {
+    let project = project("sig A {}\n", "");
+    let linked = |link: &str| check_without_variables(&project, &format!("(unset CDPATH; {LINK} {link})"));
+    // A Java stands on the PATH of the development shell, and is never taken.
+    assert_eq!(project.shell("command -v java").code(), 0);
+    for (link, missing) in
+        [("/nonexistent natives", "FOUR_LOOPS_ALLOY_JAR"), ("\"${FOUR_LOOPS_ALLOY_JAR%/share/*}\" alloy", "JAVA_HOME")]
+    {
+        let run = linked(link);
+        let output = run.stdout();
+        assert_eq!(run.code(), 3, "{output}");
+        assert!(output.contains(missing) && output.contains("`make install`"), "{output}");
+    }
+    let run = linked("\"$JAVA_HOME\" jdk");
+    assert!(
+        summary(&run).contains("with the jar's natives"),
+        "the link of the solvers leads nowhere: {}",
+        run.stdout()
+    );
+    assert_eq!(run.code(), 0);
+    // XDG_DATA_HOME names the user's data folder.
+    project.shell("mv ~/.local/share data");
+    assert_eq!(check_without_variables(&project, "true").code(), 3);
+    let moved = "unset FOUR_LOOPS_ALLOY_JAR JAVA_HOME; XDG_DATA_HOME=\"$PWD/data\" four-loops check --fresh";
+    assert_eq!(project.shell(moved).code(), 0);
+}
+
+/// A variable that names what is not there is said, whatever the link would give.
+#[test]
+fn a_variable_comes_before_its_link() {
+    let project = project("sig A {}\n", "");
+    let links =
+        format!("{LINK} \"${{FOUR_LOOPS_ALLOY_JAR%/share/*}}\" alloy && ln -s \"$JAVA_HOME\" jdk && mkdir natives");
+    assert_eq!(project.shell(&links).code(), 0);
+    for variable in ["FOUR_LOOPS_ALLOY_JAR", "JAVA_HOME", "FOUR_LOOPS_ALLOY_NATIVE"] {
+        let run = project.shell(&format!("{variable}=/nonexistent four-loops check --fresh"));
+        assert!(run.stdout().contains("/nonexistent"), "{variable}: {}", run.stdout());
+        assert_eq!(run.code(), 3);
+        let run = project.shell(&format!("{variable}= four-loops check --fresh"));
+        assert_eq!(run.code(), 0, "{variable}, empty: {}", run.stdout());
+    }
+}
+
+/// The verdicts that are kept follow the link to another Alloy, though its jar has the size and the time of the first.
+#[test]
+fn another_alloy_behind_the_link_misses_the_cache() {
+    let project = project("sig A {}\n", "");
+    let copies = "for copy in one two; do mkdir -p $copy/share/alloy && \\
+                  cp -p \"$FOUR_LOOPS_ALLOY_JAR\" $copy/share/alloy/ || exit 1; done; mkdir -p data/four-loops";
+    assert_eq!(project.shell(copies).code(), 0);
+    let check = |copy: &str| {
+        let link = format!("ln -sfn \"$PWD/{copy}\" data/four-loops/alloy && unset FOUR_LOOPS_ALLOY_JAR");
+        let run = project.shell(&format!("{link} && XDG_DATA_HOME=\"$PWD/data\" four-loops check"));
+        summary(&run).rsplit(", ").next().unwrap_or_default().to_owned()
+    };
+    assert_eq!([check("one"), check("one"), check("two")], ["ran", "cached", "ran"]);
+}
+
 /// What is kept of a check is shared by every project and worktree, and names no place of the one that
 /// it came from.
 #[test]

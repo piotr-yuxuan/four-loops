@@ -29,7 +29,7 @@ thing, to look something up, and to understand why.
 - [Commands](reference/commands.md): what each prints, and its exit statuses.
 - [The hook](reference/hook.md): what an agent of Claude Code is refused, and what a subagent is given.
 - [Settings](reference/settings.md): `four-loops.toml`, and where a project's concepts are found.
-- [Environment](reference/environment.md): the variables that four-loops reads.
+- [Environment](reference/environment.md): the variables that four-loops reads, and where it looks for Alloy.
 
 ## Understand why
 
