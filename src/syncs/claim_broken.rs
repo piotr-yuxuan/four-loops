@@ -16,13 +16,16 @@ const ENDINGS: [&str; 2] = [
     "This can happen: the sentence says too much.",
 ];
 
-/// What to do of a claim that breaks because nothing satisfies it, which is a scope too small more often than a
+/// What to do of a `run` that breaks because nothing satisfies it, which is a scope too small more often than a
 /// question.
 const NOTHING_FOUND: &str = "raise the scope, to at least one atom for each moment that it names, or mend the action \
                              that forbids one of its steps";
 
-/// How to ask about such a claim, whose case the solver cannot give.
-const TOLD_BY_ITS_ASKER: &str = "to ask the owner instead, write the case and its two endings in case.toml";
+/// What to do of a `check` that breaks because it finds no counterexample where it expects one.
+const NOTHING_BROKEN: &str = "remove `expect 1`, or mend the assertion";
+
+/// How to ask about either, whose case the solver cannot give.
+const TOLD_BY_ITS_ASKER: &str = "to ask the owner instead, write the case and its two endings in case.toml: ";
 
 /// What the check says of a claim that breaks, from its line on.
 pub fn told(project: &Project, found: &Found, item: &claim::Item, verdict: &Verdict) -> (Level, String) {
@@ -35,7 +38,13 @@ pub fn told(project: &Project, found: &Found, item: &claim::Item, verdict: &Verd
     if let Some((id, _)) = questions.find(|(_, question)| question.as_ref().is_ok_and(about)) {
         return (Level::Awaiting, format!("{}, asked in {id}", breaks(verdict)));
     }
-    let shown = case(verdict);
+    let without_case = |advice: &str| (vec![verdict.detail.clone(), advice.into()], TOLD_BY_ITS_ASKER, " < case.toml");
+    let check = verdict.claim.as_ref().is_some_and(|claim| claim.check);
+    let (shown, how, input) = match (case(verdict), check) {
+        (Some(case), _) => (case, "", ""),
+        (None, true) => without_case(NOTHING_BROKEN),
+        (None, false) => without_case(NOTHING_FOUND),
+    };
     let next = match verdict.subject.split_once('$') {
         Some((command, _)) => format!("name it, as `{command} <name> {{ ... }}`, to put it to the owner as a question"),
         None => {
@@ -45,11 +54,9 @@ pub fn told(project: &Project, found: &Found, item: &claim::Item, verdict: &Verd
             let claim = format!("{named}.{}", verdict.subject);
             let plain = claim.chars().all(|c| c.is_ascii_alphanumeric() || "/._-".contains(c));
             let claim = if plain { claim } else { terminal::quoted(&claim) };
-            let command = format!("four-loops question ask <id> --claim {claim}");
-            if shown.is_some() { command } else { format!("{TOLD_BY_ITS_ASKER}: {command} < case.toml") }
+            format!("{how}four-loops question ask <id> --claim {claim}{input}")
         }
     };
-    let shown = shown.unwrap_or_else(|| vec![verdict.detail.clone(), NOTHING_FOUND.into()]);
     (Level::Error, [vec![breaks(verdict)], shown, vec![next]].concat().join("\n  "))
 }
 

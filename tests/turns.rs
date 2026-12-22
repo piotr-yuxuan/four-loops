@@ -311,6 +311,25 @@ fn a_reason_that_cannot_be_recorded_is_refused() {
     assert!(run.stderr().starts_with("error: the journal cannot be read: "), "{}", run.stderr());
 }
 
+/// A disk that fills up takes part of a line, as does a limit on the size of a file.
+#[test]
+fn a_reason_whose_line_is_cut_short_is_refused() {
+    let project = project();
+    writes(&project, SESSION, RESULT, &none());
+    let room = project.read(".git/four-loops/journal.jsonl").len() + 20;
+    let limited = format!(
+        "python3 -c 'import os, resource, sys\nresource.setrlimit(resource.RLIMIT_FSIZE, ({room}, {room}))\n\
+         os.execvp(sys.argv[1], sys.argv[1:])' four-loops"
+    );
+    let run = project.shell(&format!("{limited} keep ImportResult 'It is so.'"));
+    assert_eq!((run.code(), run.stdout()), (1, String::new()), "{}", run.stderr());
+    assert!(run.stderr().starts_with("error: the journal cannot be written: "), "{}", run.stderr());
+    // The line stays alone, and the next one is not joined to it.
+    assert_eq!(stops(&project).as_deref(), Some(request()));
+    assert!(project.ok(&["journal"]).contains("not read: 1 line\n"));
+    assert_eq!(stops(&project), None);
+}
+
 #[test]
 fn an_edit_that_was_never_made_counts_for_nothing() {
     let project = project();

@@ -55,6 +55,10 @@ cache](environment.md).
 An error comes first: with errors and claims without a verdict, the status is 1. `hook` alone never exits with
 2 ([the answer](hook.md#the-answer)).
 
+Whoever reads the output may stop before its end, as in `four-loops ask | head -2`: what is left is thrown away without a word,
+the command does the rest of its work, and its status is the same. Any other error of writing, such as that of a full
+disk, stops it.
+
 ## check
 
 `four-loops check` reads the [entry](entry.md) of each concept, finds the concepts that share a

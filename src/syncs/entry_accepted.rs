@@ -104,7 +104,7 @@ pub fn decline(project: &Project, named: &str) -> Result<u8, Stop> {
     let mut changed = Changed::default();
     match matter(project, named)? {
         Matter::Concept(found) => changed.declined(project, found, None)?,
-        Matter::Gone(_) => println!("There is no proposal to decline: it still awaits you."),
+        Matter::Gone(_) => terminal::show("There is no proposal to decline: it still awaits you.\n"),
     }
     changed.kept(&project.root);
     Ok(0)
@@ -296,8 +296,8 @@ impl Changed {
             (Said::Yes(words), Matter::Concept(found)) => self.accepted(project, found, words)?,
             (Said::Yes(_), Matter::Gone(gone)) => self.ended(project, gone)?,
             (Said::No(reason), Matter::Concept(found)) => self.declined(project, found, reason.as_deref())?,
-            (Said::No(_), Matter::Gone(_)) => println!("There is no proposal to decline: it still awaits you."),
-            (Said::Nothing, _) => println!("Neither yes nor no: nothing changed, and it still awaits you."),
+            (Said::No(_), Matter::Gone(_)) => terminal::show("There is no proposal to decline: it still awaits you.\n"),
+            (Said::Nothing, _) => terminal::show("Neither yes nor no: nothing changed, and it still awaits you.\n"),
         }
         Ok(())
     }
@@ -410,15 +410,15 @@ impl Changed {
             place.is_some_and(|place| root.join(place.trim_end_matches('\n')).is_dir())
         };
         if ["MERGE_HEAD", "CHERRY_PICK_HEAD"].iter().any(head) || ["rebase-merge", "rebase-apply"].iter().any(folder) {
-            println!(
+            terminal::show(
                 "\nA merge, a rebase or a pick is under way. This line adds it there, and the commit that ends it \
-                 keeps it.\nWhere git has none to make, as in a rebase stopped at `break`, you commit it yourself.\n"
+                 keeps it.\nWhere git has none to make, as in a rebase stopped at `break`, you commit it yourself.\n\n",
             );
             terminal::show(&format!("{command} add --{written}{removed}\n"));
             return;
         }
         let add = if written.is_empty() { String::new() } else { format!("{command} add --{written} && ") };
-        println!("\nThis line keeps it in git, without which no other worktree has it:\n");
+        terminal::show("\nThis line keeps it in git, without which no other worktree has it:\n\n");
         terminal::show(&format!("{add}{command} commit{} --{written}{removed}\n", self.message()));
     }
 

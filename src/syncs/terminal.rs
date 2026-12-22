@@ -14,7 +14,16 @@ pub fn attended(who: &str) -> Result<(), Stop> {
 
 /// Prints a text to whoever is to judge it, with nothing hidden.
 pub fn show(text: &str) {
-    print!("{}", escaped(text));
+    print(&escaped(text));
+}
+
+/// Prints a text as it is. Whoever reads the output may close it before the end, as `head` does, which is no error:
+/// the rest is for nobody. Any other error of writing panics, as that of `print!` does.
+pub fn print(text: &str) {
+    match std::io::stdout().write_all(text.as_bytes()) {
+        Err(error) if error.kind() == std::io::ErrorKind::BrokenPipe => {}
+        written => written.expect("standard output takes what is shown"),
+    }
 }
 
 /// A text as a terminal is to have it. A character that the terminal would obey, or that shows nothing or
@@ -39,12 +48,12 @@ pub fn escaped(text: &str) -> String {
 pub fn ask() -> Result<Option<String>, String> {
     let fails = |error: std::io::Error| format!("the terminal: {error}");
     tcflush(std::io::stdin(), QueueSelector::IFlush).map_err(|error| fails(error.into()))?;
-    print!("> ");
+    print("> ");
     std::io::stdout().flush().map_err(fails)?;
     let mut line = Vec::new();
     std::io::stdin().lock().read_until(b'\n', &mut line).map_err(fails)?;
     if !line.ends_with(b"\n") {
-        println!();
+        print("\n");
     }
     Ok(Some(String::from_utf8_lossy(&line).into_owned()).filter(|line| !line.is_empty()))
 }

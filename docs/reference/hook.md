@@ -79,7 +79,8 @@ from the file as it is and from the call:
 
 An empty `old_string` creates a file that does not exist. The answer is silence where Claude Code refuses the edit itself:
 `old_string` is not in the file, or it is there more than once without `replace_all`. It is silence too for a file that is
-[no source of the project](advice.md#which-names-are-read), for a test, and where nothing is to be said.
+[no source of the project](advice.md#which-names-are-read), for a test, for a file that cannot be read, and where nothing is
+to be said.
 
 ## What a shell command is refused
 

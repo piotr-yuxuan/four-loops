@@ -59,7 +59,7 @@ The first word of `what` is the part of the tool by which the journal counts.
 | `remark kept` | The agent [said why](advice.md#saying-why-a-name-stays) the name stays; `said` is the reason. |
 | `remark unanswered` | The agent was asked, and ended its turn again with the name there and no reason. |
 | `remark dropped` | The edit on which the remark was given was never made, as [the file tells](advice.md#at-the-end-of-a-turn). |
-| `word asked` | Somebody [asked](advice.md#asking) what a word means; `word` is the word or the phrase. |
+| `word asked` | Somebody [asked](advice.md#asking) what a word means; `word` is the word or the phrase. To [list every name](advice.md#without-a-word) asks no word, and is not recorded. |
 | `claim broken` | [A claim](claims.md) breaks that did not break before; `name` is the claim, `said` the counterexample. |
 | `claim holds` | A claim that broke holds again. |
 | `question asked` | [A question](questions.md) is put to the owner, or an answer is taken back by `not yet`; `name` is its id, `concept` its subject, `said` where it came from. |
@@ -169,8 +169,18 @@ walls: 0 crossed, 0 mended
 | `walls` | The crossings that appeared, and those that went. |
 
 A break of a claim, or a crossing of one import in one file, counts once whatever the number of worktrees where a check
-finds it: from the first event that says so, until a check finds in any worktree that the claim holds again, or that the
-crossing is gone. One that is mended in a worktree therefore counts again when a new worktree, made before the
-change reached its branch, finds it once more.
+finds it: from the first event that says so, until a check finds, in any of these worktrees, that the claim holds again, or
+that the crossing is gone. One that is mended in a worktree therefore counts again when a new worktree, made before the
+change reached its branch, finds it once more. A check in a worktree where none had found the break records nothing,
+and does not end it.
+
+Two things the counts cannot tell apart:
+
+- **Two projects of one repository**, each with its own `four-loops.toml`, are counted together. A claim, an import or a question
+  that has the same names in both counts as one: a break of `EndsOnce`, of a concept *Run*, in the one and then in the other is one
+  break.
+- **A break left in a worktree that is thrown away** is never mended there. When the same claim breaks again, weeks later and
+  for another reason, the later break is taken for the first, and adds nothing to the count. So it goes on until the claim is
+  mended in a worktree where a check found it broken. The same is true of a crossing.
 
 Outside git it prints `no journal: this folder is in no git repository`, with status 0.

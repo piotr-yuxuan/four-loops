@@ -720,6 +720,13 @@ fn a_story_that_nothing_satisfies_is_asked_with_the_case_of_its_asker() {
 }
 
 #[test]
+fn a_counterexample_that_was_expected_and_not_found_is_told_so() {
+    let lines = told(&run_with("check EndsOnce for 4", "check EndsOnce for 4 expect 1"), 1);
+    let page = include_str!("../docs/reference/claims.md");
+    assert!(page.contains(&format!("```console\n{}\n```", lines.join("\n"))), "the page shows {lines:#?}");
+}
+
+#[test]
 fn a_broken_claim_is_asked_as_a_question() {
     let project = run_that_ends_twice();
     let case = told(&project, 1);

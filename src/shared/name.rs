@@ -64,6 +64,10 @@ mod tests {
             ("PublicAPIs", "public apis"),
             ("IDsOf", "ids of"),
             ("OSes", "oses"),
+            // An acronym before `As` or `Is` reads as a plural.
+            ("JOBAsText", "jobas text"),
+            ("JOBIsDone", "jobis done"),
+            ("JobAsText", "job as text"),
             ("ASet", "a set"),
             ("AYes", "a yes"),
             ("sql2dbt", "sql 2 dbt"),

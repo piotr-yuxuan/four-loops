@@ -139,6 +139,15 @@ fn each_act_run_through_the_binary_leaves_its_line() {
     assert_eq!(lines(&project), expected);
 }
 
+#[test]
+fn listing_every_name_is_not_a_word_asked() {
+    let project = project();
+    assert_ne!(project.ok(&["ask"]), "", "there are names to list");
+    assert_eq!(whats(&project), [] as [&str; 0]);
+    project.ok(&["ask", "outcome"]);
+    assert_eq!(whats(&project), ["word asked"]);
+}
+
 /// A new concept has no entry yet: its proposal gives its title.
 #[test]
 fn a_proposal_of_a_new_concept_is_recorded_by_its_title() {
@@ -246,6 +255,28 @@ fn a_crossing_that_two_worktrees_find_counts_once() {
 }
 
 #[test]
+fn a_crossing_thrown_away_with_its_worktree_lasts_until_one_is_mended() {
+    let project = project();
+    project.commit("Write the project");
+    let crossed_in = |worktree: &str| {
+        project.git(&["worktree", "add", "-q", worktree, "-b", worktree]);
+        project.write(&format!("{worktree}/src/shelf/mod.rs"), CROSSING);
+        project.shell(&format!("cd {worktree} && four-loops check"));
+    };
+    crossed_in("loan");
+    project.git(&["worktree", "remove", "--force", "loan"]);
+    // Nothing ever crossed here: this check ends nothing.
+    project.run(&["check"], "");
+    assert_eq!(whats(&project), ["wall crossed"]);
+    crossed_in("sale");
+    assert_eq!(whats(&project), ["wall crossed", "wall crossed"]);
+    assert!(project.ok(&["journal"]).contains("\nwalls: 1 crossed, 0 mended\n"));
+    project.write("sale/src/shelf/mod.rs", "");
+    project.shell("cd sale && four-loops check");
+    assert!(project.ok(&["journal"]).contains("\nwalls: 1 crossed, 1 mended\n"));
+}
+
+#[test]
 fn a_worktrees_removal_loses_no_line() {
     let project = project();
     project.commit("Write the project");
@@ -277,6 +308,34 @@ fn a_journal_that_cannot_be_written_costs_no_edit() {
     project.ok(&["question", "answer", "one-shelf", "--choice", "1"]);
     let accepted = project.at_terminal(&["accept", "run"], "", &["yes"]);
     assert_eq!(accepted.code(), 0, "{}", accepted.stdout());
+}
+
+/// Linux tells whoever watches a file each time that somebody opens or closes it, and whether they could write.
+#[cfg(target_os = "linux")]
+#[test]
+fn an_edit_reads_the_journal_once_at_most() {
+    use rustix::fs::inotify;
+    let project = project();
+    project.ok(&["ask", "outcome"]);
+    let watch = inotify::init(inotify::CreateFlags::NONBLOCK).unwrap();
+    // An event like the one before it is not told: the openings keep two reads in a row apart.
+    let uses = inotify::WatchFlags::OPEN | inotify::WatchFlags::CLOSE_NOWRITE | inotify::WatchFlags::CLOSE_WRITE;
+    inotify::add_watch(&watch, project.root().join(".git/four-loops/journal.jsonl"), uses).unwrap();
+    // How the journal was closed since the last time, one after another.
+    let closed = || {
+        let mut buffer = [std::mem::MaybeUninit::uninit(); 4096];
+        let mut events = inotify::Reader::new(&watch, &mut buffer);
+        let told = std::iter::from_fn(|| Some(events.next().ok()?.events()));
+        told.filter(|event| *event != inotify::ReadFlags::OPEN).collect::<Vec<_>>()
+    };
+    let edit = |file: &str, content: &str| project.hook(&writes(&project, file, content)).is_some();
+    assert!(edit("src/shelf/import.rs", "pub struct ImportResult;\npub struct ExportResult;\n"));
+    let [read, written] = [inotify::ReadFlags::CLOSE_NOWRITE, inotify::ReadFlags::CLOSE_WRITE];
+    assert_eq!(closed(), [read, written, written], "read once, then a line for each remark");
+    assert_eq!(whats(&project), ["word asked", "remark given", "remark given"]);
+    closed();
+    assert!(!edit("src/shelf/import.rs", "pub struct Import;\n"));
+    assert_eq!(closed(), [], "an edit without a remark");
 }
 
 #[test]

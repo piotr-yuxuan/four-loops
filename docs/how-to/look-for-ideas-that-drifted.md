@@ -1,7 +1,7 @@
 # Look for ideas that drifted
 
 The page of concepts, the walls and the advice on names keep watch over words and over imports. None of them knows what a
-name means. When an agent writes `Clip` where the project already says *picture*, no word is wrong and no wall is crossed,
+name means. When an agent writes `Photo` where the project already says *picture*, no word is wrong and no wall is crossed,
 yet one idea now has two names. This guide has your project read for such things, and brings you at most five questions.
 
 The example is `photos`, a program that keeps pictures in albums. It has just learnt to keep films too.
@@ -38,7 +38,7 @@ you may print yourself:
 $ four-loops ask
 ...
 src/photos/album/__init__.py:12 class Album Album
-src/photos/film/__init__.py:9 class Clip Film
+src/photos/importing/session.py:9 class Photo Importing
 ...
 ```
 
