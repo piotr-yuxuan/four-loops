@@ -6,7 +6,7 @@ use std::io::Read;
 use serde_json::{Value, json};
 
 use super::agent_edits_entry::{self, Answer};
-use super::{agent_names_something, recorded, subagent_starts, turn_ends};
+use super::{agent_names_something, recorded, subagent_starts, terminal, turn_ends};
 use crate::journal::{Event, What};
 use crate::shared::path::normalize;
 
@@ -64,6 +64,6 @@ pub fn claude() -> Result<(), String> {
         } }),
         Answer::Held(request) => json!({ "decision": "block", "reason": format!("four-loops: {request}") }),
     };
-    println!("{output}");
+    terminal::print(&format!("{output}\n"));
     Ok(())
 }

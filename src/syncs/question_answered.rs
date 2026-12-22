@@ -98,7 +98,7 @@ pub fn ask(project: &Project, id: &str, claim: Option<&str>) -> Result<u8, Stop>
     let question = question.map_err(|reason| Stop::Refused(format!("not asked: {reason}")))?;
     project.write(&file, &question.text())?;
     record(project, id, &question, What::QuestionAsked, Some(question.from.clone()));
-    println!("asked, in {file}\n{}", answered_with(project, id));
+    terminal::show(&format!("asked, in {file}\n{}\n", answered_with(project, id)));
     Ok(0)
 }
 
@@ -119,7 +119,7 @@ pub fn show(project: &Project, id: Option<&str>) -> Result<u8, Stop> {
         }
     };
     if questions.is_empty() {
-        println!("No question is open.");
+        terminal::show("No question is open.\n");
     }
     for (id, question) in questions {
         terminal::show(&format!("{id}\n{}", question.before()));
@@ -127,9 +127,9 @@ pub fn show(project: &Project, id: Option<&str>) -> Result<u8, Stop> {
             terminal::show(&format!("\nAnswered: {answer}\n{}", question.after().unwrap_or_default()));
         }
         if let Left::Owner(_) = left(project, question) {
-            println!("\n{}", answered_with(project, id));
+            terminal::show(&format!("\n{}\n", answered_with(project, id)));
         }
-        println!();
+        terminal::show("\n");
     }
     Ok(0)
 }
@@ -147,8 +147,9 @@ pub fn answer(project: &Project, id: &str) -> Result<u8, Stop> {
     if let Some(answer) = &question.answer {
         terminal::show(&format!("\nThe answer kept until now: {answer}\n"));
     }
-    println!(
-        "\nAnswer `1`, `2` or `neither`, with words after it if you like, or `not yet`. Anything else changes nothing."
+    terminal::show(
+        "\nAnswer `1`, `2` or `neither`, with words after it if you like, or `not yet`. Anything else changes \
+         nothing.\n",
     );
     let typed = |question: &Question| -> Result<Option<Question>, Stop> {
         Ok(match Said::read(&terminal::ask()?.unwrap_or_default()) {
@@ -158,13 +159,13 @@ pub fn answer(project: &Project, id: &str) -> Result<u8, Stop> {
         })
     };
     let Some(mut kept) = typed(question)? else {
-        println!("That is no answer: nothing changed.");
+        terminal::show("That is no answer: nothing changed.\n");
         return Ok(0);
     };
     keep(project, id, question, &kept)?;
     if let Some(recommendation) = question.after().filter(|_| kept.answer.is_some()) {
         terminal::show(&format!("\nYour answer is kept. {recommendation}"));
-        println!("\nEnter keeps your answer; another one replaces it, and `not yet` opens the question again.");
+        terminal::show("\nEnter keeps your answer; another one replaces it, and `not yet` opens the question again.\n");
         // The same choice without words agrees with the answer kept, words included.
         let agrees = |again: &Question| match (&again.answer, &kept.answer) {
             (Some(again), Some(kept)) => again.choice == kept.choice && again.words.is_none(),
@@ -212,7 +213,7 @@ pub fn withdraw(project: &Project, id: &str) -> Result<u8, Stop> {
     let withdrawn = Event { name: Some(id.into()), concept: about, ..recorded::event(What::QuestionWithdrawn) };
     // The question is gone, whether the journal can say so or not.
     recorded::record(&project.root, withdrawn).ok();
-    println!("withdrawn: {id}");
+    terminal::show(&format!("withdrawn: {id}\n"));
     Ok(0)
 }
 

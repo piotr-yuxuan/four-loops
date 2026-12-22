@@ -127,11 +127,16 @@ impl Project {
 
     /// Runs four-loops in the project with arguments and standard input.
     pub fn run(&self, args: &[&str], input: &str) -> Run {
+        self.run_to(args, input, std::process::Stdio::piped())
+    }
+
+    /// The same, its standard output going there.
+    pub fn run_to(&self, args: &[&str], input: &str, output: std::process::Stdio) -> Run {
         let mut command = Command::new(env!("CARGO_BIN_EXE_four-loops"));
         self.isolate(&mut command).args(args);
         let mut child = command
             .stdin(std::process::Stdio::piped())
-            .stdout(std::process::Stdio::piped())
+            .stdout(output)
             .stderr(std::process::Stdio::piped())
             .spawn()
             .expect("four-loops runs");

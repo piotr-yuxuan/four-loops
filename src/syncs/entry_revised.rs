@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 
 use super::command_line::Stop;
 use super::project::{Found, Project};
+use super::terminal;
 use crate::acceptance::{self, Standing};
 use crate::shared::digest::digest;
 use crate::shared::{file, path};
@@ -30,13 +31,13 @@ pub struct Mended {
 pub fn page(project: &Project) -> Result<u8, Stop> {
     let mended = write(project)?;
     if mended.written.is_empty() && mended.removed.is_empty() {
-        println!("Everything is in step with the entries: nothing is written.");
+        terminal::show("Everything is in step with the entries: nothing is written.\n");
     }
     for file in mended.written {
-        println!("written: {file}");
+        terminal::show(&format!("written: {file}\n"));
     }
     for file in mended.removed {
-        println!("removed: {file}");
+        terminal::show(&format!("removed: {file}\n"));
     }
     Ok(0)
 }
