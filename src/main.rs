@@ -11,6 +11,7 @@ mod concept;
 mod page;
 mod shared;
 mod syncs;
+mod wall;
 
 fn main() -> std::process::ExitCode {
     syncs::main()
