@@ -103,11 +103,16 @@ the tab; those that show nothing, which Unicode lists as `Default_Ignorable_Code
 the soft hyphen, the variation selectors and the tags; the marks of direction, U+202A to U+202E and U+2066 to
 U+2069; the separators U+2028 and U+2029; the marks of annotations, U+FFF9 to U+FFFB.
 
+A line that is shown is a line of the text, which ends at `\n` alone. A carriage return right before it is
+Windows' and changes nothing: a proposal that differs only by these shows `(no line changes)`. Anywhere else it
+stays inside its line, as `\u{d}`. Alloy ends a line there too, and would obey what the owner takes for the rest of a
+comment: claims that hold such a carriage return [are refused](claims.md#the-file).
+
 A concept is not put to the owner, and the reason is printed, when its entry does not read, when Alloy
-[refuses its claims](claims.md#how-a-finding-is-written), such as those that do not parse, or when a
-proposal gives it the name of another concept, or of one that is gone until the owner ends its
-acceptance. Of two proposals of one name, the first that the owner accepts takes it, and the other is
-then refused. `four-loops decline` still removes such a proposal.
+[refuses its claims](claims.md#how-a-finding-is-written), such as those that do not parse, when they hold a
+carriage return alone, or when a proposal gives it the name of another concept, or of one that is gone until the
+owner ends its acceptance. Of two proposals of one name, the first that the owner accepts takes it, and the other
+is then refused. `four-loops decline` still removes such a proposal.
 
 When the entry that is accepted holds the sentence that the owner chose in [an answer](questions.md), that
 answer is marked as followed.
@@ -120,7 +125,8 @@ It ends with the line that keeps in git what was accepted and what was written w
 staged. Until that is committed, no other worktree has it. For several concepts, the title of the commit
 counts them and its body names them. The line is given too when an error ends the round. While a merge,
 a rebase or a cherry-pick is under way, the line adds what was accepted to it and commits nothing: the
-commit that ends it keeps it.
+commit that ends it keeps it. Where git has none to make, as in a rebase stopped at `break`, the owner commits
+what was added, and a sentence above the line says so.
 
 ```console
 $ four-loops accept

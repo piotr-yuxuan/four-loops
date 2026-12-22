@@ -226,12 +226,16 @@ impl Checked {
         }
     }
 
-    /// Each check of the claims of these concepts that failed or has no verdict, and the line that counts them.
+    /// Each check of the claims of these concepts that failed or has no verdict, and the line that counts them. Claims
+    /// that Alloy would misread are an error of which it is not asked, so that they are one without it too.
     fn claims(&mut self, project: &Project, concepts: &[&Found], fresh: bool) {
         let claimed = concepts.iter().filter_map(|found| Some((*found, found.claims.clone()?)));
-        let (concepts, items): (Vec<&Found>, Vec<claim::Item>) = claimed.unzip();
+        let (misread, claimed): (Vec<_>, Vec<_>) = claimed.partition(|(_, item)| item.misread().is_some());
+        let refused = misread.iter().filter_map(|(_, item)| item.misread());
+        self.findings.extend(refused.map(|message| Finding { level: Level::Error, area: "claim", message }));
+        let (concepts, items): (Vec<&Found>, Vec<claim::Item>) = claimed.into_iter().unzip();
         if items.is_empty() {
-            self.claims = "none".into();
+            self.claims = if misread.is_empty() { "none" } else { NOT_CHECKED }.into();
             return;
         }
         let (mut passed, mut checks, mut milliseconds, mut solver, mut ran) = (0, 0, 0, None, false);
