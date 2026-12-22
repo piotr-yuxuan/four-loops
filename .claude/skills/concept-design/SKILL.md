@@ -118,9 +118,12 @@ understand" is never a yes: record nothing, `four-loops question withdraw` it, a
 When no case left is worth their time, file the others for another sitting. Once `four-loops check` prints no error,
 have the skill `cold-reader` read each entry that is new or changed; put or file what it asks, and check again. Then
 tell the owner, in a page at most: the table as it stands, with its synchronizations; what each answer changed; your
-own sentences, which they were not asked about; what is still open; then what only they can do: remove an accepted
-entry that is to go, then run the command that the last line of `four-loops check` gives whole, `four-loops accept`
-with its folder.
+own sentences, which they were not asked about; what is still open. Then what only they can do, at a terminal:
+
+- remove an accepted entry that is to go;
+- answer again, with `four-loops question answer <id>` in the project's folder, each question that the check says was
+  answered through an agent: `accept` does not confirm it;
+- run the command that the last line of the check gives whole, `four-loops accept` with its folder.
 
 Say what comes next, and begin none of it unasked: the code moves into its folders one concept at a time,
 `four-loops check` naming what crosses a wall; the old page gives up what the entries hold; the example *Run* goes.
