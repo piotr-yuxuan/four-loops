@@ -48,7 +48,7 @@ A schedule of the work to come, nor a record of what the work printed.
 Deciding how a piece of work ended.
 ```
 
-- A word to use stands alone on its line; what it means here is said by the sentences above it.
+- A word to use is one line: `- word`; or `- word: what it means here`, where it names a part of the concept.
 - A word to avoid is one line too: `- word: say replacement`, with a note after a comma if one is needed;
   `- word: why`, when nothing replaces it; or the word alone.
 - *Generic over* names what the concept acts on and knows only by its identity, another concept's things
