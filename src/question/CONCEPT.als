@@ -63,17 +63,23 @@ check ShownOnlyAfter for 4
 
 -- "the owner answers, and the answer is kept"
 assert AnswerIsKept {
-  all pre, post: State, who: Person, q: pre.answers.Answer |
-    step[pre, post, who] implies some post.answers[q] and (who = Owner or post.answers[q] = pre.answers[q])
+  all a, b, c: State, other: Person - Owner, q: Question, said: Answer |
+    answer[a, b, Owner, q, said] and step[b, c, other] implies c.answers[q] = said
 }
 check AnswerIsKept for 4
 
--- ""neither" and "not yet" allowed"
--- To say not yet is no answer: the question goes on waiting.
-assert NotYetLeavesItWaiting {
-  all pre, post: State, q: waiting[pre] | not_yet[pre, post, Owner, q] implies q in waiting[post]
+-- "Bring the owner a decision"
+-- A question waits for the owner until they answer it, or it is withdrawn. To say not yet is no answer.
+assert ItWaitsForThem {
+  all pre, post: State, q: waiting[pre] {
+    not_yet[pre, post, Owner, q] implies q in waiting[post]
+    withdraw[pre, post, q] implies q not in waiting[post]
+    all other: Question - q |
+      (ask[pre, post, other] or withdraw[pre, post, other] or some a: Answer | answer[pre, post, Owner, other, a])
+        implies q in waiting[post]
+  }
 }
-check NotYetLeavesItWaiting for 4
+check ItWaitsForThem for 4
 
 -- "a question is asked as one small case with two endings, "neither" and "not yet" allowed, the recommendation
 -- shown only after; the owner answers, and the answer is kept"

@@ -67,7 +67,7 @@ check NoWayRound for 5
 
 -- "After code in one concept's folder imports another concept's, verifying names the import"
 run Story {
-  some disj a, b, c, d: State, disj f, g: Folder, disj x, y: File |
-    x -> f + y -> g in a.lies and no a.imports and f in a.concepts and
+  some disj a, b, c, d: State, disj f, g: Folder - Syncs - Shared, disj x, y: File |
+    x -> f + y -> g in a.lies and no a.imports and f in a.concepts and g not in a.concepts and
     declare[a, b, g] and edit[b, c, x] and named[c] = x -> y and move[c, d, y, Shared] and no named[d]
 } for 4

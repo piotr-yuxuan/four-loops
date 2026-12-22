@@ -54,10 +54,14 @@ assert ItIsTold {
 check ItIsTold for 4
 
 -- "a remark still standing asks it to mend the name or to say why it stays"
--- Mending or explaining one name answers for that name alone.
+-- A name is asked about until that very name is mended or explained, and no more after that.
 assert EachNameAnswersForItself {
-  all pre, post: State, n: asked[pre], other: Name - n |
-    (explain[pre, post, other] or some m: Name | mend[pre, post, other, m]) implies n in asked[post]
+  all pre, post: State, n: Name {
+    explain[pre, post, n] implies n not in asked[post]
+    all other, m: Name - n |
+      (add[pre, post, other] or mend[pre, post, other, m] or explain[pre, post, other])
+        implies (n in asked[post] iff n in asked[pre])
+  }
 }
 check EachNameAnswersForItself for 4
 

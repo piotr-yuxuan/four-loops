@@ -17,7 +17,13 @@ sig State {
   impossible: set Item
 }
 
--- state: a sentence becomes a claim.
+-- What is true at every moment: what is said to hold is stated, and false in no world that its item allows.
+pred sound[s: State] {
+  s.held in s.stated
+  no c: s.held | some c.of.allows & c.falseIn
+}
+
+-- state: a sentence becomes a claim, which nobody has tried yet.
 pred state_claim[pre, post: State, c: Claim] {
   post.stated = pre.stated + c
   post.held = pre.held
@@ -43,7 +49,7 @@ pred step[pre, post: State] {
 
 -- "Find where a definition is at odds with itself"
 -- It is when it allows a world in which one of its claims is false, and also when it allows none, since every
--- claim then holds for nothing.
+-- claim then holds for nothing. What was said before counts for nothing: the item may have changed since.
 assert OddsAreFound {
   all pre, post: State, i: Item |
     check_claims[pre, post, i] and (no i.allows or some i.allows & (pre.stated & of.i).falseIn)
@@ -60,8 +66,9 @@ assert CounterexampleIsReal {
 check CounterexampleIsReal for 4
 
 -- "a claim that holds is kept"
+-- What is said to hold does, stays among the claims, and is said to hold still.
 assert HeldIsKept {
-  all pre, post: State, c: pre.stated & pre.held | step[pre, post] implies c in post.stated
+  all pre, post: State | sound[pre] and step[pre, post] implies sound[post] and pre.held in post.held
 }
 check HeldIsKept for 4
 

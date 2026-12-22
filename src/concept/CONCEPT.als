@@ -45,9 +45,13 @@ assert InTheOwnersWords {
 check InTheOwnersWords for 4
 
 -- "after the owner revises it, every reader finds the revision"
+-- Once the owner has retired it, a reader finds nothing.
 assert EveryReaderFindsIt {
-  all a, b, c, d: State, other: Person - Owner, reader: Person, k: Concept, e: Entry |
-    define[a, b, Owner, k, e] and step[b, c, other] and read[c, d, reader, k] implies d.found[reader][k] = e
+  all a, b, c, d: State, other: Person - Owner, reader: Person, k: Concept |
+    step[b, c, other] and read[c, d, reader, k] implies {
+      all e: Entry | define[a, b, Owner, k, e] implies d.found[reader][k] = e
+      retire[a, b, Owner, k] implies no d.found[reader][k]
+    }
 }
 check EveryReaderFindsIt for 4
 

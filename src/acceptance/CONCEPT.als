@@ -82,14 +82,16 @@ assert AProposalWaits {
 }
 check AProposalWaits for 4
 
--- "an item counts as the owner last accepted it"
--- What is proposed, then declined, leaves nothing behind.
-assert DeclinedCountsForNothing {
-  all a, b, c: State, i: Item, t: Text |
-    i not in awaiting[a] and propose[a, b, i, t] and decline[b, c, Owner, i]
-      implies c.says[i] = a.accepted[i] and i not in awaiting[c]
+-- "an agent may propose a change"
+-- To propose is not to change: the owner's yes makes the item say what was proposed, and their no leaves it as it
+-- was, edited in place or not.
+assert TheOwnerDecides {
+  all a, b, c: State, i: Item, t: Text | propose[a, b, i, t] implies {
+    accept[b, c, Owner, i] implies c.says[i] = t and c.accepted[i] = t
+    decline[b, c, Owner, i] implies c.says = a.says and c.accepted = a.accepted and no c.proposed[i]
+  }
 }
-check DeclinedCountsForNothing for 4
+check TheOwnerDecides for 4
 
 -- "After the owner accepts an item at a terminal, any change to it shows as awaiting the owner, without failing
 -- the build, until they accept it again"

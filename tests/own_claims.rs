@@ -14,7 +14,7 @@ use common::Project;
 /// claim that then breaks.
 type Fault = (&'static str, &'static str, &'static str, &'static str, &'static [&'static str]);
 
-const FAULTS: [Fault; 33] = [
+const FAULTS: [Fault; 43] = [
     // Anybody accepts.
     ("acceptance", "accept", "who = Owner", "", &["OnlyTheOwnerAccepts", "AProposalWaits"]),
     // What is recorded is what the item said, not the proposal that the owner was shown.
@@ -23,44 +23,48 @@ const FAULTS: [Fault; 33] = [
         "accept",
         "pre.accepted - i -> Text + i -> shown",
         "pre.accepted - i -> Text + i -> pre.says[i]",
-        &["AnyChangeShows", "AcceptingEndsIt"],
+        &["AnyChangeShows", "AcceptingEndsIt", "TheOwnerDecides"],
+    ),
+    // The owner's yes keeps the item as it is, and the proposal is lost.
+    (
+        "acceptance",
+        "accept",
+        "(some pre.proposed[i] implies pre.proposed[i] else pre.says[i])",
+        "pre.says[i]",
+        &["TheOwnerDecides"],
     ),
     // The proposal stays beside the item that it became.
     ("acceptance", "accept", "pre.proposed - i -> Text", "pre.proposed", &["AcceptingEndsIt"]),
     // A proposal counts at once.
-    (
-        "acceptance",
-        "propose",
-        "pre.accepted",
-        "pre.accepted ++ i -> t",
-        &["OnlyTheOwnerAccepts", "DeclinedCountsForNothing"],
-    ),
+    ("acceptance", "propose", "pre.accepted", "pre.accepted ++ i -> t", &["OnlyTheOwnerAccepts", "TheOwnerDecides"]),
     // A proposal changes the item itself.
-    ("acceptance", "propose", "pre.says", "pre.says ++ i -> t", &["DeclinedCountsForNothing"]),
+    ("acceptance", "propose", "pre.says", "pre.says ++ i -> t", &["TheOwnerDecides"]),
+    // A proposal undoes an edit made in place.
+    ("acceptance", "propose", "pre.says", "pre.says ++ i -> pre.accepted[i]", &["TheOwnerDecides"]),
     // Anybody declines.
     ("acceptance", "decline", "who = Owner", "", &["AProposalWaits"]),
+    // The owner's no is recorded as a yes.
+    ("acceptance", "decline", "pre.accepted", "pre.accepted ++ i -> pre.says[i]", &["TheOwnerDecides"]),
     // An item that is gone does not show.
     (
         "acceptance",
         "awaiting",
         "s.says[i] != s.accepted[i]",
         "some s.says[i] and s.says[i] != s.accepted[i]",
-        &["AnyChangeShows", "DeclinedCountsForNothing"],
+        &["AnyChangeShows"],
     ),
     // A proposal shows, and a change in place does not.
-    (
-        "acceptance",
-        "awaiting",
-        "s.says[i] != s.accepted[i] or ",
-        "",
-        &["AnyChangeShows", "DeclinedCountsForNothing", "Story"],
-    ),
+    ("acceptance", "awaiting", "s.says[i] != s.accepted[i] or ", "", &["AnyChangeShows", "Story"]),
     // A change in place shows, and a proposal does not.
     ("acceptance", "awaiting", " or some s.proposed[i]", "", &["AProposalWaits"]),
+    // One more name brings back the remarks that were answered.
+    ("advice", "add", "post.explained = pre.explained", "no post.explained", &["EachNameAnswersForItself"]),
     // The name that takes another's place is not looked at.
     ("advice", "mend", " + m -> met[m]", "", &["ItIsTold"]),
     // Mending one name ends the remarks on all.
     ("advice", "mend", "pre.remarks - n -> Item + m", "m", &["ItIsTold", "EachNameAnswersForItself", "Story"]),
+    // The reason is not kept.
+    ("advice", "explain", "pre.explained + n", "pre.explained", &["EachNameAnswersForItself"]),
     // One reason answers for every name.
     ("advice", "explain", "pre.explained + n", "pre.explained + pre.added", &["EachNameAnswersForItself"]),
     // A claim that held once is not tried again.
@@ -71,10 +75,14 @@ const FAULTS: [Fault; 33] = [
     ("claim", "check_claims", "in i.allows & c.falseIn\n", "in c.falseIn\n", &["CounterexampleIsReal"]),
     // A claim that holds has done its work, and goes.
     ("claim", "check_claims", "post.stated = pre.stated", "post.stated = pre.stated - post.held", &["HeldIsKept"]),
+    // A claim holds until somebody tries it.
+    ("claim", "state_claim", "pre.held", "pre.held + c", &["HeldIsKept"]),
     // One more claim takes the place of the others.
     ("claim", "state_claim", "pre.stated + c", "c", &["HeldIsKept", "Story"]),
     // Anybody revises.
     ("concept", "define", "who = Owner", "", &["InTheOwnersWords", "EveryReaderFindsIt"]),
+    // An entry stays once it is retired.
+    ("concept", "retire", "pre.entry - c -> Entry", "pre.entry", &["EveryReaderFindsIt"]),
     // A reader is given again what they found the first time.
     (
         "concept",
@@ -101,18 +109,18 @@ const FAULTS: [Fault; 33] = [
     ("question", "ask", "post.seen = pre.seen", "post.seen = pre.seen + q", &["ShownOnlyAfter", "Story"]),
     // Anybody answers.
     ("question", "answer", "who = Owner and ", "", &["AnswerIsKept"]),
+    // Another answer is recorded than the one given.
+    ("question", "answer", "q -> a", "q -> First", &["AnswerIsKept"]),
+    // One question answered puts the others away.
+    ("question", "answer", "post.asked = pre.asked", "post.asked = q", &["ItWaitsForThem"]),
     // The recommendation follows a not yet.
     ("question", "not_yet", "post.seen = pre.seen", "post.seen = pre.seen + q", &["ShownOnlyAfter", "Story"]),
     // Not yet puts the question away.
-    (
-        "question",
-        "not_yet",
-        "post.asked = pre.asked",
-        "post.asked = pre.asked - q",
-        &["NotYetLeavesItWaiting", "Story"],
-    ),
+    ("question", "not_yet", "post.asked = pre.asked", "post.asked = pre.asked - q", &["ItWaitsForThem", "Story"]),
     // A question withdrawn takes its answer along.
     ("question", "withdraw", "pre.answers", "pre.answers - q -> Answer", &["ShownOnlyAfter", "AnswerIsKept"]),
+    // A folder that is declared is no concept's.
+    ("wall", "declare", "pre.concepts + f", "pre.concepts", &["Story"]),
     // A concept may import another.
     ("wall", "named", "s.concepts + Syncs - s.lies[a]", "Syncs", &["EachCrossingIsNamed", "NoWayRound", "Story"]),
     // A concept may not import itself.
