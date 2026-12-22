@@ -47,7 +47,7 @@ pub struct Project {
 /// A concept as its folder gives it.
 ///
 /// What is checked is read *as proposed*: from the proposal of a file where one waits, else from the
-/// file. What stands, for the page, the walls and all else that follows the owner's word, is `standing`.
+/// file. What the page and the walls follow is `written`, whatever is proposed.
 pub struct Found {
     /// The title of `CONCEPT.md`, or of the proposal where there is no entry; the folder's name where that file has no
     /// title.

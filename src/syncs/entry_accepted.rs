@@ -1,6 +1,5 @@
 //! The owner accepts an entry and its claims, or declines a proposal, at a terminal: they are shown exactly
-//! what they accept, and what they were shown is what is written. What else follows from an acceptance is
-//! `after`.
+//! what they accept, and what they were shown is what is written.
 
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -15,22 +14,6 @@ use crate::journal::{Event, What};
 use crate::shared::day::today;
 use crate::shared::path;
 use crate::{claim, concept};
-
-/// Writes again what is made from the entries that the owner accepted: the page, the folders' files, the walls'
-/// configuration. It is called after each acceptance, one that ends included, and once a concept that was only
-/// proposed is declined, with the project read again.
-/// It gives the files that it changed, which the line for git then keeps too. An acceptance stands even where
-/// nothing can be written, such as while another entry does not read.
-pub fn after(project: &Project) -> Result<Vec<OutOfStep>, String> {
-    match entry_revised::write(project) {
-        Ok(mended) => Ok(mended),
-        Err(Stop::Unable(reason)) => Err(reason),
-        Err(Stop::Refused(reason)) => {
-            terminal::show(&format!("The page and the walls stay as they were, {reason}\n"));
-            Ok(Vec::new())
-        }
-    }
-}
 
 /// Something of which the owner has a word to say.
 #[derive(Clone, Copy)]
@@ -373,10 +356,20 @@ impl Changed {
         Ok(())
     }
 
-    /// Runs `after` on the project as the owner's word leaves it.
+    /// Writes again what is made from the entries, as the owner's word leaves the project: the page, the folders'
+    /// files, the walls' configuration. That word stands even where nothing can be written, such as while another
+    /// entry does not read.
     fn followed(&mut self, project: &Project) -> Result<(), String> {
-        for OutOfStep { file, text, .. } in after(&Project::read(&project.root)?)? {
-            if text.is_some() { &mut self.written } else { &mut self.removed }.insert(file);
+        match entry_revised::write(&Project::read(&project.root)?) {
+            Ok(files) => {
+                for OutOfStep { file, text, .. } in files {
+                    if text.is_some() { &mut self.written } else { &mut self.removed }.insert(file);
+                }
+            }
+            Err(Stop::Refused(reason)) => {
+                terminal::show(&format!("The page and the walls stay as they were, {reason}\n"));
+            }
+            Err(Stop::Unable(reason)) => return Err(reason),
         }
         Ok(())
     }

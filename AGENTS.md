@@ -182,7 +182,7 @@ src/syncs/           the synchronizations, one file per reaction: `check.rs`, al
                      with a project's concepts and what awaits the owner; `project.rs`, its
                      settings, its concepts as proposed and as accepted, and its questions, read
                      once; `entry_revised.rs`, `page`, all that is made from the entries, written or
-                     found out of step; `entry_accepted.rs`, `accept` and `decline`, and `after`, all that
+                     found out of step; `entry_accepted.rs`, `accept` and `decline`, and all that
                      follows from an acceptance; `claim_broken.rs`, what the check says of a claim that
                      breaks, and the question that it raises; `question_answered.rs`, `question`;
                      `agent_edits_entry.rs`, the edits and the commands that an agent is refused;
