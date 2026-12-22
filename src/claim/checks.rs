@@ -23,9 +23,9 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::claim::alloy::{Exec, Runner, Setup, TIMEOUT};
-use crate::claim::description::Description;
-use crate::store::SpecSettings;
+use super::alloy::{Exec, Runner, Setup, TIMEOUT};
+use super::description::Description;
+use super::settings::SpecSettings;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]

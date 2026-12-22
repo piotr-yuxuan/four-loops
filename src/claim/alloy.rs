@@ -17,7 +17,8 @@ use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::store::{AlloySettings, digest};
+use super::settings::AlloySettings;
+use crate::shared::digest::digest;
 
 const SOURCE: &str = include_str!("java/FourLoopsRunner.java");
 /// Kodkod's MiniSat prover as upstream fixed it, ahead of the jar's copy, whose cores are empty.
@@ -72,7 +73,7 @@ impl Setup {
     /// A digest of what decides the runner's answers: its source and the requests that this
     /// module phrases, the jar, the solving settings and the native solvers. A cached result
     /// holds only under the same one. Files count by path, size and time of change, so that
-    /// a check of an unchanged store stays fast; a jar of the nix store changes its path with
+    /// a check of unchanged claims stays fast; a jar of the nix store changes its path with
     /// its content anyway.
     pub fn fingerprint(&self) -> String {
         let natives: Vec<String> = self
