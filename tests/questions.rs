@@ -330,6 +330,18 @@ fn an_ending_without_a_sentence_leaves_no_note() {
     assert_eq!(said(&project), Vec::<String>::new());
 }
 
+/// Where a question comes from is free text, which may begin as that of a claim that breaks does.
+#[test]
+fn a_question_from_no_claim_that_breaks_asks_for_no_claim_to_be_mended() {
+    let project = project();
+    let asked = QUESTION.replace("two readers", "claim in the README that a book is never lost");
+    assert_eq!(project.run(&["question", "ask", "readme"], &asked).code(), 0);
+    let follows = project.ok(&["question", "answer", "readme", "--choice", "2"]);
+    assert!(follows.contains("no entry changes. The code is to"), "{follows}");
+    let answered = project.journal().pop().unwrap();
+    assert_eq!((answered["what"].as_str(), answered.get("claim")), (Some("question answered"), None), "{answered}");
+}
+
 #[test]
 fn a_later_revision_brings_no_note_back() {
     // Answered, then accepted; and answered when the accepted entry says so already.
