@@ -111,7 +111,7 @@ Then, each when there is something to say:
 - the files that git ignores, each with the rule that does it: no worktree or clone will have them;
 - the `git add` that keeps in git what was created or completed, without the files that git ignores; it begins with
   `git init &&` where there is no repository;
-- in a project that has code, the line to add to the project's own check:
+- in a project that has code, or whose `Makefile` was left as it is, the line to add to the project's own check:
 
   ```bash
   if command -v four-loops >/dev/null; then four-loops check; else echo "four-loops is not installed: entries and walls not checked"; fi

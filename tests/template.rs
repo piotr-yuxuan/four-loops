@@ -382,6 +382,16 @@ fn a_project_without_src_is_told_what_to_set() {
     assert_eq!(told(&project.ok(&["init", "rust"]), "created"), ["AGENTS.md"]);
 }
 
+#[test]
+fn a_makefile_that_was_there_is_to_be_given_the_line_of_the_check() {
+    let project = Project::new();
+    project.write("Makefile", "check:\n\ttrue\n");
+    let stdout = project.ok(&["init", "rust"]);
+    assert!(told(&stdout, "created").contains(&"Cargo.toml"), "it is a new project: {stdout}");
+    assert_eq!(told(&stdout, "left as it is"), ["Makefile"]);
+    assert!(stdout.contains("\nif command -v four-loops >/dev/null; then four-loops check; else echo "), "{stdout}");
+}
+
 /// Cargo refuses to build a crate below a workspace that does not know of it.
 #[test]
 fn a_new_rust_project_below_a_workspace_is_told_to_enter_it() {

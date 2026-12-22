@@ -290,7 +290,7 @@ impl Given {
         let mut said: String = self.files.iter().map(|(file, fate)| format!("{fate}: {file}\n")).collect();
         let repository = self.root.ancestors().find(|folder| folder.join(".git").exists());
         said += &self.for_git(repository);
-        if !new {
+        if !new || self.files.get("Makefile") == Some(&Fate::Left) {
             said += &format!("\nAdd this line to the project's own check, if it is not there yet:\n\n{CHECK}\n");
         }
         // Cargo looks for a workspace in every folder above a crate, past the root of a git repository.
