@@ -28,10 +28,10 @@ give the times of one real project's claims with each solver.
 
 ## Build the optimised native solvers
 
-The jar's MiniSat, Glucose and MiniSat prover are compiled without optimisation, and the jar's
-MiniSat never runs its preprocessing. The build gives you all three optimised, and a MiniSat
-that turns to variable elimination, its preprocessing, on the problems that a plain search does
-not decide quickly.
+The jar's MiniSat and Glucose are compiled without optimisation, and the jar's MiniSat never runs
+its preprocessing. The build gives you both optimised, and a MiniSat that turns to variable
+elimination, its preprocessing, on the problems that a plain search does not decide quickly. It
+makes the jar's MiniSat prover too, which four-loops never runs.
 
 1. In a clone of four-loops, build optimised copies:
 

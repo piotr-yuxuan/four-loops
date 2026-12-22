@@ -45,9 +45,10 @@ run Story {
 
 - The file is written for Alloy 6.2, one module per concept. It opens no other file of the project:
   Alloy reads it alone, so that only the modules of Alloy's own library, such as `util/ordering`,
-  can be opened.
+  can be opened. Claims that open a file found elsewhere on the disk are refused.
 - A line ends at `\n` or `\r\n`. A carriage return alone is an error, for which Alloy is not needed: it ends a line,
-  and so a comment, for Alloy, but not for whoever reads the file.
+  and so a comment, for Alloy, but not for whoever reads the file. So are U+0085, U+2028 and U+2029, the other
+  separators of lines, at which Alloy counts one line more than most editors do.
 - Each `run` and each `check` of the file is a claim. A `run` expects an instance, a `check` no
   counterexample; `expect 0` and `expect 1` say otherwise.
 - A claim bears the name of its command: `EndsOnce` for `check EndsOnce`, `Again` for `Again: check
@@ -111,11 +112,11 @@ them.
 
 | Check | Subject | Passes when | Runs |
 |---|---|---|---|
-| consistent | the claims as a whole | an instance satisfies every fact | one; when none fits the scope, one more at `confirm_scope`, which names the facts that conflict when there is no instance there either |
+| consistent | the claims as a whole | an instance satisfies every fact | one; when none fits the scope, one more at `confirm_scope`; when there is none there either, one for each fact, to find those that conflict |
 | not vacuous | each signature that may be empty, each field, each function without parameters | some instance has it non-empty | one for all; one per subject only when that one finds nothing |
 | | each predicate with parameters that no `run` names | some values satisfy it | one per predicate |
 | distinct | each pair of fields, functions without parameters or subset signatures of the same type | some instance gives them different values | none for a pair that an earlier instance told apart; then one per round, until no instance separates any pair that is left |
-| independent | each field, and the extent of each subset signature | it can change while every other stays | one per subject |
+| independent | each field, and the extent of each subset signature | it can change while every other stays, but for the fields of a subset signature, which go with its atoms | one per subject |
 | asserted | each `run` and each `check` of the file | it finds what it expects | one each, at its own scope |
 | | each assertion that no `check` names | never | none |
 
@@ -126,7 +127,15 @@ them.
   `check` whose scope leaves nothing to try, such as `check EndsOnce for 0`, finds no counterexample, and
   passes without a word.
 - A **consistency check that fails stops the rest**: with no instance at all, every other verdict
-  would be empty.
+  would be empty. It names facts that no instance satisfies together, each of them needed. The declarations, and the
+  facts that stand after one in braces, hold throughout and are not named:
+
+  ```console
+  error: claim: src/shelf/CONCEPT.als: consistent: the claims: no instance satisfies every fact up to scope 5; with the declarations, these conflict: src/shelf/CONCEPT.als:5 some Shelf; src/shelf/CONCEPT.als:6 no Shelf
+  ```
+
+  Where no fact is needed, it ends in `the declarations alone allow none`. When the search for these facts passes
+  `timeout`, it may name more than are needed, or say `which facts conflict was not found in time`.
 - A failure of *distinct* means that one idea is declared twice: keep one of the two declarations.
 - **An action that can never happen** makes every claim about it hold for nothing, which is why a
   predicate is checked too. One that a `run` names, as `run finish for 6` does, is left to that
@@ -138,7 +147,8 @@ them.
   goes on, and nothing fails.
 - A pass of *independent* means **not shown derivable**: a subject that a fact fixes only beyond the
   scopes may still pass. A failure means that the other declarations fix the subject: it belongs in
-  a function, or needs a fact of its own.
+  a function, or the fact that fixes it says too much. Each atom of `sig Lent in Book { to: one Reader }` has a
+  reader, which fixes nothing: a book is lent, or no longer is, together with its `to`.
 
 ## How a finding is written
 
@@ -164,10 +174,24 @@ word before it gives Alloy's message, which says only which marks could stand th
 error: claim: src/loan/CONCEPT.als:4:12: `since` is a word that Alloy keeps for itself: choose another name. Alloy says: There are 1 possible tokens that can appear here: }
 ```
 
-A carriage return alone is one too, at the line and the column where a reader finds it:
+A carriage return alone is one too, or another separator of lines, at the line and the column where a reader finds it:
 
 ```console
 error: claim: src/shelf/CONCEPT.als:2:10: a carriage return alone, where Alloy ends the line: write a newline, or remove it
+error: claim: src/loan/CONCEPT.als:7:18: the character U+2028, where Alloy ends the line: write a newline, or remove it
+```
+
+What Alloy finds odd in claims that it accepts is a note, in its own words, with the place that it gives: a variable
+that nothing uses, or a term that is always empty. Here the state is left out before `outcome`, where
+`s.started.(s.outcome)` was meant. The assertion holds, but for nothing, and only the note tells:
+
+```alloy
+assert NoneStartedHasEnded { all s: State | no s.started.outcome }
+check NoneStartedHasEnded for 4
+```
+
+```console
+note: claim: src/run/CONCEPT.als:33:57: Alloy warns: The join operation here always yields an empty set. Left type = {this/Run} Right type = {this/State->this/Run->this/Outcome}
 ```
 
 A command without a verdict reads so:
@@ -252,7 +276,7 @@ status](commands.md#exit-statuses) is 3 when it finds no error.
   run; after the fourth that passes it, four-loops gives up on the file, and says so in place of its
   verdicts. The other concepts are checked all the same.
 - Java stopped before it answered. The note quotes the last lines that it wrote.
-- There is no Alloy to ask: no jar, no Java, or a folder of solvers that is none
+- There is no Alloy to ask: no jar of Alloy 6.2, no Java, or a folder of solvers that is none
   ([environment](environment.md)).
 
 ## The solver
@@ -273,4 +297,5 @@ The verdicts on a file are kept in [the user's cache](environment.md), under a d
 decides them: the text of the claims, the settings, the code of the checks, the jar and the solvers.
 They hold lines and no path, so that the same text has the same verdicts wherever it lies. A check in
 which nothing of this changed starts no JVM, in any worktree or clone. `four-loops check --fresh` asks
-Alloy again. The verdicts on a file of which a command passed its deadline are never kept.
+Alloy again. The verdicts on a file are not kept when a command that passed its deadline left one of them
+missing, nor when SAT4J ran in place of the solver that the settings name.

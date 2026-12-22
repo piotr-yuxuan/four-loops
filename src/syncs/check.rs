@@ -285,12 +285,7 @@ impl Checked {
                     solver = Some(report.solver);
                     ran |= !report.cached;
                 }
-                Err(Failure::Refused(reason)) => {
-                    // Alloy says where, but for what lies in no place of the text.
-                    let placed = reason.starts_with(&item.path);
-                    let message = if placed { reason } else { format!("{}: {reason}", item.path) };
-                    self.found(Level::Error, "claim", message);
-                }
+                Err(refused @ Failure::Refused(..)) => self.found(Level::Error, "claim", refused.to_string()),
                 Err(Failure::Missing(reason)) => {
                     self.undecided += 1;
                     self.found(Level::Note, "claim", format!("undecided: {reason}"));
@@ -329,10 +324,13 @@ impl Checked {
             };
             self.found(level, "claim", format!("{place}: {said}"));
         }
+        for claim::Warning { line, column, message } in &report.warned {
+            self.found(Level::Note, "claim", format!("{}:{line}:{column}: Alloy warns: {message}", item.path));
+        }
         if let Some(warning) = &report.warning {
             self.found(Level::Note, "claim", warning.clone());
         }
-        self.undecided += usize::from(report.undecided > 0);
+        self.undecided += usize::from(report.undecided());
         report.verdicts.iter().filter(|verdict| verdict.outcome == claim::Outcome::Passed).count()
     }
 
