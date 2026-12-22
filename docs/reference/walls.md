@@ -140,5 +140,7 @@ A concept whose code still lies beside its folder is forbidden to nobody in thes
 `four-loops check` compares each file with what `four-loops page` would write. The head of a file names the
 concepts' folders from which it was written, and the file must be exactly what these folders give. When it
 is, and lacks only the folders of concepts that await the owner, or has too many of them, it awaits the owner
-and fails nothing. A folder that holds no entry any more counts so while
-some concept that they accepted is gone: what they accepted does not say in which folder it was. Out of step in anything else is an error, which `four-loops page` mends.
+and fails nothing. A folder that holds no entry any more counts as one of these while some concept that the
+owner accepted is gone, since what they accepted does not say in which folder it was.
+
+Out of step in anything else is an error, which `four-loops page` mends.
