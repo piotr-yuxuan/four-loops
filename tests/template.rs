@@ -158,6 +158,23 @@ fn a_new_python_project_passes_and_checks() {
     assert!(read(SETTINGS).contains(&format!("\"Edit(**/{package}/**/CONCEPT.md)\"")));
 }
 
+/// Each of these names would shadow what the example's own tests use, or be no name in a `use` or an `import`.
+#[test]
+fn a_name_that_the_language_keeps_still_gives_a_project_that_passes_its_tests() {
+    let python = "PYTHONPATH=src python3 -m unittest discover -s tests 2>&1";
+    for (language, folder, tests) in [
+        ("rust", "test", "cargo test 2>&1"),
+        ("rust", "Type", "cargo test 2>&1"),
+        ("python", "async", python),
+        ("python", "types", python),
+    ] {
+        let project = Project::new();
+        at(&project, folder, &format!("four-loops init {language}")).lines(0);
+        let run = at(&project, folder, tests);
+        assert_eq!(run.code(), 0, "{language}, {folder}: {}", run.stdout());
+    }
+}
+
 /// The three folders of a `four-loops.toml`: the concepts', the synchronizations', the shared one.
 fn folders(settings: &str) -> [String; 3] {
     let settings: toml::Table = toml::from_str(settings).unwrap();

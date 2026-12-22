@@ -42,6 +42,13 @@ The name of a new project is that of its folder in lower case, where each run of
 and digits becomes one `-`, or one `_` in the name of the package. `project` comes first when a digit would:
 `2026 Photos` gives `project-2026-photos` and `project_2026_photos`. A name with no such letter or digit is `project`.
 
+`project` also comes before a name that the language keeps for itself, since the new project would not build, or would
+hide a part of the language from its own code:
+
+- in Rust, a keyword, or one of `alloc`, `core`, `proc_macro`, `std` and `test`: a folder `test` gives `project-test`;
+- in Python, a keyword, or a module of the standard library of Python 3.14: a folder `calendar` gives `project-calendar`
+  and the package `project_calendar`.
+
 ### four-loops.toml
 
 | Project | `concepts` |
