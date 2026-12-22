@@ -22,14 +22,14 @@ pub fn claude() -> Result<(), String> {
     let known = |key: &str| Some(given(key).to_owned()).filter(|text| !text.is_empty());
     // An event of the journal, by the session and the subagent that Claude Code names.
     let event_of = |what| Event { session: known("session_id"), agent: known("agent_id"), ..recorded::event(what) };
+    let left = |before: Option<&str>| after(given("tool_name"), &input["tool_input"], before);
     let edits = |file: &str| {
         let file = normalize(&folder.join(file));
         match agent_edits_entry::edits(&file) {
             Answer::Silent => {
-                agent_edits_entry::proposes(&file, tool("content"), event_of(What::EntryProposed));
-                let remarks = event_of(What::RemarkGiven);
-                agent_names_something::edits(&file, given("tool_name"), &input["tool_input"], &remarks)
-                    .map_or(Answer::Silent, Answer::Told)
+                agent_edits_entry::proposes(&file, &left(None).unwrap_or_default(), event_of(What::EntryProposed));
+                let told = agent_names_something::edits(&file, left, &event_of(What::RemarkGiven));
+                told.map_or(Answer::Silent, Answer::Told)
             }
             answer => answer,
         }
@@ -66,4 +66,28 @@ pub fn claude() -> Result<(), String> {
     };
     terminal::print(&format!("{output}\n"));
     Ok(())
+}
+
+/// The text of a file once a tool has made its edit, from the text before, none for a file that does not exist;
+/// none when the tool refuses the edit, or changes no text.
+fn after(tool: &str, input: &Value, before: Option<&str>) -> Option<String> {
+    let replaced = |text: Option<String>, edit: &Value| {
+        let (old, new) = (edit["old_string"].as_str()?, edit["new_string"].as_str()?);
+        if old.is_empty() {
+            return text.is_none().then(|| new.to_owned());
+        }
+        let text = text?;
+        let found = text.matches(old).count();
+        (found == 1 || (found > 1 && edit["replace_all"] == true)).then(|| text.replace(old, new))
+    };
+    let before = before.map(str::to_owned);
+    match tool {
+        "Write" => input["content"].as_str().map(str::to_owned),
+        "Edit" => replaced(before, input),
+        "MultiEdit" => {
+            let mut edits = input["edits"].as_array()?.iter();
+            edits.try_fold(before, |text, edit| replaced(text, edit).map(Some)).flatten()
+        }
+        _ => None,
+    }
 }
