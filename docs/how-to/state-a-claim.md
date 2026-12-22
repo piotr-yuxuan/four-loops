@@ -7,10 +7,6 @@ an agent or you. You need [Java and Alloy](install-four-loops.md#tell-it-where-a
 The example is the concept *Album* of a small program, `photos`. Its entry gives three actions: a
 picture is put in an album, taken out of it, or chosen as its cover.
 
-<!-- The claims were run with a build of plan 031 before it was finished. Its case is real; the first
-and the last line of the error are written after docs/reference/claims.md. To run again with the
-finished command: the first `check`, `question ask --claim`, and the `check` that follows it. -->
-
 ## Choose the sentence
 
 Look for one that could be false: what stays true whatever happens, or what two actions come to. A
@@ -122,15 +118,30 @@ says = "An album whose cover is taken out has no cover, until another is chosen.
 [[ending]]
 happens = "Holidays still shows the beach."
 says = "The cover of an album stays when its picture is taken out."
+
+[recommendation]
+ending = 1
+because = "Somebody who takes a picture out of an album expects not to see it there any more."
 EOF
 ```
 
-While the question is open, the check says that it awaits the owner, and no longer fails for this claim.
+The owner sees the recommendation only after they have answered. While the question is open, the claim
+waits with it, and no longer fails the check:
+
+```console
+$ four-loops check
+...
+awaiting the owner: claim: src/photos/album/CONCEPT.proposed.als:31: CoverIsItsOwn breaks: "The cover of an album is one of its own pictures.", asked in cover-taken-out
+awaiting the owner: question: cover-taken-out, about Album, is open
+...
+passed; 2 await the owner: `cd '/home/me/photos' && four-loops accept`
+```
 
 ## Write the answer down
 
-The owner [answers](answer-a-question.md) that the album has no cover. Write their sentence in
-`CONCEPT.proposed.md`, and mend the action that it speaks of, which now takes the cover away too:
+The owner [answers](answer-a-question.md) that the album has no cover. From then on the claim is an error
+again, until you follow the answer. Write their sentence in `CONCEPT.proposed.md`, and mend the action
+that it speaks of, which now takes the cover away too:
 
 ```alloy
 pred take_out[pre, post: State, p: Picture, a: Album] {
