@@ -21,6 +21,7 @@ fn items() -> Vec<Item> {
         words: words_of(words),
         avoided,
         text: text.into(),
+        proposed: None,
     };
     vec![
         item(
@@ -398,6 +399,7 @@ fn replayed(entries: &str) -> Vec<Item> {
         words: bullets(&item["words"]).iter().map(|word| (word[0].clone(), said(word, 1))).collect(),
         avoided: bullets(&item["avoided"]).iter().map(|word| (word[0].clone(), said(word, 1), said(word, 2))).collect(),
         text: text(&item["text"]),
+        proposed: None,
     };
     table["item"].as_array().unwrap().iter().map(item).collect()
 }

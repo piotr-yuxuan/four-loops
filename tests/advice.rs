@@ -201,7 +201,6 @@ fn asking_reads_the_projects_sources() {
     project.write("src/run/mod.rs", &format!("{}pub struct Outcome;\n", "\n".repeat(11)));
     project.write("src/report.py", "\n\ndef outcome_of(): pass\n");
     project.write("src/tests/outcome.py", "class Outcome: pass\n");
-    project.write("scripts/outcome.py", "class Outcome: pass\n");
     let meaning = PAGE.lines().find(|line| line.starts_with("*Run* (src/run/) owns *outcome*")).unwrap();
     let holders = ["src/report.py:3: outcome_of (function)", "src/run/mod.rs:12: Outcome (struct, in Run)"];
     let expected = [&[meaning, "names that hold it:"], &holders[..]].concat();
@@ -213,6 +212,64 @@ fn asking_reads_the_projects_sources() {
     assert_eq!(project.run(&["ask", "late night"], "").lines(0), night);
 }
 
+/// The agent that asks a word learns that a proposal holds it, and that this is not the owner's word yet.
+#[test]
+fn asking_tells_of_a_concept_that_is_only_proposed() {
+    let project = project();
+    let album = common::entry("Album")
+        .replace("\n## What it is not", "\n## Words to avoid\n\n- folder: say album\n\n## What it is not");
+    project.write("src/album/CONCEPT.proposed.md", &album);
+    let proposed = PAGE.lines().filter(|line| line.starts_with("only proposed: ")).collect::<Vec<_>>();
+    assert_eq!(proposed.len(), 2, "the page gives one line for a word, and one for a concept that is near");
+    assert_eq!(project.run(&["ask", "folder"], "").lines(0), proposed[..1]);
+    let near = project.run(&["ask", "book", "keeper"], "").lines(0);
+    assert!(near.contains(&proposed[1].to_owned()), "{near:?}");
+    // A proposal over an entry that stands says nothing more than the entry.
+    let run = project.read("src/run/CONCEPT.md").replace("- job: say run\n", "- task: say run\n");
+    project.write("src/run/CONCEPT.proposed.md", &run);
+    assert_eq!(project.run(&["ask", "task"], "").lines(0), ["no concept and no name holds *task*"]);
+    let job = project.run(&["ask", "job"], "").lines(0);
+    assert!(job.len() == 1 && job[0].starts_with("*Run* (src/run/) avoids *job*, says *run*: "), "{job:?}");
+    // One that does not read says nothing, and the hook speaks for none.
+    assert_eq!(written(&project, "src/importing/folder.py", "class Folder: pass\n"), None);
+    project.write("src/album/CONCEPT.proposed.md", "# Album\n");
+    assert_eq!(project.run(&["ask", "folder"], "").lines(0), ["no concept and no name holds *folder*"]);
+}
+
+/// A project cut into layers keeps its concepts in one of them, and names of theirs lie in the others.
+#[test]
+fn asking_reads_every_source_that_git_sees() {
+    let project = project();
+    let layers =
+        "concepts = \"src/photos/domain\"\nsyncs = \"src/photos/use_cases\"\nshared = \"src/photos/domain/values\"\n";
+    project.write("four-loops.toml", layers);
+    project.write("src/photos/domain/album/CONCEPT.md", &common::entry("Album"));
+    project.write("src/photos/domain/album/__init__.py", "class Album: pass\n");
+    project.write(".gitignore", "built/\n");
+    let walls = |project: &Project| {
+        project.run(&["check"], "").stdout().lines().find(|line| line.starts_with("walls: ")).map(str::to_owned)
+    };
+    let before = walls(&project);
+    for file in ["src/photos/infrastructure/disk.py", "scripts/move.py", "tests/test_move.py", "built/a.py"] {
+        project.write(file, "class AlbumRow: pass\n");
+    }
+    project.write("scripts/tool.rs", "struct AlbumTool;\n");
+    let held = project.run(&["ask", "album"], "").lines(0);
+    let expected = [
+        "names that hold it:",
+        "scripts/move.py:1: AlbumRow (class)",
+        "scripts/tool.rs:1: AlbumTool (struct)",
+        "src/photos/domain/album/__init__.py:1: album (file, in Album)",
+        "src/photos/domain/album/__init__.py:1: Album (class, in Album)",
+        "src/photos/infrastructure/disk.py:1: AlbumRow (class)",
+    ];
+    assert_eq!(held[1..], expected);
+    // The walls and the hook read what they did.
+    assert!(before.is_some());
+    assert_eq!(walls(&project), before);
+    assert_eq!(written(&project, "scripts/shelf.py", "class Album: pass\n"), None);
+}
+
 #[test]
 fn asking_without_a_word_lists_every_name() {
     let project = Project::new();
@@ -222,15 +279,15 @@ fn asking_without_a_word_lists_every_name() {
     project.write(SESSION, BEFORE);
     project.write("src/report.py", "\n\ndef outcome_of(): pass\n");
     project.write("src/tests/outcome.py", "class Outcome: pass\n");
-    project.write("scripts/outcome.py", "class Outcome: pass\n");
+    project.write("scripts/nightly.py", "def import_all(): pass\n");
     let listed = project.run(&["ask"], "").lines(0).join("\n");
     assert!(PAGE.contains(&format!("```text\n{listed}\n```")), "{listed}");
     // An answer stops at twenty names; the list does not.
     let many: String = (0..32).map(|at| format!("struct Outcome{at};\n")).collect();
     project.write("src/many.rs", &many);
     let listed = project.run(&["ask"], "").lines(0);
-    assert_eq!(listed.len(), 4 + 1 + 32);
-    assert_eq!(listed[34], "src/many.rs:32 struct Outcome31 -");
+    assert_eq!(listed.len(), 6 + 1 + 32);
+    assert_eq!(listed[36], "src/many.rs:32 struct Outcome31 -");
 }
 
 #[test]

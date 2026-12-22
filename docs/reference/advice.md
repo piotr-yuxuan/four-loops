@@ -10,10 +10,15 @@ The examples below are those of a project with the concept *Run*, whose entry is
 ## Which names are read
 
 The names are those at the top level of the project's sources in Rust (`.rs`) and in Python (`.py`): at the
-root of a file or, in Rust, of a module written inside it with its body. As for [the
-walls](walls.md#the-counts), the sources are those that git sees below the folders of the settings,
-`concepts`, `syncs` and `shared`: a script beside them is not read. [The hook](hook.md) alone does not ask git: an edit
-of a file below these folders that git ignores, such as generated code, is told of its names all the same.
+root of a file or, in Rust, of a module written inside it with its body.
+
+Which sources are read depends on who asks:
+
+- [`four-loops ask`](#asking) reads every one that git sees in the project, wherever it lies: a project may keep its
+  concepts in one of its layers and hold names of theirs in the others, or in a script.
+- [The hook](hook.md) speaks of an edit below the folders of the settings, `concepts`, `syncs` and `shared`, which are
+  also those that [the walls](walls.md#the-counts) read. It does not ask git: an edit of a file there that git ignores,
+  such as generated code, is told of its names all the same.
 
 | Language | Types | Others |
 |---|---|---|
@@ -73,6 +78,18 @@ no concept and no name holds *schedule of work*; the concepts nearest to it:
 
 Where none is near, the line ends after the word.
 
+A concept that is [only proposed](entry.md#a-concept-proposed-for-the-first-time) is answered in the same way, and
+marked: its text is not the owner's word yet, but a name chosen without it may have to change once they accept it. Its
+line begins with `only proposed:` and ends with the file that waits, whether the concept holds the word or is near to it:
+
+```text
+only proposed: *Album* (src/album/) avoids *folder*, says *album*: keep books where a reader finds them; its text waits for the owner in src/album/CONCEPT.proposed.md
+only proposed: *Album* (src/album/): keep books where a reader finds them; its text waits for the owner in src/album/CONCEPT.proposed.md
+```
+
+A proposal over an entry that stands adds nothing: the entry answers alone until the owner accepts the new text. Nor does
+[the hook](#a-remark-on-a-name) speak of a proposal.
+
 The words of a phrase may be given with or without quotes. The exit status is 0 whatever is found, nothing included, and
 2 in a folder that is in no project or whose settings do not read. The names of [tests](#which-names-are-read) are not
 shown.
@@ -83,6 +100,8 @@ shown.
 for two ideas under one ([look for ideas that drifted](../how-to/look-for-ideas-that-drifted.md)):
 
 ```text
+scripts/nightly.py:1 file nightly -
+scripts/nightly.py:1 function import_all -
 src/importing/session.py:1 file session Importing
 src/importing/session.py:1 function bring Importing
 src/report.py:1 file report -

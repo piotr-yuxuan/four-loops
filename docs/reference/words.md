@@ -6,7 +6,8 @@ who alone says what its words mean.
 
 Three of them also keep their ordinary sense where a page speaks of something else: the *events* are Claude Code's, and so
 is the *answer* that it waits for, on the page of [the hook](hook.md); and a *mark* may be a character in a text, or a
-question may be *marked* as followed.
+question may be *marked* as followed. A word to avoid, *layer*, keeps its own too, on the page that speaks of [a project cut
+into layers](../how-to/in-a-project-cut-into-layers.md).
 
 ## Words to use
 

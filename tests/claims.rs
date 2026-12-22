@@ -405,6 +405,28 @@ fn alloy_is_found_by_the_links_of_make_install() {
     assert_eq!(project.shell(moved).code(), 0);
 }
 
+/// `docs/reference/environment.md`, *Where Alloy is looked for*: a project's shell may move `XDG_DATA_HOME` into the
+/// project, while `make install` made the links at home.
+#[test]
+fn alloy_is_found_at_home_when_the_data_folder_has_none() {
+    let project = project("sig A {}\n", "");
+    let check = "unset FOUR_LOOPS_ALLOY_JAR JAVA_HOME; XDG_DATA_HOME=\"$PWD/data\" four-loops check --fresh";
+    let run = project.shell(check);
+    let output = run.stdout();
+    assert_eq!(run.code(), 3, "{output}");
+    let root = project.root().display();
+    let looked = format!("in {root}/data/four-loops or in {root}/.home/.local/share/four-loops");
+    assert!(output.contains(&looked), "each folder that was looked in is named: {output}");
+
+    let links = format!("{LINK} \"${{FOUR_LOOPS_ALLOY_JAR%/share/*}}\" alloy && ln -s \"$JAVA_HOME\" jdk");
+    assert_eq!(project.shell(&links).code(), 0);
+    let run = project.shell(check);
+    assert_eq!(run.code(), 0, "{}", run.stdout());
+    // The link of the data folder comes first, and only one that leads somewhere counts.
+    project.write("data/four-loops/alloy/share/alloy/alloy6.jar", "no jar");
+    assert_ne!(project.shell(check).code(), 0);
+}
+
 /// A variable that names what is not there is said, whatever the link would give.
 #[test]
 fn a_variable_comes_before_its_link() {
