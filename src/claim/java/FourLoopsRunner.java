@@ -45,12 +45,12 @@ import java.util.Set;
 import java.util.TreeMap;
 
 /**
- * The Alloy side of four-loops: it parses specifications, describes them, and runs commands,
+ * The Alloy side of four-loops: it parses claims, describes them, and runs commands,
  * for the Rust binary that embeds this file. One request per line on standard input, its
  * words separated by tabs; each answer is JSON objects, one per line, then {"done":true}.
  *
  * <pre>
- * load     NAME ROOT              parse a specification, describe it
+ * load     NAME ROOT              parse a file of claims, describe it
  * variant  NAME FROM              the module FROM with every field variable, described
  * probes   NAME FILE              expressions to evaluate in every instance found, NAME TAB EXPR
  * exec     NAME LABEL run|check SCOPE STEPS FACTS-ALWAYS CORE EXPRESSION
@@ -166,7 +166,7 @@ public final class FourLoopsRunner {
         return describe(world, sources, canonical);
     }
 
-    /** Whether a file is the specification's own: under its root's folder, not a library. */
+    /** Whether a file is the claims' own: under its root's folder, not a library. */
     private static boolean own(String file, String root) {
         String folder = new File(root).getParent();
         return file != null && folder != null && file.startsWith(folder + File.separator);
@@ -180,7 +180,7 @@ public final class FourLoopsRunner {
         return new Json().put("file", pos.filename).put("line", pos.y).put("column", pos.x).put("end_line", pos.y2).put("end_column", pos.x2);
     }
 
-    /** The names of the signatures, fields and functions of the specification that an expression mentions. */
+    /** The names of the signatures, fields and functions of the claims that an expression mentions. */
     private static List<String> refs(Expr expression) throws Err {
         Set<String> names = new LinkedHashSet<>();
         expression.accept(new VisitQuery<Object>() {
@@ -264,7 +264,7 @@ public final class FourLoopsRunner {
 
     /**
      * The module FROM with `var` before every field declaration and every subset signature of
-     * the specification's own files, parsed under a new name: the copy in which one field, or
+     * the claims' own files, parsed under a new name: the copy in which one field, or
      * the extent of one subset signature, can change between two states while the others stay,
      * for the independence checks. Alloy holds declarations and signature facts in every state
      * once they are variable; the caller holds the other facts always.
@@ -424,7 +424,7 @@ public final class FourLoopsRunner {
         return values;
     }
 
-    /** The specification's facts in an unsatisfiable run's core: where each starts, and its first line. */
+    /** The claims' facts in an unsatisfiable run's core: where each starts, and its first line. */
     private static List<Json> core(Module module, A4Solution solution) {
         List<Json> parts = new ArrayList<>();
         for (Pos pos : solution.highLevelCore().a) {

@@ -5,7 +5,7 @@
 //! whole of a check, so that the JVM starts once. A request is one line of tab-separated
 //! words: `load`, `variant`, `probes`, `exec`, `command`, `quit`. Each answer is JSON
 //! objects, one per line, closed by `{"done":true}`; an object with `error` is a refusal,
-//! such as a specification that does not parse, with its position. Standard output carries
+//! such as claims that do not parse, with its position. Standard output carries
 //! the protocol only. A command past its deadline halts the JVM with status 3, which this
 //! side reads as a timeout; the caller may start a new runner. Only this module knows the
 //! protocol.
@@ -17,7 +17,7 @@ use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 use serde::Deserialize;
 use serde_json::Value;
 
-use super::settings::AlloySettings;
+use super::settings::Settings;
 use crate::shared::digest::digest;
 
 const SOURCE: &str = include_str!("java/FourLoopsRunner.java");
@@ -36,9 +36,9 @@ pub struct Setup {
     pub java: PathBuf,
     pub javac: PathBuf,
     pub jar: PathBuf,
-    /// The folder of the compiled runner.
+    /// The folder of the compiled runner and of the cached reports.
     pub cache: PathBuf,
-    pub settings: AlloySettings,
+    pub settings: Settings,
     /// The folder of optimised native solvers, from `FOUR_LOOPS_ALLOY_NATIVE`.
     pub native: Option<PathBuf>,
 }
@@ -46,8 +46,16 @@ pub struct Setup {
 impl Setup {
     /// Java and Alloy as the environment gives them: `FOUR_LOOPS_ALLOY_JAR` names the jar,
     /// `JAVA_HOME` the JDK, or else `java` and `javac` are found on the `PATH`, and
-    /// `FOUR_LOOPS_ALLOY_NATIVE` an optional folder of optimised native solvers.
-    pub fn from_environment(settings: &AlloySettings, cache: &Path) -> Result<Setup, String> {
+    /// `FOUR_LOOPS_ALLOY_NATIVE` an optional folder of optimised native solvers. The cache, which
+    /// every project and worktree shares, is where `FOUR_LOOPS_CACHE` says, or else `four-loops/` in
+    /// the user's own.
+    pub fn from_environment(settings: &Settings) -> Result<Setup, String> {
+        let folder = |name: &str| std::env::var_os(name).map(PathBuf::from).filter(|folder| folder.is_absolute());
+        let caches = || folder("XDG_CACHE_HOME").or_else(|| Some(folder("HOME")?.join(".cache")));
+        let cache = std::env::var_os("FOUR_LOOPS_CACHE").map(PathBuf::from);
+        let cache = cache
+            .or_else(|| Some(caches()?.join("four-loops")))
+            .ok_or("no folder for the cache: FOUR_LOOPS_CACHE names one, or HOME the user's home")?;
         let jar = std::env::var_os("FOUR_LOOPS_ALLOY_JAR").map(PathBuf::from).ok_or(
             "FOUR_LOOPS_ALLOY_JAR does not name the Alloy 6.2 jar; `nix develop` sets it, or point it at alloy6.jar",
         )?;
@@ -60,14 +68,7 @@ impl Setup {
         }
         let bin = std::env::var_os("JAVA_HOME").map(|home| PathBuf::from(home).join("bin"));
         let tool = |name: &str| bin.as_ref().map(|bin| bin.join(name)).unwrap_or_else(|| PathBuf::from(name));
-        Ok(Setup {
-            java: tool("java"),
-            javac: tool("javac"),
-            jar,
-            cache: cache.to_path_buf(),
-            settings: settings.clone(),
-            native,
-        })
+        Ok(Setup { java: tool("java"), javac: tool("javac"), jar, cache, settings: settings.clone(), native })
     }
 
     /// A digest of what decides the runner's answers: its source and the requests that this
@@ -134,7 +135,6 @@ impl Setup {
 #[derive(Debug, Clone, Default, Deserialize)]
 pub struct Ready {
     pub alloy: String,
-    pub java: String,
     /// The solver that runs: the one asked for, or SAT4J when its native library did not load.
     pub solver: String,
     /// The file of each native solver that Alloy will load, or `jar` for the jar's own copy.
@@ -142,6 +142,32 @@ pub struct Ready {
     pub natives: serde_json::Map<String, Value>,
     #[serde(default)]
     pub warning: Option<String>,
+}
+
+/// Why the runner gave no answer.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Failure {
+    /// Alloy refuses what it is asked, such as claims that do not parse; the reason, with its place.
+    Refused(String),
+    /// A command passed its deadline, after which the runner is gone.
+    Deadline,
+    /// Java or Alloy is missing, or stopped: nothing is decided.
+    Stopped(String),
+}
+
+impl std::fmt::Display for Failure {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        match self {
+            Failure::Refused(reason) | Failure::Stopped(reason) => f.write_str(reason),
+            Failure::Deadline => f.write_str("a command passed its deadline"),
+        }
+    }
+}
+
+impl From<String> for Failure {
+    fn from(reason: String) -> Failure {
+        Failure::Stopped(reason)
+    }
 }
 
 /// The runner as a child process with its temporary folder; dropping it ends both.
@@ -172,7 +198,7 @@ pub struct Exec<'a> {
 
 impl Runner {
     /// Compiles the runner if its class is not cached, and starts it.
-    pub fn start(setup: &Setup) -> Result<Runner, String> {
+    pub fn start(setup: &Setup) -> Result<Runner, Failure> {
         let classes = setup.classes()?;
         let scratch =
             tempfile::Builder::new().prefix("runner-").tempdir_in(&setup.cache).map_err(|error| error.to_string())?;
@@ -213,21 +239,22 @@ impl Runner {
         let input = child.stdin.take().expect("piped");
         let output = BufReader::new(child.stdout.take().expect("piped"));
         let mut runner = Runner { child, input, output, ready: Ready::default(), _scratch: scratch };
-        let first = runner.answer()?.into_iter().next().ok_or("the runner said nothing when it started")?;
+        let first =
+            runner.answer()?.into_iter().next().ok_or_else(|| "the runner said nothing when it started".to_owned())?;
         runner.ready = serde_json::from_value(first).map_err(|error| format!("the runner's greeting: {error}"))?;
         Ok(runner)
     }
 
     /// Sends one request and reads its answer: the JSON objects before `{"done":true}`.
-    fn request(&mut self, words: &[&str]) -> Result<Vec<Value>, String> {
+    fn request(&mut self, words: &[&str]) -> Result<Vec<Value>, Failure> {
         if words.iter().any(|word| word.contains(['\t', '\n'])) {
-            return Err("a request's words hold no tab or newline".into());
+            return Err(Failure::Refused("a request's words hold no tab or newline".into()));
         }
         writeln!(self.input, "{}", words.join("\t")).and_then(|()| self.input.flush()).map_err(|_| self.death())?;
         self.answer()
     }
 
-    fn answer(&mut self) -> Result<Vec<Value>, String> {
+    fn answer(&mut self) -> Result<Vec<Value>, Failure> {
         let mut objects = Vec::new();
         let mut line = String::new();
         loop {
@@ -250,43 +277,42 @@ impl Runner {
 
     /// Why the runner stopped answering: a deadline halts it with status 3, a full heap with 4;
     /// any other end quotes the last lines the JVM wrote on its standard error.
-    fn death(&mut self) -> String {
+    fn death(&mut self) -> Failure {
         match self.child.wait().ok().and_then(|status| status.code()) {
-            Some(3) => TIMEOUT.into(),
-            Some(4) => "the runner ran out of memory".into(),
+            Some(3) => Failure::Deadline,
+            Some(4) => Failure::Stopped("the runner ran out of memory".into()),
             code => {
                 let log = std::fs::read_to_string(self._scratch.path().join("stderr.log")).unwrap_or_default();
                 let lines: Vec<&str> = log.lines().filter(|line| !line.contains(" INFO ")).collect();
                 let tail = lines[lines.len().saturating_sub(5)..].join(" | ");
-                format!("the runner stopped (status {code:?}): {tail}")
+                Failure::Stopped(format!("the runner stopped (status {code:?}): {tail}"))
             }
         }
     }
 
     /// Parses a module from its root file, under a name for later requests, and describes it.
-    pub fn load(&mut self, module: &str, root: &Path) -> Result<Value, String> {
+    pub fn load(&mut self, module: &str, root: &Path) -> Result<Value, Failure> {
         let root = root.to_string_lossy();
         single(self.request(&["load", module, &root])?)
     }
 
     /// Parses a copy of a loaded module in which every field, and every subset signature, is
     /// variable, under a new name.
-    pub fn variant(&mut self, module: &str, from: &str) -> Result<Value, String> {
+    pub fn variant(&mut self, module: &str, from: &str) -> Result<Value, Failure> {
         single(self.request(&["variant", module, from])?)
     }
 
     /// Sets the expressions that the runner evaluates in every instance it finds for a
     /// module, each `(name, expression)`; `scratch` holds the file that carries them.
-    pub fn probes(&mut self, module: &str, probes: &[(String, String)], scratch: &Path) -> Result<(), String> {
+    pub fn probes(&mut self, module: &str, probes: &[(String, String)], scratch: &Path) -> Result<(), Failure> {
         let file = scratch.join(format!("probes-{module}.tsv"));
         let text: String = probes.iter().map(|(name, expression)| format!("{name}\t{expression}\n")).collect();
         std::fs::write(&file, text).map_err(|error| format!("{}: {error}", file.display()))?;
         single(self.request(&["probes", module, &file.to_string_lossy()])?).map(drop)
     }
 
-    /// Runs or checks one expression; a deadline passed is `Err(TIMEOUT)`, after which the
-    /// runner is gone.
-    pub fn exec(&mut self, exec: &Exec) -> Result<Value, String> {
+    /// Runs or checks one expression; see [`Failure::Deadline`].
+    pub fn exec(&mut self, exec: &Exec) -> Result<Value, Failure> {
         let flag = |on: bool| if on { "1" } else { "0" };
         let (scope, steps) = (exec.scope.to_string(), exec.steps.to_string());
         single(self.request(&[
@@ -303,13 +329,10 @@ impl Runner {
     }
 
     /// Runs one of the module's own commands, as declared, by its index in the description.
-    pub fn command(&mut self, module: &str, index: usize) -> Result<Value, String> {
+    pub fn command(&mut self, module: &str, index: usize) -> Result<Value, Failure> {
         single(self.request(&["command", module, &index.to_string()])?)
     }
 }
-
-/// The error of a command past its deadline.
-pub const TIMEOUT: &str = "timeout";
 
 /// A file as a cache key sees it: its path, size and time of last change.
 fn stamp(file: &Path) -> String {
@@ -320,10 +343,10 @@ fn stamp(file: &Path) -> String {
 }
 
 /// The one object of an answer, or the error it reports.
-fn single(objects: Vec<Value>) -> Result<Value, String> {
-    let object = objects.into_iter().next().ok_or("the runner answered nothing")?;
+fn single(objects: Vec<Value>) -> Result<Value, Failure> {
+    let object = objects.into_iter().next().ok_or_else(|| "the runner answered nothing".to_owned())?;
     match object.get("error").and_then(Value::as_str) {
-        Some(error) => Err(error.to_owned()),
+        Some(error) => Err(Failure::Refused(error.to_owned())),
         None => Ok(object),
     }
 }

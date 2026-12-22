@@ -8,38 +8,55 @@ mod description;
 mod settings;
 
 use std::fs;
-use std::path::Path;
 
 use crate::shared::digest::digest;
 use crate::shared::file::put;
-pub use alloy::Setup;
-pub use checks::{Kind, Report, Verdict};
-pub use settings::{AlloySettings, SpecSettings};
+pub use alloy::{Failure, Setup};
+pub use checks::{Kind, Outcome, Report, Verdict};
+pub use settings::Settings;
+
+/// The name of the file of a concept's claims, in its folder.
+pub const FILE: &str = "CONCEPT.als";
 
 /// The code of the checks and of what they read of a file of claims, whose digests key the cache:
 /// a change to any runs Alloy again.
 const CODE: [&str; 3] = [include_str!("checks.rs"), include_str!("description.rs"), include_str!("mod.rs")];
 
-/// Checks a file of claims, and says whether the report came from the cache. A report with a
-/// command left undecided is never cached, nor one of a file that changed meanwhile.
-pub fn check(setup: &Setup, settings: &SpecSettings, file: &Path, fresh: bool) -> Result<(Report, bool), String> {
-    let read = || fs::read(file).map_err(|error| format!("{}: {error}", file.display()));
-    let text = read()?;
+/// The claims of one item.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Item {
+    /// The path of the claims from the project's root, which every message about them names.
+    pub path: String,
+    pub text: String,
+}
+
+/// Checks an item's claims, and says whether the report came from the cache, unless `fresh` asks for
+/// Alloy again. A report with a command left undecided is never cached. Alloy reads the text alone, in a
+/// folder that holds nothing else: claims open no file but those of Alloy's own library.
+pub fn check(setup: &Setup, item: &Item, fresh: bool) -> Result<(Report, bool), Failure> {
     let code = CODE.map(|source| digest(source.as_bytes())).join("\n");
-    // A report names places by the file's path, so that two copies of one text have one each.
-    let decided = format!("{}\n{}\n{}\n{code}\n{settings:?}", file.display(), digest(&text), setup.fingerprint());
+    let text = digest(item.text.as_bytes());
+    let decided = format!("{}\n{text}\n{}\n{code}\n{:?}", item.path, setup.fingerprint(), setup.settings);
     let cached = setup.cache.join(format!("report-{}.json", &digest(decided.as_bytes())[7..23]));
     let report = fs::read_to_string(&cached).ok().and_then(|text| serde_json::from_str(&text).ok());
     if let Some(report) = report.filter(|_| !fresh) {
         return Ok((report, true));
     }
     let mut runner = alloy::Runner::start(setup)?;
-    let described = serde_json::from_value(runner.load("main", file)?);
-    let description = described.map_err(|error| format!("the runner's description: {error}"))?;
     let scratch = tempfile::tempdir_in(&setup.cache).map_err(|error| error.to_string())?;
-    let context = checks::Context { setup, root: file, scratch: scratch.path(), description: &description, settings };
-    let report = checks::Checks::new(runner, context).run()?;
-    if report.undecided == 0 && read()? == text {
+    let folder = scratch.path().canonicalize().map_err(|error| error.to_string())?;
+    let file = folder.join(FILE);
+    fs::write(&file, &item.text).map_err(|error| format!("{}: {error}", file.display()))?;
+    let named = |failure| match failure {
+        Failure::Refused(reason) => Failure::Refused(reason.replace(&*file.to_string_lossy(), &item.path)),
+        other => other,
+    };
+    let described = runner.load("main", &file).map_err(named)?;
+    let description =
+        serde_json::from_value(described).map_err(|error| format!("the runner's description: {error}"))?;
+    let context = checks::Context { setup, root: &file, path: &item.path, scratch: &folder, description: &description };
+    let report = checks::Checks::new(runner, context).run().map_err(named)?;
+    if report.undecided == 0 {
         let text = serde_json::to_string(&report).expect("a report serializes");
         put(&cached, text.as_bytes()).map_err(|error| format!("{}: {error}", cached.display()))?;
     }
@@ -51,20 +68,20 @@ mod tests {
     use super::*;
 
     /// The report of a text of claims under these settings, checked in a cache of its own.
-    fn report(text: &str, settings: &SpecSettings, alloy: &AlloySettings) -> Report {
+    fn report(text: &str, settings: &Settings) -> Report {
         let folder = tempfile::tempdir().unwrap();
-        let file = folder.path().join("CONCEPT.als");
-        fs::write(&file, text).unwrap();
-        let setup = Setup::from_environment(alloy, &folder.path().join("cache")).expect("run in `nix develop`");
-        let (first, cached) = check(&setup, settings, &file, false).unwrap();
+        let mut setup = Setup::from_environment(settings).expect("run in `nix develop`");
+        setup.cache = folder.path().join("cache");
+        let item = Item { path: "src/shelf/CONCEPT.als".into(), text: text.into() };
+        let (first, cached) = check(&setup, &item, false).unwrap();
         assert!(!cached, "the cache was empty");
-        assert_eq!(check(&setup, settings, &file, false).unwrap(), (first.clone(), true), "nothing changed");
+        assert_eq!(check(&setup, &item, false).unwrap(), (first.clone(), true), "nothing changed");
         first
     }
 
     /// The checks that failed, each with its subject.
     fn failed(report: &Report) -> Vec<(Kind, &str)> {
-        let failed = report.verdicts.iter().filter(|verdict| !verdict.passed);
+        let failed = report.verdicts.iter().filter(|verdict| verdict.outcome != Outcome::Passed);
         failed.map(|verdict| (verdict.kind, verdict.subject.as_str())).collect()
     }
 
@@ -76,8 +93,7 @@ mod tests {
     #[test]
     fn the_claims_of_static_sql_lineage_keep_their_verdicts() {
         let text = include_str!("../../tests/fixtures/static-sql-lineage.als");
-        let alloy = AlloySettings { timeout: 120, ..AlloySettings::default() };
-        let report = report(text, &SpecSettings::default(), &alloy);
+        let report = report(text, &Settings { timeout: 120, ..Settings::default() });
         assert_eq!((failed(&report), report.verdicts.len(), report.undecided), (vec![], 41, 0));
         let runs = |kind: Kind| report.runs.get(kind.word()).copied().unwrap_or(0);
         assert_eq!([Kind::Consistent, Kind::NotVacuous, Kind::Independent, Kind::Asserted].map(runs), [1, 1, 28, 10]);
@@ -89,9 +105,9 @@ mod tests {
     fn shortcuts_change_the_runs_and_not_the_verdicts() {
         let text = "sig B {}\nsig A { f, g, h: set B }\nfact Same { all a: A | a.g = a.f }\n\
                     fun all1: A -> B { f + h }\nfun all2: A -> B { h + g }\n";
-        let with = report(text, &SpecSettings::default(), &AlloySettings::default());
-        let alone = SpecSettings { shortcuts: false, ..SpecSettings::default() };
-        let without = report(text, &alone, &AlloySettings::default());
+        let with = report(text, &Settings::default());
+        let alone = Settings { shortcuts: false, ..Settings::default() };
+        let without = report(text, &alone);
         assert!(failed(&with).contains(&(Kind::Distinct, "all1 and all2")), "{with:#?}");
         assert_eq!(failed(&with), failed(&without));
     }
@@ -102,9 +118,9 @@ mod tests {
     fn shortcuts_keep_separating_until_no_instance_can() {
         let text = "sig B {}\nsig A { a, b, c, d, e, f: set B }\n\
                     fact { all x: A | x.a in x.b and x.b in x.c and x.c in x.d and x.d in x.e and x.e in x.f }\n";
-        let with = report(text, &SpecSettings::default(), &AlloySettings::default());
-        let alone = SpecSettings { shortcuts: false, ..SpecSettings::default() };
-        let without = report(text, &alone, &AlloySettings::default());
+        let with = report(text, &Settings::default());
+        let alone = Settings { shortcuts: false, ..Settings::default() };
+        let without = report(text, &alone);
         assert_eq!((failed(&with), failed(&without)), (vec![], vec![]));
         let runs = |report: &Report| report.runs.values().sum::<u32>();
         assert!(runs(&with) < runs(&without), "shortcuts save runs");
@@ -115,9 +131,9 @@ mod tests {
         let text = "sig B {}\nsig A { f, g: set B, next: lone A }\nsig C in A {}\n\
                     fact { all a: A | a.g in a.f and a not in a.^next }\nfun firsts: set A { A - A.next }\n\
                     assert Acyclic { no a: A | a in a.^next }\ncheck Acyclic for 3\n";
-        let off = report(text, &SpecSettings::default(), &AlloySettings::default());
-        let bounds = AlloySettings { symbolic_bounds: true, ..AlloySettings::default() };
-        let on = report(text, &SpecSettings::default(), &bounds);
+        let off = report(text, &Settings::default());
+        let bounds = Settings { symbolic_bounds: true, ..Settings::default() };
+        let on = report(text, &bounds);
         assert_eq!(failed(&off), failed(&on));
         assert!(0 < off.clauses && off.clauses < on.clauses, "{} clauses, then {}", off.clauses, on.clauses);
     }

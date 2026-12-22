@@ -1,66 +1,33 @@
-//! How the claims are checked: the scopes, the solver and its deadline.
+//! How the claims are checked: the table `[claims]` of `four-loops.toml`.
 
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 
-#[derive(Debug, Clone, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct SpecSettings {
-    /// The scope of every generated check: atoms per signature.
-    #[serde(default = "default_scope")]
+/// Each key that is left out has its default.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Settings {
+    /// The scope of every derived check: atoms per signature.
     pub scope: u32,
     /// The scope at which a vacuous, identical or derivable verdict is confirmed before it
     /// fails: a smaller scope may lack the atoms that would refute it.
-    #[serde(default = "default_confirm_scope")]
     pub confirm_scope: u32,
-    /// Joint non-vacuity and the reuse of instances across checks; false runs every item
-    /// alone, for comparison.
-    #[serde(default = "default_true")]
-    pub shortcuts: bool,
-}
-
-impl Default for SpecSettings {
-    fn default() -> Self {
-        SpecSettings { scope: default_scope(), confirm_scope: default_confirm_scope(), shortcuts: true }
-    }
-}
-
-fn default_scope() -> u32 {
-    3
-}
-
-fn default_confirm_scope() -> u32 {
-    5
-}
-
-fn default_true() -> bool {
-    true
-}
-
-#[derive(Debug, Clone, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct AlloySettings {
     /// The SAT solver, by Alloy's identifier: `minisat`, `glucose`, `sat4j`.
-    #[serde(default = "default_solver")]
     pub solver: String,
-    /// Pardinus's symbolic bounds, which Alloy 6.2 adds to every field and make it quadratic
-    /// in the number of relations; off by default, as Alloy 5.1 had none.
-    #[serde(default)]
-    pub symbolic_bounds: bool,
     /// The deadline of one command, in seconds; past it, the verdict is undecided.
-    #[serde(default = "default_timeout")]
     pub timeout: u32,
+    /// Joint non-vacuity and the reuse of instances across checks. No project sets it: false runs
+    /// every item alone, for the tests that compare the verdicts.
+    #[serde(skip)]
+    pub shortcuts: bool,
+    /// Pardinus's symbolic bounds, which Alloy 6.2 adds to every field and make it quadratic in the
+    /// number of relations. No project sets it: Alloy 5.1 had none, and the tests compare.
+    #[serde(skip)]
+    pub symbolic_bounds: bool,
 }
 
-impl Default for AlloySettings {
+impl Default for Settings {
     fn default() -> Self {
-        AlloySettings { solver: default_solver(), symbolic_bounds: false, timeout: default_timeout() }
+        let solver = "minisat".into();
+        Settings { scope: 3, confirm_scope: 5, solver, timeout: 60, shortcuts: true, symbolic_bounds: false }
     }
-}
-
-fn default_solver() -> String {
-    "minisat".into()
-}
-
-fn default_timeout() -> u32 {
-    60
 }

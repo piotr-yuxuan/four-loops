@@ -1,4 +1,4 @@
-//! The Alloy checks of a specification, derived from its structure:
+//! The Alloy checks of a file of claims, derived from its structure:
 //!
 //! - consistent: an instance of every fact exists; when none does, the facts of an unsat core;
 //! - not vacuous: each signature, field and parameterless function can be non-empty, tried
@@ -7,9 +7,9 @@
 //!   the same; a pair that some instance already told apart needs no run of its own, and the
 //!   rest are asked jointly, so that one unsatisfiable run proves every remaining pair the same;
 //! - independent: each field, and the extent of each subset signature, can change while every
-//!   other stays, in two states of a copy of the specification where they are variable; one
+//!   other stays, in two states of a copy of the claims where they are variable; one
 //!   that cannot is derivable, and belongs in a function;
-//! - asserted: the specification's own commands, with their `expect`.
+//! - asserted: the file's own commands, with their `expect`.
 //!
 //! The checks run at the settings' `scope`; a vacuous, identical or derivable verdict is run
 //! again at `confirm_scope` and fails only if it still holds there. A module that declares
@@ -23,9 +23,8 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use super::alloy::{Exec, Runner, Setup, TIMEOUT};
+use super::alloy::{Exec, Failure, Runner, Setup};
 use super::description::Description;
-use super::settings::SpecSettings;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -49,12 +48,32 @@ impl Kind {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Outcome {
+    Passed,
+    Failed,
+    /// A command passed its deadline, so that nothing is known.
+    Undecided,
+}
+
+impl Outcome {
+    fn of(passed: bool) -> Outcome {
+        if passed { Outcome::Passed } else { Outcome::Failed }
+    }
+
+    /// From what [`Checks::confirmed`] answers.
+    fn confirmed(found: Option<bool>) -> Outcome {
+        found.map_or(Outcome::Undecided, Outcome::of)
+    }
+}
+
 /// The verdict of one check on one subject.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Verdict {
     pub kind: Kind,
     pub subject: String,
-    pub passed: bool,
+    pub outcome: Outcome,
     pub detail: String,
 }
 
@@ -92,7 +111,7 @@ pub struct Probe {
     pub kind: String,
 }
 
-/// The candidates of a specification: every field, every parameterless function and every
+/// The candidates of a file of claims: every field, every parameterless function and every
 /// subset signature, the last typed by their parents.
 pub fn probes(description: &Description) -> Vec<Probe> {
     let fields = description.sigs.iter().flat_map(|sig| {
@@ -141,16 +160,18 @@ fn satisfiable(answer: &Value) -> bool {
 }
 
 /// What a run of the checks needs from its caller: how to start a runner again, and where
-/// the specification is.
+/// the claims are.
 pub struct Context<'a> {
     pub setup: &'a Setup,
+    /// The file that Alloy reads.
     pub root: &'a Path,
+    /// The path that people know the claims by, which messages name.
+    pub path: &'a str,
     pub scratch: &'a Path,
     pub description: &'a Description,
-    pub settings: &'a SpecSettings,
 }
 
-/// A run of the checks: the runner with the specification loaded as `main`, and what the
+/// A run of the checks: the runner with the claims loaded as `main`, and what the
 /// checks have learnt so far.
 pub struct Checks<'a> {
     runner: Runner,
@@ -188,20 +209,20 @@ impl<'a> Checks<'a> {
         } else {
             " with the jar's natives"
         };
-        let solver = format!("{}{build}, Alloy {}, Java {}", ready.solver, ready.alloy, ready.java);
+        let solver = format!("{}{build}, Alloy {}", ready.solver, ready.alloy);
         let report = Report { solver, warning: ready.warning.clone(), pairs: pairs.len(), ..Report::default() };
         Checks { runner, context, probes, pairs, variant: false, restarts: 0, report }
     }
 
     /// Runs every check. A failed consistency check stops the rest, whose verdicts would be
     /// vacuous.
-    pub fn run(mut self) -> Result<Report, String> {
+    pub fn run(mut self) -> Result<Report, Failure> {
         let started = std::time::Instant::now();
         self.load_probes()?;
         if self.consistent()? {
             if self.context.description.temporal {
                 for kind in [Kind::NotVacuous, Kind::Distinct, Kind::Independent] {
-                    self.verdict(kind, "the specification", true, "not applicable: the module declares `var`");
+                    self.verdict(kind, "the claims", Outcome::Passed, "not applicable: the module declares `var`");
                 }
             } else {
                 self.not_vacuous()?;
@@ -214,13 +235,13 @@ impl<'a> Checks<'a> {
         Ok(self.report)
     }
 
-    fn load_probes(&mut self) -> Result<(), String> {
+    fn load_probes(&mut self) -> Result<(), Failure> {
         let named: Vec<(String, String)> = self.probes.iter().map(|p| (p.name.clone(), p.expression.clone())).collect();
         self.runner.probes("main", &named, self.context.scratch)
     }
 
-    fn verdict(&mut self, kind: Kind, subject: impl Into<String>, passed: bool, detail: impl Into<String>) {
-        self.report.verdicts.push(Verdict { kind, subject: subject.into(), passed, detail: detail.into() });
+    fn verdict(&mut self, kind: Kind, subject: impl Into<String>, outcome: Outcome, detail: impl Into<String>) {
+        self.report.verdicts.push(Verdict { kind, subject: subject.into(), outcome, detail: detail.into() });
     }
 
     /// Counts a command's time, and keeps the five slowest.
@@ -234,7 +255,7 @@ impl<'a> Checks<'a> {
     /// Runs a command; after a timeout, starts the runner again and answers None, undecided.
     /// An instance found for another check tells apart the pairs whose values it separates;
     /// the distinctness check removes its own, in [`Checks::separate`].
-    fn ask(&mut self, ask: &Ask) -> Result<Option<Value>, String> {
+    fn ask(&mut self, ask: &Ask) -> Result<Option<Value>, Failure> {
         *self.report.runs.entry(ask.kind.word().to_owned()).or_default() += 1;
         let request = Exec {
             module: ask.module,
@@ -251,7 +272,7 @@ impl<'a> Checks<'a> {
                 self.report.clauses += answer["clauses"].as_u64().unwrap_or(0);
                 let ms = u128::from(answer["ms"].as_u64().unwrap_or(0));
                 self.record(ask.kind, format!("{} at scope {}", ask.label, ask.scope), ms);
-                let reuse = ask.kind != Kind::Distinct && ask.module == "main" && self.context.settings.shortcuts;
+                let reuse = ask.kind != Kind::Distinct && ask.module == "main" && self.context.setup.settings.shortcuts;
                 if reuse && satisfiable(&answer) {
                     let apart = told_apart(&self.pairs, &self.probes, &answer["probes"]);
                     self.report.reused += apart.len();
@@ -259,7 +280,7 @@ impl<'a> Checks<'a> {
                 }
                 Ok(Some(answer))
             }
-            Err(error) if error == TIMEOUT => {
+            Err(Failure::Deadline) => {
                 self.report.undecided += 1;
                 self.restart()?;
                 Ok(None)
@@ -269,10 +290,11 @@ impl<'a> Checks<'a> {
     }
 
     /// A new runner, with what the old one had loaded; at most three per run of the checks.
-    fn restart(&mut self) -> Result<(), String> {
+    fn restart(&mut self) -> Result<(), Failure> {
         self.restarts += 1;
         if self.restarts > 3 {
-            return Err("more than three commands passed their deadline: raise `timeout` or lower `scope`".into());
+            let reason = "more than three commands passed their deadline: raise `timeout` or lower `scope`";
+            return Err(Failure::Stopped(reason.into()));
         }
         self.runner = Runner::start(self.context.setup)?;
         self.runner.load("main", self.context.root)?;
@@ -293,8 +315,8 @@ impl<'a> Checks<'a> {
         label: &str,
         expression: &str,
         steps: u32,
-    ) -> Result<Option<bool>, String> {
-        let settings = self.context.settings;
+    ) -> Result<Option<bool>, Failure> {
+        let settings = &self.context.setup.settings;
         let mut scopes = vec![settings.scope];
         if settings.confirm_scope > settings.scope {
             scopes.push(settings.confirm_scope);
@@ -312,7 +334,7 @@ impl<'a> Checks<'a> {
 
     /// The largest scope at which a failing verdict was confirmed.
     fn reached(&self) -> u32 {
-        self.context.settings.scope.max(self.context.settings.confirm_scope)
+        self.context.setup.settings.scope.max(self.context.setup.settings.confirm_scope)
     }
 
     /// The detail of an undecided verdict.
@@ -323,8 +345,8 @@ impl<'a> Checks<'a> {
     /// An instance of every fact, at the scope, then at the confirming scope with an unsat
     /// core when none fits the scope: facts may need more atoms than the scope gives. A run
     /// past its deadline leaves the verdict undecided, whatever the run before it found.
-    fn consistent(&mut self) -> Result<bool, String> {
-        let settings = self.context.settings;
+    fn consistent(&mut self) -> Result<bool, Failure> {
+        let settings = &self.context.setup.settings;
         let mut found = None;
         let mut asks = vec![(settings.scope, false)];
         asks.push((self.reached(), true));
@@ -355,7 +377,7 @@ impl<'a> Checks<'a> {
         }
         let Some(found) = found else {
             let detail = self.undecided();
-            self.verdict(Kind::Consistent, "the specification", false, detail);
+            self.verdict(Kind::Consistent, "the claims", Outcome::Undecided, detail);
             return Ok(false);
         };
         let scope = self.reached();
@@ -364,12 +386,7 @@ impl<'a> Checks<'a> {
                 let parts: Vec<String> = core
                     .iter()
                     .map(|part| {
-                        format!(
-                            "{}:{} {}",
-                            part["file"].as_str().unwrap_or(""),
-                            part["line"],
-                            part["text"].as_str().unwrap_or("")
-                        )
+                        format!("{}:{} {}", self.context.path, part["line"], part["text"].as_str().unwrap_or(""))
                     })
                     .collect();
                 format!("no instance satisfies every fact up to scope {scope}; these conflict: {}", parts.join("; "))
@@ -377,13 +394,13 @@ impl<'a> Checks<'a> {
             _ if !found => format!("no instance satisfies every fact up to scope {scope}"),
             _ => String::new(),
         };
-        self.verdict(Kind::Consistent, "the specification", found, detail);
+        self.verdict(Kind::Consistent, "the claims", Outcome::of(found), detail);
         Ok(found)
     }
 
     /// Every signature that may be empty, every field and every parameterless function,
     /// jointly; one by one only if the joint run finds no instance.
-    fn not_vacuous(&mut self) -> Result<(), String> {
+    fn not_vacuous(&mut self) -> Result<(), Failure> {
         let sigs =
             self.context.description.sigs.iter().filter(|sig| !matches!(sig.multiplicity.as_str(), "one" | "some"));
         let mut subjects: Vec<(String, String)> =
@@ -392,30 +409,31 @@ impl<'a> Checks<'a> {
         let terms: Vec<(String, String)> =
             terms.map(|probe| (probe.name.clone(), format!("some {}", probe.expression))).collect();
         subjects.extend(terms);
-        if self.context.settings.shortcuts {
+        if self.context.setup.settings.shortcuts {
             let joint: Vec<String> = subjects.iter().map(|(_, formula)| format!("({formula})")).collect();
             let ask = Ask {
                 kind: Kind::NotVacuous,
                 module: "main",
                 label: "not vacuous",
                 expression: &joint.join(" and "),
-                scope: self.context.settings.scope,
+                scope: self.context.setup.settings.scope,
                 steps: 1,
                 core: false,
             };
             if self.ask(&ask)?.as_ref().is_some_and(satisfiable) {
-                self.verdict(Kind::NotVacuous, format!("{} concepts at once", subjects.len()), true, "");
+                self.verdict(Kind::NotVacuous, format!("{} concepts at once", subjects.len()), Outcome::Passed, "");
                 return Ok(());
             }
         }
         for (subject, formula) in subjects {
             let label = format!("not vacuous: {subject}");
-            let detail = match self.confirmed(Kind::NotVacuous, "main", &label, &formula, 1)? {
-                Some(true) => None,
-                Some(false) => Some(format!("no instance has it non-empty, up to scope {}", self.reached())),
-                None => Some(self.undecided()),
+            let found = self.confirmed(Kind::NotVacuous, "main", &label, &formula, 1)?;
+            let detail = match found {
+                Some(true) => String::new(),
+                Some(false) => format!("no instance has it non-empty, up to scope {}", self.reached()),
+                None => self.undecided(),
             };
-            self.verdict(Kind::NotVacuous, subject, detail.is_none(), detail.unwrap_or_default());
+            self.verdict(Kind::NotVacuous, subject, Outcome::confirmed(found), detail);
         }
         Ok(())
     }
@@ -424,9 +442,9 @@ impl<'a> Checks<'a> {
     /// or none can, at the scope then at the confirming scope: the pairs left then mean the
     /// same in every instance. Without shortcuts, each pair is asked alone. A run past its
     /// deadline leaves the pairs not yet told apart undecided.
-    fn distinct(&mut self) -> Result<(), String> {
+    fn distinct(&mut self) -> Result<(), Failure> {
         let candidates = self.pairs.len() + self.report.reused;
-        let settings = self.context.settings;
+        let settings = &self.context.setup.settings;
         let mut scopes = vec![settings.scope];
         if settings.confirm_scope > settings.scope {
             scopes.push(settings.confirm_scope);
@@ -448,24 +466,27 @@ impl<'a> Checks<'a> {
         let same: Vec<(usize, usize)> = self.pairs.iter().copied().collect();
         for (a, b) in same {
             let subject = format!("{} and {}", self.probes[a].name, self.probes[b].name);
-            let detail = match decided {
-                true => format!(
-                    "no instance tells them apart, up to scope {}: one concept is defined twice",
-                    self.reached()
+            let (outcome, detail) = match decided {
+                true => (
+                    Outcome::Failed,
+                    format!(
+                        "no instance tells them apart, up to scope {}: one concept is defined twice",
+                        self.reached()
+                    ),
                 ),
-                false => self.undecided(),
+                false => (Outcome::Undecided, self.undecided()),
             };
-            self.verdict(Kind::Distinct, subject, false, detail);
+            self.verdict(Kind::Distinct, subject, outcome, detail);
         }
         if self.pairs.is_empty() {
-            self.verdict(Kind::Distinct, format!("{candidates} pairs of the same type"), true, "");
+            self.verdict(Kind::Distinct, format!("{candidates} pairs of the same type"), Outcome::Passed, "");
         }
         Ok(())
     }
 
     /// Separates the pairs of a group: while one of them may differ, find an instance and
     /// drop the pairs it tells apart. False when a run passed its deadline.
-    fn separate(&mut self, mut group: Vec<(usize, usize)>, scope: u32) -> Result<bool, String> {
+    fn separate(&mut self, mut group: Vec<(usize, usize)>, scope: u32) -> Result<bool, Failure> {
         group.retain(|pair| self.pairs.contains(pair));
         while !group.is_empty() {
             let differ: Vec<String> = group
@@ -500,7 +521,7 @@ impl<'a> Checks<'a> {
     /// Each field, and the extent of each subset signature, changes while every other field
     /// and subset signature stays, in two states of the copy where they are all variable,
     /// with every fact always.
-    fn independent(&mut self) -> Result<(), String> {
+    fn independent(&mut self) -> Result<(), Failure> {
         let description = self.context.description;
         let mut subjects: Vec<(String, String)> = description
             .sigs
@@ -518,37 +539,33 @@ impl<'a> Checks<'a> {
             let stays = subjects.iter().filter(|(other, _)| other != subject).map(|(_, e)| format!(" and {e}' = {e}"));
             let formula = format!("{expression}' != {expression}{}", stays.collect::<String>());
             let label = format!("independent: {subject}");
-            let detail = match self.confirmed(Kind::Independent, "variable", &label, &formula, 2)? {
-                Some(true) => None,
-                Some(false) => Some(format!(
+            let found = self.confirmed(Kind::Independent, "variable", &label, &formula, 2)?;
+            let detail = match found {
+                Some(true) => "not shown derivable".into(),
+                Some(false) => format!(
                     "fixed by the other concepts up to scope {}: make it a derived term, a function, or give it a fact of its own",
                     self.reached()
-                )),
-                None => Some(self.undecided()),
+                ),
+                None => self.undecided(),
             };
-            self.verdict(
-                Kind::Independent,
-                subject.clone(),
-                detail.is_none(),
-                detail.unwrap_or_else(|| "not shown derivable".into()),
-            );
+            self.verdict(Kind::Independent, subject.clone(), Outcome::confirmed(found), detail);
         }
         Ok(())
     }
 
-    /// The specification's own commands, one request each: a run expects an instance and a
+    /// The file's own commands, one request each: a run expects an instance and a
     /// check none, unless the command says otherwise with `expect`. A command past its
     /// deadline is undecided, and the others still run.
-    fn asserted(&mut self) -> Result<(), String> {
+    fn asserted(&mut self) -> Result<(), Failure> {
         let commands = self.context.description.commands.clone();
         for (index, command) in commands.iter().enumerate() {
             *self.report.runs.entry(Kind::Asserted.word().to_owned()).or_default() += 1;
             let answer = match self.runner.command("main", index) {
                 Ok(answer) => answer,
-                Err(error) if error == TIMEOUT => {
+                Err(Failure::Deadline) => {
                     self.report.undecided += 1;
                     let detail = self.undecided();
-                    self.verdict(Kind::Asserted, command.label.clone(), false, detail);
+                    self.verdict(Kind::Asserted, command.label.clone(), Outcome::Undecided, detail);
                     self.restart()?;
                     continue;
                 }
@@ -568,7 +585,7 @@ impl<'a> Checks<'a> {
                 (false, false) if wanted => "no instance exists".to_owned(),
                 (false, false) => format!("an instance exists where `expect 0` says none should: {instance}"),
             };
-            self.verdict(Kind::Asserted, command.label.clone(), found == wanted, detail);
+            self.verdict(Kind::Asserted, command.label.clone(), Outcome::of(found == wanted), detail);
         }
         Ok(())
     }

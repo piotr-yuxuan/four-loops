@@ -69,12 +69,12 @@ pub struct CommandInfo {
     pub span: Span,
 }
 
-/// What the runner says of a parsed specification.
+/// What the runner says of a parsed file of claims.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 pub struct Description {
-    /// The specification's own files, absolute; library modules left out.
+    /// The claims' own files, absolute; library modules left out.
     pub files: Vec<String>,
-    /// Whether the specification, or a module it opens, declares a variable signature or field.
+    /// Whether the claims, or a module that they open, declare a variable signature or field.
     #[serde(default)]
     pub temporal: bool,
     pub sigs: Vec<Sig>,
