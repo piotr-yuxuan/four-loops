@@ -96,6 +96,8 @@ assert Placed { all disj s, t: Shelf | no s.holds & t.holds }
 check Placed for 4
 EOF
 
+# The page of the small project, whose lack would fail its check whatever Alloy says.
+(cd "$data/check" && "$binary" page >/dev/null)
 if ! output="$(cd "$data/check" && env -i HOME="$HOME" XDG_DATA_HOME="$base" "$binary" check --fresh 2>&1)" \
   || ! grep -q "^claims: .* checks passed .*$solvers" <<<"$output"; then
   echo "$0: $binary does not check the claim of $data/check$solvers:" >&2
