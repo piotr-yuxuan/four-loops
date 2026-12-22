@@ -346,6 +346,26 @@ fn claims_that_hold_a_carriage_return_alone_are_an_error_with_its_place() {
     assert_eq!(found("sig A {}\r\n// a note\r\nsig B {}\r\n"), Vec::<String>::new(), "the ends of lines of Windows");
 }
 
+#[test]
+fn another_separator_of_lines_is_an_error_with_its_place() {
+    for separator in ['\u{85}', '\u{2028}', '\u{2029}'] {
+        let said = found(&format!("sig B {{}}\n// a note{separator}that goes on\nsig A {{ f: set B }}\n"));
+        let code = u32::from(separator);
+        let expected =
+            format!("2:10: the character U+{code:04X}, where Alloy ends the line: write a newline, or remove it");
+        assert_eq!(said, [expected]);
+    }
+}
+
+/// `private` comes before what the independence check adds to its copy of the claims.
+#[test]
+fn a_private_declaration_is_checked_like_any_other() {
+    let claims = "sig B {}\nsig A { private f: set B, private disj g, h: set B }\nlone private sig C in A {}\n";
+    assert_eq!(found(claims), Vec::<String>::new());
+    let derived = found("sig B {}\nsig A { private f: set B, g: set B }\nfact { f = g }\n");
+    assert!(derived.iter().any(|line| line.starts_with("independent: A.f: fixed by the other declarations")));
+}
+
 /// Claims without an Alloy to check them are undecided, whichever part of it is missing.
 #[test]
 fn claims_without_an_alloy_to_check_them_are_undecided() {

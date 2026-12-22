@@ -42,15 +42,22 @@ pub struct Item {
 }
 
 impl Item {
-    /// Why Alloy would not read the claims as a person does, with the place, if so. Alloy ends a line at a carriage
-    /// return alone, where a person sees one line go on: what follows one in a comment is no comment.
+    /// Why Alloy would not read the claims as a person does, with the place, if so. Alloy ends a line at each
+    /// of these characters, where a person sees one line go on, and so gives other places than theirs; what follows a
+    /// carriage return in a comment is no comment.
     fn misread(&self) -> Option<String> {
         let text = self.text.replace("\r\n", "\n");
-        let (before, _) = text.split_once('\r')?;
+        let (at, separator) =
+            text.char_indices().find(|(_, c)| ['\r', '\u{85}', '\u{2028}', '\u{2029}'].contains(c))?;
+        let before = &text[..at];
         let line = before.matches('\n').count() + 1;
         let column = before.chars().rev().take_while(|&c| c != '\n').count() + 1;
-        let reason = "a carriage return alone, where Alloy ends the line: write a newline, or remove it";
-        Some(format!("{}:{line}:{column}: {reason}", self.path))
+        let named = match separator {
+            '\r' => "a carriage return alone".into(),
+            other => format!("the character U+{:04X}", u32::from(other)),
+        };
+        let reason = "where Alloy ends the line: write a newline, or remove it";
+        Some(format!("{}:{line}:{column}: {named}, {reason}", self.path))
     }
 }
 

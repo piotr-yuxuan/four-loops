@@ -304,7 +304,8 @@ public final class FourLoopsRunner {
             for (Decl decl : sig.getFieldDecls()) {
                 ExprHasName first = decl.names.get(0);
                 if (((Field) first).isVariable != null || !own(first.pos.filename, source.root())) continue;
-                Pos at = decl.disjoint != null ? decl.disjoint : first.pos;
+                // Alloy reads `var private disj f`, and no other order.
+                Pos at = decl.isPrivate != null ? decl.isPrivate : decl.disjoint != null ? decl.disjoint : first.pos;
                 String text = source.sources().get(at.filename);
                 int offset = offset(text, at.y, at.x);
                 inserts.computeIfAbsent(at.filename, f -> new TreeMap<>()).put(offset, "var ");

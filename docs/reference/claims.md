@@ -47,7 +47,8 @@ run Story {
   Alloy reads it alone, so that only the modules of Alloy's own library, such as `util/ordering`,
   can be opened.
 - A line ends at `\n` or `\r\n`. A carriage return alone is an error, for which Alloy is not needed: it ends a line,
-  and so a comment, for Alloy, but not for whoever reads the file.
+  and so a comment, for Alloy, but not for whoever reads the file. So are U+0085, U+2028 and U+2029, the other
+  separators of lines, at which Alloy counts one line more than most editors do.
 - Each `run` and each `check` of the file is a claim. A `run` expects an instance, a `check` no
   counterexample; `expect 0` and `expect 1` say otherwise.
 - A claim bears the name of its command: `EndsOnce` for `check EndsOnce`, `Again` for `Again: check
@@ -164,10 +165,11 @@ word before it gives Alloy's message, which says only which marks could stand th
 error: claim: src/loan/CONCEPT.als:4:12: `since` is a word that Alloy keeps for itself: choose another name. Alloy says: There are 1 possible tokens that can appear here: }
 ```
 
-A carriage return alone is one too, at the line and the column where a reader finds it:
+A carriage return alone is one too, or another separator of lines, at the line and the column where a reader finds it:
 
 ```console
 error: claim: src/shelf/CONCEPT.als:2:10: a carriage return alone, where Alloy ends the line: write a newline, or remove it
+error: claim: src/loan/CONCEPT.als:7:18: the character U+2028, where Alloy ends the line: write a newline, or remove it
 ```
 
 A command without a verdict reads so:
