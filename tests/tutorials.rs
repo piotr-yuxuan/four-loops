@@ -114,6 +114,13 @@ fn an_existing_project_in_rust_runs_as_written() {
     follow(include_str!("../docs/tutorials/an-existing-project-in-rust.md"));
 }
 
+/// It is how the reader of the install guide tells this build from the one that it replaces.
+#[test]
+fn the_install_guide_shows_the_version_of_this_build() {
+    let shown = format!("$ four-loops --version\n{}", Project::new().ok(&["--version"]));
+    assert!(include_str!("../docs/how-to/install-four-loops.md").contains(&shown), "{shown}");
+}
+
 #[test]
 fn a_page_is_followed_file_by_file_and_command_by_command() {
     let entry = common::entry("Shelf");

@@ -56,7 +56,7 @@ install` made, so with Nix these two serve to try another Alloy or another JDK.
 
 ```console
 $ four-loops --version
-four-loops 0.1.0
+four-loops 0.2.0
 ```
 
 Then follow a tutorial, whose checks run Alloy: [a new project in Python](../tutorials/a-new-project-in-python.md) or [an
