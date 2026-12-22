@@ -56,8 +56,9 @@ fn written(project: &Project, file: &str, text: &str) -> Option<String> {
 
 /// The two lines that the page gives on `ImportResult`.
 fn example() -> String {
-    let lines: Vec<&str> = PAGE.lines().filter(|line| line.starts_with("`ImportResult` ")).collect();
-    assert_eq!(lines.len(), 2);
+    let mut lines: Vec<&str> = PAGE.lines().filter(|line| line.starts_with("`ImportResult` ")).collect();
+    // The page gives the remark again where the turn ends.
+    assert_eq!((lines.len(), lines.remove(1)), (3, lines[0]));
     lines.join("\n")
 }
 

@@ -204,11 +204,12 @@ impl Simple {
         writes || self.outputs.iter().any(|output| kept(output))
     }
 
-    /// The command of a program that this one runs, such as `check` for `four-loops check`; none when
-    /// it runs another program.
-    pub fn runs(&self, program: &str) -> Option<&str> {
+    /// The command of a program that this one runs and what follows it, options left out, such as `question ask an-id`
+    /// for `four-loops question ask an-id`; none when it runs another program.
+    pub fn runs(&self, program: &str) -> Option<Vec<&str>> {
         let (name, arguments) = self.called();
-        subcommand(&arguments, &[]).filter(|_| name == program).map(|at| arguments[at])
+        let words = arguments.into_iter().filter(|argument| !argument.starts_with('-'));
+        (name == program).then(|| words.collect())
     }
 }
 

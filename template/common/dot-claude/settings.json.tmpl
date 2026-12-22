@@ -3,6 +3,8 @@
     "allow": [
       "Bash(four-loops check*)",
       "Bash(four-loops page*)",
+      "Bash(four-loops ask *)",
+      "Bash(four-loops keep *)",
       "Bash(four-loops question ask*)",
       "Bash(four-loops question show*)",
       "Bash(four-loops question answer*)"
@@ -12,7 +14,8 @@
       "Edit(**/{{concepts}}/**/CONCEPT.als)",
       "Edit(**/.four-loops/**)",
       "Bash(four-loops accept*)",
-      "Bash(four-loops decline*)"
+      "Bash(four-loops decline*)",
+      "Bash(four-loops journal mark*)"
     ]
   },
   "hooks": {
@@ -31,6 +34,28 @@
     "SubagentStart": [
       {
         "matcher": "Explore|Plan",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "four-loops hook claude",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "four-loops hook claude",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
         "hooks": [
           {
             "type": "command",

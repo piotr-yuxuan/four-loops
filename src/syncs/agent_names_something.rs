@@ -1,5 +1,5 @@
 //! When an agent names something, it is told what the words of the name mean here: before, when it asks, and with
-//! the result of the edit that adds the name. `docs/reference/advice.md` says what it is told, which never
+//! the result of the edit that adds the name. The journal keeps what it asked and each remark. `docs/reference/advice.md` says what it is told, which never
 //! decides anything.
 
 use std::path::{Path, PathBuf};
@@ -9,8 +9,9 @@ use serde_json::Value;
 use super::command_line::Stop;
 use super::entry_revised;
 use super::project::{self, Project, Settings};
-use super::terminal;
+use super::{recorded, terminal};
 use crate::advice::{self, Edited, Holder, Item};
+use crate::journal::{Event, What};
 use crate::shared::path;
 use crate::shared::source::{Language, Name, is_test};
 use crate::wall::{self, Walls};
@@ -27,13 +28,14 @@ pub fn ask(project: &Project, phrase: &str) -> Result<u8, Stop> {
         holders.extend(Name::of(file).into_iter().chain(names).map(holder));
     }
     terminal::show(&format!("{}\n", advice::answer(&items, phrase, &holders)));
+    recorded::record(&project.root, Event { word: Some(phrase.into()), ..recorded::event(What::WordAsked) }).ok();
     Ok(0)
 }
 
 /// What an agent is told of an edit of a file, a path without `.` or `..`, that a tool is about to make with this
 /// input: what the names that it adds mean here; none when there is nothing to tell. The entries are read only once
-/// a name is added.
-pub fn edits(file: &Path, tool: &str, input: &Value) -> Option<String> {
+/// a name is added. The journal keeps each remark, as the event `given` says by whom it was asked for.
+pub fn edits(file: &Path, tool: &str, input: &Value, given: &Event) -> Option<String> {
     let language = Language::of(file)?;
     let root = project::root(file.parent()?)?;
     let within = path::relative(&root, file);
@@ -69,6 +71,12 @@ pub fn edits(file: &Path, tool: &str, input: &Value) -> Option<String> {
         (None, _) => advice::Place::Elsewhere,
     };
     let advice = advice::advise(&items, Edited { file: &within, syncs, shared, place }, &added);
+    for remark in &advice.remarks {
+        let line = added.iter().find(|name| name.name == remark.name).map(|name| name.line);
+        let (name, word, concept) = (remark.name.clone(), remark.word.clone(), remark.item.clone());
+        let about = Event { name: Some(name), word: Some(word), concept: Some(concept), ..given.clone() };
+        recorded::given(&root, Event { file: Some(within.clone()), line, said: Some(remark.to_string()), ..about });
+    }
     (!advice.is_silent()).then(|| advice.to_string())
 }
 

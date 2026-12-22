@@ -16,6 +16,8 @@ const NEAREST: usize = 3;
 const COMMON: usize = 3;
 /// The names that an answer shows at most.
 const HOLDERS: usize = 20;
+/// The remarks that an agent is asked about at once, at the end of its turn, at most.
+pub const ASKED: usize = 10;
 
 /// Something whose words have a meaning here.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -304,6 +306,20 @@ pub fn answer(items: &[Item], phrase: &str, names: &[Holder]) -> String {
         let end = if near.is_empty() { "" } else { "; the concepts nearest to it:" };
         lines.push(format!("no concept and no name holds *{phrase}*{end}"));
         lines.extend(near.into_iter().take(NEAREST).map(near_line));
+    }
+    lines.join("\n")
+}
+
+/// What an agent is asked at the end of its turn, when `standing` remarks still stand: these, each as it was given
+/// and with the command that says why its name stays, and how many more there are.
+pub fn follow_up(standing: usize, asked: &[(String, String)]) -> String {
+    let mut lines = vec![match standing {
+        1 => "1 remark still stands. Rename it, or say why it stays:".to_owned(),
+        _ => format!("{standing} remarks still stand. For each, rename it, or say why it stays:"),
+    }];
+    lines.extend(asked.iter().flat_map(|(remark, command)| [remark.clone(), command.clone()]));
+    if standing > asked.len() {
+        lines.push(format!("and {} more", standing - asked.len()));
     }
     lines.join("\n")
 }
