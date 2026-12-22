@@ -589,16 +589,21 @@ fn decline_ends_with_the_commit_that_keeps_it() {
     assert_eq!(changes(&project), "");
 }
 
-/// Two branches accept one concept in different words. Git takes no commit of some files alone until the merge, or
-/// the commit that is picked, is over.
+/// Two branches accept one concept in different words. What git was doing goes on once the record is mended, and the
+/// commit that ends it is the one that it was making.
 #[test]
 fn accept_mends_a_record_in_a_merge_under_way() {
-    for (joining, ending) in [("merge", "commit --no-edit"), ("cherry-pick", "cherry-pick --continue")] {
+    for (joining, ending, title) in [
+        ("merge", "commit --no-edit", "Merge branch 'one' into two"),
+        ("cherry-pick", "cherry-pick --continue", "Accept in one"),
+        ("rebase", "rebase --continue", "Accept in two"),
+        ("rebase --apply", "rebase --continue", "Accept in two"),
+    ] {
         let project = project();
         for (branch, line) in [("one", "yes, one"), ("two", "yes, two")] {
             project.git(&["checkout", "-q", "-b", branch, "main"]);
             accept(&project, &[], line);
-            project.commit("Accept Shelf");
+            project.commit(&format!("Accept in {branch}"));
         }
         assert_ne!(project.shell(&format!("git {joining} one")).code(), 0, "the two records conflict");
         assert!(project.run(&["check"], "").lines(1)[0].contains("`four-loops accept shelf`"));
@@ -606,6 +611,7 @@ fn accept_mends_a_record_in_a_merge_under_way() {
         let run = project.shell(&format!("(cd / && {line}) && GIT_EDITOR=true git {ending}"));
         assert_eq!(run.code(), 0, "{line}\n{}", run.stderr());
         assert_eq!(changes(&project), "");
+        assert_eq!(project.git(&["show", "-s", "--format=%s", "HEAD"]).trim_end(), title, "{line}");
         assert!(project.git(&["show", &format!("HEAD:{RECORD}")]).contains("words = \"three\""));
         assert_eq!(project.run(&["check"], "").lines(0), ["claims: none", "passed"]);
     }

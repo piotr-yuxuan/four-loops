@@ -351,8 +351,9 @@ impl Changed {
     }
 
     /// Prints the line that keeps in git what changed, and that alone, whatever else is staged. While a merge or
-    /// a pick is under way, git takes no commit of some files alone: the line then adds them to it. A removed
-    /// file that git does not track is no path that it knows. Outside git there is no such line.
+    /// a pick is under way, git takes no commit of some files alone, and in a rebase such a commit would take the
+    /// place of the one that is replayed: the line then adds them to it. A removed file that git does not track is
+    /// no path that it knows. Outside git there is no such line.
     fn kept(mut self, root: &Path) {
         // A round may write again a file that it removed: one concept took the name that another left.
         self.removed.retain(|file| !self.written.contains(file));
@@ -367,10 +368,16 @@ impl Changed {
             return;
         }
         let command = format!("git -C {}", terminal::quoted(&root.to_string_lossy()));
-        let under_way = |head: &&str| git(root, &["rev-parse", "-q", "--verify", head]).is_some();
-        if ["MERGE_HEAD", "CHERRY_PICK_HEAD"].iter().any(under_way) {
+        let head = |head: &&str| git(root, &["rev-parse", "-q", "--verify", head]).is_some();
+        // Git keeps a rebase under way in a folder, of one name or the other, and has neither of these heads then.
+        let folder = |folder: &&str| {
+            let place = git(root, &["rev-parse", "--git-path", folder]);
+            place.is_some_and(|place| root.join(place.trim_end_matches('\n')).is_dir())
+        };
+        if ["MERGE_HEAD", "CHERRY_PICK_HEAD"].iter().any(head) || ["rebase-merge", "rebase-apply"].iter().any(folder) {
             println!(
-                "\nA merge or a pick is under way. This line adds it there, and the commit that ends it keeps it:\n"
+                "\nA merge, a rebase or a pick is under way. This line adds it there, and the commit that ends it \
+                 keeps it:\n"
             );
             terminal::show(&format!("{command} add --{written}{removed}\n"));
             return;
