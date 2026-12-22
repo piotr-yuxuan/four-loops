@@ -131,14 +131,15 @@ fn a_signature_that_needs_more_atoms_than_the_scope_is_not_vacuous() {
 
 #[test]
 fn an_idea_declared_twice_is_found_and_only_it() {
-    let found = found(
-        "sig A { f, g: set A }\n\
-         fun reach: A -> A { ^f }\nfun reachAgain: A -> A { f + f.^f }\n",
-    );
-    let distinct: Vec<&String> = found.iter().filter(|line| line.starts_with("distinct:")).collect();
-    assert_eq!(distinct.len(), 1, "{found:#?}");
-    assert!(distinct[0].starts_with("distinct: reach and reachAgain: no instance tells them apart"), "{found:#?}");
-    assert!(distinct[0].ends_with(": one idea is declared twice"), "{found:#?}");
+    let functions = "sig A { f, g: set A }\nfun reach: A -> A { ^f }\nfun reachAgain: A -> A { f + f.^f }\n";
+    let subsets = "sig Book {}\nsig Lent, Away, Lost in Book {}\nfact { Lent = Away }\n";
+    for (claims, twice) in [(functions, "reach and reachAgain"), (subsets, "Lent and Away")] {
+        let found = found(claims);
+        let distinct: Vec<&String> = found.iter().filter(|line| line.starts_with("distinct:")).collect();
+        let [distinct] = distinct.as_slice() else { panic!("{twice} alone: {found:#?}") };
+        assert!(distinct.starts_with(&format!("distinct: {twice}: no instance tells them apart")), "{found:#?}");
+        assert!(distinct.ends_with(": one idea is declared twice"), "{found:#?}");
+    }
 }
 
 #[test]
