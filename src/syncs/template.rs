@@ -205,7 +205,9 @@ impl Given {
                 if place == CLAUDE_SETTINGS {
                     self.give(&place, &text, Some(&|written: &str| claude_settings::completed(written, &text)));
                 } else if documented && place.starts_with("docs/") {
-                    self.files.insert("docs/".into(), Fate::Left);
+                    // One that is as an earlier run gave it is named, for the line for git.
+                    let given = file::read(&self.root.join(&place)).is_ok_and(|written| written == text);
+                    self.files.insert(if given { place } else { "docs/".into() }, Fate::Left);
                 } else {
                     self.give(&place, &text, None);
                 }
@@ -298,25 +300,28 @@ impl Given {
             said +=
                 &format!("git ignores {file}, by `{rule}` in {from}, line {line}: no worktree or clone will have it\n");
         }
-        let kept = |(file, fate): &(&String, &Fate)| {
-            **fate != Fate::Left && !ignored.iter().any(|(ignored, ..)| ignored == file)
+        // What git does not hold as it is, of these places: another run may have made it, or somebody.
+        let lacks = |places: &[&str]| {
+            let asked = [&["ls-files", "-z", "--others", "--modified", "--exclude-standard", "--"], places].concat();
+            let answer = git(&self.root, &asked).unwrap_or_default();
+            answer.split_terminator('\0').map(str::to_owned).collect::<Vec<String>>()
         };
-        let written: Vec<&String> = self.files.iter().filter(kept).map(|(file, _)| file).collect();
+        let files: Vec<&str> = files.into_iter().filter(|file| *file != "docs/").collect();
+        let written = match repository {
+            Some(_) => lacks(&files),
+            None => files.into_iter().map(str::to_owned).collect(),
+        };
         if !written.is_empty() {
             let (begin, alone) = if repository.is_none() {
                 // Links and other repositories too, which `file::below` leaves out: git would add them.
                 let mut there = ignore::WalkBuilder::new(&self.root).standard_filters(false).build();
                 let is_new = |entry: ignore::DirEntry| {
                     entry.file_type().is_some_and(|kind| kind.is_dir())
-                        || written.contains(&&path::relative(&self.root, entry.path()))
+                        || written.contains(&path::relative(&self.root, entry.path()))
                 };
                 ("git init && ", there.all(|entry| entry.is_ok_and(is_new)))
             } else {
-                let others: Vec<String> = written.iter().map(|file| format!(":(exclude,literal){file}")).collect();
-                let others: Vec<&str> = others.iter().map(String::as_str).collect();
-                let asked = [&["status", "--porcelain", "-uall", "--", ":/"], others.as_slice()].concat();
-                let waits = git(&self.root, &asked);
-                ("", waits.is_some_and(|waits| waits.is_empty()))
+                ("", lacks(&[":/"]).len() == written.len())
             };
             let listed = || written.iter().map(|file| format!(" {}", terminal::quoted(file))).collect::<String>();
             let added = if alone && ignored.is_empty() { " -A".into() } else { listed() };
@@ -331,7 +336,8 @@ impl Given {
         let mut said: String = self.files.iter().map(|(file, fate)| format!("{fate}: {file}\n")).collect();
         let repository = self.root.ancestors().find(|folder| folder.join(".git").exists());
         said += &self.for_git(repository);
-        if !new || self.files.get("Makefile") == Some(&Fate::Left) {
+        let first = self.files.get(SETTINGS) == Some(&Fate::Created);
+        if first && (!new || self.files.get("Makefile") == Some(&Fate::Left)) {
             said += &format!("\nAdd this line to the project's own check, if it is not there yet:\n\n{CHECK}\n");
         }
         // Cargo looks for a workspace in every folder above a crate, past the root of a git repository.
@@ -350,8 +356,10 @@ impl Given {
             );
         }
         said += folders;
-        said += "\nNext, start Claude Code here and ask for the skill concept-design: it leads you to the project's own \
-                 concepts.\n";
+        if first {
+            said += "\nNext, start Claude Code here and ask for the skill concept-design: it leads you to the project's \
+                     own concepts.\n";
+        }
         if repository.is_some_and(|repository| repository != self.root) {
             let root = self.root.display();
             said += &format!("\nClaude Code reads {CLAUDE_SETTINGS} only in a session that starts in {root}\n");

@@ -114,10 +114,10 @@ left as it is: .claude/skills/cold-reader/SKILL.md
 Then, each when there is something to say:
 
 - the files that git ignores, each with the rule that does it: no worktree or clone will have them;
-- the line that keeps in git what was created or completed: `git add -A` where nothing else in the repository waits to be
-  added and git ignores none of these files, else a `git add` that names each of them but the ignored ones; it begins
-  with `git init &&` where there is no repository;
-- in a project that has code, or whose `Makefile` was left as it is, the line to add to the project's own check:
+- the line that keeps in git each file of this list that git does not hold as it is, one that an earlier `init` made
+  included: `git add -A` where nothing else in the repository waits to be added and git ignores none of these files, else
+  a `git add` that names each of them but the ignored ones; it begins with `git init &&` where there is no repository;
+- the first time, in a project that has code, or whose `Makefile` was left as it is, the line to add to the project's own check:
 
   ```bash
   if command -v four-loops >/dev/null; then four-loops check; else echo "four-loops is not installed: entries and walls not checked"; fi
@@ -135,7 +135,7 @@ Then, each when there is something to say:
 
 - in its place, the three paths to set in `four-loops.toml`, when it cannot be told which folder holds the code, for a folder such as
   this project may have: `src/photos` or, where nothing is in `src/`, `crates/photos/src` in Rust and `photos` in Python;
-- the next step, the skill `concept-design`;
+- the first time, the next step, the skill `concept-design`;
 - in a folder that is not the root of its git repository, where to start: `Claude Code reads .claude/settings.json only
   in a session that starts in <folder>`. In another session [nothing is refused](hook.md#beside-the-deny-rules).
 

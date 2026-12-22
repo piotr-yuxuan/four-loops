@@ -337,11 +337,38 @@ fn settings_that_are_completed_keep_every_line_in_its_order() {
 fn a_second_init_changes_nothing() {
     for (project, language) in [(with_code(), "python"), (Project::new(), "rust"), (Project::new(), "python")] {
         project.ok(&["init", language]);
+        project.commit("Take four-loops up");
         let before = files(&project);
         let stdout = project.ok(&["init", language]);
         assert_eq!(files(&project), before);
         assert!(!stdout.contains("created: ") && !stdout.contains("completed: "), "{stdout}");
-        assert!(!stdout.contains("git add"), "{stdout}");
+        for once in ["git add", "own check", "Next, "] {
+            assert!(!stdout.contains(once), "{once}: {stdout}");
+        }
+    }
+}
+
+/// The first run may itself ask for the second, before anything is committed.
+#[test]
+fn the_line_for_git_of_a_second_init_keeps_what_the_first_one_made() {
+    for (file, whole) in [("README.md", true), ("notes.txt", false)] {
+        let project = Project::new();
+        project.write("src/photos/__init__.py", "");
+        project.commit("Some code");
+        project.ok(&["init", "python"]);
+        project.write(file, "A project.\n");
+        let settings = project.read("four-loops.toml").replace("src/photos/syncs", "src/photos/use_cases");
+        project.write("four-loops.toml", &settings);
+        let stdout = project.ok(&["init", "python"]);
+        assert_eq!(told(&stdout, "completed"), ["AGENTS.md"]);
+        let line = stdout.lines().find(|line| line.starts_with("git add ")).expect("a line for git");
+        assert_eq!(line == "git add -A", whole, "{line}");
+        project.shell(line).lines(0);
+        let kept = project.git(&["ls-files"]);
+        for given in COMMON {
+            assert!(kept.lines().any(|file| file == given), "{given}: {line}");
+        }
+        assert!(!kept.contains("notes.txt"), "{line}");
     }
 }
 
