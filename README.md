@@ -64,5 +64,4 @@ real Rust project, which the tests check.
 
 ```console
 $ make check    # fmt, clippy, the dash check, every test (in nix develop)
-$ make bench    # the measurements, against a clone of static-sql-lineage
 ```

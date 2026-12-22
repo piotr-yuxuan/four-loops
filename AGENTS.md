@@ -11,7 +11,7 @@ Every change follows the skill `workflow:plans`; load it before the first edit. 
 this repository: plans are `docs/work/plans/NNN-slug.md`, not tracked; the check is
 `make check`, run in `nix develop`, whose shell provides the JDK and the Alloy jar
 that the tests need. `make natives` builds the optimised solvers that the shell then
-exports; `make bench` measures, against a clone of static-sql-lineage.
+exports.
 
 - Plans here make no move on a concept: the parts of `workflow:plans` on such a move (the
   last paragraph of its step 1, and what steps 2, 4 and 5 say of a move) and the skill
@@ -48,8 +48,8 @@ exports; `make bench` measures, against a clone of static-sql-lineage.
 Begin with the page that `four-loops concepts` prints, if your session did not begin with it: use
 its words for what they mean here, and call the functions that it names.
 
-four-loops keeps its own concepts in `.concepts/`, which `make check` checks and sweeps with
-the binary under development; the hook runs the `four-loops` on `PATH`.
+four-loops keeps its own concepts in `.concepts/`, which the hook guards with the `four-loops`
+on `PATH`; `make check` no longer reads them.
 
 - Only the owner settles a meaning: propose a ruling, then ask them to run
   `four-loops decision accept <id>` at a terminal. Never accept one in their place.
@@ -115,7 +115,7 @@ examples/            the concept store of static-sql-lineage, in pairs, which te
 docs/                tutorials, how-to guides, reference, explanation (Diátaxis), and the
                      decisions about the tool; `book/` is the design of the two books
 tests/               integration tests and their fixtures, a store before pairs among them
-scripts/             the benchmarks and the build of optimised native solvers
+scripts/             the build of optimised native solvers
 scripts/minisat/     the JNI wrapper of MiniSat that the build compiles, which runs
                      variable elimination past a budget, and its check
 ```

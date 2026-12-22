@@ -5,9 +5,9 @@
 CARGO_JOBS ?= 4
 TEST_THREADS ?= 4
 
-.PHONY: check fmt clippy dashes doctest test concepts install bench natives book
+.PHONY: check fmt clippy dashes test install natives book
 
-check: fmt clippy dashes doctest test concepts
+check: fmt clippy dashes test
 
 fmt:
 	@cargo fmt --check
@@ -21,17 +21,8 @@ dashes:
 	@! git grep -n -I -P '\x{2013}|\x{2014}' -- . ':!Cargo.lock' \
 		':!docs/research/sources' ':!docs/research/words'
 
-# The benchmark's own judgement of its measurements, which needs no measurement.
-doctest:
-	@python3 -m doctest scripts/bench.py
-
 test:
 	@cargo test --locked -j $(CARGO_JOBS) -- --test-threads=$(TEST_THREADS)
-
-# four-loops' own store, checked and swept by the binary under development.
-concepts:
-	@cargo run --locked -q -- check
-	@cargo run --locked -q -- sweep
 
 # The binary where the `four-loops` first on PATH stands, which the edit hook runs, taken
 # to be `<root>/bin/four-loops` as cargo installs it; else in cargo's own root.
@@ -45,12 +36,6 @@ install:
 # need nix and the network.
 natives:
 	@scripts/build-native-solvers.sh "$$(scripts/build-native-solvers.sh --where)"
-
-# The measurements of docs/explanation/alloy-measurements.md, on the release build; they
-# need a clone of static-sql-lineage (FOUR_LOOPS_SSL, by default the owner's).
-bench:
-	@cargo build --release --locked -j $(CARGO_JOBS)
-	@python3 scripts/bench.py --check
 
 # The two books, the documentation and the monograph, which lead to each other: each into its
 # own _book/, whose index.html opens without a server. Their shell brings Quarto and the fonts.

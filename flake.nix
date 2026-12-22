@@ -13,7 +13,7 @@
       shell = pkgs: pkgs.mkShellNoCC {
         packages = [
           pkgs.cargo pkgs.rustc pkgs.clippy pkgs.rustfmt pkgs.git pkgs.gnumake
-          # scripts/bench.py, and its doctest that `make check` runs.
+          # The tests give `four-loops` a terminal with it, as the owner has.
           pkgs.python3
           # Alloy runs on the JVM: four-loops compiles its runner with this JDK's javac.
           pkgs.jdk21_headless
