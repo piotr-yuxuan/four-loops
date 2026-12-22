@@ -27,7 +27,8 @@ names that they add.
 
 One thing `init` cannot put right: an entry that no longer reads. A new version may refuse what an older one lost without a
 word, such as two words in one bullet, `- rack, stand: say shelf`. `check` names the line, and the mending is a change like any
-other, which an agent proposes and you [accept](change-what-a-concept-means.md).
+other, which an agent proposes and you [accept](change-what-a-concept-means.md). Until then `init` stops before the page: run it again
+afterwards.
 
 `init` never writes over any other file that is there, since you may have changed it. So to have the new text of the skills and
 of their agent, remove those that you have, then run `init` with the language that you gave the first time.
