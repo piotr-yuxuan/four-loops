@@ -1,0 +1,159 @@
+# The journal
+
+four-loops keeps a journal of what each of its parts did and of what came of it, so that the owner can tell, after
+some weeks, which parts help. An agent is told what a word means: did it rename the type, or say why the name stays? A
+claim broke: did its entry change? The owner reads the journal, and marks an event right or wrong.
+
+## Where it lies
+
+The journal is the file `four-loops/journal.jsonl` in the common folder of the git repository, the one that `git rev-parse
+--git-common-dir` prints: `.git/four-loops/journal.jsonl` in an ordinary clone. It is therefore never committed, the
+worktrees of a clone share it, and it stays when one of them is removed. A submodule has its own. Nothing is sent
+anywhere.
+
+Outside git there is no journal, and nothing is recorded.
+
+## A line
+
+Each event is one line, a JSON object:
+
+```json
+{"at":"2026-12-22T14:03:11Z","what":"remark given","session":"5f0c","root":"/home/me/pictures","file":"src/importing/session.py","line":12,"name":"ImportResult","word":"result","concept":"Run","said":"*Run* avoids *result* and says *outcome*: how a run ended."}
+{"at":"2026-12-22T14:09:40Z","what":"remark asked","session":"5f0c","root":"/home/me/pictures","file":"src/importing/session.py","line":12,"name":"ImportResult","word":"result","concept":"Run"}
+{"at":"2026-12-22T14:10:02Z","what":"remark kept","session":"5f0c","root":"/home/me/pictures","file":"src/importing/session.py","line":12,"name":"ImportResult","word":"result","concept":"Run","said":"The server calls it so."}
+{"at":"2026-12-22T15:20:00Z","what":"claim broken","root":"/home/me/pictures","name":"EndsOnce","concept":"Run","said":"A run ends at noon, and again at one."}
+{"at":"2026-12-22T15:24:30Z","what":"question asked","root":"/home/me/pictures","name":"run-ends-once","concept":"Run","said":"claim EndsOnce"}
+{"at":"2026-12-23T08:02:19Z","what":"question answered","choice":"1","recommended":true,"claim":"EndsOnce","root":"/home/me/pictures","name":"run-ends-once","concept":"Run","said":"I start things again quickly."}
+{"at":"2026-12-23T08:15:51Z","what":"entry proposed","session":"5f0c","root":"/home/me/pictures","file":"src/run/CONCEPT.proposed.md","concept":"Run"}
+{"at":"2026-12-23T08:31:07Z","what":"entry accepted","root":"/home/me/pictures","concept":"Run"}
+{"at":"2026-12-23T08:31:44Z","what":"claim holds","root":"/home/me/pictures","name":"EndsOnce","concept":"Run"}
+{"at":"2026-12-23T18:00:05Z","what":"mark","event":1,"mark":"wrong","said":"The word is the server's."}
+```
+
+The keys come in this order, and one without a value is left out:
+
+| Key | Holds |
+|---|---|
+| `at` | when, in universal time, to the second |
+| `what` | what happened: one of the values [below](#what-is-recorded) |
+| those of one value of `what` alone | they follow it, and are given [below](#the-keys-of-an-answer-and-of-a-mark) |
+| `session` | the session of the coding agent, where one is known |
+| `agent` | the subagent, when one did it |
+| `root` | the absolute path of the project, in its worktree |
+| `file` | the file, from `root`, with `/` |
+| `line` | the line in that file, from 1 |
+| `name` | the name that it is about: that of the code, of the claim or of the question |
+| `word` | the word that the name holds, or the word asked |
+| `concept` | the concept, by its title |
+| `said` | the remark, the reason, the counterexample, or the owner's words |
+
+## What is recorded
+
+The first word of `what` is the part of the tool by which the journal counts.
+
+| `what` | When |
+|---|---|
+| `remark given` | An agent is given [a remark on a name](advice.md#a-remark-on-a-name) that it adds; `said` is the remark. |
+| `remark asked` | At the end of its turn, the agent is asked to mend the name or to say why it stays. |
+| `remark mended` | The name no longer stands in its file. |
+| `remark kept` | The agent said why the name stays; `said` is the reason. |
+| `remark unanswered` | The agent was asked, and ended its turn again with the name there and no reason. |
+| `word asked` | Somebody [asked](advice.md#asking) what a word means; `word` is the word or the phrase. |
+| `claim broken` | [A claim](claims.md) breaks that did not break before; `name` is the claim, `said` the counterexample. |
+| `claim holds` | A claim that broke holds again. |
+| `question asked` | [A question](questions.md) is put to the owner; `name` is its id, `concept` its subject, `said` where it came from. |
+| `question answered` | The owner answered; `said` is their words. Another answer to the same question is another line. |
+| `question withdrawn` | The question was removed. |
+| `entry proposed` | [A proposal](acceptance.md) was written where none waited; `file` is the proposal. |
+| `entry accepted` | The owner accepted the text of a concept; `said` is their words. |
+| `entry declined` | The owner declined it; `said` is their words. |
+| `wall crossed` | An import crosses [a wall](walls.md) that it did not cross before; `name` is what is imported. |
+| `wall mended` | A crossing is gone. |
+| `mark` | The owner marked an event; `said` is their words. |
+
+`remark mended`, `remark kept` and `remark unanswered` end a remark. Each remark that ends has a line of its own, even when
+one reason ends several.
+
+A claim and a wall are recorded when they change, and not each time that they are checked: a claim that stays broken for
+three days, while the check runs fifty times, is one event.
+
+### The keys of an answer and of a mark
+
+| `what` | Key | Holds |
+|---|---|---|
+| `question answered` | `choice` | `"1"`, `"2"` or `"neither"` |
+| | `recommended` | whether the choice is the ending that was recommended; left out when nothing was |
+| | `replaced` | `true` when the answer replaced another once the recommendation was shown, else left out |
+| | `relayed` | `true` when an agent recorded what the owner said in conversation, else left out |
+| | `claim` | the claim whose break raised the question, where one did |
+| `mark` | `event` | the [number](#the-number-of-an-event) of the event that is marked |
+| | `mark` | `"right"` or `"wrong"` |
+
+## How a line is written
+
+A line is appended whole, in one write, so that several sessions may write at once and lose nothing. The folder and
+the file are made when they are missing. The newline comes before the line and not after it: a line cut short, as by a
+full disk, then stays alone, and the next event does not join it. So the file begins with an empty line, and does
+not end with a newline. The file is never written again from its start: no event is changed or removed.
+
+## A line that does not read
+
+A line that does not read is passed over, and stays in the file: one that was cut short, or one that a later version
+of four-loops wrote with a value of `what` that this one does not know. `four-loops journal` says how many there are. A
+key that is not known is passed over too, and its line counts.
+
+## The number of an event
+
+The number of an event is the rank of its line from the start of the file, from 1. Empty lines have no rank; every
+other line has one, a mark and a line that does not read included. As lines are only ever added at the end, a number never
+changes.
+
+## A mark
+
+A mark is a line like any other, which names its event by the number. The last mark on an event counts. A mark on a
+number that is no event's, such as that of another mark, counts for nothing.
+
+`four-loops journal mark <number> <right|wrong> [<words>]` marks an event. It is the owner's, and needs a terminal.
+
+## What the owner reads
+
+`four-loops journal` prints the counts, then the last twenty events. For the lines above, it prints:
+
+```text
+since 2026-12-22: 9 events
+remarks: 1 given, 0 mended, 1 kept, 0 unanswered, 0 open; you marked 1: 0 right, 1 wrong
+words: 0 asked
+claims: 1 broken, 1 holding again; since they broke, 1 had the question answered, 1 the entry accepted
+questions: 1 asked, 1 answered, 0 withdrawn, 0 open; 1 of 1 took the recommendation, 0 after seeing it
+entries: 1 proposed, 1 accepted, 0 declined
+walls: 0 crossed, 0 mended
+1  2026-12-22T14:03:11Z  remark given  ImportResult  src/importing/session.py  wrong: The word is the server's.
+2  2026-12-22T14:09:40Z  remark asked  ImportResult  src/importing/session.py
+3  2026-12-22T14:10:02Z  remark kept  ImportResult  src/importing/session.py
+4  2026-12-22T15:20:00Z  claim broken  EndsOnce  -
+5  2026-12-22T15:24:30Z  question asked  run-ends-once  -
+6  2026-12-23T08:02:19Z  question answered  run-ends-once  -
+7  2026-12-23T08:15:51Z  entry proposed  Run  src/run/CONCEPT.proposed.md
+8  2026-12-23T08:31:07Z  entry accepted  Run  -
+9  2026-12-23T08:31:44Z  claim holds  EndsOnce  -
+```
+
+- **The first line** gives the day of the first event and the number of events, marks left out. When some lines do not
+  read, it ends with their number: `since 2026-12-22: 9 events; not read: 2 lines`. Without any event it is `no event yet`, and
+  nothing follows it but the lines that do not read, as in `no event yet; not read: 2 lines`.
+- **A line for each part**, those that never spoke included. When the owner marked events of that part, the line ends with
+  how many of them they marked, and how. An event marked twice counts once.
+- **The last twenty events**, the oldest first: the number, `at`, `what`, the name or, without one, the word or else the
+  concept, the file, and the mark with the owner's words. A `-` stands for a subject or a file that is not
+  there.
+
+| Part | What its counts say |
+|---|---|
+| `remarks` | The remarks given and how each ended. *Open* are those that have not ended. That a remark was asked about is in the list, and not in the counts. |
+| `words` | The words asked. |
+| `claims` | How many times a claim broke, and how many times one held again. Then, of those breaks, after how many the question that the claim raised was answered, and after how many an entry of the same concept was accepted. This second half is left out when no claim broke. |
+| `questions` | Each question once, by its id and the last thing that happened to it: *open* when it was asked and nothing more. Then, of the answers to a question that had a recommendation, how many chose it, and how many of these replaced another answer after the owner saw it. This second half is left out when there is no such answer. |
+| `entries` | The proposals written, accepted and declined. |
+| `walls` | The crossings that appeared, and those that went. |
+
+Outside git it prints `no journal: this folder is in no git repository`, with status 0.

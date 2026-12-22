@@ -40,6 +40,7 @@ thing, to look something up, and to understand why.
 - [The walls between concepts](reference/walls.md): what may import what, and what a crossing says.
 - [Advice on names](reference/advice.md): what an agent is told of a word, when it asks and when it adds a name.
 - [The hook](reference/hook.md): what an agent of Claude Code is refused, and what a subagent is given.
+- [The journal](reference/journal.md): what each part of the tool did, what came of it, and your marks.
 - [Settings](reference/settings.md): `four-loops.toml`, and where a project's concepts are found.
 - [Environment](reference/environment.md): the variables that four-loops reads, and where it looks for Alloy.
 
