@@ -14,6 +14,9 @@ any change since then shows as awaiting them, without failing the check.
 
 A folder that holds a `CONCEPT.proposed.md` and no `CONCEPT.md` proposes a concept for the first time.
 
+One proposal waits for a file at a time. Whoever proposes next goes on from it: a text written from the entry
+alone would take its place, and the owner would never see what it asked.
+
 A record is named after the concept: its title in lowercase, each run of characters other than
 letters and digits made one hyphen. *Photo album* gives `photo-album.toml`. Two concepts whose
 titles give the same file are of one name, which is an error. There is one record per concept, so

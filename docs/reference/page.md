@@ -35,7 +35,7 @@ When a `CONCEPT.md` does not read, `four-loops page` writes nothing at all, and 
 
 The page opens with what an agent does with the words: use each for what it means here; look for the
 concept that already holds an idea before adding to the code; keep to [the walls](walls.md); propose a
-change of an entry rather than make it; run `four-loops check` before each commit. The folders that it
+change of an entry rather than make it, and go on from a proposal that is there already; run `four-loops check` before each commit. The folders that it
 names, that of the synchronizations and that of the shared values, come from [the settings](settings.md).
 
 ## The line of a concept

@@ -71,12 +71,12 @@ is `pub(in crate::run)`, which imports nothing.
 One line for each import that crosses, with where the thing belongs instead:
 
 ```text
-src/importing/session.rs:3: `crate::run::Outcome` crosses the wall between importing and run. If this is a reaction of one to the other, it belongs in src/syncs/; if it is a name or a value without meaning, in src/shared/. Do not copy the type.
+src/importing/session.rs:3: `crate::run::Outcome` crosses the wall between importing and run. If this is a reaction of one to the other, it belongs in src/syncs/; if it is a name or a value without meaning, in src/shared/. A value with a meaning stays where it is, and a synchronization hands it over. Do not copy the type.
 ```
 
 | The import leads | Where the thing belongs |
 |---|---|
-| from a concept to another | a reaction, in the synchronizations; a name or a value without meaning, in the shared folder |
+| from a concept to another | a reaction, in the synchronizations; a name or a value without meaning, in the shared folder; a value with a meaning, where it is, a synchronization handing it over |
 | to the synchronizations | what takes part in a reaction, in the synchronizations, which hand the concept what it needs |
 | from the shared folder to a concept | what needs the concept's meaning, in the concept's folder, or in the synchronizations if it is a reaction |
 | to what the root holds | in the concept whose meaning it has, in the shared folder if it has none, in the synchronizations if it is a reaction |

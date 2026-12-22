@@ -34,8 +34,8 @@ in the owner's words what it means: read it before you write there.
   synchronization, never by a copy.
 - Only the owner changes an entry, or its claims, `CONCEPT.als`. To propose a change, write the whole new text
   to `CONCEPT.proposed.md`, or `CONCEPT.proposed.als`, in the same folder, and ask the owner to run
-  `four-loops accept <concept>`. When an edit is refused with "File is in a directory that is denied by your
-  permission settings", this is why.
+  `four-loops accept <concept>`. Where such a file is there already, go on from it: it waits for the owner too.
+  When an edit is refused with "File is in a directory that is denied by your permission settings", this is why.
 - Before each commit, run `four-loops check` and mend every error. What awaits the owner is no error.
 
 The concepts, each with its folder:
