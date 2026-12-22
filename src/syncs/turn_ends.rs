@@ -25,11 +25,9 @@ pub fn follow_up(folder: &Path, session: &str, agent: Option<&str>) -> Option<St
         let Some(stands) = stands(remark) else { continue };
         // A name is kept for good, the worktree in which it was first kept removed or not.
         let same_project = |root| within(root).is_none_or(|place| Some(place) == within(&remark.root));
-        let reason = events
-            .iter()
-            .rev()
-            .map(|numbered| &numbered.event)
-            .find(|kept| kept.what == What::RemarkKept && kept.about(remark) && same_project(&kept.root));
+        let reason = events.iter().rev().map(|numbered| &numbered.event).find(|kept| {
+            kept.what == What::RemarkKept && kept.subject() == remark.subject() && same_project(&kept.root)
+        });
         let (what, said) = match reason {
             _ if !stands && written_since(remark) => (What::RemarkMended, None),
             _ if !stands => (What::RemarkDropped, None),

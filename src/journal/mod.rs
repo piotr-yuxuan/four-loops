@@ -137,9 +137,10 @@ impl Event {
         Event { at, what, session, agent, root, file, line, name: None, word: None, concept: None, said: None }
     }
 
-    /// Whether two events are about the same remark: a name, the word that it holds and its concept, in a file.
-    pub fn about(&self, other: &Event) -> bool {
-        [&self.name, &self.file, &self.word, &self.concept] == [&other.name, &other.file, &other.word, &other.concept]
+    /// What an event is about: a name in a file, with the word that it holds, if any, and its concept. Two events on one
+    /// remark, one claim or one import have the same.
+    pub fn subject(&self) -> [Option<&str>; 4] {
+        [&self.file, &self.concept, &self.name, &self.word].map(Option::as_deref)
     }
 }
 
@@ -156,7 +157,8 @@ impl Open<'_> {
     /// Whether an event is about this remark, in the same place and by the same agent.
     pub fn is_of(&self, event: &Event) -> bool {
         let Event { root, session, agent, .. } = self.remark;
-        self.remark.about(event) && [root, session, agent] == [&event.root, &event.session, &event.agent]
+        self.remark.subject() == event.subject()
+            && [root, session, agent] == [&event.root, &event.session, &event.agent]
     }
 }
 
@@ -166,7 +168,7 @@ impl Open<'_> {
 pub fn open(events: &[Numbered]) -> Vec<Open<'_>> {
     let mut open: Vec<Open> = Vec::new();
     for event in events.iter().map(|numbered| &numbered.event) {
-        let same = |open: &Open| open.remark.root == event.root && open.remark.about(event);
+        let same = |open: &Open| open.remark.root == event.root && open.remark.subject() == event.subject();
         let own = |open: &Open| open.is_of(event);
         let ended = match event.what {
             What::RemarkGiven if !open.iter().any(own) => {
@@ -284,8 +286,7 @@ pub fn counts(events: &[Numbered]) -> Vec<String> {
 fn broke_and_mended<'a>(events: &'a [Numbered], wrong: &What, right: &What) -> (Vec<&'a Numbered>, usize) {
     let (mut unmended, mut broke, mut mended) = (HashSet::new(), Vec::new(), 0);
     for numbered in events {
-        let Event { what, file, name, concept, .. } = &numbered.event;
-        let subject = (file, name, concept);
+        let (what, subject) = (&numbered.event.what, numbered.event.subject());
         if what == wrong && unmended.insert(subject) {
             broke.push(numbered);
         } else if what == right && unmended.remove(&subject) {

@@ -62,32 +62,31 @@ pub fn given(root: &Path, remarks: Vec<Event>) {
 pub fn changes(root: &Path, checked: &Checked) {
     let Ok(Some(journal)) = read(root) else { return };
     let here = Some(root.to_string_lossy());
-    let subject = |event: &Event| (event.file.clone(), event.concept.clone(), event.name.clone());
     let wrong = |event: &Event| matches!(event.what, What::ClaimBroken | What::WallCrossed);
     let mut before = BTreeMap::new();
-    for event in journal.events.into_iter().map(|numbered| numbered.event) {
+    for event in journal.events.iter().map(|numbered| &numbered.event) {
         let checked = matches!(event.what, What::ClaimBroken | What::ClaimHolds | What::WallCrossed | What::WallMended);
         if checked && event.root.as_deref() == here.as_deref() {
-            before.insert(subject(&event), event);
+            before.insert(event.subject(), event);
         }
     }
     let mut found = BTreeMap::new();
     let crossings = checked.crossings.iter().flatten();
     // Two commands may state one claim: it breaks when either does.
     for event in checked.claimed.iter().chain(crossings) {
-        if wrong(event) || !found.contains_key(&subject(event)) {
-            found.insert(subject(event), event.clone());
+        if wrong(event) || !found.contains_key(&event.subject()) {
+            found.insert(event.subject(), event.clone());
         }
     }
     if checked.crossings.is_some() {
         for (subject, crossed) in before.iter().filter(|(_, event)| event.what == What::WallCrossed) {
-            let Event { file, line, name, concept, .. } = crossed.clone();
+            let Event { file, line, name, concept, .. } = (*crossed).clone();
             let mended = || Event { file, line, name, concept, ..event(What::WallMended) };
-            found.entry(subject.clone()).or_insert_with(mended);
+            found.entry(*subject).or_insert_with(mended);
         }
     }
     for (subject, event) in found {
-        if wrong(&event) != before.get(&subject).is_some_and(wrong) {
+        if wrong(&event) != before.get(&subject).is_some_and(|before| wrong(before)) {
             record(root, event);
         }
     }
