@@ -130,6 +130,9 @@ awaiting the owner: acceptance: Run has a proposal: src/photos/run/CONCEPT.propo
 passed; 3 await the owner: `cd '/home/me/photos' && four-loops accept`
 ```
 
+While a question about one of these entries is open, the line gives the command that answers it before this one: your
+[answer](answer-a-question.md) may still change the text.
+
 Run it yourself. It shows you one concept after another, and asks for `yes` or `no` after each.
 
 Where a concept has claims, they come first, and they are in Alloy, a language made for a program. You need not read
