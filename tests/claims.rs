@@ -569,6 +569,29 @@ fn a_broken_claim_is_told_with_its_case_and_the_command_that_asks_it() {
     assert_eq!(lines.last().unwrap(), "  four-loops question ask <id> --claim run.EndsOnce");
 }
 
+/// Each claim names one moment, and breaks on another, which no variable names and to which no field leads.
+#[test]
+fn a_case_shows_the_moment_that_breaks_the_claim_though_none_names_it() {
+    // The lines of the moments, for a claim on what is done.
+    let moments = |opened: &str, claim: &str| {
+        let claims = format!(
+            "{opened}sig Run {{}}\nsig State {{ done: set Run }}\nassert Kept {{ {claim} }}\ncheck Kept for 3\n"
+        );
+        let lines = told(&project(&claims, ""), 1);
+        let (_, run) = lines.iter().find_map(|line| line.strip_prefix("  s = ")?.split_once(", r = ")).unwrap();
+        let moments = lines.iter().filter(|line| line.starts_with("  State$"));
+        moments.map(|line| line.contains(run)).collect::<Vec<bool>>()
+    };
+    // What is done stays done: it breaks on the moment after `s`, which only the library's `next` gives. An order
+    // holds as many moments as the scope.
+    let stays = moments("open util/ordering[State]\n", "all s: State - last, r: s.done | r in s.next.done");
+    assert_eq!((stays.len(), stays[0]), (3, true), "the moment of the claim comes first");
+    assert!(stays.contains(&false), "the moment at which the run is no longer done");
+    // A run is done at one moment only.
+    let once = moments("", "all s: State, r: s.done | lone done.r");
+    assert!(once.iter().filter(|done| **done).count() > 1, "both moments at which the run is done: {once:?}");
+}
+
 #[test]
 fn what_has_no_case_or_no_name_is_told_so() {
     for (written, scope) in [

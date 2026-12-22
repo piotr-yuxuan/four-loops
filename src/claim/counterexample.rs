@@ -66,8 +66,7 @@ impl Counterexample {
     }
 
     /// The case as `docs/reference/claims.md` writes it, without its indentation: the variables; the
-    /// atoms that they name, then the others, one line each; the atoms of which there is nothing to tell. Where
-    /// the variables name moments, any other is left out, unless a field leads to it.
+    /// atoms that they name, then the others, one line each; the atoms of which there is nothing to tell.
     pub fn lines(&self) -> Vec<String> {
         let values = self.variables.iter().map(|variable| match variable.value.as_slice() {
             [one] => format!("{} = {one}", variable.name),
@@ -79,16 +78,6 @@ impl Counterexample {
         let place = |atom: &&Atom| named.iter().position(|name| *name == atom.name).unwrap_or(named.len());
         let mut atoms: Vec<&Atom> = self.atoms.iter().collect();
         atoms.sort_by_key(place);
-        // The solver fills its scope with moments, atoms of `State`: where the claim names some, the others are
-        // no part of it. Any other atom may be what breaks the claim, though no variable names it.
-        let is_moment = |name: &str| name.starts_with("State$");
-        let names_moments = named.iter().any(|name| is_moment(name));
-        let tuples: Vec<&String> =
-            self.atoms.iter().flat_map(|atom| &atom.fields).flat_map(|(_, tuples)| tuples).collect();
-        let is_led_to = |name: &str| tuples.iter().any(|tuple| tuple.split(" -> ").any(|atom| atom == name));
-        atoms.retain(|Atom { name, .. }| {
-            !names_moments || !is_moment(name) || named.contains(&name.as_str()) || is_led_to(name)
-        });
         let (told, bare): (Vec<&Atom>, Vec<&Atom>) =
             atoms.into_iter().partition(|atom| !(atom.within.is_empty() && atom.fields.is_empty()));
         let bare = bare.iter().map(|atom| atom.name.as_str()).collect::<Vec<_>>().join(", ");
@@ -166,57 +155,6 @@ mod tests {
         let (question, told) = told.split_last().unwrap();
         assert!(question.starts_with("four-loops question ask"), "the last line is no part of the case");
         assert_eq!(Counterexample::read(&case, &sigs).unwrap().lines(), told);
-    }
-
-    /// The case met on 22 December 2026: two moments that no story could hold filled half of the case.
-    #[test]
-    fn a_case_leaves_out_what_the_claim_does_not_touch() {
-        let sigs = [
-            sig("Work", false, &[]),
-            sig("Run", false, &["work", "after"]),
-            sig("Idle", true, &[]),
-            sig("State", false, &["started"]),
-        ];
-        let case = json!({
-            "variables": [{"name": "s", "value": ["State$2"]}],
-            "atoms": {
-                "Work": ["Work$0", "Work$1"], "Run": ["Run$0", "Run$1", "Run$2"], "Idle": ["Run$2"],
-                "State": ["State$0", "State$1", "State$2"],
-            },
-            "facts": {
-                "State.started": [["State$0", "Run$2"], ["State$1", "Run$0"], ["State$2", "Run$0"], ["State$2", "7"]],
-                "Run.work": [["Run$0", "Work$0"], ["Run$1", "Work$0"], ["Run$2", "Work$1"]],
-                // From one to the other and back.
-                "Run.after": [["Run$0", "Run$1"], ["Run$1", "Run$0"], ["Run$2", "Run$0"]],
-            },
-        });
-        let mut case = Counterexample::read(&case, &sigs).unwrap();
-        let told = [
-            "s = State$2",
-            "State$2: started Run$0, 7",
-            "Run$0: work Work$0; after Run$1",
-            "Run$1: work Work$0; after Run$0",
-            "Run$2: in Idle; work Work$1; after Run$0",
-            "Work$0, Work$1",
-        ];
-        assert_eq!(case.lines(), told);
-        // Where the claim names no moment, any of them may be what breaks it.
-        for value in [vec![], vec!["3".into()], vec!["Run$0".into()]] {
-            case.variables[0].value = value;
-            assert_eq!(case.lines().len(), 8, "{:#?}", case.lines());
-        }
-    }
-
-    /// `next` leads from one moment to another, so that the line of the first speaks of the second.
-    #[test]
-    fn a_case_keeps_a_moment_to_which_a_field_leads() {
-        let case = json!({
-            "variables": [{"name": "s", "value": ["State$0"]}],
-            "atoms": {"State": ["State$0", "State$1", "State$2"]},
-            "facts": {"State.next": [["State$0", "State$1"]]},
-        });
-        let case = Counterexample::read(&case, &[sig("State", false, &["next"])]).unwrap();
-        assert_eq!(case.lines(), ["s = State$0", "State$0: next State$1", "State$1: next nothing"]);
     }
 
     /// What breaks each of these claims is an atom that no variable names, and to which nothing leads.
