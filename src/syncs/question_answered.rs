@@ -86,15 +86,16 @@ pub fn ask(project: &Project, id: &str, claim: Option<&str>) -> Result<u8, Stop>
             "{id:?} names no question: write a letter or a digit, then letters, digits, `.`, `_` and `-`"
         )));
     }
-    let file = question::path(id);
-    if project.root.join(&file).exists() {
-        return Err(Stop::Refused(format!("{file} is there already: give this question another name")));
-    }
     let known = claim.map(|claim| claim_broken::known(project, claim)).transpose()?;
     let mut text = String::new();
     std::io::stdin().read_to_string(&mut text).map_err(|error| format!("standard input: {error}"))?;
     let question = Question::ask(&text, known, today());
     let question = question.map_err(|reason| Stop::Refused(format!("not asked: {reason}")))?;
+    let file = question::path(id);
+    // Alloy and whoever writes the question may take minutes, in which another asker takes the name.
+    if project.root.join(&file).exists() {
+        return Err(Stop::Refused(format!("{file} is there already: give this question another name")));
+    }
     project.write(&file, &question.text())?;
     record(project, id, &question, What::QuestionAsked, Some(question.from.clone()));
     terminal::show(&format!("asked, in {file}\n{}\n", answered_with(project, id)));

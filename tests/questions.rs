@@ -214,6 +214,21 @@ fn a_name_already_in_use_is_refused() {
     assert_eq!(project.git(&["status", "--porcelain"]), "");
 }
 
+/// Another asker takes the name, and is answered, while the first one still writes the question.
+#[test]
+fn a_name_taken_while_the_question_is_written_is_refused() {
+    let project = project();
+    project.write("late.toml", &QUESTION.replace("Bob", "Eve"));
+    project.write("asked.toml", QUESTION);
+    let meanwhile =
+        "four-loops question ask two < asked.toml && four-loops question answer two --choice 1 --words One.";
+    let run = project
+        .shell(&format!("{{ sleep 0.5; {{ {meanwhile}; }} >&2; cat late.toml; }} | four-loops question ask two"));
+    assert_eq!(run.code(), 1, "{}\n{}", run.stdout(), run.stderr());
+    let kept = project.read(".four-loops/questions/two.toml");
+    assert!(kept.contains("words = \"One.\"") && !kept.contains("Eve"), "{kept}");
+}
+
 /// What standard input gives is refused with a reason that holds this text, and nothing is written.
 fn refused(input: &str, reason: &str) {
     let project = project();
