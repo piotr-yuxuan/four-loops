@@ -96,8 +96,9 @@ Deciding how a piece of work ended.
 - **None to spare.** Take each away in thought: what can nobody do any more? If nothing, it goes.
 - **Each fact once.** No fact stands in the state of two concepts. For any two that look alike, ask which
   change would alter one and not the other: with no answer, they are one.
-- **Tied from outside.** Write each synchronization in a line, "when a run finishes, the notice is sent", and
-  check that each concept still behaves as its own entry says.
+- **Tied from outside.** Say each synchronization in a line under the table, "when a run finishes, the notice is
+  sent". It stands in no entry, and its code will lie in the synchronizations' folder. Check that each concept
+  still behaves as its own entry says.
 
 A thing that several concepts mention, such as a user or a file, is an identity and not a concept: each
 concept says what it needs of it in its own state.

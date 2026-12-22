@@ -57,19 +57,19 @@ Wall had been proposed with this story:
 
 The last words hide a choice, which one case shows:
 
-> An agent is asked to show the last import of pictures, with what went wrong. How a piece of work ended is
-> already a value in the code, `Outcome`: done, failed or interrupted. The concept Run produces it. Importing
-> now needs it too. Where will the agent find `Outcome`?
+> An agent is asked to show the last import of pictures, with what went wrong. How a piece of work ended, done,
+> failed or interrupted, is already told in the folder of the concept Run. Importing now needs it too. Where will
+> the agent find it?
 >
-> 1. In the shared folder: any concept may import it from there, and Run's folder no longer holds it.
-> 2. In Run's folder: Importing may not import it, and a synchronization hands over how the run ended.
+> 1. In the shared folder: any concept may take it from there, and Run's folder no longer holds it.
+> 2. In Run's folder: Importing may not reach in, and a few lines outside both hand over how the run ended.
 
 The owner took neither at once. They asked what concept design itself advises, and settled on a line that
 neither ending had drawn: a name, a path or a digest, which means nothing by itself, is shared; a value with a
-meaning stays in the concept whose actions produce it. So `Outcome` stays with Run.
+meaning stays in the concept whose actions produce it. So how a run ended stays with Run.
 
-The recommendation, kept apart until they had chosen, was the first ending. Shown before, it would have been one
-word to accept, and the line would not have been drawn.
+The recommendation, kept apart until they had chosen, was the first ending. Shown before, it might have been
+accepted in one word, and the line never drawn.
 
 ## The entry, after
 

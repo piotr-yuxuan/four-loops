@@ -16,24 +16,25 @@ Throughout the sitting:
 
 - **Write proposals and nothing else**: `CONCEPT.proposed.md`, the whole text, and `CONCEPT.proposed.als`, in the
   concept's folder, which you create. Never a `CONCEPT.md` or a `CONCEPT.als`, nor a file of `.four-loops/`; never
-  run `four-loops accept` or `four-loops decline`. Work where the project's instructions let you write.
+  run `four-loops accept` or `four-loops decline`. A proposal of yours that is dropped, delete. Work where the
+  project's instructions let you write.
 - **Keep what is settled in the proposals, not in the conversation.** To go on from an earlier sitting, run
   `four-loops check` and `four-loops question show`, and begin with what they say.
 - **Speak to the owner in their own words**, in short sentences: no Alloy, no name of a type, no term of this skill
   that you have not explained. Say which sentences are theirs and which are yours.
-- **With nobody there to answer**, file the questions of step 6, say what waits, and stop.
+- **With nobody there to answer**, skip the opening question, file those of step 6, say what waits, and stop.
 
 ## 1. Begin with what the owner already says
 
 Look, quickly, whether the project states its concepts: a `CONCEPT.md` in a folder, but for the example *Run* that a
 new project came with; `CONCEPTS.md`, `docs/concepts.md`, a kernel or a glossary in `AGENTS.md`.
 
-- **It does**: ask for no list. Carry each definition, in its own words, into the proposal of its entry, and ask
-  only about what these leave open, contradict or lack. A term that the others define belongs in their entries, not
-  in one of its own.
+- **It does**: ask for no list. Carry each definition that no `CONCEPT.md` holds yet, in its own words, into the
+  proposal of its entry, and ask only about what these leave open, contradict or lack. A term that the others define
+  belongs in their entries, not in one of its own.
 - **It does not**: read no further and show no name of yours. Ask, then wait:
 
-  > Before I look at the code: which five to ten words name what this project does for somebody? One line for
+  > Before I look any further: which five to ten words name what this project does for somebody? One line for
   > each, the word and what it is for. If you would rather see mine first, say so.
 
   Where there is no code, ask also for the story of one person who uses it, from the first thing that they do.
@@ -44,8 +45,7 @@ new project came with; `CONCEPTS.md`, `docs/concepts.md`, a kernel or a glossary
 
 - `codegraph`, where it is installed: `codegraph init` once, then `codegraph query <word>` for the names that hold a
   word, and `codegraph explore "<question>"` for the code that answers one;
-- `ast-grep outline <folder>` for the top-level names of each file, where `command -v ast-grep` finds it; never
-  `sg`, which is another program on many machines;
+- `ast-grep outline <folder>` for each file's top-level names, if `command -v ast-grep` finds it; never call `sg`;
 - the LSP tool for who uses a name; `git log --diff-filter=R --summary --oneline` for what was renamed.
 
 Note, each with its place: what a person can do with the program, from beginning to end; words with two meanings;
@@ -54,24 +54,23 @@ several places, above all where they disagree.
 
 ## 3. Propose a small kernel
 
-Read [criteria.md](criteria.md): the form of an entry, what makes a concept, the moves; and
-[example.md](example.md), a kernel settled in this way.
+Read [criteria.md](criteria.md): the form of an entry, the criteria, the moves; and [example.md](example.md).
 
 Group what people can do by the purpose that it serves: three to nine concepts, which the owner can answer for. Put
-them in one table: concept, purpose, folder, what of today's code it gathers. A folder is `<concepts>/<name>/`,
-where `four-loops.toml` gives `concepts`. Keep the owner's word for an idea wherever it serves. Then write each
-entry as a proposal.
+them in one table: concept, purpose, folder, what of today's code it gathers. The folder is `<concepts>/<name>/`,
+with the `concepts` of `four-loops.toml`. Keep the owner's words wherever they serve. Then write the proposals.
 
 ## 4. Check it against the criteria
 
-Judge each entry, then the set. Mend your own slips. Of the rest, say in a line what fails, and which move mends it
+Judge each entry, then the set. Mend your own slips. Of the rest, note in a line what fails, and which move mends it
 at what cost. A move on what the owner said or accepted is a question: until they answer, its entry stays as it was.
 
 ## 5. Try to break it
 
 Read [claims.md](claims.md). State as claims the sentences that could be false, in `CONCEPT.proposed.als`, run
 `four-loops check`, and mend what is your own mistake. A claim that breaks by the entry as it is written is not
-yours to mend: it is a question. If the check is undecided, the claims were not tried: say so.
+yours to mend: it is a question, and no error any more once that is filed. If the check is undecided, the claims
+were not tried: say so.
 
 ## 6. Question the owner, one case at a time
 
@@ -106,25 +105,26 @@ agent at work on the code, as in example.md.
    EOF
    ```
 
-2. **Put it to them**: write in your message what `four-loops question show run-ends-once` prints. Ask for 1, 2,
-   neither, or "it does not matter yet", and why in a few words. One case, no dialog of choices, and your turn ends
-   there.
+2. **Put it to them**: write in your message the case and its endings, as `four-loops question show run-ends-once`
+   prints them. Ask for 1, 2, neither, or "it does not matter yet", and why in a few words. One case, no dialog of
+   choices; then end your turn.
 3. **Record it**: `four-loops question answer run-ends-once --choice 1 --words "<their own words>"`, where the
-   choice is `1`, `2`, `neither` or `"not yet"`. It prints the recommendation: show it to them now. If that changes
-   their mind, record the new answer in the same way.
+   choice is `1`, `2`, `neither` or `"not yet"`. After an answer it prints the recommendation: show it in your next
+   message, with the next case if there is one. If it changes their mind, record the new answer in the same way.
 4. **Write it down** in the proposals, the entry and its claim together, and run `four-loops check`. Say in a line
    what changed, then put the next case.
 
 After "neither", their own words are the ending: ask again only if these can be taken in two ways. "I do not
-understand" is never a yes: record nothing, withdraw the question, and ask it again as a smaller case.
+understand" is never a yes: record nothing, `four-loops question withdraw` it, and ask again with a smaller case.
 
 ## 7. End
 
-When no case left is worth their time and `four-loops check` prints no error, have the skill `cold-reader` read each
-entry that is new or changed. Then tell the owner, in this order: the table as it stands; what each answer changed;
-the sentences that are yours and that they were not asked about; what is still open; and the one act that is theirs,
-the whole command that the last line of `four-loops check` gives, ending in `four-loops accept`.
+When no case left is worth their time, file the others for another sitting. Once `four-loops check` prints no error,
+have the skill `cold-reader` read each entry that is new or changed; put or file what it asks, and check again. Then
+tell the owner, in a page at most: the table as it stands, with its synchronizations; what each answer changed; your
+own sentences, which they were not asked about; what is still open; then what only they can do: remove an accepted
+entry that is to go, then run the command that the last line of `four-loops check` gives whole, `four-loops accept`
+with its folder.
 
-Say what comes after it, and begin none of it unasked: the code moves into the folders one concept at a time, while
-`four-loops check` names what crosses a wall; the old page gives up what the entries now hold; in a new project, the
-folder of the example *Run* goes.
+Say what comes next, and begin none of it unasked: the code moves into its folders one concept at a time,
+`four-loops check` naming what crosses a wall; the old page gives up what the entries hold; the example *Run* goes.

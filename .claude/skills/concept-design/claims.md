@@ -150,8 +150,8 @@ check CoverIsItsOwn for 4
 - *The case*: Ada puts two pictures in the album Holidays and chooses the one of the beach as its cover. In May
   she moves the beach to the album Family. What does Holidays show as its cover? One ending: nothing, until she
   chooses another. The other: the beach, though it is no longer in Holidays.
-- *If she says nothing*: the entry gains "When the cover of an album moves to another, the album has none", and
-  the last line of `move` becomes `post.cover = pre.cover - Album -> p`. The claim then holds.
+- *If the owner chooses the first*: the entry gains "When the cover of an album moves to another, the album
+  has none", and the last line of `move` becomes `post.cover = pre.cover - Album -> p`. The claim then holds.
 
 To find the case that parts two readings of one sentence, write each as a predicate of a moment and claim that
 they agree: the counterexample is the case. Take that claim out once the owner has answered.
@@ -170,7 +170,7 @@ Beside your claims, `four-loops check` asks four questions of the file. An error
 
 | You write | What happens | Write |
 |---|---|---|
-| `s'`, `before` or `after` as a name; an action called `open`, `check`, `run`, `set`, `let` or `once` | "possible tokens that can appear here": the word is reserved | `pre`, `post`; a longer name, such as `open_shop` |
+| `s'`, `before`, `after` or `steps` as a name; an action called `open`, `check`, `run`, `set`, `let` or `once` | "possible tokens that can appear here": the word is reserved | `pre`, `post`; a longer name, such as `open_shop` |
 | `var`, a prime, `always`, `after`, `;` | an error of `four-loops check`: claims have no time | an action over two moments |
 | an action that says nothing of one field | that field may become anything, and claims break for no reason | a line for each field of `State`, such as `post.outcome = pre.outcome` |
 | `pre.outcome + r -> o`, when the field is `lone` | a second outcome becomes impossible instead of wrong, so the claim holds for nothing | `++`, which replaces |

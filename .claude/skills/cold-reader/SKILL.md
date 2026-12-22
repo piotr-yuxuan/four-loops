@@ -26,16 +26,18 @@ it was meant to say.
    |---|---|
    | took it the same way, as it was meant | leave the sentence alone, even if you would word it better |
    | took it the same way, not as it was meant | the entry says something else: mend its sentence |
-   | parted: another purpose, another story, another answer to a case | the entry can be read in two ways |
+   | parted: another purpose, another story, `yes` against `no` or `open` | the entry can be read in two ways |
    | both found the same thing odd, missing or `open` | the entry is odd there, whatever you know |
    | one alone found something odd | drop it, unless the entry's own sentences contradict each other |
 
-5. **Settle what you may, ask the rest.** Where the owner's own words already decide it, write the sentence
-   that says so in `CONCEPT.proposed.md`, and change the claim that quotes the old one. Where they do not, it
-   is a question to the owner: the case on which the readers parted, told as a story, with their two answers
-   as its endings, `from = "cold reader"`. Step 6 of [concept-design](../concept-design/SKILL.md) gives the
-   form of a question and how to put it. Ask nothing that would change neither the entry nor the code.
+5. **Settle what you may, ask the rest.** Where the owner's words, the code or the documents already decide it,
+   write the sentence that says so in the proposal, `CONCEPT.proposed.md`, and the claim that quotes the old one
+   in `CONCEPT.proposed.als`, each a whole copy where there is none yet; never touch an accepted file. Where
+   they do not, it is a question to the owner, `from = "cold reader"`: the case on which the readers parted, told
+   as a story, whose two endings are what one would see if the answer is yes, and if it is no. Step 6 of
+   [concept-design](../concept-design/SKILL.md) says which questions are worth asking, their form, and how to
+   put them, one at a time.
 
-6. **Tell the owner**, for each entry, in a few lines: what both readers took it to be for, the sentences that
-   you changed, before and after, and the questions. An entry whose meaning you changed is read again, once,
-   by two new readers.
+6. **Tell the owner**, for each entry, in a few lines: what both readers took it to be for, and the sentences
+   that you changed, before and after. Within concept-design, say nothing yet: these sentences join your own in
+   its last message. An entry whose meaning you changed is read again, once, by two new readers.
