@@ -619,10 +619,8 @@ fn settings_of_four_loops_that_do_not_read_stop_init() {
 
 /// Whether the hook refuses a call of a tool.
 fn refused(project: &Project, tool: &str, tool_input: Value) -> bool {
-    let input = json!({
-        "cwd": project.root(), "hook_event_name": "PreToolUse", "tool_name": tool, "tool_input": tool_input
-    });
-    project.run(&["hook", "claude"], &input.to_string()).stdout().contains("\"deny\"")
+    let answer = project.hook(&project.call(tool, tool_input));
+    answer.is_some_and(|answer| answer["hookSpecificOutput"]["permissionDecision"] == "deny")
 }
 
 /// An agent that must wait for the owner's approval of `keep` could not answer what the end of its turn asks.

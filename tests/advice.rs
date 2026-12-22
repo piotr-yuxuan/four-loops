@@ -24,10 +24,7 @@ fn project() -> Project {
 #[track_caller]
 fn told(project: &Project, tool: &str, file: &str, mut input: Value) -> Option<String> {
     input["file_path"] = json!(project.root().join(file));
-    let event = json!({
-        "cwd": project.root(), "hook_event_name": "PreToolUse", "tool_name": tool, "tool_input": input,
-    });
-    let answer = project.hook(&event)?;
+    let answer = project.hook(&project.call(tool, input))?;
     let text = answer["hookSpecificOutput"]["additionalContext"].as_str().expect("a context");
     let context = json!({ "hookEventName": "PreToolUse", "additionalContext": text });
     assert_eq!(answer, json!({ "hookSpecificOutput": context }), "nothing but a context");

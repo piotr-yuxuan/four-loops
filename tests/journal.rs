@@ -29,14 +29,6 @@ fn project() -> Project {
     project
 }
 
-/// An agent's call of `Write`, in the session `5f0c`.
-fn writes(project: &Project, file: &str, content: &str) -> Value {
-    json!({
-        "session_id": "5f0c", "cwd": project.root(), "hook_event_name": "PreToolUse", "tool_name": "Write",
-        "tool_input": { "file_path": project.root().join(file), "content": content },
-    })
-}
-
 /// The lines of the journal without `at` and `root`, once these are held to be a moment and the project's root.
 #[track_caller]
 fn lines(project: &Project) -> Vec<Value> {
@@ -58,7 +50,7 @@ fn each_act_run_through_the_binary_leaves_its_line() {
     let owner = |arguments: &[&str], typed: &[&str]| project.at_terminal(arguments, "", typed).lines(0);
 
     project.write("src/shelf/import.rs", "");
-    let told = project.hook(&writes(&project, "src/shelf/import.rs", "\npub struct ImportResult;\n")).unwrap();
+    let told = project.hook(&project.writing("src/shelf/import.rs", "\npub struct ImportResult;\n")).unwrap();
     let told = told["hookSpecificOutput"]["additionalContext"].as_str().unwrap();
     let remark = told.strip_prefix("four-loops: ").unwrap().lines().next();
     project.shell("CLAUDE_CODE_SESSION_ID=5f0c four-loops ask late night").lines(0);
@@ -112,7 +104,7 @@ fn each_act_run_through_the_binary_leaves_its_line() {
 
     let (file, proposal) = ("src/shelf/CONCEPT.proposed.md", entry("Shelf").replace("A catalogue", "A list"));
     for _ in ["written", "written again, which is no event"] {
-        assert_eq!(project.hook(&writes(&project, file, &proposal)), None);
+        assert_eq!(project.hook(&project.writing(file, &proposal)), None);
         project.write(file, &proposal);
     }
     owner(&["accept", "shelf"], &["no, it is one"]);
@@ -147,9 +139,9 @@ fn listing_every_name_is_not_a_word_asked() {
 #[test]
 fn a_proposal_of_a_new_concept_is_recorded_by_its_title() {
     let project = project();
-    project.hook(&writes(&project, "src/loan/CONCEPT.proposed.md", &entry("Lending")));
-    project.hook(&writes(&project, "src/fine/CONCEPT.proposed.als", BREAKS));
-    project.hook(&writes(&project, "docs/loan/CONCEPT.proposed.md", &entry("Lending")));
+    project.hook(&project.writing("src/loan/CONCEPT.proposed.md", &entry("Lending")));
+    project.hook(&project.writing("src/fine/CONCEPT.proposed.als", BREAKS));
+    project.hook(&project.writing("docs/loan/CONCEPT.proposed.md", &entry("Lending")));
     let proposed = |file: &str, concept: &str| json!({ "what": "entry proposed", "session": "5f0c", "file": file, "concept": concept });
     let expected =
         [proposed("src/loan/CONCEPT.proposed.md", "Lending"), proposed("src/fine/CONCEPT.proposed.als", "fine")];
@@ -277,7 +269,7 @@ fn a_worktrees_removal_loses_no_line() {
     project.commit("Write the project");
     project.git(&["worktree", "add", "-q", ".worktree/loan", "-b", "loan"]);
     let file = ".worktree/loan/src/shelf/import.rs";
-    assert!(project.hook(&writes(&project, file, "pub struct ImportResult;\n")).is_some());
+    assert!(project.hook(&project.writing(file, "pub struct ImportResult;\n")).is_some());
     project.git(&["worktree", "remove", ".worktree/loan"]);
     let journal = project.journal();
     assert_eq!(project.whats(), ["remark given"]);
@@ -288,7 +280,7 @@ fn a_worktrees_removal_loses_no_line() {
 #[test]
 fn a_journal_that_cannot_be_written_costs_no_edit() {
     let project = project();
-    let input = writes(&project, "src/shelf/import.rs", "pub struct ImportResult;\n");
+    let input = project.writing("src/shelf/import.rs", "pub struct ImportResult;\n");
     let told = project.hook(&input);
     let before = [project.run(&["ask", "result"], "").stdout(), project.run(&["check"], "").stdout()];
     std::fs::remove_dir_all(project.root().join(".git/four-loops")).unwrap();
@@ -323,7 +315,7 @@ fn an_edit_reads_the_journal_once_at_most() {
         let told = std::iter::from_fn(|| Some(events.next().ok()?.events()));
         told.filter(|event| *event != inotify::ReadFlags::OPEN).collect::<Vec<_>>()
     };
-    let edit = |file: &str, content: &str| project.hook(&writes(&project, file, content)).is_some();
+    let edit = |file: &str, content: &str| project.hook(&project.writing(file, content)).is_some();
     assert!(edit("src/shelf/import.rs", "pub struct ImportResult;\npub struct ExportResult;\n"));
     let [read, written] = [inotify::ReadFlags::CLOSE_NOWRITE, inotify::ReadFlags::CLOSE_WRITE];
     assert_eq!(closed(), [read, written, written], "read once, then a line for each remark");
@@ -337,7 +329,7 @@ fn an_edit_reads_the_journal_once_at_most() {
 fn outside_git_nothing_is_recorded() {
     let project = project();
     std::fs::remove_dir_all(project.root().join(".git")).unwrap();
-    assert!(project.hook(&writes(&project, "src/shelf/import.rs", "pub struct ImportResult;\n")).is_some());
+    assert!(project.hook(&project.writing("src/shelf/import.rs", "pub struct ImportResult;\n")).is_some());
     project.ok(&["ask", "result"]);
     project.ok(&["check"]);
     assert!(!project.root().join(".git").exists());

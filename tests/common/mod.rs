@@ -107,6 +107,24 @@ impl Project {
         self.journal().iter().map(|event| event["what"].as_str().unwrap().to_owned()).collect()
     }
 
+    /// Claude Code's event before an agent uses a tool with this input, in the session `5f0c`, from the project's root.
+    pub fn call(&self, tool: &str, input: serde_json::Value) -> serde_json::Value {
+        serde_json::json!({
+            "session_id": "5f0c",
+            "transcript_path": self.home().join("transcript.jsonl"),
+            "cwd": self.root(),
+            "permission_mode": "default",
+            "hook_event_name": "PreToolUse",
+            "tool_name": tool,
+            "tool_input": input,
+        })
+    }
+
+    /// The same, for a call of `Write` that gives a file, a path from the root, this text.
+    pub fn writing(&self, file: &str, content: &str) -> serde_json::Value {
+        self.call("Write", serde_json::json!({ "file_path": self.root().join(file), "content": content }))
+    }
+
     /// What Claude Code's hook answers to an input; none when it says nothing. It never fails, and says nothing on
     /// standard error.
     #[track_caller]

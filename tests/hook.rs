@@ -15,25 +15,12 @@ fn project() -> Project {
     project
 }
 
-/// The input of a `PreToolUse` event for a call of a tool, as Claude Code documents it.
-fn call(project: &Project, tool: &str, tool_input: Value) -> Value {
-    json!({
-        "session_id": "hook-tests",
-        "transcript_path": project.root().join(".home/transcript.jsonl"),
-        "cwd": project.root(),
-        "permission_mode": "default",
-        "hook_event_name": "PreToolUse",
-        "tool_name": tool,
-        "tool_input": tool_input,
-    })
-}
-
 /// A call of each editing tool on a file, a path from the project's root.
 fn edits(project: &Project, path: &str) -> Vec<Value> {
     let file = project.root().join(path);
     vec![
-        call(project, "Edit", json!({ "file_path": file, "old_string": "a", "new_string": "b", "replace_all": false })),
-        call(project, "Write", json!({ "file_path": file, "content": "# Run\n" })),
+        project.call("Edit", json!({ "file_path": file, "old_string": "a", "new_string": "b", "replace_all": false })),
+        project.writing(path, "# Run\n"),
     ]
 }
 
@@ -66,7 +53,7 @@ fn free(project: &Project, paths: &[&str]) {
 }
 
 fn bash(project: &Project, command: &str) -> Value {
-    call(project, "Bash", json!({ "command": command, "description": "Runs a command" }))
+    project.call("Bash", json!({ "command": command, "description": "Runs a command" }))
 }
 
 /// Asserts that each command is refused as one that writes a file of the owner's or of four-loops.
@@ -108,7 +95,7 @@ fn each_editing_tool_is_refused_an_entry_and_its_claims() {
 #[test]
 fn a_path_from_the_current_folder_is_refused_too() {
     let project = project();
-    let mut input = call(&project, "Write", json!({ "file_path": "CONCEPT.md", "content": "# Run\n" }));
+    let mut input = project.call("Write", json!({ "file_path": "CONCEPT.md", "content": "# Run\n" }));
     input["cwd"] = json!(project.root().join("src/run"));
     assert!(refused(&project, &input).contains("src/run/CONCEPT.proposed.md"));
 }
@@ -308,7 +295,7 @@ fn reading_an_entry_is_silent() {
 
 /// The input of an event that is no call of a tool.
 fn event(project: &Project, name: &str, more: (&str, &str)) -> Value {
-    json!({ "session_id": "hook-tests", "cwd": project.root(), "hook_event_name": name, more.0: more.1 })
+    json!({ "session_id": "5f0c", "cwd": project.root(), "hook_event_name": name, more.0: more.1 })
 }
 
 /// An `AGENTS.md` with a page of these words between the marks, and with text around them.
@@ -365,10 +352,10 @@ fn an_unknown_event_or_a_broken_input_never_gives_status_2() {
         assert_eq!(project.hook(&event(&project, name, ("tool_name", "Edit"))), None, "{name}");
     }
     let odd = [
-        call(&project, "Read", json!({ "file_path": project.root().join("src/run/CONCEPT.md") })),
-        call(&project, "SomethingNew", json!({ "file_path": project.root().join("src/run/CONCEPT.md") })),
-        call(&project, "Edit", json!({})),
-        call(&project, "Bash", json!({ "command": 3 })),
+        project.call("Read", json!({ "file_path": project.root().join("src/run/CONCEPT.md") })),
+        project.call("SomethingNew", json!({ "file_path": project.root().join("src/run/CONCEPT.md") })),
+        project.call("Edit", json!({})),
+        project.call("Bash", json!({ "command": 3 })),
         json!({}),
         json!([]),
         json!("PreToolUse"),

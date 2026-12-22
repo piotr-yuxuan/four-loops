@@ -26,10 +26,8 @@ fn event(project: &Project, name: &str, more: Value) -> Value {
 
 /// An agent is about to write a file, and is told of its names or not; more keys say which agent.
 fn about_to_write(project: &Project, file: &str, content: &str, more: &Value) -> Option<Value> {
-    let place = project.root().join(file);
-    let mut input = event(project, "PreToolUse", more.clone());
-    input["tool_name"] = json!("Write");
-    input["tool_input"] = json!({ "file_path": place, "content": content });
+    let mut input = project.writing(file, content);
+    input.as_object_mut().unwrap().extend(more.as_object().unwrap().clone());
     project.hook(&input)
 }
 
@@ -402,8 +400,7 @@ fn a_file_written_through_the_shell_is_told_nothing() {
     let project = project();
     project.write(SESSION, RESULT);
     let command = format!("echo 'class ImportResult: pass' > {SESSION}");
-    let input = json!({ "tool_name": "Bash", "tool_input": { "command": command } });
-    assert_eq!(project.hook(&event(&project, "PreToolUse", input)), None);
+    assert_eq!(project.hook(&project.call("Bash", json!({ "command": command }))), None);
     assert_eq!(stops(&project), None);
     assert!(project.journal().is_empty());
 }
