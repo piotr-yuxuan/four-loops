@@ -220,9 +220,9 @@ impl<'a> Checks<'a> {
         let pairs = pairs(&probes);
         let ready = &runner.ready;
         let build = match (ready.solver.as_str(), context.setup.optimised()) {
-            ("sat4j", _) => "",
-            (_, true) => " with optimised natives",
-            (_, false) => " with the jar's natives",
+            ("minisat", Some(_)) => " with optimised natives",
+            ("minisat", None) => " with the jar's natives",
+            _ => "",
         };
         let solver = format!("{}{build}, Alloy {}", ready.solver, ready.alloy);
         let (warned, warning) = (context.description.warnings.clone(), ready.warning.clone());

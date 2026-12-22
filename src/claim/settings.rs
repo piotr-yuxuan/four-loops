@@ -11,7 +11,7 @@ pub struct Settings {
     /// The scope at which a vacuous, identical or derivable verdict is confirmed before it
     /// fails: a smaller scope may lack the atoms that would refute it.
     pub confirm_scope: u32,
-    /// The SAT solver, by Alloy's identifier: `minisat`, `glucose`, `sat4j`.
+    /// The SAT solver, by Alloy's identifier: `minisat` or `sat4j`.
     pub solver: String,
     /// The deadline of one command, in seconds; past it, the verdict is undecided.
     pub timeout: u32,

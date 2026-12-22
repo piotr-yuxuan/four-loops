@@ -81,7 +81,6 @@ fn each_value_of_what_reads_back_as_the_page_names_it() {
         (What::QuestionAsked, "question asked"),
         (answered(Some(false), true, Some("EndsOnce")), "question answered"),
         (What::QuestionWithdrawn, "question withdrawn"),
-        (What::EntryProposed, "entry proposed"),
         (What::EntryAccepted, "entry accepted"),
         (What::EntryDeclined, "entry declined"),
         (What::WallCrossed, "wall crossed"),
@@ -318,14 +317,7 @@ fn a_question_counts_once_by_the_last_thing_that_happened_to_it() {
 
 #[test]
 fn entries_and_walls_are_counted_by_what_happened() {
-    let whats = [
-        What::EntryProposed,
-        What::EntryProposed,
-        What::EntryProposed,
-        What::EntryAccepted,
-        What::EntryAccepted,
-        What::EntryDeclined,
-    ];
+    let whats = [What::EntryAccepted, What::EntryAccepted, What::EntryDeclined];
     let import = |what, name: &str, file: &str| Event { file: Some(file.into()), ..named(what, name) };
     let walls = [
         import(What::WallCrossed, "run::Outcome", "src/a.rs"),
@@ -334,7 +326,7 @@ fn entries_and_walls_are_counted_by_what_happened() {
         import(What::WallMended, "run::Outcome", "src/a.rs"),
     ];
     let journal = recorded(&[whats.map(event).as_slice(), &walls].concat());
-    assert_eq!(line(&journal, "entries"), "entries: 3 proposed, 2 accepted, 1 declined");
+    assert_eq!(line(&journal, "entries"), "entries: 2 accepted, 1 declined");
     assert_eq!(line(&journal, "walls"), "walls: 3 crossed, 1 mended");
 }
 

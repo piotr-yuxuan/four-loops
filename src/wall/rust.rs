@@ -11,25 +11,18 @@ use crate::shared::source::{self, Language};
 
 /// The imports of a file that lead inside its crate. A file that is in no crate has none.
 pub fn imports(sources: &BTreeSet<PathBuf>, file: &Path, text: &str) -> Vec<Import> {
-    let Some(root) = root(sources, file) else { return Vec::new() };
-    let mut reader = Reader { sources, root: &root, text, begun: BTreeSet::new(), imports: Vec::new() };
-    reader.read(Language::Rust.tree(text).root_node(), &module(&root, file));
-    reader.imports
-}
-
-/// The root file of the crate that a file is in: the `lib.rs` or the `main.rs` of the nearest folder above
-/// it that holds one.
-pub fn root(sources: &BTreeSet<PathBuf>, file: &Path) -> Option<PathBuf> {
+    // The crate's root file: the `lib.rs` or the `main.rs` of the nearest folder above the file that holds one.
     let roots = |folder: &Path| ["lib.rs", "main.rs"].map(|name| folder.join(name));
-    file.ancestors().skip(1).flat_map(roots).find(|root| sources.contains(root))
-}
-
-/// The names of the module that a file or a folder of a crate is, from the crate's root. The root itself is
-/// in no walled folder: where its own paths lead decides nothing.
-pub fn module(root: &Path, file: &Path) -> Vec<String> {
+    let root = file.ancestors().skip(1).flat_map(roots).find(|root| sources.contains(root));
+    let Some(root) = root else { return Vec::new() };
+    // The names of the file's module, from there. The root itself is in no walled folder: where its own paths lead
+    // decides nothing.
     let module = source::module(file);
     let below = module.strip_prefix(root.with_file_name("")).unwrap_or(&module);
-    below.iter().map(|name| name.to_string_lossy().into_owned()).collect()
+    let names: Vec<String> = below.iter().map(|name| name.to_string_lossy().into_owned()).collect();
+    let mut reader = Reader { sources, root: &root, text, begun: BTreeSet::new(), imports: Vec::new() };
+    reader.read(Language::Rust.tree(text).root_node(), &names);
+    reader.imports
 }
 
 struct Reader<'t> {

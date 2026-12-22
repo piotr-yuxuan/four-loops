@@ -36,7 +36,7 @@ remarks: 15 given, 7 mended, 5 kept, 2 unanswered, 1 open
 words: 21 asked
 claims: 3 broken, 2 holding again; since they broke, 2 had the question answered, 2 the entry accepted
 questions: 4 asked, 3 answered, 0 withdrawn, 1 open; 2 of 3 took the recommendation, 1 after seeing it
-entries: 3 proposed, 2 accepted, 1 declined
+entries: 2 accepted, 1 declined
 walls: 1 crossed, 1 mended
 ...
 72  2026-12-21T16:40:12Z  remark given  ImportResult (result, Run)  src/photos/importing/session.py

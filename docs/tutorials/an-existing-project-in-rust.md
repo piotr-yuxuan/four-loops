@@ -642,8 +642,6 @@ $ git mv src/run.rs src/run/mod.rs
 $ cargo run --quiet -- holidays
 The import of holidays: done
 Errors of import holidays: beach.jpg: empty
-$ four-loops page
-written: .four-loops/walls/ast-grep.yml
 $ four-loops check
 note: wall: src/importing.rs: the code of importing is not in its folder yet: 2 of its imports will cross a wall once it is src/importing/mod.rs
 claims: 9 of 9 checks passed in ...
@@ -653,18 +651,12 @@ $ git add .
 $ git commit --quiet -m "Move the code of Run into its folder"
 ```
 
-`four-loops page` writes again whatever is made from the entries and from where the code lies. This time it is a
-file for [the tools of your editor](../reference/walls.md#the-walls-in-an-editor-and-in-ci), which now says that there
-is a wall around `src/run/`.
-
 *What you have gained:* a program that works as before, contradiction included, with one of its two ideas in its place.
 
 ## Move the code of Importing
 
 ```console
 $ git mv src/importing.rs src/importing/mod.rs
-$ four-loops page
-written: .four-loops/walls/ast-grep.yml
 $ four-loops check
 error: wall: src/importing/mod.rs:5: `crate::run::Outcome` crosses the wall between importing and run. If this is a reaction of one to the other, it belongs in src/syncs/; if it is a name or a value without meaning, in src/shared/. A value with a meaning stays where it is, and a synchronization hands it over. Do not copy the type.
 error: wall: src/importing/mod.rs:5: `crate::run::Run` crosses the wall between importing and run. ...

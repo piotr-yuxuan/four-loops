@@ -28,7 +28,6 @@ pub fn claude() -> Result<(), String> {
     let edited = || {
         // What the file held before the edit, null or empty for one that the edit created.
         let before = input["tool_response"].get("originalFile")?.as_str().unwrap_or_default();
-        agent_edits_entry::proposed(&file, before, event_of(What::EntryProposed));
         agent_names_something::edited(&file, before, &event_of(What::RemarkGiven))
     };
     let ends = |held: fn(String) -> Answer| {
