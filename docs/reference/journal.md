@@ -173,4 +173,13 @@ finds it: from the first event that says so, until a check finds in any worktree
 crossing is gone. One that is mended in a worktree therefore counts again when a new worktree, made before the
 change reached its branch, finds it once more.
 
+Two things the counts cannot tell apart:
+
+- **Two projects of one repository**, each with its own `four-loops.toml`, are counted together. A claim, an import or a question
+  that has the same names in both counts as one: a break of `EndsOnce`, of a concept *Run*, in the one and then in the other is one
+  break.
+- **A break left in a worktree that is thrown away** is never mended there. When the same claim breaks again, weeks later and
+  for another reason, the later break is taken for the first, and adds nothing to the count, until a check finds in some
+  worktree that the claim holds. The same is true of a crossing.
+
 Outside git it prints `no journal: this folder is in no git repository`, with status 0.
