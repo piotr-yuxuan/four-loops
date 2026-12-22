@@ -8,9 +8,12 @@ use serde::{Deserialize, Serialize};
 
 use crate::shared::day::Day;
 use crate::shared::line::after;
+use crate::shared::sentence::on_one_line;
 
 /// The folder of the questions, from the project's root.
 pub const FOLDER: &str = ".four-loops/questions";
+/// What introduces the sentence of an ending, so that nobody takes it for the program's.
+const ENTRY: &str = "The entry would then say:";
 
 /// A question to the owner, then their answer.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -82,6 +85,14 @@ pub enum Said {
     NotYet,
     /// None of the answers that a question takes.
     Nothing,
+}
+
+/// What a dialog of choices shows of a question.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Dialog {
+    pub text: String,
+    /// The title and the text of each: `Not now`, then the two endings.
+    pub options: Vec<(String, String)>,
 }
 
 /// What an asker gives: a question without the day and the answer, which are not theirs to write.
@@ -167,12 +178,12 @@ impl Question {
 
     /// The sentence that is to hold after the answer, when the ending chosen says one.
     pub fn sentence(&self) -> Option<&str> {
-        let ending = match self.answer.as_ref()?.choice {
-            Choice::First => 0,
-            Choice::Second => 1,
-            Choice::Neither => return None,
-        };
-        self.endings[ending].says.as_deref()
+        self.ending(self.answer.as_ref()?.choice)?.says.as_deref()
+    }
+
+    /// The ending of a choice. *Neither*, the last of the choices, is past the two endings.
+    fn ending(&self, choice: Choice) -> Option<&Ending> {
+        self.endings.get(choice as usize)
     }
 
     /// Whether an answer takes the ending that was recommended; none when nothing was.
@@ -189,16 +200,50 @@ impl Question {
         for (number, ending) in (1..).zip(&self.endings) {
             shown.push_str(&format!("\n{number}. {}\n", ending.happens.trim()));
             if let Some(says) = &ending.says {
-                shown.push_str(&format!("   The entry would then say: \"{}\"\n", says.trim()));
+                shown.push_str(&format!("   {ENTRY} \"{}\"\n", says.trim()));
             }
         }
         shown
+    }
+
+    /// The same for a dialog of choices, where the endings bear no number, each text as `seen` has it. `Not now` comes
+    /// first, since an app may open the dialog with its first option selected.
+    pub fn dialog(&self, seen: fn(&str) -> String) -> Dialog {
+        let mut parts = vec![format!("About {}.", on_one_line(&self.about))];
+        parts.extend(self.case.trim().split("\n\n").map(on_one_line));
+        if let Some(answer) = &self.answer {
+            let relayed = if answer.relayed { ", through an agent" } else { "" };
+            parts.push(format!("The answer kept until now{relayed}: {}", self.in_words(answer)));
+        }
+        parts.push("What then? If neither, type: neither, then what is.".into());
+        let shown = |text: &str| seen(&on_one_line(text));
+        let says = |says: &String| format!("{ENTRY} \"{}\"", shown(says));
+        let option = |ending: &Ending| (shown(&ending.happens), ending.says.as_ref().map_or(String::new(), says));
+        let not_now = ("Not now".into(), "Nothing changes.".into());
+        let options = std::iter::once(not_now).chain(self.endings.iter().map(option)).collect();
+        Dialog { text: seen(&parts.join("\n\n")), options }
+    }
+
+    /// An answer by what happens in its ending, for whoever saw no number.
+    fn in_words(&self, answer: &Answer) -> String {
+        let words = answer.words.as_ref().map_or(String::new(), |words| format!(" Your words: \"{words}\""));
+        self.ending(answer.choice).map_or("neither.".into(), |ending| on_one_line(&ending.happens)) + &words
     }
 
     /// What the owner is shown after their answer: the recommendation, where there is one.
     pub fn after(&self) -> Option<String> {
         let Recommendation { ending, because } = self.recommendation.as_ref()?;
         Some(format!("The recommendation was {ending}: {}\n", because.trim()))
+    }
+
+    /// The same for an answer given in a dialog, with the answer; none for a question that has none.
+    pub fn after_dialog(&self) -> Option<String> {
+        let mut told = format!("Your answer is kept: {}\n", self.in_words(self.answer.as_ref()?));
+        if let Some(Recommendation { ending, because }) = &self.recommendation {
+            let happens = on_one_line(&self.endings[ending - 1].happens);
+            told.push_str(&format!("The recommendation was: {happens}\nIts reason: {}\n", on_one_line(because)));
+        }
+        Some(told + "To change your answer, say so.")
     }
 }
 
@@ -209,6 +254,19 @@ impl Said {
         let chosen = |(answer, choice)| after(answer, line).map(|words| Said::Chosen(choice, words));
         let not_yet = after("not yet", line).map(|_| Said::NotYet);
         choices.into_iter().find_map(chosen).or(not_yet).unwrap_or(Said::Nothing)
+    }
+
+    /// Reads what the owner replied in a dialog: the title of an option, or `neither` with their words. No reply is
+    /// `Not now`. They saw no `1` and no `2`, which are no answer there.
+    pub fn picked(dialog: &Dialog, reply: &str) -> Said {
+        match (dialog.options.iter().position(|(title, _)| title == reply), Said::read(reply)) {
+            (Some(0), _) => Said::NotYet,
+            (Some(1), _) => Said::Chosen(Choice::First, None),
+            (Some(_), _) => Said::Chosen(Choice::Second, None),
+            (None, neither @ Said::Chosen(Choice::Neither, _)) => neither,
+            (None, _) if reply.is_empty() => Said::NotYet,
+            (None, _) => Said::Nothing,
+        }
     }
 }
 
@@ -361,6 +419,75 @@ mod tests {
         let says = asked().endings.into_iter().map(|ending| ending.says).collect::<Vec<_>>();
         assert_eq!([chosen(Choice::First), chosen(Choice::Second)], says[..]);
         assert_eq!((chosen(Choice::Neither), asked().sentence()), (None, None));
+    }
+
+    #[test]
+    fn a_dialog_shows_the_words_of_the_file_and_no_recommendation() {
+        let case = "Ada takes the beach\nout of  Holidays.\n\nShe opens the list,\r\n  and looks.\n".to_owned();
+        let endings = vec![
+            Ending { happens: "Holidays has\nno cover.".into(), says: Some("An album may\nhave no cover.\n".into()) },
+            Ending { happens: "It shows the beach.".into(), says: None },
+        ];
+        let open = Question { about: "Album".into(), case, endings, ..asked() };
+        let case = "About Album.\n\nAda takes the beach out of Holidays.\n\nShe opens the list, and looks.\n\n";
+        let then = "What then? If neither, type: neither, then what is.";
+        let options = [
+            ("Not now", "Nothing changes."),
+            ("Holidays has no cover.", "The entry would then say: \"An album may have no cover.\""),
+            ("It shows the beach.", ""),
+        ];
+        let options = options.map(|(title, text)| (title.to_owned(), text.to_owned())).to_vec();
+        assert_eq!(open.dialog(str::to_owned), Dialog { text: format!("{case}{then}"), options: options.clone() });
+
+        let answer = |choice, words: Option<&str>, relayed| {
+            Some(Answer { on: day("2026-12-23"), choice, words: words.map(str::to_owned), relayed, followed: None })
+        };
+        for (answer, kept) in [
+            (answer(Choice::First, None, false), "The answer kept until now: Holidays has no cover."),
+            (
+                answer(Choice::Neither, Some("Ask her."), true),
+                "The answer kept until now, through an agent: neither. Your words: \"Ask her.\"",
+            ),
+        ] {
+            let text = format!("{case}{kept}\n\n{then}");
+            assert_eq!(
+                Question { answer, ..open.clone() }.dialog(str::to_owned),
+                Dialog { text, options: options.clone() }
+            );
+        }
+    }
+
+    #[test]
+    fn a_reply_is_an_ending_or_neither_with_words() {
+        let dialog = asked().dialog(str::to_owned);
+        let neither = |words: &str| Said::Chosen(Choice::Neither, Some(words.to_owned()));
+        for (reply, said) in [
+            ("The run says interrupted. What was written at one is refused.", Said::Chosen(Choice::First, None)),
+            ("The run says done: its last word counts.", Said::Chosen(Choice::Second, None)),
+            ("neither", Said::Chosen(Choice::Neither, None)),
+            ("Neither: it waits", neither("it waits")),
+            ("Not now", Said::NotYet),
+            ("", Said::NotYet),
+            ("1", Said::Nothing),
+            ("2, it is done", Said::Nothing),
+            ("not yet", Said::Nothing),
+            ("The run says done", Said::Nothing),
+            ("[No preference]", Said::Nothing),
+        ] {
+            assert_eq!(Said::picked(&dialog, reply), said, "{reply:?}");
+        }
+    }
+
+    /// The notice that `docs/reference/questions.md` shows, of an answer to its example.
+    #[test]
+    fn an_answer_in_a_dialog_is_followed_by_the_recommendation_in_words() {
+        let page = include_str!("../../docs/reference/questions.md");
+        let answer =
+            Answer { on: day("2026-12-22"), choice: Choice::First, words: None, relayed: false, followed: None };
+        let told = Question { answer: Some(answer.clone()), ..asked() }.after_dialog().unwrap();
+        assert!(page.contains(&format!("```text\nfour-loops: {told}\n```")), "{told}");
+        let told = Question { answer: Some(answer), recommendation: None, ..asked() }.after_dialog().unwrap();
+        assert_eq!((told.contains("recommend"), told.lines().count()), (false, 2), "{told}");
     }
 
     #[test]

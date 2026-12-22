@@ -5,6 +5,7 @@
 mod common;
 
 use common::{Project, QUESTION, Run, ask, entry};
+use serde_json::{Value, json};
 
 const ID: &str = "one-shelf";
 const FILE: &str = ".four-loops/questions/one-shelf.toml";
@@ -61,6 +62,218 @@ fn saying(sentence: &str) -> String {
 fn accepted(project: &Project, entry: &str) {
     project.write("src/shelf/CONCEPT.proposed.md", entry);
     assert_eq!(project.at_terminal(&["accept"], "", &["yes"]).code(), 0);
+}
+
+/// A question of a call of Claude's dialog as an agent writes it, with a favorite of its own.
+fn written(text: &str) -> Value {
+    let options = json!([
+        { "label": "Two copies (Recommended)", "description": "What the agent prefers." },
+        { "label": "One", "description": "The other." },
+    ]);
+    json!({ "question": text, "header": "Shelves", "options": options, "multiSelect": false })
+}
+
+/// Claude Code's event before an agent opens its dialog on these questions.
+fn dialog(project: &Project, questions: &[Value]) -> Value {
+    project.call("AskUserQuestion", json!({ "questions": questions, "answers": { ID: "One" } }))
+}
+
+/// The question that the hook has Claude Code put to the owner, for a call that names one by its id.
+#[track_caller]
+fn put(project: &Project, id: &str) -> Value {
+    let answer = project.hook(&dialog(project, &[written(id)])).expect("the hook answers");
+    let output = &answer["hookSpecificOutput"];
+    assert_eq!((&output["hookEventName"], &output["permissionDecision"]), (&json!("PreToolUse"), &json!("ask")));
+    // Nothing else of what the agent sent is left, the answers that it wrote included.
+    assert_eq!(output["updatedInput"], json!({ "questions": [output["updatedInput"]["questions"][0]] }));
+    output["updatedInput"]["questions"][0].clone()
+}
+
+/// Claude Code's event once the owner replied to this question; none for a dialog submitted empty.
+fn reply(project: &Project, question: &Value, reply: Option<&str>) -> Value {
+    let answers = reply.map_or(json!({}), |reply| json!({ question["question"].as_str().unwrap(): reply }));
+    let mut event = project.call("AskUserQuestion", json!({ "questions": [question], "answers": answers }));
+    event["hook_event_name"] = json!("PostToolUse");
+    event["tool_response"] = event["tool_input"].clone();
+    event
+}
+
+/// What the owner is told and what the agent is told, once an answer given in a dialog is kept.
+#[track_caller]
+fn notice(answer: Option<Value>) -> [String; 2] {
+    let answer = answer.expect("the hook answers");
+    let output = &answer["hookSpecificOutput"];
+    assert_eq!((&output["hookEventName"], output.get("permissionDecision")), (&json!("PostToolUse"), None));
+    [&answer["systemMessage"], &output["additionalContext"]]
+        .map(|text| text.as_str().unwrap().strip_prefix("four-loops: ").expect("it says who speaks").to_owned())
+}
+
+#[test]
+fn a_question_named_in_a_dialog_is_put_in_its_own_words() {
+    let project = project();
+    let expected = json!({
+        "question": "About Shelf.\n\nAnn puts a book on the shelf of the hall. Bob, who has not seen it, looks for it in the \
+                     study.\n\nWhat then? If neither, type: neither, then what is.",
+        "header": "Question",
+        "options": [
+            { "label": "Not now", "description": "Nothing changes." },
+            { "label": "Bob does not find it.", "description": format!("The entry would then say: \"{SENTENCE}\"") },
+            { "label": "Bob finds a second copy.", "description": "" },
+        ],
+        "multiSelect": false,
+    });
+    assert_eq!(put(&project, ID), expected);
+    // What a terminal would obey is written out, and the title of such an ending is still that ending.
+    let hidden = QUESTION.replace("finds a", "finds \\u001b[8m a");
+    assert_eq!(project.run(&["question", "ask", "hidden"], &hidden).code(), 0);
+    let shown = put(&project, "hidden");
+    let title = shown["options"][2]["label"].as_str().unwrap();
+    assert_eq!(title, "Bob finds \\u{1b}[8m a second copy.");
+    notice(project.hook(&reply(&project, &shown, Some(title))));
+    assert!(project.read(".four-loops/questions/hidden.toml").contains("choice = \"2\""));
+}
+
+#[test]
+fn a_question_beside_another_or_of_no_such_name_is_refused() {
+    let project = project();
+    project.write(".four-loops/questions/broken.toml", "<<<<<<< HEAD\n");
+    let root = project.root().display().to_string();
+    let own = "Which color?";
+    for (texts, said) in [
+        ([ID, own].as_slice(), ID),
+        (&[own, ID], ID),
+        (&[ID, "again"], ID),
+        (&["no-such"], &root),
+        (&["broken"], ".four-loops/questions/broken.toml does not read"),
+    ] {
+        let questions: Vec<Value> = texts.iter().map(|text| written(text)).collect();
+        let answer = project.hook(&dialog(&project, &questions)).expect("the hook answers");
+        let output = &answer["hookSpecificOutput"];
+        assert_eq!((&output["permissionDecision"], output.get("updatedInput")), (&json!("deny"), None), "{texts:?}");
+        let reason = output["permissionDecisionReason"].as_str().unwrap();
+        assert!(reason.starts_with("four-loops: ") && reason.contains(said), "{texts:?}: {reason}");
+    }
+}
+
+#[test]
+fn a_question_of_the_agents_own_is_left_alone() {
+    let (project, elsewhere) = (project(), Project::new());
+    let own = [written("Which color?"), written("Which of the two readings of one-shelf?")];
+    for (project, questions) in [(&project, own.as_slice()), (&elsewhere, &own), (&elsewhere, &[written(ID)])] {
+        assert_eq!(project.hook(&dialog(project, questions)), None, "{questions:?}");
+        assert_eq!(project.hook(&reply(project, &questions[0], Some("One"))), None, "{questions:?}");
+    }
+    assert_eq!(kept(&project), None);
+}
+
+#[test]
+fn an_ending_picked_in_a_dialog_is_the_owners_answer() {
+    let project = project();
+    let [owner, agent] = notice(project.hook(&reply(&project, &put(&project, ID), Some("Bob finds a second copy."))));
+    let told = format!(
+        "Your answer is kept: Bob finds a second copy.\nThe recommendation was: Bob does not find it.\nIts reason: \
+         {BECAUSE}\nTo change your answer, say so."
+    );
+    assert_eq!(owner, told);
+    assert!(agent.contains(&told) && agent.contains("What follows: no entry changes."), "{agent}");
+    let answer = kept(&project).unwrap();
+    assert_eq!((answer["choice"].as_str(), answer.get("relayed"), answer.get("words")), (Some("2"), None, None));
+    let event = project.journal().pop().unwrap();
+    for (key, value) in [
+        ("what", json!("question answered")),
+        ("name", json!(ID)),
+        ("choice", json!("2")),
+        ("recommended", json!(false)),
+        ("session", json!("5f0c")),
+    ] {
+        assert_eq!(event[key], value, "{event}");
+    }
+    assert_eq!(event.get("relayed"), None, "{event}");
+    // It is theirs, which no agent replaces.
+    let refused = relay(&project, "1", "One.");
+    assert_eq!(refused.code(), 1);
+    assert!(
+        refused.stderr().contains("themself") && !refused.stderr().contains("at a terminal"),
+        "{}",
+        refused.stderr()
+    );
+}
+
+#[test]
+fn an_answer_given_in_a_dialog_is_changed_in_another() {
+    let project = project();
+    notice(project.hook(&reply(&project, &put(&project, ID), Some("Bob finds a second copy."))));
+    let again = put(&project, ID);
+    let text = again["question"].as_str().unwrap();
+    assert!(text.contains("The answer kept until now: Bob finds a second copy.") && !text.contains(BECAUSE), "{text}");
+    let [_, agent] = notice(project.hook(&reply(&project, &again, Some("Bob does not find it."))));
+    assert!(agent.contains("CONCEPT.proposed.md") && agent.contains(SENTENCE), "{agent}");
+    assert_eq!(choice(&project), Some(("1".into(), None)));
+    let [owner, _] = notice(project.hook(&reply(&project, &put(&project, ID), Some("neither, he asks Ann"))));
+    assert!(owner.starts_with("Your answer is kept: neither. Your words: \"he asks Ann\"\n"), "{owner}");
+    assert_eq!(choice(&project), Some(("neither".into(), Some("he asks Ann".into()))));
+}
+
+#[test]
+fn a_relayed_answer_is_confirmed_in_a_dialog() {
+    let project = project();
+    relay(&project, "2", "Two copies.");
+    let shown = put(&project, ID);
+    let until_now = "The answer kept until now, through an agent: Bob finds a second copy. Your words: \"Two copies.\"";
+    assert!(shown["question"].as_str().unwrap().contains(until_now), "{shown}");
+    notice(project.hook(&reply(&project, &shown, Some("Bob finds a second copy."))));
+    assert!(!kept(&project).unwrap().contains_key("relayed"));
+    assert_eq!(choice(&project), Some(("2".into(), Some("Two copies.".into()))), "the words that they confirm");
+    assert_eq!(said(&project), Vec::<String>::new());
+}
+
+#[test]
+fn a_reply_that_chooses_nothing_keeps_nothing() {
+    let project = project();
+    for relayed in [false, true] {
+        if relayed {
+            relay(&project, "2", "Two copies.");
+        }
+        let (file, events, shown) = (project.read(FILE), project.journal().len(), put(&project, ID));
+        for nothing in [None, Some("Not now")] {
+            assert_eq!(project.hook(&reply(&project, &shown, nothing)), None, "{nothing:?}");
+        }
+        for other in ["He should ask Ann first.", "1", "2, two copies", "not yet", "[No preference]"] {
+            let answer = project.hook(&reply(&project, &shown, Some(other))).expect("the agent is told");
+            assert_eq!(answer.get("systemMessage"), None, "{other}");
+            let told = answer["hookSpecificOutput"]["additionalContext"].as_str().unwrap();
+            assert!(told.contains(&format!("question answer {ID} --choice")) && told.contains("--words"), "{told}");
+            assert!(!told.contains(BECAUSE) && !told.to_lowercase().contains("recommend"), "{told}");
+        }
+        assert_eq!((project.read(FILE), project.journal().len()), (file, events));
+    }
+}
+
+/// What the owner read is no longer what their answer would be kept with.
+#[test]
+fn a_question_changed_behind_its_dialog_is_not_answered() {
+    let project = project();
+    let (file, shown) = (project.read(FILE), put(&project, ID));
+    for (from, to) in [("the hall", "the attic"), (SENTENCE, "A book may stand on two shelves.")] {
+        let changed = file.replace(from, to);
+        assert_ne!(changed, file);
+        project.write(FILE, &changed);
+        assert_eq!(project.hook(&reply(&project, &shown, Some("Bob does not find it."))), None);
+        assert_eq!(project.read(FILE), changed);
+    }
+}
+
+#[test]
+fn each_question_that_awaits_the_owner_is_shown() {
+    let project = project();
+    for id in ["answered", "relayed"] {
+        ask(&project, id);
+    }
+    assert_eq!(project.at_terminal(&["question", "answer", "answered"], "", &["2"]).code(), 0);
+    project.ok(&["question", "answer", "relayed", "--choice", "2"]);
+    let shown = project.ok(&["question", "show"]);
+    let ids: Vec<&str> = shown.lines().filter(|line| ["answered", ID, "relayed"].contains(line)).collect();
+    assert_eq!(ids, [ID, "relayed"], "{shown}");
 }
 
 #[test]

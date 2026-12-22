@@ -77,7 +77,8 @@ pub fn known(project: &Project, named: &str) -> Result<Known, Stop> {
     // Two commands may bear one name, such as an assertion that is checked at two scopes.
     let first = verdicts.clone().next().ok_or_else(none)?;
     let verdict = verdicts.find(|verdict| verdict.outcome == Outcome::Failed).unwrap_or(first);
-    let case = case(verdict).map(|case| [vec![breaks(verdict)], case].concat().join("\n"));
+    // Each line is a paragraph, which a dialog keeps apart from the next.
+    let case = case(verdict).map(|case| [vec![breaks(verdict)], case].concat().join("\n\n"));
     let endings = ENDINGS.map(|happens| Ending { happens: happens.into(), says: None });
     let endings = if case.is_some() { endings.into() } else { Vec::new() };
     match verdict.outcome {

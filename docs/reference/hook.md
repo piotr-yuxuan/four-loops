@@ -1,26 +1,29 @@
 # The hook
 
-`four-loops hook claude` answers Claude Code's hooks. Before an agent changes a file, it refuses the
-change of an [entry](entry.md), of its [claims](claims.md) or of what four-loops keeps, since only the
-owner [accepts](acceptance.md) a meaning. Once an edit has added a name, it tells the agent [what the words of that name mean
-here](advice.md), and at the end of its turn it asks about the names that still stand. It gives the project's page of
-concepts to the subagents that start without it. It reads one JSON object on standard input. To refuse, it reads the edit
-and `four-loops.toml` alone. To tell, it also reads the file that was edited and, only when the edit added a name, the
-entries. At the end of a turn it reads [the journal](journal.md) and the files that this names. It never starts Java or
+`four-loops hook claude` answers Claude Code's hooks. Before an agent changes a file, it refuses the change of an
+[entry](entry.md), of its [claims](claims.md) or of what four-loops keeps, since only the owner
+[accepts](acceptance.md) a meaning. Once an edit has added a name, it tells the agent [what the words of that name
+mean here](advice.md), and at the end of its turn it asks about the names that still stand. It gives the project's
+page of concepts to the subagents that start without it. When an agent puts a question of the project to the owner, it
+puts it in the question's own words, and keeps what they answer. It reads one JSON object on standard input. To refuse
+an edit or a shell command, it reads that and `four-loops.toml` alone. To tell, it also reads the file that was edited
+and, only when the edit added a name, the entries. At the end of a turn it reads [the journal](journal.md) and the
+files that this names. For a dialog, it reads the settings, the entries and the questions. It never starts Java or
 git.
 
 ## The events
 
 | `hook_event_name` | Fields read | Answer |
 |---|---|---|
-| `PreToolUse` | `tool_name`, `tool_input`, `cwd` | a refusal, [of an edit](#what-an-editing-tool-is-refused), [of a shell command](#what-a-shell-command-is-refused) or [of the call by which an agent answers](#the-end-of-a-turn), or silence |
+| `PreToolUse` | `tool_name`, `tool_input`, `cwd` | a refusal, [of an edit](#what-an-editing-tool-is-refused), [of a shell command](#what-a-shell-command-is-refused) or [of the call by which an agent answers](#the-end-of-a-turn); [a question](#a-question-that-an-agent-puts); or silence |
 | `PostToolUse` | `tool_name`, `tool_input.file_path`, `tool_response.originalFile`, `cwd` | a context ([below](#what-an-editing-tool-is-told)), or silence |
+| `PostToolUse` of `AskUserQuestion` | `tool_input.questions`, `tool_response.answers`, `session_id`, `cwd` | a notice or a context ([below](#a-question-that-an-agent-puts)), or silence |
 | `SubagentStart` | `agent_type`, `cwd` | the page, for `Explore` and `Plan` ([below](#the-page-that-a-subagent-is-given)) |
 | `Stop` | `session_id`, `cwd` | a request, which keeps the agent at work ([below](#the-end-of-a-turn)), or silence |
 | `SubagentStop` | `session_id`, `agent_id`, `cwd` | the same, for the subagent |
 | any other, `SessionStart` among them | none | silence |
 
-The project is that of the edited file or, for a shell command and a subagent, that of `cwd`, the
+The project is that of the edited file or, for a shell command, a dialog and a subagent, that of `cwd`, the
 process's own folder when it is absent ([where the project is](settings.md#where-the-project-is)). `PostToolUse` also reads
 `session_id` and `agent_id`, for [the journal](journal.md): it keeps each remark that is told, and each proposal that an
 editing tool wrote where none was.
@@ -102,6 +105,23 @@ such as the argument of `bash -c` or what stands in backticks, a folder that hol
 src/run`, nor a script. `four-loops check` finds what it misses: an entry changed in any way awaits the
 owner.
 
+## A question that an agent puts
+
+`AskUserQuestion` is Claude's dialog of choices. In a call of it, a question whose text could be [the id of a
+question](questions.md#what-is-asked), such as `run-ends-once`, names a question of four-loops. Before the dialog
+opens (`PreToolUse`), the call becomes that question alone, [in the words of its
+file](questions.md#in-claudes-dialog): nothing else of what the agent sent is left. Or it is refused, and the reason
+says which of these it is:
+
+- other questions stand beside it: each is put in a dialog of its own;
+- the project, whose folder is named, has no question of that name;
+- the question's file does not read, or the project does not.
+
+Once the owner has replied (`PostToolUse`), [their answer is kept](questions.md#in-claudes-dialog). When they decline
+the dialog, Claude Code sends no `PostToolUse`.
+
+A call in which no text could be an id is the agent's own, and the hook says nothing of it, before or after.
+
 ## The page that a subagent is given
 
 Claude Code starts `Explore` and `Plan` without the project's instructions. For these two, the answer is the text
@@ -135,11 +155,13 @@ Every answer exits with status 0.
 |---|---|
 | refusal | `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"four-loops: <reason>"}}` |
 | context | `{"hookSpecificOutput":{"hookEventName":"<the event>","additionalContext":"four-loops: <text>"}}`, which decides nothing: Claude Code's own permissions apply |
+| question | `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","updatedInput":{"questions":[<the question>]}}}` |
+| notice | `{"systemMessage":"four-loops: <text for the owner>","hookSpecificOutput":{"hookEventName":"PostToolUse","additionalContext":"four-loops: <text for the agent>"}}` |
 | request | `{"decision":"block","reason":"four-loops: <text>"}` |
 | silence | nothing |
 
-When `four-loops.toml` does not read, nothing is refused, so that it can be mended: each edit and each shell command goes through,
-with one line of context that names the problem. A turn then ends in silence.
+When `four-loops.toml` does not read, no edit and no shell command is refused, so that it can be mended: each goes
+through, with one line of context that names the problem. A turn then ends in silence.
 
 An input that is no JSON, or an argument that the command does not know, exits with status 1, the reason on standard error
 and nothing on standard output: Claude Code goes on. The hook never exits with status 2, which Claude Code
