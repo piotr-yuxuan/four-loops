@@ -18,8 +18,8 @@ Throughout the sitting:
   file of `.four-loops/`; never run `four-loops accept` or `four-loops decline`. A proposal of yours that is dropped,
   delete. Work where the project's instructions let you write.
 - **Keep what is settled in the proposals, not in the conversation**: a later sitting has nothing else.
-- **Speak to the owner in their own words**, in short sentences: no Alloy, no name of a type, no term of this skill
-  that you have not explained. Say which sentences are theirs and which are yours.
+- **Speak to the owner in their own words**, in short sentences: no Alloy, no term of this skill unexplained, no type's
+  name but in step 3's table and where you depart from that name. Say which sentences are theirs and which are yours.
 - **With nobody there to answer**, skip the opening question, file those of step 6, say what waits, and stop.
 
 ## 1. Begin with what the owner already says
@@ -55,8 +55,8 @@ ideas with two names (two types with the same fields, one made from the other); 
 
 Read [criteria.md](criteria.md): the form of an entry, the criteria, the moves; and [example.md](example.md). Group
 what people can do by the purpose that it serves: three to nine concepts, which the owner can answer for. Put them in
-one table: concept, purpose, folder, what of today's code it gathers. The folder is `<concepts>/<name>/`, with the
-`concepts` of `four-loops.toml`. Keep the owner's words wherever they serve. Then write the proposals.
+one table: concept, purpose, folder, what of today's code it gathers, by name and file. The folder is
+`<concepts>/<name>/`, with the `concepts` of `four-loops.toml`. Keep the owner's words where they serve. Write the proposals.
 
 ## 4. Check it against the criteria
 
