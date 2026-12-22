@@ -361,6 +361,12 @@ fn asking_gives_the_names_that_hold_the_word() {
     assert!(PAGE.contains(&format!("```text\n{expected}\nand 14 more\n```")));
     // A name is no meaning: the names alone are given of a word that no concept holds.
     assert_eq!(answered("other", &files)[..], ["names that hold it:", "src/report.py:4: other (function)"]);
+    // Twenty are shown at most: these, two of them above, are all that there are.
+    let twenty: String = (0..18).map(|at| format!("fn outcome_{at}() {{}}\n")).collect();
+    files.push(("src/many.rs", None, &twenty));
+    let given = answered("outcome", &files);
+    assert_eq!((given.len(), given.last().unwrap().as_str()), (1 + 1 + 20, "src/many.rs:18: outcome_17 (function)"));
+    files.pop();
     let many: String = (0..32).map(|at| format!("fn outcome_{at}() {{}}\n")).collect();
     files.push(("src/many.rs", None, &many));
     let given = answered("outcomes", &files);
