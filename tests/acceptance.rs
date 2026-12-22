@@ -342,6 +342,46 @@ fn an_open_question_awaits_the_owner_and_passes() {
     assert_eq!(project.check(0), [open, "claims: none", &verdict]);
 }
 
+/// The case met on 22 December 2026: the owner was sent to accept a text that their answer was about to change.
+#[test]
+fn a_question_about_a_concept_comes_before_its_acceptance() {
+    let project = accepted();
+    let last = || project.check(0).pop().unwrap();
+    // The question is about *Shelf*, and another concept awaits the owner.
+    common::ask(&project, "one-shelf");
+    project.write("src/loan/CONCEPT.proposed.md", &entry("Loan"));
+    assert_eq!(last(), passed(&project, "2 await", "accept"));
+    project.write(PROPOSAL, &entry("Shelf").replace("A catalogue.", "A room."));
+    assert_eq!(last(), passed(&project, "3 await", "question answer one-shelf"));
+    // The first of those whose subject awaits, named by its folder as a command names it.
+    for (id, about) in [("a-library", "Library"), ("b-loan", "src/loan"), ("z-loan", "Loan")] {
+        let asked = common::QUESTION.replace("about = \"Shelf\"", &format!("about = \"{about}\""));
+        assert_eq!(project.run(&["question", "ask", id], &asked).code(), 0);
+    }
+    assert_eq!(last(), passed(&project, "6 await", "question answer b-loan"));
+    // One that is answered holds nothing back.
+    for id in ["b-loan", "z-loan", "one-shelf"] {
+        project.ok(&["question", "answer", id, "--choice", "2"]);
+    }
+    assert!(last().ends_with(" && four-loops accept`"), "{}", last());
+}
+
+#[test]
+fn accept_says_that_a_question_about_the_concept_is_open() {
+    let project = accepted();
+    common::ask(&project, "one-shelf");
+    project.write("src/loan/CONCEPT.proposed.md", &entry("Loan"));
+    project.write(PROPOSAL, &entry("Shelf").replace("A catalogue.", "A room."));
+    let run = project.at_terminal(&["accept"], "", &["", ""]);
+    let screen = run.stdout();
+    let open = "A question about it is open, one-shelf: answer it first, since your answer may change this text.\n";
+    let (loan, shelf) = screen.split_once("Shelf, in src/shelf/").expect("Loan comes first");
+    assert!(!loan.contains("A question about it"), "{screen}");
+    assert!(shelf.find(open).is_some_and(|open| open < shelf.find("---- CONCEPT.md").unwrap()), "{screen}");
+    project.ok(&["question", "answer", "one-shelf", "--choice", "2"]);
+    assert!(!accept(&project, &["shelf"], "yes").stdout().contains("A question about it"));
+}
+
 #[test]
 fn the_last_line_of_check_gives_the_command_that_answers_what_awaits() {
     let project = project();
@@ -349,7 +389,7 @@ fn the_last_line_of_check_gives_the_command_that_answers_what_awaits() {
         common::ask(&project, id);
     }
     let last = |status: i32| project.check(status).pop().unwrap();
-    assert_eq!(last(0), passed(&project, "3 await", "accept"));
+    assert_eq!(last(0), passed(&project, "3 await", "question answer one-shelf"));
     // The command answers from any folder, as the line gives it.
     let command = last(0).split('`').nth(1).unwrap().to_owned();
     let run = project.shell(&format!("cd / && {command}"));

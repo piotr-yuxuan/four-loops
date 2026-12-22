@@ -126,7 +126,8 @@ own sentences, which they were not asked about; what is still open. Then what on
 - remove an accepted entry that is to go;
 - answer again, with `four-loops question answer <id>` in the project's folder, each question that the check says was
   answered through an agent: `accept` does not confirm it;
-- run the command that the last line of the check gives whole, `four-loops accept` with its folder.
+- run the command that the last line of the check gives whole, with its folder: `four-loops accept` or, while a
+  question about what waits is open, `four-loops question answer <id>` first.
 
 Say what comes next, and begin none of it unasked: the code moves into its folders one concept at a time,
 `four-loops check` naming what crosses a wall; the old page gives up what the entries hold; the example *Run* goes.

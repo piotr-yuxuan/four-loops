@@ -196,7 +196,8 @@ impl<'p> Matter<'p> {
         }
     }
 
-    /// What the owner is to judge: whether the claims hold, why the concept awaits them, then its text, or, for a
+    /// What the owner is to judge: whether the claims hold, why the concept awaits them, whether a question about it
+    /// is open, then its text, or, for a
     /// proposal over files that stand as they last accepted them, the lines that it changes. An error says why
     /// the concept cannot be put to them.
     fn shown(&self, project: &Project) -> Result<String, String> {
@@ -224,6 +225,11 @@ impl<'p> Matter<'p> {
                 format!("It changed since you accepted it on {since}: {}.\n{gone}", files.join(", "))
             }
         });
+        if let Some(id) = question_answered::open_about(project, found) {
+            shown.push_str(&format!(
+                "A question about it is open, {id}: answer it first, since your answer may change this text.\n"
+            ));
+        }
         let proposed = item.proposal.keys().map(|file| acceptance::proposal_of(file)).collect::<Vec<_>>().join(", ");
         shown.push_str(&match (item.proposal.is_empty(), standing == Standing::Accepted) {
             (true, _) => "This is its whole text.\n".to_owned(),

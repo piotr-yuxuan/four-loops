@@ -102,7 +102,7 @@ impl Checked {
     }
 
     /// Something that awaits the owner, and the arguments of the command that answers it: the last line
-    /// gives the first of these commands.
+    /// gives the first of these commands, unless a question comes before what it asks about.
     fn awaits(&mut self, project: &Project, area: &'static str, message: String, arguments: &str) {
         self.found(Level::Awaiting, area, message);
         self.command.get_or_insert_with(|| terminal::command(&project.root, arguments));
@@ -134,6 +134,10 @@ impl Checked {
             let message = format!("{file} does not read: {reason}: `four-loops accept {key}` mends it");
             self.found(Level::Error, "acceptance", message);
         }
+        // The answer to a question may change the text that waits: it comes before the acceptance of that text.
+        let waiting = project.concepts.iter().filter(|found| found.awaits());
+        let first = waiting.filter_map(|found| question_answered::open_about(project, found)).min();
+        self.command = first.map(|id| terminal::command(&project.root, &format!("question answer {id}")));
         for found in project.concepts.iter().filter(|found| found.awaits() && found.concept.entry.is_ok()) {
             let (name, item) = (&found.item.name, &found.item);
             let within = |files: Vec<String>| {

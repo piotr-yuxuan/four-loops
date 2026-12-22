@@ -134,7 +134,7 @@ $ four-loops check
 awaiting the owner: claim: src/photos/album/CONCEPT.proposed.als:31: CoverIsItsOwn breaks: "The cover of an album is one of its own pictures.", asked in cover-taken-out
 awaiting the owner: question: cover-taken-out, about Album, is open
 ...
-passed; 2 await the owner: `cd '/home/me/photos' && four-loops accept`
+passed; 2 await the owner: `cd '/home/me/photos' && four-loops question answer cover-taken-out`
 ```
 
 ## Write the answer down

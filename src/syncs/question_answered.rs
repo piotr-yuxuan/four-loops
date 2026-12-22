@@ -42,6 +42,14 @@ pub fn left(project: &Project, question: &Question) -> Left {
     sentence.filter(waiting).map_or(Left::Nothing, |sentence| Left::Sentence(sentence.to_owned()))
 }
 
+/// The first open question about a concept, which names it in any of the ways that a command does.
+pub fn open_about<'p>(project: &'p Project, found: &Found) -> Option<&'p str> {
+    let own = |about: &Found| about.concept.folder == found.concept.folder;
+    let open = |question: &Question| question.answer.is_none() && project.concept(&question.about).is_ok_and(own);
+    let mut questions = project.questions.iter();
+    questions.find(|(_, question)| question.as_ref().is_ok_and(open)).map(|(id, _)| id.as_str())
+}
+
 /// Marks as followed each answer whose sentence stands in the text of a concept that the owner accepted just now,
 /// `found` being that concept as it was shown to them. An answer that an agent relayed is followed only
 /// if they were shown its sentence. The project is as it stands after they answered, so that no question

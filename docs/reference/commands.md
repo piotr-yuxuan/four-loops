@@ -85,9 +85,12 @@ It prints, in this order:
 3. One line on the walls, [the counts](walls.md#the-counts) of what was read.
 4. The last line: `passed`, `failed:` with the number of errors, or `undecided:` with the number of
    concepts of which some claim has no verdict. When something awaits the owner, how much follows, with the
-   whole command that answers it, from any folder: `accept` or, when only questions wait, `question
-   answer` with the first of them. A file that is only out of step until the owner accepts an entry
-   is not counted: it asks nothing more of them. Nor is a claim that breaks, which its question counts.
+   whole command that answers it, from any folder: `question answer` with the first open question
+   whose subject awaits the owner too, since the answer may change the text to accept; else `accept`;
+   and, when only questions wait, `question answer` with the first of them. A question's subject is such a
+   concept when it names it [as `accept` does](acceptance.md#accept). A file that is only out of step until
+   the owner accepts an entry is not counted: it asks nothing more of them. Nor is a claim that breaks,
+   which its question counts.
 
 ## page
 
