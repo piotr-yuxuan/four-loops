@@ -7,12 +7,16 @@ yes. The sitting takes about an hour. It works in a new project as in one that h
 The example is a small program in Python, `photos`, which imports folders of pictures and keeps them
 in albums. Agents wrote most of it, and nobody has said yet what its ideas are.
 
+If your project has its concepts already and lacks one, go to [add a concept to a project that has
+some](#add-a-concept-to-a-project-that-has-some).
+
 <!-- The conversation below was written from the skill `concept-design`, not recorded from a session.
 The question was asked, answered and checked with the commands shown, and their output is real. -->
 
 ## Before you begin
 
-Give the project what four-loops needs, from its root. It replaces none of your files:
+If the project has a `four-loops.toml`, this is done: go on to the sitting. Otherwise, give the project what
+four-loops needs, from its root. It replaces none of your files:
 
 ```console
 $ four-loops init python
@@ -28,7 +32,7 @@ Next, start Claude Code here and ask for the skill concept-design: it leads you 
 
 For a project in Rust, it is `four-loops init rust`. Among [what it gives](../reference/template.md) are the settings, which
 say where the concepts are to live, and the two skills of this sitting: `concept-design`, which leads it, and
-`cold-reader`, which reads its outcome. Commit them with the line that `init` prints.
+`cold-reader`, which reads its outcome. Add them to git with the line that `init` prints, then commit.
 
 ## Start the sitting
 
@@ -128,6 +132,36 @@ passed; 3 await the owner: `cd '/home/me/photos' && four-loops accept`
 Run it yourself. It shows you each entry whole, and asks for `yes` or `no`. Read the sentences that
 the agent called its own with the most care: those are the ones that nobody asked you about. Then run
 the `git` line that the command prints at its end, so that your yes is kept.
+
+## Add a concept to a project that has some
+
+Suppose that `photos` has the entries of *Importing* and *Run*, which you accepted some time ago, and that you now
+want to keep pictures in albums. The project needs no `four-loops init` again. Start Claude Code at its root, and
+name the idea as you type the command, with what it is for:
+
+> /concept-design Album: pictures that go together, to find them again
+
+The sitting is the same, but shorter. The agent finds the entries that are there, so it does not ask you for the
+words of the whole project. It reads them, and the code that touches albums. Then it puts to you the cases that the
+new idea leaves open, one at a time, and first those on its edge with the others. When a picture is taken out of its
+last album, does the collection still hold it?
+
+It writes a proposal in a new folder, `src/photos/album/`: `CONCEPT.proposed.md` and, where a sentence can be put to
+the test, `CONCEPT.proposed.als`. It writes one more beside each entry that your answers change. None of the entries that you accepted changes until you say so. You finish [at a
+terminal](#finish-at-a-terminal), as above:
+
+```console
+$ four-loops check
+awaiting the owner: acceptance: Album has a proposal: src/photos/album/CONCEPT.proposed.md
+...
+passed; 1 awaits the owner: `cd '/home/me/photos' && four-loops accept`
+```
+
+After your yes, the page in `AGENTS.md` has a line for *Album*, and the agent may begin on its code.
+
+You may also write the entry yourself, as [a new project in
+Python](../tutorials/a-new-project-in-python.md#write-an-idea-of-your-own) does: a `CONCEPT.md` in a new folder, then
+`four-loops page`, then `four-loops accept`.
 
 ## Next
 

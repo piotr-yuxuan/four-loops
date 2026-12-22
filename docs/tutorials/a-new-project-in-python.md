@@ -506,9 +506,9 @@ $ git commit -q -m "Import the pictures of a folder"
 $ git status --short
 ```
 
-The two files *in no concept's folder* are the command that you have just written and
-`src/photos/__init__.py`, which came with the project and holds nothing but a few words. That is no error. The
-check counts such files because an idea without an entry could be hiding in one, and none is in these.
+The two files *in no concept's folder* are the command that you have just written and `src/photos/__init__.py`,
+which came with the project and holds nothing but a few words. That is no error. The check counts such files
+because an idea without an entry could be hiding in one, and none is in these.
 
 ## The next day
 
@@ -519,6 +519,7 @@ code belongs. When it thinks that a word should change its meaning, it proposes,
 Before you let one in, open `AGENTS.md`, whose first lines are yours to write. Say there in a sentence what
 the program does for somebody. Take out the lines that call *Run* an example, since you have made it your own.
 
-You wrote *Importing* alone, from what you know. For the ideas that come next, sit down with an agent:
-[Find a project's concepts](../how-to/find-a-projects-concepts.md) takes you through it, from its first
-question to your *yes*.
+You wrote *Importing* alone, from what you know. For the idea that comes next, albums perhaps, sit down with
+an agent: [Add a concept to a project that has
+some](../how-to/find-a-projects-concepts.md#add-a-concept-to-a-project-that-has-some) takes you through it, to
+your *yes*.

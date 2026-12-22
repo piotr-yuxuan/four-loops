@@ -26,7 +26,8 @@ first](explanation/concepts-first.md).
 
 - [Install four-loops](how-to/install-four-loops.md)
 - [Find a project's concepts](how-to/find-a-projects-concepts.md): a sitting with an agent, from its first
-  question to your yes.
+  question to your yes; and [add one to a project that has
+  some](how-to/find-a-projects-concepts.md#add-a-concept-to-a-project-that-has-some).
 - [Bring existing code under its concepts, one at a time](how-to/bring-existing-code-under-its-concepts.md)
 - [Mend an import that crosses a wall](how-to/mend-an-import-that-crosses-a-wall.md)
 - [Change what a concept means](how-to/change-what-a-concept-means.md)
