@@ -270,6 +270,24 @@ fn what_came_of_a_claim_is_what_followed_its_break() {
 }
 
 #[test]
+fn a_break_that_several_worktrees_find_counts_once() {
+    let at = |root: &str, what| Event { root: Some(root.into()), ..named(what, "EndsOnce") };
+    let broken = |root| at(root, What::ClaimBroken);
+    let holds = |root| at(root, What::ClaimHolds);
+    let elsewhere = Event { concept: Some("Page".into()), ..broken("/a") };
+    let said = |events: &[Event]| line(&recorded(events), "claims").split(';').next().unwrap().to_owned();
+    assert_eq!(said(&[broken("/a"), broken("/b"), broken("/c")]), "claims: 1 broken, 0 holding again");
+    assert_eq!(said(&[broken("/a"), elsewhere]), "claims: 2 broken, 0 holding again");
+    // Mended in one worktree, then in the others as they receive the change.
+    let mended = [broken("/a"), broken("/b"), holds("/b"), holds("/a")];
+    assert_eq!(said(&mended), "claims: 1 broken, 1 holding again");
+    let again = [mended.as_slice(), &[broken("/c"), broken("/a")]].concat();
+    assert_eq!(said(&again), "claims: 2 broken, 1 holding again");
+    let crossed = [at("/a", What::WallCrossed), at("/b", What::WallCrossed), at("/b", What::WallMended)];
+    assert_eq!(line(&recorded(&crossed), "walls"), "walls: 1 crossed, 1 mended");
+}
+
+#[test]
 fn a_question_counts_once_by_the_last_thing_that_happened_to_it() {
     let asked = |id| named(What::QuestionAsked, id);
     let answer = |id, recommended, replaced| named(answered(recommended, replaced, None), id);
@@ -296,13 +314,17 @@ fn entries_and_walls_are_counted_by_what_happened() {
         What::EntryAccepted,
         What::EntryAccepted,
         What::EntryDeclined,
-        What::WallCrossed,
-        What::WallCrossed,
-        What::WallMended,
     ];
-    let journal = recorded(&whats.map(event));
+    let import = |what, name: &str, file: &str| Event { file: Some(file.into()), ..named(what, name) };
+    let walls = [
+        import(What::WallCrossed, "run::Outcome", "src/a.rs"),
+        import(What::WallCrossed, "run::Outcome", "src/b.rs"),
+        import(What::WallCrossed, "run::Input", "src/b.rs"),
+        import(What::WallMended, "run::Outcome", "src/a.rs"),
+    ];
+    let journal = recorded(&[whats.map(event).as_slice(), &walls].concat());
     assert_eq!(line(&journal, "entries"), "entries: 3 proposed, 2 accepted, 1 declined");
-    assert_eq!(line(&journal, "walls"), "walls: 2 crossed, 1 mended");
+    assert_eq!(line(&journal, "walls"), "walls: 3 crossed, 1 mended");
 }
 
 #[test]

@@ -1,7 +1,7 @@
 //! The journal: what the tool did and what came of it, an event a line, with the owner's marks. The file and what
 //! is shown of it are as `docs/reference/journal.md` gives them.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fmt;
 use std::fs::{self, OpenOptions};
 use std::io::{self, ErrorKind, Write};
@@ -247,7 +247,8 @@ const PARTS: [(&str, &str, Counted); 6] = [
         format!("{proposed} proposed, {accepted} accepted, {declined} declined")
     }),
     ("wall", "walls", |events| {
-        format!("{} crossed, {} mended", count(events, &What::WallCrossed), count(events, &What::WallMended))
+        let (crossed, mended) = broke_and_mended(events, &What::WallCrossed, &What::WallMended);
+        format!("{} crossed, {mended} mended", crossed.len())
     }),
 ];
 
@@ -271,11 +272,26 @@ pub fn counts(events: &[Numbered]) -> Vec<String> {
     PARTS.map(line).into()
 }
 
+/// The first line of each break of a claim, or of each crossing of an import, and how many of them were mended. Each
+/// worktree has lines of its own: a break lasts from the first line that says so, until one says otherwise in any.
+fn broke_and_mended<'a>(events: &'a [Numbered], wrong: &What, right: &What) -> (Vec<&'a Numbered>, usize) {
+    let (mut unmended, mut broke, mut mended) = (HashSet::new(), Vec::new(), 0);
+    for numbered in events {
+        let Event { what, file, name, concept, .. } = &numbered.event;
+        let subject = (file, name, concept);
+        if what == wrong && unmended.insert(subject) {
+            broke.push(numbered);
+        } else if what == right && unmended.remove(&subject) {
+            mended += 1;
+        }
+    }
+    (broke, mended)
+}
+
 /// The claims that broke and those that held again, and what came of each break: the answer to the question that the
 /// claim raised, and an entry of the same concept accepted.
 fn claims(events: &[Numbered]) -> String {
-    let broken: Vec<&Numbered> = events.iter().filter(|numbered| numbered.event.what == What::ClaimBroken).collect();
-    let holding = count(events, &What::ClaimHolds);
+    let (broken, holding) = broke_and_mended(events, &What::ClaimBroken, &What::ClaimHolds);
     let followed = |by: fn(&Event, &Event) -> bool| {
         let since = |broken: &Numbered, later: &Numbered| {
             later.number > broken.number

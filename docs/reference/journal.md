@@ -79,7 +79,8 @@ said why.
 
 `four-loops check` records a claim and an import when they change, and not each time that it runs: a claim that stays
 broken for three days, while the check runs fifty times, is one event. What changed is told from the last line on that claim, or
-on that import in that file, in the same worktree. So a claim that breaks in two worktrees is two events.
+on that import in that file, in the same worktree. So a claim that breaks in two worktrees is two events, which [the
+counts](#what-the-owner-reads) take for one break.
 
 Whoever does what is recorded goes on when the journal cannot be written, without a word: the hook, `ask`, `check`,
 `question`, `accept` and `decline`.
@@ -165,5 +166,10 @@ walls: 0 crossed, 0 mended
 | `questions` | Each question once, by its id and the last thing that happened to it: *open* when it was asked and nothing more. Then, of the answers to a question that had a recommendation, how many chose it, and how many of these replaced another answer after the owner saw it. This second half is left out when there is no such answer. |
 | `entries` | The proposals written, accepted and declined. |
 | `walls` | The crossings that appeared, and those that went. |
+
+A break of a claim, or a crossing of one import in one file, counts once whatever the number of worktrees where a check
+finds it: from the first event that says so, until a check finds in any worktree that the claim holds again, or that the
+crossing is gone. One that is mended in a worktree therefore counts again when a new worktree, made before the
+change reached its branch, finds it once more.
 
 Outside git it prints `no journal: this folder is in no git repository`, with status 0.

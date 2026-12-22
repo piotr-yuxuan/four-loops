@@ -205,6 +205,21 @@ fn a_change_is_told_in_each_worktree_apart() {
 }
 
 #[test]
+fn a_crossing_that_two_worktrees_find_counts_once() {
+    let project = project();
+    project.write("src/shelf/mod.rs", CROSSING);
+    project.commit("Write the project");
+    project.git(&["worktree", "add", "-q", ".worktree/loan", "-b", "loan"]);
+    project.shell("four-loops check; cd .worktree/loan && four-loops check");
+    assert_eq!(whats(&project), ["wall crossed", "wall crossed"]);
+    assert!(project.ok(&["journal"]).contains("\nwalls: 1 crossed, 0 mended\n"));
+    // Mended in the one, while the other still waits for the change.
+    project.write(".worktree/loan/src/shelf/mod.rs", "");
+    project.shell("cd .worktree/loan && four-loops check");
+    assert!(project.ok(&["journal"]).contains("\nwalls: 1 crossed, 1 mended\n"));
+}
+
+#[test]
 fn a_worktrees_removal_loses_no_line() {
     let project = project();
     project.commit("Write the project");
