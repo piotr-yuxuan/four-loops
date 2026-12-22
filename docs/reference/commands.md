@@ -17,10 +17,12 @@ commands, `four-loops <command> --help` gives the options of one, and `four-loop
 | `question show [<id>]` | Shows a question, or each open one, without its recommendation. | [questions](questions.md#show) |
 | `question answer <id> [--choice <choice> [--words <words>]]` | Takes the owner's answer or, with `--choice`, records what they said in conversation. | [questions](questions.md#answer) |
 | `question withdraw <id>` | Removes a question that no longer matters. | [questions](questions.md#withdraw) |
+| `journal` | Shows the owner what each part of four-loops did, and what came of it. | [the journal](journal.md#what-the-owner-reads) |
+| `journal mark <number> <right\|wrong> [<words>]` | Marks an event right or wrong, for the owner. | [the journal](journal.md#a-mark) |
 | `hook claude` | Answers Claude Code's hooks, one event in JSON on standard input. | [the hook](hook.md) |
 
-Three of them are the owner's, need a terminal and refuse without one: `accept`, `decline`, and `question answer` without
-`--choice`. So does `question withdraw`, for a question that holds an answer.
+Four of them are the owner's, need a terminal and refuse without one: `accept`, `decline`, `journal mark`, and `question
+answer` without `--choice`. So does `question withdraw`, for a question that holds an answer.
 
 ## The files that each writes
 
@@ -34,6 +36,9 @@ Paths are from the project's root. A command that is not here writes nothing in 
 | `decline` | | the proposals of the concept |
 | `question ask`, `question answer` | `.four-loops/questions/<id>.toml` | |
 | `question withdraw` | | that file |
+
+`ask`, `keep`, `check`, `accept`, `decline`, `journal mark` and the commands of `question` but `show` also add [what
+happened](journal.md#what-is-recorded) to the journal, which lies in git's own folder and not in the project's tree.
 
 `check`, `accept` and `question ask --claim` may ask Alloy, whose verdicts are kept outside the project, in [the user's
 cache](environment.md).

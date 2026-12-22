@@ -7,7 +7,9 @@ mod common;
 use common::{Project, entry};
 use serde_json::{Value, json};
 
-/// A concept that avoids a word, and its claim that breaks.
+const PAGE: &str = include_str!("../docs/reference/journal.md");
+
+/// What the entry of *Run* says of its words, and claims of *Shelf* that break or hold.
 const RUN: &str = "## Words to use\n\n- outcome\n\n## Words to avoid\n\n- result: say outcome\n\n## What it is not";
 const BREAKS: &str = "sig Shelf {}\nsig Book { on: set Shelf }\nassert OneShelf { all b: Book | lone b.on }\n\
                       check OneShelf for 2\n";
@@ -224,4 +226,104 @@ fn outside_git_nothing_is_recorded() {
     project.ok(&["ask", "result"]);
     project.ok(&["check"]);
     assert!(!project.root().join(".git").exists());
+}
+
+/// The block of the journal's page in this language: its example, then what the example shows.
+fn block(language: &str) -> &'static str {
+    let (_, block) = PAGE.split_once(&format!("```{language}\n")).unwrap();
+    block.split_once("\n```").unwrap().0
+}
+
+#[test]
+fn a_mark_stands_beside_its_event_and_is_counted() {
+    // A repository that is no project of four-loops, with the lines of the page but the mark.
+    let project = Project::new();
+    assert_eq!(project.ok(&["journal"]), "no event yet\n");
+    let example = block("json").rsplit_once('\n').unwrap().0;
+    project.write(".git/four-loops/journal.jsonl", &format!("\n{example}"));
+    let marked = project.at_terminal(&["journal", "mark", "1", "wrong", "The word is", "the server's."], "", &[]);
+    let line = block("text").lines().find(|line| line.starts_with("1  ")).unwrap();
+    assert_eq!(marked.lines(0), [line]);
+    assert_eq!(project.ok(&["journal"]), format!("{}\n", block("text")));
+    let mark = project.journal().pop().unwrap();
+    assert_eq!((&mark["event"], &mark["mark"], mark.get("root")), (&json!(1), &json!("wrong"), None));
+
+    // The last mark counts, with words or not.
+    let line = line.split_once("  wrong").unwrap().0;
+    let marked = project.at_terminal(&["journal", "mark", "1", "right"], "", &[]);
+    assert_eq!(marked.lines(0), [format!("{line}  right")]);
+    assert!(project.ok(&["journal"]).contains("; you marked 1: 1 right, 0 wrong\n"));
+}
+
+#[test]
+fn a_mark_on_no_event_is_refused() {
+    let project = project();
+    project.ok(&["ask", "result"]);
+    project.at_terminal(&["journal", "mark", "1", "right"], "", &[]).lines(0);
+    // The number 2 is that of the first mark.
+    for number in ["2", "99", "0"] {
+        let run = project.at_terminal(&["journal", "mark", number, "right"], "", &[]);
+        let begins = format!("error: no event has the number {number}: ");
+        assert_eq!((run.code(), run.stdout().starts_with(&begins)), (1, true), "{}", run.stdout());
+    }
+    assert_eq!(project.at_terminal(&["journal", "mark", "1", "perhaps"], "", &[]).code(), 2);
+    assert_eq!(whats(&project), ["word asked", "mark"], "nothing more is recorded");
+}
+
+#[test]
+fn an_agent_cannot_mark() {
+    let project = project();
+    project.ok(&["ask", "result"]);
+    let run = project.run(&["journal", "mark", "1", "right"], "");
+    assert_eq!((run.code(), run.stdout()), (1, String::new()));
+    let reason = run.stderr();
+    assert!(reason.starts_with("error: only the owner marks an event, at a terminal: "), "{reason}");
+    assert!(reason.contains(&format!("cd '{}' && four-loops journal mark 1 ", project.root().display())), "{reason}");
+    assert_eq!(whats(&project), ["word asked"]);
+}
+
+/// The owner reads and marks while an agent asks one word after another.
+#[test]
+fn a_mark_made_while_events_arrive_keeps_its_event_and_loses_none() {
+    let project = project();
+    project.ok(&["ask", "the first"]);
+    std::thread::scope(|scope| {
+        scope.spawn(|| project.shell("for i in $(seq 100); do four-loops ask result; done").lines(0));
+        for mark in ["right", "wrong", "right", "wrong"] {
+            let marked = project.at_terminal(&["journal", "mark", "1", mark], "", &[]).lines(0);
+            assert!(marked[0].contains("word asked  the first"), "{marked:?}");
+        }
+    });
+    let shown = project.run(&["journal"], "").lines(0);
+    assert!(shown[0].ends_with(": 101 events"), "{}", shown[0]);
+    assert!(shown.contains(&"words: 101 asked; you marked 1: 0 right, 1 wrong".to_owned()), "{shown:#?}");
+    assert_eq!(project.journal().len(), 105);
+}
+
+#[test]
+fn two_processes_that_write_at_once_lose_no_line() {
+    const EACH: usize = 200;
+    let project = project();
+    // A line longer than a page of memory, which a write in two halves would mix with another.
+    let ask = |word: &str| {
+        let line = format!("for i in $(seq {EACH}); do four-loops ask {word}$(printf %06000d 0) > /dev/null; done");
+        project.shell(&line).lines(0);
+    };
+    std::thread::scope(|scope| ["one", "other"].into_iter().for_each(|word| drop(scope.spawn(move || ask(word)))));
+    let journal = project.journal();
+    let asked = |word: &str| {
+        let word = format!("{word}{}", "0".repeat(6000));
+        journal.iter().filter(|event| event["word"] == word.as_str()).count()
+    };
+    assert_eq!((asked("one"), asked("other"), journal.len()), (EACH, EACH, 2 * EACH));
+}
+
+#[test]
+fn outside_git_there_is_no_journal() {
+    let project = Project::new();
+    std::fs::remove_dir_all(project.root().join(".git")).unwrap();
+    let none = "no journal: this folder is in no git repository";
+    assert_eq!(project.run(&["journal"], "").lines(0), [none]);
+    let run = project.at_terminal(&["journal", "mark", "1", "right"], "", &[]);
+    assert_eq!((run.code(), run.stdout()), (1, format!("error: {none}\n")));
 }

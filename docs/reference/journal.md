@@ -120,11 +120,14 @@ changes.
 A mark is a line like any other, which names its event by the number. The last mark on an event counts. A mark on a
 number that is no event's, such as that of another mark, counts for nothing.
 
-`four-loops journal mark <number> <right|wrong> [<words>]` marks an event. It is the owner's, and needs a terminal.
+`four-loops journal mark <number> <right|wrong> [<words>]` marks an event, and shows it with its mark. It is the owner's: it
+needs a terminal, and [the hook](hook.md#what-a-shell-command-is-refused) refuses it to an agent. It exits 1, with the reason on
+standard error, for a number that is no event's, outside git, and when the journal cannot be read or written.
 
 ## What the owner reads
 
-`four-loops journal` prints the counts, then the last twenty events. For the lines above, it prints:
+`four-loops journal` prints the counts, then the last twenty events, of the git repository in which the current folder lies.
+That need not be a project of four-loops. For the lines above, it prints:
 
 ```text
 since 2026-12-22: 9 events

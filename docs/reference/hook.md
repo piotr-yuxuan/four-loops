@@ -99,7 +99,7 @@ A command names a file from a folder that the hook does not know, as in `cd src/
 CONCEPT.md`. So its place does not count here: a word is one of the owner's files when its last part is
 `CONCEPT.md` or `CONCEPT.als`, or when one of its parts is `.four-loops`.
 
-`four-loops accept` and `four-loops decline` are refused too: they are the owner's. Every command that
+`four-loops accept`, `four-loops decline` and `four-loops journal mark` are refused too: they are the owner's. Every command that
 only reads is silent.
 
 The words of a command are evidence, not prevention. The hook does not read a command inside another,

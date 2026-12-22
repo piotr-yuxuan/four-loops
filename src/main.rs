@@ -6,8 +6,6 @@ mod acceptance;
 mod advice;
 mod claim;
 mod concept;
-// The verb that shows the journal comes with the next commits.
-#[allow(dead_code)]
 mod journal;
 mod page;
 mod question;

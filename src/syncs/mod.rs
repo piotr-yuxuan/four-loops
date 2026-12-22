@@ -9,6 +9,7 @@ mod claude_settings;
 mod command_line;
 mod entry_accepted;
 mod entry_revised;
+mod event_marked;
 mod hook;
 mod project;
 mod question_answered;

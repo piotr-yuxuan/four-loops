@@ -92,10 +92,16 @@ pub fn runs(line: &str, folder: &Path) -> Answer {
             acceptance::proposal_of(claim::FILE),
         ));
     }
-    let mut verbs = commands.iter().filter_map(|command| command.runs("four-loops"));
-    verbs.find(|verb| ["accept", "decline"].contains(verb)).map_or(Answer::Silent, |verb| {
+    let owners = |command: &Simple| match command.runs("four-loops")?[..] {
+        ["accept", ..] => Some("accept"),
+        ["decline", ..] => Some("decline"),
+        ["journal", "mark", ..] => Some("journal mark"),
+        _ => None,
+    };
+    commands.iter().find_map(owners).map_or(Answer::Silent, |verb| {
         Answer::Refused(format!(
-            "only the owner accepts or declines: ask them to run `four-loops {verb}` themselves, at a terminal"
+            "only the owner accepts, declines or marks an event: ask them to run `four-loops {verb}` themselves, at a \
+             terminal"
         ))
     })
 }
