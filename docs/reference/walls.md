@@ -43,6 +43,8 @@ expressions, and among the tokens of a macro, `$crate` included; and `extern cra
 - A path is followed through the files, `name.rs` or `name/mod.rs`, as deep as its names go. It leads to
   the last file found: `crate::run::session::Session` to `src/run/session.rs`. A path that leads to no file
   names what the root holds.
+- A module written in the file with its body, such as `mod tests { ... }`, is one more step for `super`, among the tokens
+  of a macro too.
 - Each name that a tree of `use` brings in is one import, at the line where that name begins.
 
 **In Python**: `import` and `from ... import`, wherever they stand, relative ones and those under

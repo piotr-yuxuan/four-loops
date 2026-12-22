@@ -112,7 +112,9 @@ impl Reader<'_> {
         }
         for (at, token) in tokens.iter().enumerate() {
             if ["token_tree", "token_repetition"].contains(&token.kind()) {
-                self.tokens(*token, module);
+                // A module written among the tokens is one more step, as it is outside them.
+                let inner = (at > 1 && kind(at - 2) == "mod").then(|| [module, &[self.word(tokens[at - 1])]].concat());
+                self.tokens(*token, inner.as_deref().unwrap_or(module));
             }
             if !BEGINNINGS.contains(&self.word(*token).as_str()) || kind(at.wrapping_sub(1)) == "::" {
                 continue;

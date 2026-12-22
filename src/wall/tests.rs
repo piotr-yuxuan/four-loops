@@ -116,6 +116,18 @@ fn a_path_in_a_macros_argument_is_found() {
 }
 
 #[test]
+fn a_module_written_in_a_macro_is_one_more_step() {
+    // From a module of the file `src/importing/mod.rs`, one `super` leads to *importing*, two to the crate's root.
+    let uses = "use super::*; use super::Session; use super::super::run;";
+    for text in [
+        format!("macro_rules! m {{\n    ($($name:ident),*) => {{ $(\n        mod $name {{ {uses} }}\n    )* }};\n}}\n"),
+        format!("cfg_if! {{\n    if #[cfg(test)] {{\n        mod tests {{ {uses} }}\n    }}\n}}\n"),
+    ] {
+        assert_eq!(crossings("src", &RUST, "src/importing/mod.rs", &text), ["3 super::super::run"], "{text}");
+    }
+}
+
+#[test]
 fn an_item_held_by_the_crates_root_crosses() {
     assert_eq!(rust("use crate::Outcome;\n"), ["1 crate::Outcome"]);
     assert_eq!(rust("fn f() { crate::in_parallel() }\n"), ["1 crate::in_parallel"]);
