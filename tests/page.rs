@@ -84,7 +84,7 @@ fn page_mends_what_is_out_of_step() {
     let whole = project.read(HOST);
     assert!(whole.contains(&format!("\n\n{LOAN}\n{SHELF}\n<!-- /four-loops:page -->\n")), "by folder: {whole}");
     edit(&project, HOST, "keep books", "keep papers");
-    project.write(FOLDER_FILE, "Mind the books.\n");
+    remove(&project, FOLDER_FILE);
     assert_eq!(project.ok(&["page"]), format!("written: {HOST}\nwritten: {FOLDER_FILE}\n"));
     assert_eq!((project.read(HOST), said(&project, 0)), (whole, vec![]));
     assert!(!project.ok(&["page"]).contains("written: "), "nothing is left to write");
@@ -189,6 +189,43 @@ fn a_folders_file_edited_by_hand_is_out_of_step() {
     assert_eq!(said(&project, 1), [stale(FOLDER_FILE)]);
     remove(&project, FOLDER_FILE);
     assert_eq!(said(&project, 1), [stale(FOLDER_FILE)]);
+}
+
+#[test]
+fn a_folders_file_that_somebody_wrote_is_replaced_once_git_holds_it() {
+    let project = accepted();
+    let whole = project.read(FOLDER_FILE);
+    remove(&project, HOST);
+    project.write(FOLDER_FILE, "Mind the books.\n");
+    project.commit("Say what to mind");
+    project.write(FOLDER_FILE, "Mind the books, and the shelves.\n");
+    let refused = || {
+        let run = project.run(&["page"], "");
+        assert_eq!((run.code(), run.stdout()), (1, String::new()));
+        assert!(run.stderr().contains(&format!("{FOLDER_FILE} ")), "{}", run.stderr());
+        assert_eq!(project.read(FOLDER_FILE), "Mind the books, and the shelves.\n");
+        assert!(!project.root().join(HOST).exists(), "nothing at all is written");
+    };
+    refused();
+    project.write(".gitignore", "CLAUDE.md\n");
+    refused();
+    project.git(&["add", "--force", FOLDER_FILE]);
+    assert_eq!(project.ok(&["page"]), format!("written: {HOST}\nwritten: {FOLDER_FILE}\n"));
+    assert_eq!(project.read(FOLDER_FILE), whole);
+    // What four-loops wrote says itself that an edit is lost.
+    project.write(FOLDER_FILE, &format!("{whole}Mind the books.\n"));
+    assert_eq!(project.ok(&["page"]), format!("written: {FOLDER_FILE}\n"));
+}
+
+#[test]
+fn accept_keeps_a_folders_file_that_git_does_not_hold() {
+    let project = accepted();
+    project.concept("late", &entry("Late loan"), None);
+    project.write("src/late/CLAUDE.md", "Mind the late ones.\n");
+    let screen = accept(&project, &["yes"]);
+    assert!(screen.contains("Accepted: Late loan.") && screen.contains("src/late/CLAUDE.md "), "{screen}");
+    assert_eq!(project.read("src/late/CLAUDE.md"), "Mind the late ones.\n");
+    assert_eq!(said(&project, 1), [stale(HOST), stale("src/late/CLAUDE.md")]);
 }
 
 #[test]

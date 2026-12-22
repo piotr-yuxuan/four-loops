@@ -4,11 +4,10 @@
 
 use std::collections::BTreeSet;
 use std::path::Path;
-use std::process::Command;
 
 use super::check::{Checked, NOT_CHECKED};
 use super::command_line::Stop;
-use super::project::{Found, Gone, Project, SETTINGS};
+use super::project::{Found, Gone, Project, SETTINGS, git};
 use super::{entry_revised, question_answered, terminal};
 use crate::acceptance::{self, Said, Standing};
 use crate::concept;
@@ -369,12 +368,6 @@ impl Changed {
         println!("\nThis line keeps it in git, without which no other worktree has it:\n");
         terminal::show(&format!("{add}{commit}\n"));
     }
-}
-
-/// What git answers in a folder; none when it fails, as it does outside a repository.
-fn git(folder: &Path, arguments: &[&str]) -> Option<String> {
-    let output = Command::new("git").arg("-C").arg(folder).args(arguments).output().ok()?;
-    output.status.success().then(|| String::from_utf8_lossy(&output.stdout).into_owned())
 }
 
 /// A line for each other worktree of the repository in which something awaits the owner, with the command

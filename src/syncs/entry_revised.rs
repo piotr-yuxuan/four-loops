@@ -43,21 +43,30 @@ pub fn page(project: &Project) -> Result<u8, Stop> {
 }
 
 /// Writes each file made from the entries that is not what they give, removes what they give no more, and gives
-/// these files. It changes none at all while an entry does not read, or while the marks of the page are no pair.
+/// these files. It changes none at all while an entry does not read, while the marks of the page are no pair, or
+/// while a text that somebody wrote would be lost.
 pub fn write(project: &Project) -> Result<Mended, Stop> {
-    let mut problems = Vec::new();
-    for found in &project.concepts {
+    let unread = |found: &Found| -> String {
+        let problems = found.written.iter().filter_map(|entry| entry.as_ref().err()).flatten();
         let file = format!("{}/{}", found.concept.folder, concept::FILE);
-        let unread = found.written.iter().filter_map(|entry| entry.as_ref().err()).flatten();
-        problems.extend(unread.map(|problem| format!("\n{file}:{}: {}", problem.line, problem.message)));
-    }
+        problems.map(|problem| format!("\n{file}:{}: {}", problem.line, problem.message)).collect()
+    };
+    let problems: String = project.concepts.iter().map(unread).collect();
     if !problems.is_empty() {
-        return Err(Stop::Refused(format!("nothing is written while an entry does not read:{}", problems.concat())));
+        return Err(Stop::Refused(format!("nothing is written while an entry does not read:{problems}")));
     }
     let host = host(project);
     let text = project.text(&host)?.unwrap_or_default();
     let put = words(project).put(&text);
     let put = put.map_err(|mark| Stop::Refused(format!("nothing is written: {host}:{}: {mark}", mark.line)))?;
+    let lost =
+        |file: &String| matches!(project.text(file), Ok(Some(text)) if page::by_hand(&text)) && !project.in_git(file);
+    if let Some(file) = folder_files(project).map(|(_, file)| file).find(lost) {
+        return Err(Stop::Refused(format!(
+            "nothing is written: {file} holds a text that would be lost, since git does not hold it: move what it says \
+             into the entry or into {host}, and remove it, or commit it"
+        )));
+    }
     let mut files = vec![(host, put)];
     files.extend(folder_files(project).map(|(_, file)| (file, page::folder_file(concept::FILE))));
     let (walls, _) = walls(project)?;
