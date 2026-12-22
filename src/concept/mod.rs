@@ -215,7 +215,9 @@ fn misplaced(title: &Section, sections: &[Section]) -> Vec<Problem> {
         found(line.number, "text before the first section: move it into the section that it belongs to".into());
     }
     // Such as `**State**`: it would pass for text of the section above it, and take with it all that it heads.
-    let disguised = sections.iter().flat_map(|section| &section.body).filter(|line| !line.fenced).filter_map(|line| {
+    let text = |line: &&Line| line.fenced || begun(line.text.trim_start()).is_some();
+    let lines = sections.iter().flat_map(|section| &section.body).filter(|line| !text(line));
+    let disguised = lines.filter_map(|line| {
         let bare = line.text.trim_matches(|c: char| c.is_whitespace() || ['#', '*', '_', ':'].contains(&c));
         let (known, _) = SECTIONS.iter().find(|(known, _)| bare.eq_ignore_ascii_case(known))?;
         Some((line.number, format!("`{}` is no heading: write `## {known}`", line.text.trim())))
@@ -244,6 +246,11 @@ fn misplaced(title: &Section, sections: &[Section]) -> Vec<Problem> {
     problems
 }
 
+/// What a line that begins a bullet says after its mark.
+fn begun(line: &str) -> Option<&str> {
+    line.strip_prefix(['-', '*']).filter(|rest| rest.is_empty() || rest.starts_with([' ', '\t']))
+}
+
 /// Reads each bullet of a section of words, marks and layout aside, and adds a problem for each that
 /// does not read and for each line that is in none.
 fn bullets<T>(
@@ -254,13 +261,9 @@ fn bullets<T>(
     let mut bullets: Vec<(usize, String)> = Vec::new();
     let lines = section.map(|section| section.body.as_slice()).unwrap_or_default();
     for &Line { number, text, .. } in lines.iter().filter(|line| !line.text.trim().is_empty()) {
-        let begun = |text: &str| {
-            let rest = text.strip_prefix(['-', '*'])?;
-            (rest.is_empty() || rest.starts_with([' ', '\t'])).then(|| rest.to_owned())
-        };
         let goes_on = text.starts_with([' ', '\t']) && begun(text.trim_start()).is_none();
         match (begun(text), bullets.last_mut()) {
-            (Some(rest), _) => bullets.push((number, rest)),
+            (Some(rest), _) => bullets.push((number, rest.to_owned())),
             (None, Some((_, bullet))) if goes_on => bullet.push_str(text),
             // What is wrong with a line is said once.
             _ if problems.iter().any(|problem| problem.line == number) => {}
@@ -526,6 +529,7 @@ mod tests {
             ("## Words to avoid", "**Words to avoid**"),
             ("## Words to avoid", "##Words to avoid"),
             ("## Words to avoid", "__words to avoid:__"),
+            ("## Words to avoid", "*Words to avoid*"),
             ("## Words to use", "Words to use\n------------"),
         ] {
             let text = example().replacen(heading, written, 1);
@@ -539,6 +543,10 @@ mod tests {
         }
         let fenced = example().replacen("- For each run", "```\n**State**\n##State\n```\n\n- For each run", 1);
         assert!(Entry::read(&fenced).unwrap().state.contains("**State**"));
+        for (first, text) in [("- outcome", "* state"), ("- For each run", "* state\n  * *actions*\n- For each run")] {
+            let bulleted = example().replacen(first, text, 1);
+            assert!(Entry::read(&bulleted).is_ok(), "a bullet may be the name of a section: {text}");
+        }
         let said = example().replacen("A run ends once.", "A run ends once: that is its **state**.", 1);
         assert!(Entry::read(&said).is_ok(), "a sentence may hold the name of a section");
     }

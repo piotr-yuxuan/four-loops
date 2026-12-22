@@ -68,7 +68,8 @@ never bear the same name, whatever its case.
 The sections come in any order. Each is there once and holds something. Their headings are written
 as above, after `##`, capitals included. No other heading is read, of whatever level: a section has
 no section of its own. A line that holds the name of a section and nothing else is no text of the section above it, but a
-heading written wrong, such as `**State**` or `##State`. Inside a fenced block, both are text.
+heading written wrong, such as `**State**` or `##State`. In a bullet, such as `* state`, and inside a fenced block, it is
+text.
 
 ## The words
 
