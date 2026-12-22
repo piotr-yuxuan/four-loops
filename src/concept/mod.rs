@@ -25,7 +25,7 @@ const DONE_HERE: &str = "Done here and nowhere else";
 
 /// What an entry says, as far as something here asks for it: the text holds the rest. Each section keeps its
 /// Markdown, without the blank lines around it.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone)]
 pub struct Entry {
     /// The title, which is the concept's name.
     pub name: String,
