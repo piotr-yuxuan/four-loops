@@ -43,6 +43,11 @@ pub fn position(name: &[String], phrase: &[String]) -> Option<(usize, bool)> {
     })
 }
 
+/// Whether two phrases, given by their words, are one, the last word in either number.
+pub fn same(one: &[String], other: &[String]) -> bool {
+    one.len() == other.len() && (position(one, other).is_some() || position(other, one).is_some())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

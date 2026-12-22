@@ -242,6 +242,14 @@ fn names_of_the_same_words_are_told_once() {
     added.insert(0, Name::of(Path::new("src/layer.rs")).unwrap());
     let given = remarks(&items(), edited("src/layer.rs", Place::Elsewhere), &added);
     assert_eq!(given.iter().map(|remark| remark.name.as_str()).collect::<Vec<_>>(), ["layer"]);
+    // A module in the plural that holds its type in the singular, or the other way round.
+    for (module, name) in [("layers", "Layer"), ("layer", "Layers"), ("run_statuses", "RunStatus")] {
+        let added = Language::Rust.names(&format!("mod {module} {{}}\nstruct {name};\n"));
+        let given = remarks(&items(), edited("src/a.rs", Place::Elsewhere), &added);
+        assert_eq!(given.iter().map(|remark| remark.name.as_str()).collect::<Vec<_>>(), [module]);
+    }
+    let added = Language::Rust.names("struct Layer;\nstruct WallLayer;\nstruct LayerWall;\n");
+    assert_eq!(remarks(&items(), edited("src/a.rs", Place::Elsewhere), &added).len(), 3, "other words, other names");
 }
 
 #[test]

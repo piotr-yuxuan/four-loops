@@ -1,11 +1,10 @@
 //! Advice: what a word means here, told to an agent when it asks and when it names something. It speaks as
 //! `docs/reference/advice.md` says, of items that have words and a folder, and it refuses nothing.
 
-use std::collections::BTreeSet;
 use std::fmt;
 use std::path::Path;
 
-use crate::shared::name::{position, words};
+use crate::shared::name::{position, same, words};
 use crate::shared::sentence;
 use crate::shared::source::{Kind, Name};
 
@@ -197,13 +196,14 @@ pub fn remarks(items: &[Item], edited: Edited, added: &[Name]) -> Vec<Remark> {
     let folder = if within { file.parent().unwrap_or(file).to_owned() } else { file.with_extension("") };
     let mut declared = items.iter().map(|item| item.folder.as_str()).chain([edited.syncs, edited.shared]);
     let declared = declared.any(|declared| folder == Path::new(declared));
-    let mut told = BTreeSet::new();
+    let mut told: Vec<Vec<String>> = Vec::new();
     let mut remarks = Vec::new();
     for name in added.iter().filter(|name| name.kind != Kind::Function) {
         let phrase = words(&name.name);
-        if !(declared && name.kind == Kind::File) && told.insert(phrase.clone()) {
+        if !(declared && name.kind == Kind::File) && !told.iter().any(|earlier| same(earlier, &phrase)) {
             let meanings = items.iter().filter_map(|item| meant(item, &phrase)).filter(speaks);
             remarks.extend(meanings.map(|meaning| meaning.remark(name, edited)));
+            told.push(phrase);
         }
     }
     remarks.sort_by_key(|remark| !remark.avoided);
@@ -233,11 +233,7 @@ fn near<'a>(items: &'a [Item], given: &[String], least: usize) -> Vec<&'a Item> 
         texts.flat_map(|text| words(text)).collect()
     };
     let held: Vec<(&Item, Vec<String>)> = items.iter().map(|item| (item, holds(item))).collect();
-    // One word in either number.
-    let same = |one: &String, other: &String| {
-        let (one, other) = (std::slice::from_ref(one), std::slice::from_ref(other));
-        position(one, other).or_else(|| position(other, one)).is_some()
-    };
+    let same = |one: &String, other: &String| same(std::slice::from_ref(one), std::slice::from_ref(other));
     let mut shared = vec![0; items.len()];
     for (at, word) in given.iter().enumerate() {
         let holders: Vec<usize> =
