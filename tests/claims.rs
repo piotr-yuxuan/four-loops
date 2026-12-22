@@ -422,6 +422,24 @@ fn several_concepts_start_one_jvm() {
     assert_eq!((run.code(), java.starts()), (0, 1), "{}\n{}", run.stdout(), run.stderr());
 }
 
+/// The line on the claims is about those of all the concepts: the checks that passed, among all, and Alloy's time.
+#[test]
+fn the_line_on_the_claims_adds_up_every_concept() {
+    let project = project("sig Shelf {}\n", "");
+    let counts = || {
+        let line = summary(&project.run(&["check"], ""));
+        let numbers = line.split(' ').filter_map(|word| word.parse::<usize>().ok()).collect::<Vec<_>>();
+        let [passed, checks, milliseconds] = numbers[..] else { panic!("three numbers: {line}") };
+        assert!(milliseconds > 0, "{line}");
+        (passed, checks)
+    };
+    let (passed, checks) = counts();
+    assert!(checks > 0 && passed == checks, "{passed} of {checks}");
+    project.concept("loan", &common::entry("Loan"), Some("sig Loan {}\nassert Kept { some Loan }\ncheck Kept\n"));
+    let (passed, of_both) = counts();
+    assert!(of_both > checks + 1 && passed == of_both - 1, "{passed} of {of_both}, one of which breaks");
+}
+
 #[test]
 fn an_unchanged_project_starts_none() {
     let project = project("sig Shelf {}\n", "");
@@ -713,6 +731,14 @@ fn a_claim_that_does_not_break_is_not_asked() {
         assert_eq!(ask(claim).code(), status, "{claim}: {}", ask(claim).stderr());
     }
     assert!(!project.root().join(".four-loops/questions").exists());
+}
+
+/// It breaks when any of its checks does, such as the larger of two scopes.
+#[test]
+fn a_claim_checked_at_two_scopes_is_asked_when_it_breaks_at_one() {
+    let project = project("sig A {}\nassert Few { lone A }\ncheck Few for 1\ncheck Few for 3\n", "");
+    project.run(&["question", "ask", "few", "--claim", "shelf.Few"], "").lines(0);
+    assert!(project.read(".four-loops/questions/few.toml").contains("Few breaks"));
 }
 
 /// Each file stops the check before its claims, whose names say nothing yet: the refusal gives the reason.
