@@ -147,8 +147,8 @@ new idea leaves open, one at a time, and first those on its edge with the others
 last album, does the collection still hold it?
 
 It writes a proposal in a new folder, `src/photos/album/`: `CONCEPT.proposed.md` and, where a sentence can be put to
-the test, `CONCEPT.proposed.als`. It writes one more beside each entry that your answers change. None of the entries that you accepted changes until you say so. You finish [at a
-terminal](#finish-at-a-terminal), as above:
+the test, `CONCEPT.proposed.als`. It writes one more beside each entry that your answers change. None of the entries
+that you accepted changes until you say so. You finish [at a terminal](#finish-at-a-terminal), as above:
 
 ```console
 $ four-loops check
