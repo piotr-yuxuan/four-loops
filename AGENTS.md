@@ -75,7 +75,7 @@ owner's McCabe limit of 10; a flat dispatch of the command line's verbs is the o
 
 Try a command of four-loops in a scratch project under `/var/tmp`, never by `cargo run -- <command>`
 here, which would act on this repository. Two are for this repository: `make concepts` runs `check`, which
-writes nothing, and `cargo run --locked -- page` writes again what `check` finds out of step.
+writes nothing in the tree, and `cargo run --locked -- page` writes again what `check` finds out of step.
 
 ## Tools, and when to use each
 
@@ -170,9 +170,10 @@ src/wall/            Wall: where a file lies, whether it may import another, the
 src/wall/rust.rs     the imports of a source in Rust; `python.rs`, of one in Python
 src/wall/configuration.rs
                      the walls written for ast-grep and for import-linter
-src/advice/          Advice: what an item says of a word, asked or held by a name that an edit adds, and the
-                     items nearest to a new type
-src/journal/         Journal: its entry, without code yet
+src/advice/          Advice: what an item says of a word, asked or held by a name that an edit adds, the
+                     items nearest to a new type, and what is asked of the remarks that still stand
+src/journal/         Journal: an event a line, appended and read, the owner's marks, the remarks that have no
+                     end yet, the counts by part
 src/syncs/           the synchronizations, one file per reaction: `check.rs`, all that is wrong
                      with a project's concepts and what awaits the owner; `project.rs`, its
                      settings, its concepts as proposed and as accepted, and its questions, read
@@ -183,6 +184,9 @@ src/syncs/           the synchronizations, one file per reaction: `check.rs`, al
                      `agent_edits_entry.rs`, the edits and the commands that an agent is refused;
                      `agent_names_something.rs`, `ask`, and what an agent is told of the names that an
                      edit adds;
+                     `turn_ends.rs`, the remarks that still stand at the end of a turn, and `keep`;
+                     `recorded.rs`, the one way to the journal, and what a check finds changed;
+                     `event_marked.rs`, `journal`, read and marked by the owner;
                      `subagent_starts.rs`, the page given to a subagent; `template.rs`, `init`, what a
                      project is given; `claude_settings.rs`, what Claude Code's settings of a
                      project lack; `hook.rs`, Claude Code's protocol alone; `shell.rs`, the
@@ -190,7 +194,7 @@ src/syncs/           the synchronizations, one file per reaction: `check.rs`, al
                      owner's prompt; `command_line.rs`, the verbs
 src/shared/          values without meaning: days, digests, paths, lines typed, sentences, files read,
                      found and written, the words of names, the syntax trees of sources and the names
-                     at their top level
+                     at their top level, where git keeps a repository
 template/            what `four-loops init` gives a project, embedded in the binary by `build.rs` and
                      `src/syncs/template.rs`: `common/` to each; `new/`, and `rust/` or `python/`, to
                      one without sources. A name ends in `.tmpl`, and `dot-` begins one that begins

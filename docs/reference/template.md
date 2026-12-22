@@ -66,14 +66,17 @@ hide a part of the language from its own code:
 
 | Key | Holds |
 |---|---|
-| `permissions.allow` | the commands that an agent runs without asking and that decide nothing: `four-loops check`, `page`, and `question ask`, `show` and `answer` |
-| `permissions.deny` | what only the owner does: `Edit(**/<concepts>/**/CONCEPT.md)`, `Edit(**/<concepts>/**/CONCEPT.als)`, `Edit(**/.four-loops/**)`, `Bash(four-loops accept*)`, `Bash(four-loops decline*)` |
+| `permissions.allow` | the commands that an agent runs without asking and that decide nothing: `four-loops check`, `page`, `ask`, `keep`, and `question ask`, `show` and `answer` |
+| `permissions.deny` | what only the owner does: `Edit(**/<concepts>/**/CONCEPT.md)`, `Edit(**/<concepts>/**/CONCEPT.als)`, `Edit(**/.four-loops/**)`, `Bash(four-loops accept*)`, `Bash(four-loops decline*)`, `Bash(four-loops journal mark*)` |
 | `hooks.PreToolUse` | [the hook](hook.md), `four-loops hook claude`, for `Edit`, `Write`, `MultiEdit`, `NotebookEdit` and `Bash` |
 | `hooks.SubagentStart` | the same command, for `Explore` and `Plan` |
+| `hooks.Stop`, `hooks.SubagentStop` | the same command, with no matcher |
 
 The deny rules begin with `**/` so that they also cover the worktrees that lie in the project. Without `question ask`
 among what is allowed, Claude Code would show the owner that command, and in it the recommendation that they are to see only
-after they have answered.
+after they have answered. Without `keep`, the owner would have to approve each reason that an agent gives [at the end of
+its turn](advice.md#at-the-end-of-a-turn). Claude Code applies what is allowed once the owner has said that they trust the
+folder.
 
 A file that exists keeps all that it holds, its keys in their order, and gets what it lacks after that. A rule is there
 when its text is. The hook of an event is there when the entries that run `four-loops hook claude` name, in their

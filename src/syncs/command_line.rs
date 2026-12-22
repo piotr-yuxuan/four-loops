@@ -6,7 +6,11 @@ use clap::{Parser, Subcommand, ValueEnum};
 
 use super::check::Checked;
 use super::project::Project;
-use super::{agent_names_something, entry_accepted, entry_revised, hook, question_answered, template, terminal};
+use super::{
+    agent_names_something, entry_accepted, entry_revised, event_marked, hook, question_answered, recorded, template,
+    terminal, turn_ends,
+};
+use crate::journal::Mark;
 use crate::shared::source::Language;
 
 #[derive(Parser)]
@@ -32,6 +36,13 @@ enum Command {
         #[arg(value_name = "WORD")]
         phrase: Vec<String>,
     },
+    /// Say why a name stays, on which you were given a remark
+    Keep {
+        /// The name, as the remark gives it
+        name: String,
+        /// Why it stays, between single quotes
+        why: String,
+    },
     /// Write again what is made from the entries: the page, the folders' files, the walls' configuration
     Page,
     /// Accept, as the owner and at a terminal, what awaits you: `yes` or `no` after each text
@@ -47,6 +58,11 @@ enum Command {
     /// Bring the owner a decision that is theirs, and keep their answer
     #[command(subcommand)]
     Question(Verb),
+    /// Show what each part of four-loops did, and what came of it
+    Journal {
+        #[command(subcommand)]
+        judge: Option<Judge>,
+    },
     /// Answer a coding agent's hook: one event in JSON on standard input
     Hook { agent: Agent },
 }
@@ -83,6 +99,19 @@ enum Verb {
     },
     /// Remove a question that no longer matters
     Withdraw { id: String },
+}
+
+/// How the owner judges what the journal shows.
+#[derive(Subcommand)]
+enum Judge {
+    /// Mark an event right or wrong, as the owner and at a terminal
+    Mark {
+        /// The number of the event, as the journal shows it
+        number: usize,
+        mark: Mark,
+        /// Why, in your own words
+        words: Vec<String>,
+    },
 }
 
 /// Why a command stops before its end.
@@ -124,11 +153,14 @@ fn obey(command: Command) -> Result<u8, Stop> {
     match command {
         Command::Init { language } => template::init(language),
         Command::Check { fresh } => {
-            let checked = Checked::of(&Project::here()?, fresh);
+            let project = Project::here()?;
+            let checked = Checked::of(&project, fresh);
             terminal::show(&checked.to_string());
+            recorded::changes(&project.root, &checked);
             Ok(checked.status())
         }
         Command::Ask { phrase } => agent_names_something::ask(&Project::here()?, &phrase.join(" ")),
+        Command::Keep { name, why } => turn_ends::keep(&Project::here()?, &name, &why),
         Command::Page => entry_revised::page(&Project::here()?),
         Command::Accept { concept } => entry_accepted::accept(&Project::here()?, concept.as_deref()),
         Command::Decline { concept } => entry_accepted::decline(&Project::here()?, &concept),
@@ -139,6 +171,10 @@ fn obey(command: Command) -> Result<u8, Stop> {
             None => question_answered::answer(&Project::here()?, &id),
         },
         Command::Question(Verb::Withdraw { id }) => question_answered::withdraw(&Project::here()?, &id),
+        Command::Journal { judge: None } => event_marked::show(),
+        Command::Journal { judge: Some(Judge::Mark { number, mark, words }) } => {
+            event_marked::mark(number, mark, Some(words.join(" ")).filter(|words| !words.is_empty()))
+        }
         Command::Hook { agent: Agent::Claude } => hook::claude().map(|()| 0).map_err(Stop::Refused),
     }
 }

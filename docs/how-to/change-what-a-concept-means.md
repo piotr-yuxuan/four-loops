@@ -68,7 +68,8 @@ Accepted: Importing.
 The proposal takes the place of the entry, and the page in `AGENTS.md` is written again if the
 concept's line has changed.
 
-**To decline**, type `no`. Say why, and tell the agent too, since no file keeps a refusal:
+**To decline**, type `no`. Say why, and tell the agent too: your reason is kept in [the
+journal](find-out-whether-it-helps.md) alone, which it does not read.
 
 ```console
 > no, say it without speaking of the camera

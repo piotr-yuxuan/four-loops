@@ -92,8 +92,8 @@ four-loops is built as it asks you to build: eight concepts, each in a folder of
 | [Claim](src/claim/CONCEPT.md) | find where a definition is at odds with itself, before code is built on it |
 | [Question](src/question/CONCEPT.md) | bring you a decision in the form in which you decide best, and keep your answer |
 | [Acceptance](src/acceptance/CONCEPT.md) | keep the meaning yours: a text counts as you last accepted it |
-| [Advice](src/advice/CONCEPT.md), to come | tell an agent what a word means here, at the moment it names something |
-| [Journal](src/journal/CONCEPT.md), to come | let you know whether the tool helps, from what happened |
+| [Advice](src/advice/CONCEPT.md) | tell an agent what a word means here, at the moment it names something |
+| [Journal](src/journal/CONCEPT.md) | let you know whether the tool helps, from what happened |
 
 [How the parts work together](docs/explanation/how-the-parts-work-together.md) follows them through one edit of the code
 and one change of meaning. [Every page of the documentation](docs/index.md) is listed in one place; `make book` makes a book of

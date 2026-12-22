@@ -172,6 +172,12 @@ impl Question {
         self.endings[ending].says.as_deref()
     }
 
+    /// Whether an answer takes the ending that was recommended; none when nothing was.
+    pub fn follows_recommendation(&self, answer: &Answer) -> Option<bool> {
+        let Recommendation { ending, .. } = self.recommendation.as_ref()?;
+        Some(answer.choice.to_string() == ending.to_string())
+    }
+
     /// What the owner is shown before they answer: the case and its endings, and nothing that tells which
     /// one the asker would choose, not even that they would choose one.
     pub fn before(&self) -> String {
@@ -203,15 +209,20 @@ impl Said {
     }
 }
 
-impl fmt::Display for Answer {
+impl fmt::Display for Choice {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        let choice = match self.choice {
+        f.write_str(match self {
             Choice::First => "1",
             Choice::Second => "2",
             Choice::Neither => "neither",
-        };
+        })
+    }
+}
+
+impl fmt::Display for Answer {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         let relayed = if self.relayed { ", through an agent" } else { "" };
-        write!(f, "{choice}, on {}{relayed}", self.on)?;
+        write!(f, "{}, on {}{relayed}", self.choice, self.on)?;
         self.words.iter().try_for_each(|words| write!(f, ": \"{words}\""))
     }
 }
