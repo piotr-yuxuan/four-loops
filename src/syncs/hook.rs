@@ -22,17 +22,12 @@ pub fn claude() -> Result<(), String> {
     let known = |key: &str| Some(given(key).to_owned()).filter(|text| !text.is_empty());
     // An event of the journal, by the session and the subagent that Claude Code names.
     let event_of = |what| Event { session: known("session_id"), agent: known("agent_id"), ..recorded::event(what) };
-    let left = |before: Option<&str>| after(given("tool_name"), &input["tool_input"], before);
-    let edits = |file: &str| {
-        let file = normalize(&folder.join(file));
-        match agent_edits_entry::edits(&file) {
-            Answer::Silent => {
-                agent_edits_entry::proposes(&file, &left(None).unwrap_or_default(), event_of(What::EntryProposed));
-                let told = agent_names_something::edits(&file, left, &event_of(What::RemarkGiven));
-                told.map_or(Answer::Silent, Answer::Told)
-            }
-            answer => answer,
-        }
+    let file = normalize(&folder.join(tool("file_path")));
+    let edited = || {
+        // What the file held before the edit, null or empty for one that the edit created.
+        let before = input["tool_response"].get("originalFile")?.as_str().unwrap_or_default();
+        agent_edits_entry::proposed(&file, before, event_of(What::EntryProposed));
+        agent_names_something::edited(&file, before, &event_of(What::RemarkGiven))
     };
     let ends = |agent: Option<&str>| {
         let session = known("session_id");
@@ -41,7 +36,8 @@ pub fn claude() -> Result<(), String> {
     };
     let event = given("hook_event_name");
     let answer = match (event, given("tool_name")) {
-        ("PreToolUse", "Edit" | "Write") => edits(tool("file_path")),
+        ("PreToolUse", "Edit" | "Write") => agent_edits_entry::edits(&file),
+        ("PostToolUse", "Edit" | "Write") => edited().map_or(Answer::Silent, Answer::Told),
         ("PreToolUse", "Bash") => agent_edits_entry::runs(tool("command"), &folder),
         ("SubagentStart", _) if ["Explore", "Plan"].contains(&given("agent_type")) => {
             subagent_starts::page(&folder).map_or(Answer::Silent, Answer::Told)
@@ -65,19 +61,4 @@ pub fn claude() -> Result<(), String> {
     };
     terminal::print(&format!("{output}\n"));
     Ok(())
-}
-
-/// The text of a file once a tool has made its edit, from the text before, none for a file that does not exist;
-/// none when the tool refuses the edit.
-fn after(tool: &str, input: &Value, before: Option<&str>) -> Option<String> {
-    if tool == "Write" {
-        return input["content"].as_str().map(str::to_owned);
-    }
-    let (old, new) = (input["old_string"].as_str()?, input["new_string"].as_str()?);
-    if old.is_empty() {
-        return before.is_none().then(|| new.to_owned());
-    }
-    let before = before?;
-    let found = before.matches(old).count();
-    (found == 1 || (found > 1 && input["replace_all"] == true)).then(|| before.replace(old, new))
 }

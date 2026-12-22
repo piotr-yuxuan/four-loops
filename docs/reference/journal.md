@@ -53,26 +53,25 @@ The first word of `what` is the part of the tool by which the journal counts.
 
 | `what` | When |
 |---|---|
-| `remark given` | An agent is given [a remark on a name](advice.md#a-remark-on-a-name) that it adds; `said` is the remark. The same remark, given again to the same agent before it has ended, as when an edit is refused and tried again, leaves another line, and is still one remark: it [counts](#what-the-owner-reads) once. |
+| `remark given` | An agent is given [a remark on a name](advice.md#a-remark-on-a-name) that it adds; `said` is the remark. The same remark, given again to the same agent before it has ended, as when the name is taken out and written again, leaves another line, and is still one remark: it [counts](#what-the-owner-reads) once. |
 | `remark asked` | At the end of its turn, the agent is asked to mend the name or to say why it stays. |
 | `remark mended` | At the end of its turn, the name no longer stands in its file. |
 | `remark kept` | The agent [said why](advice.md#saying-why-a-name-stays) the name stays; `said` is the reason. |
 | `remark unanswered` | The agent was asked, and ended its turn again with the name there and no reason. |
-| `remark dropped` | The edit on which the remark was given was never made, as [the file tells](advice.md#at-the-end-of-a-turn). |
 | `word asked` | Somebody [asked](advice.md#asking) what a word means; `word` is the word or the phrase. To [list every name](advice.md#without-a-word) asks no word, and is not recorded. |
 | `claim broken` | [A claim](claims.md) breaks that did not break before; `name` is the claim, `said` the counterexample. |
 | `claim holds` | A claim that broke holds again. |
 | `question asked` | [A question](questions.md) is put to the owner, or an answer is taken back by `not yet`; `name` is its id, `concept` its subject, `said` where it came from. |
 | `question answered` | The owner answered; `said` is their words. Another answer to the same question is another line. |
 | `question withdrawn` | The question was removed. |
-| `entry proposed` | An agent writes, with an editing tool, [a proposal](acceptance.md) that is not there yet; `file` is the proposal. One written by a shell command is not recorded. |
+| `entry proposed` | An agent writes, with an editing tool, [a proposal](acceptance.md) where there was none; `file` is the proposal. One written by a shell command is not recorded. |
 | `entry accepted` | The owner accepted the text of a concept; `said` is their words. |
 | `entry declined` | The owner declined it; `said` is their words. |
 | `wall crossed` | An import crosses [a wall](walls.md) that it did not cross before; `name` is what is imported, and `concept` the one whose folder holds the file or, for a file of the shared folder, the one imported. |
 | `wall mended` | A crossing is gone. |
 | `mark` | The owner marked an event; `said` is their words. |
 
-`remark mended`, `remark kept`, `remark unanswered` and `remark dropped` end a remark. Each remark that ends has a line of its
+`remark mended`, `remark kept` and `remark unanswered` end a remark. Each remark that ends has a line of its
 own, even when one reason ends several. Whatever follows a remark repeats the keys that tell it, `agent`, `root`, `file`,
 `line`, `name`, `word` and `concept`; its `session` is that of the remark, but for `remark kept`, which gives that of whoever
 said why.
@@ -106,9 +105,9 @@ not end with a newline. The file is never written again from its start: no event
 
 ## A line that does not read
 
-A line that does not read is passed over, and stays in the file: one that was cut short, or one that a later version
-of four-loops wrote with a value of `what` that this one does not know. `four-loops journal` says how many there are. A
-key that is not known is passed over too, and its line counts.
+A line that does not read is passed over, and stays in the file: one that was cut short, or one that another version
+of four-loops wrote with a value of `what` that this one does not know, such as `remark dropped`, which an earlier one
+wrote. `four-loops journal` says how many there are. A key that is not known is passed over too, and its line counts.
 
 ## The number of an event
 
@@ -161,7 +160,7 @@ walls: 0 crossed, 0 mended
 
 | Part | What its counts say |
 |---|---|
-| `remarks` | The remarks given and how each ended, those dropped left out of all these numbers. *Open* are those that have not ended: the turn goes on, or it was interrupted, or the worktree is gone. That a remark was asked about is in the file, and neither in the counts nor in the list. |
+| `remarks` | The remarks given and how each ended. *Open* are those that have not ended: the turn goes on, or it was interrupted, or the worktree is gone. That a remark was asked about is in the file, and neither in the counts nor in the list. |
 | `words` | The words asked. |
 | `claims` | How many times a claim broke, and how many times one held again. Then, of those breaks, after how many the question that the claim raised was answered, and after how many an entry of the same concept was accepted. This second half is left out when no claim broke. |
 | `questions` | Each question once, by its id and the last thing that happened to it: *open* when it was asked and nothing more. Then, of the answers to a question that had a recommendation, how many chose it, and how many of these replaced another answer after the owner saw it. This second half is left out when there is no such answer. |

@@ -20,7 +20,7 @@ fn edits(project: &Project, path: &str) -> Vec<Value> {
     let file = project.root().join(path);
     vec![
         project.call("Edit", json!({ "file_path": file, "old_string": "a", "new_string": "b", "replace_all": false })),
-        project.writing(path, "# Run\n"),
+        project.call("Write", json!({ "file_path": file, "content": "# Run\n" })),
     ]
 }
 
@@ -393,5 +393,6 @@ fn settings_that_do_not_read_let_the_edit_through() {
             assert!(context.contains("four-loops.toml") && context.contains(problem), "{context}");
             assert_eq!(context.lines().count(), 1, "{context}");
         }
+        assert_eq!(project.hook(&project.edited("Write", "src/run/job.py", "")), None, "it is told once");
     }
 }

@@ -55,10 +55,14 @@ call() {
     "$PWD" "$1" "$2"
 }
 
-# longer <file> <line>: the input that writes this file again with one more line, an edit that the tool would make.
-longer() {
-  python3 -I -c 'import json, sys; path, line = sys.argv[1:]
-print(json.dumps({"file_path": path, "content": open(path, encoding="utf-8").read() + line + "\n"}))' "$1" "$2"
+# written <file> <line>: the event that Claude Code gives the hook once an agent has written this file as it is now,
+# where this line was not in it.
+written() {
+  python3 -I -c 'import json, os, sys; path, line = sys.argv[1:]
+after = open(path, encoding="utf-8").read()
+print(json.dumps({"hook_event_name": "PostToolUse", "session_id": "measure", "cwd": os.getcwd(), "tool_name": "Write",
+                  "tool_input": {"file_path": path, "content": after},
+                  "tool_response": {"filePath": path, "originalFile": after.replace(line + "\n", "")}}))' "$1" "$2"
 }
 
 # fill <journal>: adds 5,000 events of the shape of its first, the remark that an edit was given: 2,500 remarks on other
@@ -79,9 +83,10 @@ for project in ours made; do
   # The budgets are for this repository.
   if [[ $project == ours ]]; then budgets=(10 20 100 50 5000) concept=page; else budgets=(- - - - -) concept=run07; fi
   call Edit "{\"file_path\": \"$PWD/src/$concept/CONCEPT.md\", \"old_string\": \"a\", \"new_string\": \"b\"}" >"$folder/refused.json"
-  call Write "$(longer "$PWD/src/$concept/mod.rs" "// Nothing is named here.")" >"$folder/unnamed.json"
   # `ticket` is a word to avoid of this repository, and `result` one of the made project.
-  call Write "$(longer "$PWD/src/$concept/mod.rs" "pub struct TicketResult;")" >"$folder/named.json"
+  printf '%s\n' "// Nothing is named here." "pub struct TicketResult;" >>"src/$concept/mod.rs"
+  written "$PWD/src/$concept/mod.rs" "// Nothing is named here." >"$folder/unnamed.json"
+  written "$PWD/src/$concept/mod.rs" "pub struct TicketResult;" >"$folder/named.json"
   call Bash "{\"command\": \"cargo test --locked 2>&1 | tail -20 && git status --short\"}" >"$folder/shell.json"
   "$folder/four-loops" check >"$folder/$project.check.txt"
   "$folder/four-loops" hook claude <"$folder/refused.json" | grep -q '"deny"'

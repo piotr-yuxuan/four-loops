@@ -75,7 +75,6 @@ fn each_value_of_what_reads_back_as_the_page_names_it() {
         (What::RemarkMended, "remark mended"),
         (What::RemarkKept, "remark kept"),
         (What::RemarkUnanswered, "remark unanswered"),
-        (What::RemarkDropped, "remark dropped"),
         (What::WordAsked, "word asked"),
         (What::ClaimBroken, "claim broken"),
         (What::ClaimHolds, "claim holds"),
@@ -204,8 +203,6 @@ fn a_remark_is_open_until_it_ends() {
     let ends: Vec<Event> = ends.into_iter().zip(names).map(|(what, name)| named(what, name)).collect();
     let all = [given.as_slice(), &asked, &ends].concat();
     assert_eq!(line(&recorded(&all), "remarks"), "remarks: 7 given, 2 mended, 1 kept, 1 unanswered, 3 open");
-    let dropped = [all, vec![named(What::RemarkDropped, "E")]].concat();
-    assert_eq!(line(&recorded(&dropped), "remarks"), "remarks: 6 given, 2 mended, 1 kept, 1 unanswered, 2 open");
 }
 
 #[test]
@@ -243,7 +240,7 @@ fn an_end_is_that_of_the_same_remark_to_the_same_agent() {
     assert_eq!(left(&[]), [(0, false), (1, false), (2, false), (3, false), (4, false)]);
     for (at, remark) in remarks.iter().enumerate() {
         let others = |asked| (0..5).filter(|other| *other != at).map(|other| (other, asked)).collect::<Vec<_>>();
-        for what in [What::RemarkMended, What::RemarkKept, What::RemarkUnanswered, What::RemarkDropped] {
+        for what in [What::RemarkMended, What::RemarkKept, What::RemarkUnanswered] {
             assert_eq!(left(&[then(what.clone(), remark)]), others(false), "{what} {at}");
         }
         let mut asked = others(false);

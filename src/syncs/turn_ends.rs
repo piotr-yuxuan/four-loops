@@ -4,8 +4,6 @@
 
 use std::path::{Path, PathBuf};
 
-use time::OffsetDateTime;
-
 use super::command_line::Stop;
 use super::project::{self, Project, Settings};
 use super::{recorded, terminal};
@@ -29,8 +27,7 @@ pub fn follow_up(folder: &Path, session: &str, agent: Option<&str>) -> Option<St
             kept.what == What::RemarkKept && kept.subject() == remark.subject() && same_project(&kept.root)
         });
         let (what, said) = match reason {
-            _ if !stands && written_since(remark) => (What::RemarkMended, None),
-            _ if !stands => (What::RemarkDropped, None),
+            _ if !stands => (What::RemarkMended, None),
             Some(kept) => (What::RemarkKept, kept.said.clone()),
             None if open.asked => (What::RemarkUnanswered, None),
             None => {
@@ -109,12 +106,4 @@ fn stands(remark: &Event) -> Option<bool> {
     };
     let names = Language::of(file)?.names(&text);
     Some(Name::of(file).into_iter().chain(names).any(|name| Some(&name.name) == remark.name.as_ref()))
-}
-
-/// Whether the file of a remark was written since the remark was given, one that is gone by the nearest folder that
-/// is there: else the edit was never made.
-fn written_since(remark: &Event) -> bool {
-    let file = [&remark.root, &remark.file].into_iter().flatten().collect::<PathBuf>();
-    let written = file.ancestors().find_map(|place| place.metadata().ok()?.modified().ok());
-    written.is_some_and(|written| OffsetDateTime::from(written) >= remark.at)
 }

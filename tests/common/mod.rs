@@ -120,9 +120,24 @@ impl Project {
         })
     }
 
-    /// The same, for a call of `Write` that gives a file, a path from the root, this text.
-    pub fn writing(&self, file: &str, content: &str) -> serde_json::Value {
-        self.call("Write", serde_json::json!({ "file_path": self.root().join(file), "content": content }))
+    /// Makes an agent's edit by `Write` or `Edit`, after which a file, a path from the root, holds this text; and gives
+    /// Claude Code's event once it is made.
+    pub fn edited(&self, tool: &str, file: &str, content: &str) -> serde_json::Value {
+        use serde_json::json;
+        let place = self.root().join(file);
+        let before = std::fs::read_to_string(&place).ok();
+        self.write(file, content);
+        // Of a file that it creates, `Write` says null, and `Edit` an empty text.
+        let (input, before) = if tool == "Edit" {
+            let old = before.unwrap_or_default();
+            (json!({ "file_path": place, "old_string": old, "new_string": content }), json!(old))
+        } else {
+            (json!({ "file_path": place, "content": content }), json!(before))
+        };
+        let mut event = self.call(tool, input);
+        event["hook_event_name"] = json!("PostToolUse");
+        event["tool_response"] = json!({ "filePath": place, "originalFile": before });
+        event
     }
 
     /// What Claude Code's hook answers to an input; none when it says nothing. It never fails, and says nothing on
