@@ -31,21 +31,23 @@ pub fn words(name: &str) -> Vec<String> {
     words
 }
 
-/// Whether a name holds a phrase, both given by their words: one after the other, the last in the singular or in the
-/// plural, `s`, `es`, or a `y` turned into `ies`.
+/// Whether a name holds a phrase, both given by their words: one after the other, the last in either number on both
+/// sides, the plural being `s`, `es`, or a `y` turned into `ies`.
 pub fn holds(name: &[String], phrase: &[String]) -> bool {
     let Some((last, init)) = phrase.split_last() else { return false };
+    let plural = |one: &str, many: &str| {
+        many.strip_prefix(one).is_some_and(|end| ["s", "es"].contains(&end))
+            || one.strip_suffix('y').is_some_and(|stem| many.strip_prefix(stem) == Some("ies"))
+    };
     name.windows(phrase.len()).any(|window| {
         let word = &window[init.len()];
-        let plural = word.strip_prefix(last.as_str()).is_some_and(|end| ["s", "es"].contains(&end))
-            || last.strip_suffix('y').is_some_and(|stem| word.strip_prefix(stem) == Some("ies"));
-        window[..init.len()] == *init && (word == last || plural)
+        window[..init.len()] == *init && (word == last || plural(last, word) || plural(word, last))
     })
 }
 
 /// Whether two phrases, given by their words, are one, the last word in either number.
 pub fn same(one: &[String], other: &[String]) -> bool {
-    one.len() == other.len() && (holds(one, other) || holds(other, one))
+    one.len() == other.len() && holds(one, other)
 }
 
 #[cfg(test)]
@@ -93,7 +95,11 @@ mod tests {
             ("definitions_file", "definition file", false),
             ("resulting", "result", false),
             ("resultset", "result", false),
-            ("result", "results", false),
+            ("result", "results", true),
+            ("Entry", "entries", true),
+            ("Box", "boxes", true),
+            ("DefinitionFile", "definition files", true),
+            ("DefinitionFile", "definitions file", false),
             ("result", "", false),
             ("", "result", false),
         ] {
