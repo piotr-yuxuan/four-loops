@@ -7,7 +7,7 @@ use std::path::Path;
 use tree_sitter::{InputEdit, Node, Parser, Point, Tree};
 
 /// A language whose sources four-loops reads.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, clap::ValueEnum)]
 pub enum Language {
     Rust,
     Python,

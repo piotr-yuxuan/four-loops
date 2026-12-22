@@ -1,4 +1,4 @@
--- The specification of static-sql-lineage's concepts, whole: the 18 files of Alloy of the
+-- The claims of static-sql-lineage's concepts, whole: the 18 files of Alloy of the
 -- example store that was made of that project at its commit 69e1637, assembled into one
 -- module by four-loops 0.1.0 on 22 December 2026, and kept to the letter below this comment.
 -- It holds the speed and the verdicts of Alloy's checks: 41, at scope 3 confirmed at 5, all

@@ -4,28 +4,27 @@
 
 use std::collections::BTreeSet;
 use std::path::Path;
-use std::process::Command;
 
 use super::check::{Checked, NOT_CHECKED};
 use super::command_line::Stop;
-use super::project::{Found, Gone, Project, SETTINGS};
+use super::project::{Found, Gone, Project, SETTINGS, git};
 use super::{entry_revised, question_answered, terminal};
 use crate::acceptance::{self, Said, Standing};
-use crate::concept;
 use crate::shared::day::today;
 use crate::shared::path;
+use crate::{claim, concept};
 
 /// Writes again what is made from the entries that the owner accepted: the page, the folders' files, the walls'
 /// configuration. It is called after each acceptance, one that ends included, with the project read again.
-/// It gives the files that it wrote, from the root, which the line for git then keeps too. An acceptance stands
-/// even where nothing can be written, such as while another entry does not read.
-pub fn after(project: &Project) -> Result<Vec<String>, String> {
+/// It gives the files that it changed, which the line for git then keeps too. An acceptance stands even where
+/// nothing can be written, such as while another entry does not read.
+pub fn after(project: &Project) -> Result<entry_revised::Mended, String> {
     match entry_revised::write(project) {
-        Ok(written) => Ok(written),
+        Ok(mended) => Ok(mended),
         Err(Stop::Unable(reason)) => Err(reason),
         Err(Stop::Refused(reason)) => {
             terminal::show(&format!("The page and the walls stay as they were, {reason}\n"));
-            Ok(Vec::new())
+            Ok(entry_revised::Mended::default())
         }
     }
 }
@@ -40,50 +39,61 @@ enum Matter<'p> {
 /// What a command changed, for the line that keeps it in git.
 #[derive(Default)]
 struct Changed {
-    /// What the owner did, such as `accept Run`.
-    acts: Vec<String>,
+    /// What the owner accepted and declined, for the message of the commit: names, or `that Run is gone`.
+    accepted: Vec<String>,
+    declined: Vec<String>,
     /// The files that git is to keep and those that are gone, from the root.
     written: BTreeSet<String>,
     removed: BTreeSet<String>,
 }
 
 /// Goes through all that awaits the owner, or one concept, and takes their word on each. The status is 1
-/// when something could not be put to them, or changed while they read.
+/// when something could not be put to them, or changed while they read. The project is read again for each
+/// concept, which an answer before it may have changed, and once more when the owner answered.
 pub fn accept(project: &Project, named: Option<&str>) -> Result<u8, Stop> {
     attended(project)?;
-    let mut matters = waiting(project);
+    let mut places: Vec<String> = waiting(project).iter().map(|matter| matter.place().to_owned()).collect();
     if let Some(name) = named {
         let place = matter(project, name)?.place();
-        matters.retain(|matter| matter.place() == place);
+        places.retain(|waiting| waiting == place);
     }
-    if matters.is_empty() {
-        println!("Nothing awaits you here.");
-        for line in elsewhere(project) {
-            println!("{line}");
-        }
+    if places.is_empty() {
+        terminal::show(&format!("Nothing awaits you here.\n{}", elsewhere(project)));
         return Ok(0);
     }
-    let (mut changed, mut status) = (Changed::default(), 0);
-    for (number, matter) in (1..).zip(&matters) {
-        terminal::show(&format!("\n{} ({number} of {})\n\n", matter.title(), matters.len()));
-        if let Some(refusal) = refusal(project, *matter) {
-            terminal::show(&refusal);
-            status = 1;
-            continue;
+    let mut changed = Changed::default();
+    let mut round = || -> Result<u8, Stop> {
+        let mut status = 0;
+        for (number, place) in (1..).zip(&places) {
+            let project = Project::read(&project.root)?;
+            let Some(matter) = waiting(&project).into_iter().find(|matter| matter.place() == place) else { continue };
+            terminal::show(&format!("\n{} ({number} of {})\n\n", matter.title(), places.len()));
+            match matter.shown(&project) {
+                Ok(shown) => terminal::show(&format!("{shown}\n{}\n", matter.answers())),
+                Err(refusal) => {
+                    terminal::show(&format!("It cannot be accepted: {refusal}\n"));
+                    status = 1;
+                    continue;
+                }
+            }
+            let Some(line) = terminal::ask()? else { break };
+            let (said, now) = (Said::read(&line), Project::read(&project.root)?);
+            if said != Said::Nothing && !matter.stands(&now) {
+                let name = matter.name();
+                terminal::show(&format!(
+                    "The files of {name} changed while you read: nothing is accepted or declined.\n"
+                ));
+                status = 1;
+                continue;
+            }
+            changed.said(&now, matter, said)?;
         }
-        terminal::show(&matter.shown(project));
-        println!("\n{}", matter.answers());
-        let Some(line) = terminal::ask()? else { break };
-        let said = Said::read(&line);
-        if said != Said::Nothing && !matter.stands(&Project::read(&project.root)?) {
-            println!("The files of {} changed while you read: nothing is accepted or declined.", matter.name());
-            status = 1;
-            continue;
-        }
-        changed.said(project, *matter, said)?;
-    }
+        Ok(status)
+    };
+    // An error ends the round, and what the owner accepted before it is kept all the same.
+    let status = round();
     changed.kept(&project.root);
-    Ok(status)
+    status
 }
 
 /// Declines the proposal of a concept.
@@ -103,39 +113,37 @@ fn attended(project: &Project) -> Result<(), Stop> {
     terminal::attended(&format!("only the owner accepts or declines, at a terminal: ask them to run `{command}`"))
 }
 
-/// All that awaits the owner: the concepts, then those that are gone.
+/// All that awaits the owner: the concepts that are gone, whose names are free once the owner ends their
+/// acceptance, then the others.
 fn waiting(project: &Project) -> Vec<Matter<'_>> {
     let concepts = project.concepts.iter().filter(|found| found.awaits()).map(Matter::Concept);
-    concepts.chain(project.gone.iter().map(Matter::Gone)).collect()
+    project.gone.iter().map(Matter::Gone).chain(concepts).collect()
 }
 
-/// The concept of this name or of this folder, in any case.
+/// The concept that is gone under this name, or the one of this name or of this folder, in any case.
 fn matter<'p>(project: &'p Project, named: &str) -> Result<Matter<'p>, Stop> {
-    let folder = path::relative(Path::new(""), &path::normalize(Path::new(named))).to_lowercase();
-    let key = acceptance::key(named);
-    let called =
-        |found: &&Found| acceptance::key(&found.item.name) == key || found.concept.folder.to_lowercase() == folder;
-    let found = project.concepts.iter().find(called).map(Matter::Concept);
-    let gone = || project.gone.iter().find(|gone| acceptance::path(&key) == gone.file).map(Matter::Gone);
-    found
-        .or_else(gone)
-        .ok_or_else(|| Stop::Unable(format!("no concept of this project is named {named:?}, nor its folder")))
+    let record = acceptance::path(&acceptance::key(named));
+    let gone = project.gone.iter().find(|gone| record == gone.file).map(Matter::Gone);
+    gone.map_or_else(|| project.concept(named).map(Matter::Concept), Ok)
 }
 
-/// Why a concept cannot be put to the owner: its entry has problems, or it would take the name of another.
-fn refusal(project: &Project, matter: Matter) -> Option<String> {
-    let Matter::Concept(found) = matter else { return None };
+/// Refuses, with the reason, a concept that cannot be put to the owner: its entry has problems, or it would take
+/// the name of another, or of one that is gone and whose acceptance the owner did not end.
+fn acceptable(project: &Project, found: &Found) -> Result<(), String> {
     let Ok(entry) = &found.concept.entry else {
-        return Some(format!("It cannot be accepted: it does not read.\n{}\n", found.problems().join("\n")));
+        return Err(format!("it does not read.\n{}", found.problems().join("\n")));
     };
     let key = acceptance::key(&entry.name);
+    if project.gone.iter().any(|gone| gone.file == acceptance::path(&key)) {
+        return Err(format!(
+            "{} is the name of a concept that is gone. End its acceptance first: `four-loops accept {key}`.",
+            entry.name
+        ));
+    }
     let others = project.concepts.iter().filter(|other| other.concept.folder != found.concept.folder);
     let mut bearers = others.filter(|other| acceptance::key(&other.item.name) == key);
-    bearers.next().map(|other| {
-        format!(
-            "It cannot be accepted: {} is already the name of the concept in {}/.\n",
-            entry.name, other.concept.folder
-        )
+    bearers.next().map_or(Ok(()), |other| {
+        Err(format!("{} is already the name of the concept in {}/.", entry.name, other.concept.folder))
     })
 }
 
@@ -173,12 +181,13 @@ impl<'p> Matter<'p> {
         }
     }
 
-    /// Whether what was shown to the owner is still what the files hold.
+    /// Whether what was shown to the owner is still what the files hold, and theirs to accept.
     fn stands(&self, now: &Project) -> bool {
         match self {
             Matter::Concept(found) => {
                 let mut concepts = now.concepts.iter().filter(|other| other.concept.folder == found.concept.folder);
-                concepts.any(|other| other.item == found.item && other.accepted == found.accepted)
+                let same = |other: &Found| other.item == found.item && other.accepted == found.accepted;
+                concepts.any(same) && acceptable(now, found).is_ok()
             }
             Matter::Gone(gone) => {
                 now.gone.iter().any(|other| other.file == gone.file && other.accepted == gone.accepted)
@@ -187,21 +196,23 @@ impl<'p> Matter<'p> {
     }
 
     /// What the owner is to judge: whether the claims hold, why the concept awaits them, then its text, or, for a
-    /// proposal over files that stand as they last accepted them, the lines that it changes.
-    fn shown(&self, project: &Project) -> String {
+    /// proposal over files that stand as they last accepted them, the lines that it changes. An error says why
+    /// the concept cannot be put to them.
+    fn shown(&self, project: &Project) -> Result<String, String> {
         let found = match self {
             Matter::Concept(found) => found,
             Matter::Gone(Gone { accepted: Ok(accepted), .. }) => {
-                return format!("You accepted it on {}, and its entry is gone since.\n", accepted.on);
+                return Ok(format!("You accepted it on {}, and its entry is gone since.\n", accepted.on));
             }
             Matter::Gone(Gone { file, .. }) => {
-                return format!(
+                return Ok(format!(
                     "{file} does not read, and no entry bears this name: to end the acceptance removes it.\n"
-                );
+                ));
             }
         };
+        acceptable(project, found)?;
         let (standing, item) = (found.standing(), &found.item);
-        let mut shown = claims(project, found);
+        let mut shown = claims(project, found)?;
         shown.push_str(&match &standing {
             Standing::Accepted => "It stands as you last accepted it.\n".into(),
             Standing::Never => "You have not accepted it yet.\n".into(),
@@ -218,12 +229,13 @@ impl<'p> Matter<'p> {
             (false, true) => format!("A proposal waits, {proposed}: these are the lines that it changes.\n"),
             (false, false) => format!("A proposal waits, {proposed}: this is the whole text with it.\n"),
         });
-        shown + &text(found)
+        Ok(shown + &text(found))
     }
 }
 
 /// The text that the owner accepts: the lines that a proposal changes over files that stand as they last accepted
-/// them, else each file whole.
+/// them, else each file whole. A line that stays may belong elsewhere once another one goes or comes above it,
+/// such as a heading: the whole text then follows the lines.
 fn text(found: &Found) -> String {
     let item = &found.item;
     let entry = |line: &str| line.starts_with('#');
@@ -231,30 +243,43 @@ fn text(found: &Found) -> String {
     let texts: Vec<(String, String)> = if found.standing() == Standing::Accepted {
         let changes = |(file, text): (&String, &String)| {
             let before = item.files.get(file).map(String::as_str).unwrap_or_default();
-            let changes = acceptance::changes(before, text, if file == concept::FILE { entry } else { claims });
-            (file.clone(), if changes.is_empty() { "(no line changes)".into() } else { changes })
+            let of_entry = file == concept::FILE;
+            let changes = acceptance::changes(before, text, if of_entry { entry } else { claims });
+            let divides = if of_entry { concept::divides } else { claim::divides };
+            let changed = |line: &String| line.strip_prefix("- ").or(line.strip_prefix("+ ")).is_some_and(divides);
+            let mut shown: String = changes.iter().map(|line| terminal::escaped(line) + "\n").collect();
+            if changes.is_empty() {
+                shown = "(no line changes)".into();
+            } else if !before.is_empty() && changes.iter().any(changed) {
+                shown.push_str(&format!("\nThese lines may change what others belong to. The whole text:\n\n{text}"));
+            }
+            (file.clone(), shown)
         };
         item.proposal.iter().map(changes).collect()
     } else {
         item.as_proposed().into_iter().collect()
     };
-    texts.into_iter().map(|(file, text)| format!("\n---- {file}\n{}\n", text.trim_end_matches('\n'))).collect()
+    // Each line and each text is escaped before an end of line follows it, which would hide a carriage return.
+    let shown = |text: &str| terminal::escaped(text).trim_end_matches('\n').to_owned();
+    texts.into_iter().map(|(file, text)| format!("\n---- {file}\n{}\n", shown(&text))).collect()
 }
 
-/// Whether the claims of a concept hold, as they would be accepted, with what the check finds of them.
-fn claims(project: &Project, found: &Found) -> String {
+/// Whether the claims of a concept hold, as they would be accepted, with what the check finds of them. Claims that
+/// do not read are refused, with the reason.
+fn claims(project: &Project, found: &Found) -> Result<String, String> {
     if found.claims.is_none() {
-        return "It has no claims.\n".into();
+        return Ok("It has no claims.\n".into());
     }
     let checked = Checked::of_claims(project, found);
-    let holds = match checked.status() {
-        0 => "Its claims hold",
-        1 if checked.claims == NOT_CHECKED => "Its claims do not read",
-        3 => "Nobody knows whether its claims hold",
-        _ => "Its claims do not all hold",
-    };
     let findings: String = checked.findings.iter().map(|finding| format!("{finding}\n")).collect();
-    format!("{holds}: {}.\n{findings}", checked.claims)
+    let holds = match checked.status() {
+        1 if checked.claims == NOT_CHECKED => return Err(format!("its claims do not read.\n{}", findings.trim_end())),
+        _ if !checked.broken.is_empty() => format!("Its claims do not all hold ({})", checked.broken.join(", ")),
+        0 => "Its claims hold".into(),
+        3 => "Nobody knows whether its claims hold".into(),
+        _ => "Something else is wrong with its claims".into(),
+    };
+    Ok(format!("{holds}: {}.\n{findings}", checked.claims))
 }
 
 impl Changed {
@@ -276,24 +301,25 @@ impl Changed {
     fn accepted(&mut self, project: &Project, found: &Found, words: Option<String>) -> Result<(), String> {
         let Ok(entry) = &found.concept.entry else { return Err(format!("{} does not read", found.file)) };
         let within = |file: &str| format!("{}/{file}", found.concept.folder);
-        if let Standing::Changed { files, .. } = found.standing() {
-            let gone = files.iter().filter(|file| !found.item.files.contains_key(*file));
-            self.removed.extend(gone.map(|file| within(file)));
-        }
         for (file, text) in &found.item.proposal {
             project.write(&within(file), text)?;
         }
         let (record, former) = (acceptance::path(&entry.name), acceptance::path(&found.item.name));
         project.write(&record, &found.item.accept(&entry.name, today(), words).text())?;
+        // From here on the concept is accepted, and the line for git holds it whatever fails below.
+        self.accepted.push(entry.name.clone());
         self.written.extend(found.item.as_proposed().keys().map(|file| within(file)));
         self.written.insert(record.clone());
+        if let Standing::Changed { files, .. } = found.standing() {
+            let gone = files.iter().filter(|file| !found.item.files.contains_key(*file));
+            self.removed.extend(gone.map(|file| within(file)));
+        }
         if former != record && found.accepted.is_some() {
             project.remove(&former)?;
             self.removed.insert(former);
         }
         self.remove_proposal(project, found)?;
         self.written.extend(question_answered::follow(project, found)?);
-        self.acts.push(format!("accept {}", entry.name));
         terminal::show(&format!("Accepted: {}.\n", entry.name));
         self.followed(project)
     }
@@ -302,7 +328,7 @@ impl Changed {
     fn ended(&mut self, project: &Project, gone: &Gone) -> Result<(), String> {
         project.remove(&gone.file)?;
         self.removed.insert(gone.file.clone());
-        self.acts.push(format!("accept that {} is gone", gone.name));
+        self.accepted.push(format!("that {} is gone", gone.name));
         terminal::show(&format!("Ended: the acceptance of {}.\n", gone.name));
         self.followed(project)
     }
@@ -323,29 +349,32 @@ impl Changed {
             return Ok(());
         }
         self.remove_proposal(project, found)?;
-        self.acts.push(format!("decline {name}"));
+        self.declined.push(name.clone());
         let reason = reason.map(|reason| format!(" Your reason: {reason}")).unwrap_or_default();
         terminal::show(&format!("Declined: the proposal of {name} is removed, and {still}.{reason}\n"));
         Ok(())
     }
 
     fn remove_proposal(&mut self, project: &Project, found: &Found) -> Result<(), String> {
-        for file in found.item.proposal.keys() {
-            let proposal = format!("{}/{}", found.concept.folder, acceptance::proposal_of(file));
-            project.remove(&proposal)?;
-            self.removed.insert(proposal);
-        }
+        let proposal = |file: &String| format!("{}/{}", found.concept.folder, acceptance::proposal_of(file));
+        let proposals: Vec<String> = found.item.proposal.keys().map(proposal).collect();
+        proposals.iter().try_for_each(|proposal| project.remove(proposal))?;
+        self.removed.extend(proposals);
         Ok(())
     }
 
     /// Runs `after` on the project as an acceptance leaves it.
     fn followed(&mut self, project: &Project) -> Result<(), String> {
-        self.written.extend(after(&Project::read(&project.root)?)?);
+        let mended = after(&Project::read(&project.root)?)?;
+        self.written.extend(mended.written);
+        self.removed.extend(mended.removed);
         Ok(())
     }
 
-    /// Prints the line that keeps in git what changed, and that alone, whatever else is staged. A removed
-    /// file that git does not track is no path that it knows. Outside git there is no such line.
+    /// Prints the line that keeps in git what changed, and that alone, whatever else is staged. While a merge or
+    /// a pick is under way, git takes no commit of some files alone, and in a rebase such a commit would take the
+    /// place of the one that is replayed: the line then adds them to it. A removed file that git does not track is
+    /// no path that it knows. Outside git there is no such line.
     fn kept(mut self, root: &Path) {
         // A round may write again a file that it removed: one concept took the name that another left.
         self.removed.retain(|file| !self.written.contains(file));
@@ -359,25 +388,49 @@ impl Changed {
         if written.is_empty() && removed.is_empty() {
             return;
         }
-        let git = format!("git -C {}", terminal::quoted(&root.to_string_lossy()));
-        let add = if written.is_empty() { String::new() } else { format!("{git} add --{written} && ") };
-        let mut message = self.acts.join(", ");
-        message.replace_range(..1, &message[..1].to_uppercase());
-        let commit = format!("{git} commit -m {} --{written}{removed}", terminal::quoted(&message));
+        let command = format!("git -C {}", terminal::quoted(&root.to_string_lossy()));
+        let head = |head: &&str| git(root, &["rev-parse", "-q", "--verify", head]).is_some();
+        // Git keeps a rebase under way in a folder, of one name or the other, and has neither of these heads then.
+        let folder = |folder: &&str| {
+            let place = git(root, &["rev-parse", "--git-path", folder]);
+            place.is_some_and(|place| root.join(place.trim_end_matches('\n')).is_dir())
+        };
+        if ["MERGE_HEAD", "CHERRY_PICK_HEAD"].iter().any(head) || ["rebase-merge", "rebase-apply"].iter().any(folder) {
+            println!(
+                "\nA merge, a rebase or a pick is under way. This line adds it there, and the commit that ends it \
+                 keeps it.\nWhere git has none to make, as in a rebase stopped at `break`, you commit it yourself.\n"
+            );
+            terminal::show(&format!("{command} add --{written}{removed}\n"));
+            return;
+        }
+        let add = if written.is_empty() { String::new() } else { format!("{command} add --{written} && ") };
         println!("\nThis line keeps it in git, without which no other worktree has it:\n");
-        terminal::show(&format!("{add}{commit}\n"));
+        terminal::show(&format!("{add}{command} commit{} --{written}{removed}\n", self.message()));
     }
-}
 
-/// What git answers in a folder; none when it fails, as it does outside a repository.
-fn git(folder: &Path, arguments: &[&str]) -> Option<String> {
-    let output = Command::new("git").arg("-C").arg(folder).args(arguments).output().ok()?;
-    output.status.success().then(|| String::from_utf8_lossy(&output.stdout).into_owned())
+    /// The message of the commit, as the arguments of `git commit`: what the owner did to one concept or, under a
+    /// title that stays short, to several.
+    fn message(&self) -> String {
+        let acts = [("accept", &self.accepted), ("decline", &self.declined)];
+        let acts: Vec<_> = acts.into_iter().filter(|(_, names)| !names.is_empty()).collect();
+        let named: Vec<String> = acts.iter().map(|(verb, names)| format!("{verb} {}", names.join(", "))).collect();
+        let counted: Vec<String> = acts.iter().map(|(verb, names)| format!("{verb} {}", names.len())).collect();
+        let title = match (self.accepted.len() + self.declined.len(), counted.as_slice()) {
+            (1, _) => None,
+            (_, [counted]) => Some(format!("{counted} concepts")),
+            (total, counted) => Some(format!("{} of {total} concepts", counted.join(" and "))),
+        };
+        let argument = |mut text: String| {
+            text.replace_range(..1, &text[..1].to_uppercase());
+            format!(" -m {}", terminal::quoted(&text))
+        };
+        title.into_iter().chain([named.join("; ")]).map(argument).collect()
+    }
 }
 
 /// A line for each other worktree of the repository in which something awaits the owner, with the command
 /// that they run there.
-fn elsewhere(project: &Project) -> Vec<String> {
+fn elsewhere(project: &Project) -> String {
     let place = git(&project.root, &["rev-parse", "--show-toplevel", "--show-prefix"]).unwrap_or_default();
     let mut lines = place.lines();
     let (here, prefix) = (lines.next().unwrap_or_default(), lines.next().unwrap_or_default());
@@ -392,7 +445,7 @@ fn elsewhere(project: &Project) -> Vec<String> {
         let other = Project::read(&root).ok()?;
         let names: Vec<&str> = waiting(&other).iter().map(Matter::name).collect();
         let command = terminal::command(&root, "accept");
-        (!names.is_empty()).then(|| format!("In another worktree, {} awaits you: `{command}`", names.join(", ")))
+        (!names.is_empty()).then(|| format!("In another worktree, {} awaits you: `{command}`\n", names.join(", ")))
     });
     waiting.collect()
 }

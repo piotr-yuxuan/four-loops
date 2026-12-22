@@ -3,9 +3,11 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Component, Path, PathBuf};
+use std::process::Command;
 
 use serde::Deserialize;
 
+use super::command_line::Stop;
 use crate::acceptance::{self, Acceptance, Item, Standing, Texts};
 use crate::question::{self, Question};
 use crate::shared::{file, path};
@@ -109,13 +111,18 @@ impl Found {
         let title = |texts: &Texts| texts.get(concept::FILE).map(|text| concept::title(text).map(str::to_owned));
         let folder = path::relative(root, folder);
         let name = title(&written).or_else(|| title(&proposal)).flatten();
-        let name = name.unwrap_or_else(|| folder.rsplit('/').next().unwrap_or_default().to_owned());
+        let place = folder.rsplit('/').next().unwrap_or_default().to_owned();
+        let name = name.unwrap_or_else(|| place.clone());
         let item = Item { name, files: written, proposal };
         let mut proposed = item.as_proposed();
         Ok(Found {
             concept: concept::Concept { folder, entry: entry(&proposed).expect("the folder holds an entry") },
             file: given[concept::FILE].clone(),
-            claims: proposed.remove(claim::FILE).map(|text| claim::Item { path: given[claim::FILE].clone(), text }),
+            claims: proposed.remove(claim::FILE).map(|text| claim::Item {
+                name: place,
+                path: given[claim::FILE].clone(),
+                text,
+            }),
             written: entry(&item.files),
             item,
             accepted: None,
@@ -132,17 +139,9 @@ pub fn root(from: &Path) -> Option<PathBuf> {
     nearest.filter(|folder| marked(folder)).map(Path::to_owned)
 }
 
-impl Project {
-    /// The project of the current folder.
-    pub fn here() -> Result<Project, String> {
-        let folder = std::env::current_dir().map_err(|error| format!("the current folder: {error}"))?;
-        let none = || format!("no {SETTINGS} in {} or above it: this is no project of four-loops", folder.display());
-        Project::read(&root(&folder).ok_or_else(none)?)
-    }
-
-    /// Reads the project of this root, or says why it cannot be read. An entry with problems is no such
-    /// reason: the check tells of it.
-    pub fn read(root: &Path) -> Result<Project, String> {
+impl Settings {
+    /// Reads the settings of the project of this root, or says why they do not read.
+    pub fn read(root: &Path) -> Result<Settings, String> {
         let mut settings: Settings =
             toml::from_str(&file::read(&root.join(SETTINGS))?).map_err(|error| format!("{SETTINGS}: {error}"))?;
         let folders =
@@ -156,6 +155,22 @@ impl Project {
             }
             *folder = path::relative(Path::new(""), &path::normalize(given));
         }
+        Ok(settings)
+    }
+}
+
+impl Project {
+    /// The project of the current folder.
+    pub fn here() -> Result<Project, String> {
+        let folder = std::env::current_dir().map_err(|error| format!("the current folder: {error}"))?;
+        let none = || format!("no {SETTINGS} in {} or above it: this is no project of four-loops", folder.display());
+        Project::read(&root(&folder).ok_or_else(none)?)
+    }
+
+    /// Reads the project of this root, or says why it cannot be read. An entry with problems is no such
+    /// reason: the check tells of it.
+    pub fn read(root: &Path) -> Result<Project, String> {
+        let settings = Settings::read(root)?;
         let concepts = root.join(&settings.concepts);
         if !concepts.is_dir() {
             return Err(format!("{SETTINGS}: concepts = {:?} names no folder", settings.concepts));
@@ -181,6 +196,17 @@ impl Project {
         Ok(Project { root: root.to_owned(), settings, concepts, gone: gone.collect(), questions })
     }
 
+    /// The concept of this name or of this folder, in any case; the last part of the folder's path will do.
+    pub fn concept(&self, named: &str) -> Result<&Found, Stop> {
+        let folder = path::relative(Path::new(""), &path::normalize(Path::new(named))).to_lowercase();
+        let key = acceptance::key(named);
+        let called =
+            |found: &&Found| acceptance::key(&found.item.name) == key || found.concept.folder.to_lowercase() == folder;
+        let last = |found: &&Found| found.concept.folder.to_lowercase().rsplit('/').next() == Some(&folder);
+        let found = self.concepts.iter().find(called).or_else(|| self.concepts.iter().find(last));
+        found.ok_or_else(|| Stop::Unable(format!("no concept of this project is named {named:?}, nor its folder")))
+    }
+
     /// The text of a file, none when it does not exist. The path is from the root.
     pub fn text(&self, file: &str) -> Result<Option<String>, String> {
         let place = self.root.join(file);
@@ -189,10 +215,7 @@ impl Project {
 
     /// Writes a file whole, its folder made when it is missing. The path is from the root.
     pub fn write(&self, file: &str, text: &str) -> Result<(), String> {
-        let place = self.root.join(file);
-        let folder = place.parent().expect("a file is in a folder");
-        let written = std::fs::create_dir_all(folder).and_then(|()| file::put(&place, text.as_bytes()));
-        written.map_err(|error| format!("{file}: {error}"))
+        file::put(&self.root.join(file), text.as_bytes()).map_err(|error| format!("{file}: {error}"))
     }
 
     /// Removes a file. The path is from the root.
@@ -201,18 +224,32 @@ impl Project {
     }
 }
 
-/// The files that four-loops keeps in a folder, each read, by its name without `.toml`.
+/// What git answers in a folder; none when it fails, as it does outside a repository.
+pub fn git(folder: &Path, arguments: &[&str]) -> Option<String> {
+    let output = Command::new("git").arg("-C").arg(folder).args(arguments).output().ok()?;
+    output.status.success().then(|| String::from_utf8_lossy(&output.stdout).into_owned())
+}
+
+/// The files that four-loops keeps in a folder, each read, by its name without `.toml`. They are read whatever
+/// git ignores: a line in `.git/info/exclude` would else hide from the owner what they accepted or are asked. A
+/// file whose name begins with `.` is none of them: an editor leaves such a one beside a file that it holds.
 fn kept<T>(
     root: &Path,
     folder: &str,
     read: fn(&str) -> Result<T, String>,
 ) -> Result<BTreeMap<String, Result<T, String>>, String> {
     let folder = root.join(folder);
-    let files = if folder.is_dir() { file::below(&folder)? } else { Vec::new() };
-    let records = files.iter().filter(|file| file.extension().is_some_and(|extension| extension == "toml"));
-    let named = records.map(|file| {
-        let name = path::relative(&folder, &file.with_extension(""));
-        Ok((name, read(&file::read(file)?)))
-    });
-    named.collect()
+    if !folder.is_dir() {
+        return Ok(BTreeMap::new());
+    }
+    let fails = |error: std::io::Error| format!("{}: {error}", folder.display());
+    let mut kept = BTreeMap::new();
+    for entry in std::fs::read_dir(&folder).map_err(fails)? {
+        let file = entry.map_err(fails)?.path();
+        let name = path::relative(&folder, &file);
+        if let Some(name) = name.strip_suffix(".toml").filter(|name| !name.starts_with('.')) {
+            kept.insert(name.to_owned(), read(&file::read(&file)?));
+        }
+    }
+    Ok(kept)
 }

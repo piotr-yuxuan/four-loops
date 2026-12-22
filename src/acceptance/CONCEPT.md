@@ -7,18 +7,19 @@ Keep the meaning the owner's: an item counts as the owner last accepted it, and 
 ## Operational principle
 
 After the owner accepts an item at a terminal, any change to it shows as awaiting the owner, without
-failing the build, until they accept it again; an agent may propose a change, and its attempt to accept
-is refused.
+failing the build, until they accept it again or it is undone; an agent may propose a change, and its
+attempt to accept is refused.
 
 ## State
 
 - For each item: the digest last accepted, when, and the owner's words if any.
-- The proposals that wait.
+- For each item, the proposal that waits, if any: whoever proposes next goes on from it.
 
 ## Actions
 
 - propose: anyone's.
-- accept, decline: the owner's, at a terminal.
+- accept: the owner's, at a terminal.
+- decline, a proposal: the owner's, at a terminal.
 - verify.
 
 ## Words to use

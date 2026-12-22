@@ -3,6 +3,7 @@
 
 use std::io::Read;
 
+use super::claim_broken;
 use super::command_line::Stop;
 use super::project::{Found, Project};
 use super::terminal;
@@ -43,7 +44,8 @@ pub fn left(project: &Project, question: &Question) -> Left {
 
 /// Marks as followed each answer whose sentence stands in the text of a concept that the owner accepted just now,
 /// `found` being that concept as it was shown to them. An answer that an agent relayed is followed only
-/// if they were shown its sentence. Gives the files written, from the root.
+/// if they were shown its sentence. The project is as it stands after they answered, so that no question
+/// answered or withdrawn meanwhile is written over. Gives the files written, from the root.
 pub fn follow(project: &Project, found: &Found) -> Result<Vec<String>, String> {
     let mut written = Vec::new();
     for (id, question) in &project.questions {
@@ -68,8 +70,9 @@ fn stood(found: &Found, sentence: &str) -> bool {
     found.standing() == Standing::Accepted && found.written.as_ref().is_some_and(|entry| holds(entry, sentence))
 }
 
-/// Asks the owner a question, read on standard input.
-pub fn ask(project: &Project, id: &str) -> Result<u8, Stop> {
+/// Asks the owner a question, read on standard input. One that a claim raises, named as `run.EndsOnce`, needs no
+/// more than that name.
+pub fn ask(project: &Project, id: &str, claim: Option<&str>) -> Result<u8, Stop> {
     if !question::is_id(id) {
         return Err(Stop::Unable(format!(
             "{id:?} names no question: write a letter or a digit, then letters, digits, `.`, `_` and `-`"
@@ -79,9 +82,11 @@ pub fn ask(project: &Project, id: &str) -> Result<u8, Stop> {
     if project.root.join(&file).exists() {
         return Err(Stop::Refused(format!("{file} is there already: give this question another name")));
     }
+    let known = claim.map(|claim| claim_broken::known(project, claim)).transpose()?;
     let mut text = String::new();
     std::io::stdin().read_to_string(&mut text).map_err(|error| format!("standard input: {error}"))?;
-    let question = Question::ask(&text, today()).map_err(|reason| Stop::Refused(format!("not asked: {reason}")))?;
+    let question = Question::ask(&text, known, today());
+    let question = question.map_err(|reason| Stop::Refused(format!("not asked: {reason}")))?;
     project.write(&file, &question.text())?;
     let command = terminal::command(&project.root, &format!("question answer {id}"));
     println!("asked, in {file}\nThe owner answers with `{command}`");
@@ -142,7 +147,12 @@ pub fn answer(project: &Project, id: &str) -> Result<u8, Stop> {
     if let Some(recommendation) = question.after().filter(|_| kept.answer.is_some()) {
         terminal::show(&format!("\nYour answer is kept. {recommendation}"));
         println!("\nEnter keeps your answer; another one replaces it, and `not yet` opens the question again.");
-        if let Some(again) = typed(question)? {
+        // The same choice without words agrees with the answer kept, words included.
+        let agrees = |again: &Question| match (&again.answer, &kept.answer) {
+            (Some(again), Some(kept)) => again.choice == kept.choice && again.words.is_none(),
+            _ => false,
+        };
+        if let Some(again) = typed(question)?.filter(|again| !agrees(again)) {
             keep(project, id, &kept, &again)?;
             kept = again;
         }
@@ -219,6 +229,11 @@ fn follows(id: &str, question: &Question) -> String {
         (None, Choice::Neither) => {
             "What follows: neither ending is right, and the owner's words say why. If they can be taken in two \
              ways, ask again, as another case.\n"
+                .into()
+        }
+        (None, _) if claim_broken::raised(question) => {
+            "What follows: an agent mends the claims, or the sentence that they state, in a proposal, as the ending \
+             chosen says. `four-loops check` fails while the claim breaks.\n"
                 .into()
         }
         (None, _) => "What follows: no entry changes. The code is to do what the ending chosen says.\n".into(),

@@ -57,6 +57,11 @@ impl Reader<'_> {
             "use_declaration" => {
                 return node.child_by_field_name("argument").iter().for_each(|tree| self.tree(*tree, module, &[]));
             }
+            // `extern crate self as root` names the crate's root, as `use crate as root` does.
+            "extern_crate_declaration" => {
+                let name = node.child_by_field_name("name").filter(|name| self.word(*name) == "self");
+                return name.iter().for_each(|name| self.import(*name, module, vec!["crate".into()], false));
+            }
             "mod_item" => {
                 let name = node.child_by_field_name("name").map(|name| self.word(name));
                 inner = module.iter().cloned().chain(name).collect();

@@ -1,12 +1,19 @@
 //! The synchronizations: the reactions between concepts, of which the command line is made. This
 //! folder alone may import every concept.
 
+mod agent_edits_entry;
 mod check;
+mod claim_broken;
+mod claude_settings;
 mod command_line;
 mod entry_accepted;
 mod entry_revised;
+mod hook;
 mod project;
 mod question_answered;
+mod shell;
+mod subagent_starts;
+mod template;
 mod terminal;
 
 pub use command_line::run as main;

@@ -83,6 +83,12 @@ pub fn title(text: &str) -> Option<&str> {
     Some(title.heading).filter(|heading| !heading.is_empty())
 }
 
+/// Whether a line of an entry decides to what the lines below it belong: the heading of a section, or a mark
+/// that opens or closes a fenced block.
+pub fn divides(line: &str) -> bool {
+    heading(line).is_some_and(|(level, _)| level > 1) || fence_marks(line).is_some()
+}
+
 impl Entry {
     /// Reads an entry, or gives all that is wrong with it, in the order of its lines.
     pub fn read(text: &str) -> Result<Entry, Vec<Problem>> {
@@ -365,6 +371,18 @@ mod tests {
         let words = [("result", "outcome", None), ("job", "run", None), ("status", "outcome", note)];
         assert_eq!(entry.avoided, words.map(|(word, instead, note)| avoided(word, Some(instead), note)));
         assert_eq!(entry.generic_over, None);
+    }
+
+    #[test]
+    fn the_entries_that_the_skills_show_read_whole() {
+        for (skill, name) in [
+            (include_str!("../../.claude/skills/concept-design/criteria.md"), "Run"),
+            (include_str!("../../.claude/skills/concept-design/example.md"), "Wall"),
+        ] {
+            let shown = skill.split("```markdown\n").skip(1).filter_map(|rest| rest.split("\n```").next());
+            let names: Vec<String> = shown.map(|entry| Entry::read(entry).unwrap().name).collect();
+            assert_eq!(names, [name]);
+        }
     }
 
     #[test]

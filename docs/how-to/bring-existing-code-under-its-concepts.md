@@ -1,0 +1,126 @@
+# Bring existing code under its concepts, one at a time
+
+Your project had code before it had concepts. This guide moves the code of one concept into its folder,
+then that of the next, with a commit after each and a program that works all along. You need the
+entries first: [find a project's concepts](find-a-projects-concepts.md), and accept them.
+
+The example is a small crate in Rust, `photos`, with three flat files. Two concepts were found in it:
+*Importing* brings in the pictures of a folder, and *Run* carries out a piece of work and says how it
+ended. The folders hold their entries, and the code still lies beside them:
+
+```text
+src/main.rs
+src/importing.rs
+src/importing/CONCEPT.md
+src/run.rs
+src/run/CONCEPT.md
+```
+
+This is a sound state to be in. Rust reads `src/run.rs` as it always did, and nothing crosses a wall
+yet, because no code lies behind one.
+
+## Choose the first concept
+
+```console
+$ four-loops check
+note: wall: src/importing.rs: the code of importing is not in its folder yet: 2 of its imports will cross a wall once it is src/importing/mod.rs
+note: wall: src/run.rs: the code of run is not in its folder yet: 0 of its imports will cross a wall once it is src/run/mod.rs
+...
+passed
+```
+
+There is one note for each file that waits, with the number of imports that you will have to mend when
+it moves. Begin with the smallest number: here, *Run*.
+
+A file that holds several ideas has first to be split, each idea in a file named after its concept's
+folder. Code that belongs to no concept, such as `main.rs`, stays where it is.
+
+## Move it
+
+Move the file with git, so that its history follows. Neither its text nor any import of it has to
+change, since `crate::run` still leads there:
+
+```console
+$ git mv src/run.rs src/run/mod.rs
+$ cargo build
+$ four-loops page
+written: .four-loops/walls/ast-grep.yml
+```
+
+`four-loops page` puts the new folder behind its wall in the configuration that other tools read. Now
+check:
+
+```console
+$ four-loops check
+note: wall: src/importing.rs: the code of importing is not in its folder yet: 2 of its imports will cross a wall once it is src/importing/mod.rs
+...
+walls: 3 files and 2 imports read, 2 files in no concept's folder
+passed
+```
+
+`src/importing.rs` still imports *Run*, and that is no error yet: it lies in no concept's folder. Run
+your tests, and commit:
+
+```console
+$ git add -A src .four-loops
+$ git commit -m "Move the code of Run into its folder"
+```
+
+You may stop here for today, or for a month. *Run* is behind its wall, and the rest works as before.
+
+## Move the next one, and mend what crosses
+
+```console
+$ git mv src/importing.rs src/importing/mod.rs
+$ four-loops page
+written: .four-loops/walls/ast-grep.yml
+$ four-loops check
+error: wall: src/importing/mod.rs:5: `crate::run::Outcome` crosses the wall between importing and run. If this is a reaction of one to the other, it belongs in src/syncs/; if it is a name or a value without meaning, in src/shared/. Do not copy the type.
+error: wall: src/importing/mod.rs:5: `crate::run::Run` crosses the wall between importing and run. ...
+...
+failed: 2 errors
+```
+
+These are the two that the note had promised. *Importing* started a run by itself, and wrote out its
+outcome. Both are for the synchronizations: [Mend an import that crosses a
+wall](mend-an-import-that-crosses-a-wall.md) treats these very two. When they are mended, the tree is:
+
+```text
+src/main.rs
+src/importing/CONCEPT.md
+src/importing/mod.rs
+src/run/CONCEPT.md
+src/run/mod.rs
+src/syncs/import_is_a_run.rs
+src/syncs/last_import.rs
+src/syncs/mod.rs
+```
+
+```console
+$ four-loops check
+...
+walls: 6 files and 4 imports read, 1 file in no concept's folder
+passed
+```
+
+Put the move and the mending in one commit, so that each commit passes the check. If there are too many
+crossings for one sitting, put the file back with git, mend them while it still lies beside its folder,
+and move it last. Nothing fails in the meantime, and the number in the note goes down.
+
+## Know when you are done
+
+No note about a folder is left, and the last number of the line `walls:` counts only what belongs to
+no concept, here `main.rs`. If that number stays high, look at the files that it counts: there may be an
+idea among them that has no entry.
+
+## In Python
+
+The order is the same. `src/photos/run.py` waits beside `src/photos/run/`, and moves in as its
+`__init__.py`:
+
+```console
+$ git mv src/photos/run.py src/photos/run/__init__.py
+```
+
+Until then, do not put an `__init__.py` in `src/photos/run/`: Python would load that folder in place of
+`run.py`.

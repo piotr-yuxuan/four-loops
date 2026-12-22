@@ -12,8 +12,11 @@ clap = { version = "4", features = ["derive"] }
 ignore = "0.4"
 # The template of a project, embedded in the binary.
 include_dir = "0.7"
+# What was typed before a prompt, thrown away: a line answers the text shown above it alone.
+rustix = { version = "1", features = ["termios"] }
 serde = { version = "1", features = ["derive"] }
-serde_json = "1"
+# Claude Code's settings among others, which keep their keys in the order in which somebody wrote them.
+serde_json = { version = "1", features = ["preserve_order"] }
 # Digests of what is accepted, and of what the caches rest on.
 sha2 = "0.10"
 # The lines that change between two texts, as the owner is shown them.

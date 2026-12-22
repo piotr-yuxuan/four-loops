@@ -18,6 +18,14 @@ thing, to look something up, and to understand why.
 ## Do one thing
 
 - [Install four-loops](how-to/install-four-loops.md)
+- [Find a project's concepts](how-to/find-a-projects-concepts.md): a sitting with an agent, from its first
+  question to your yes.
+- [Bring existing code under its concepts, one at a time](how-to/bring-existing-code-under-its-concepts.md)
+- [Mend an import that crosses a wall](how-to/mend-an-import-that-crosses-a-wall.md)
+- [Change what a concept means](how-to/change-what-a-concept-means.md)
+- [Answer a question](how-to/answer-a-question.md)
+- [State a claim](how-to/state-a-claim.md), and see whether it can break.
+- [Run the check in CI and before each commit](how-to/run-the-check-in-ci.md)
 - [Speed up Alloy](how-to/speed-up-alloy.md)
 
 ## Look something up
@@ -27,14 +35,24 @@ thing, to look something up, and to understand why.
 - [Acceptance](reference/acceptance.md): what awaits the owner, how they accept or decline it, and what is recorded.
 - [Questions](reference/questions.md): a decision put to the owner as a case with two endings, and their answer.
 - [Commands](reference/commands.md): what each prints, and its exit statuses.
+- [The template](reference/template.md): what `four-loops init` gives a project, and what it does to a file that is there.
 - [The page of concepts](reference/page.md): what every agent is given before it writes, and from what.
 - [The walls between concepts](reference/walls.md): what may import what, and what a crossing says.
 - [Advice on names](reference/advice.md): what an agent is told of a word, when it asks and when it adds a name.
+- [The hook](reference/hook.md): what an agent of Claude Code is refused, and what a subagent is given.
 - [Settings](reference/settings.md): `four-loops.toml`, and where a project's concepts are found.
-- [Environment](reference/environment.md): the variables that four-loops reads.
+- [Environment](reference/environment.md): the variables that four-loops reads, and where it looks for Alloy.
 
 ## Understand why
 
+- [Concepts first](explanation/concepts-first.md): what goes wrong when agents write the code and nobody
+  has said what its ideas are.
+- [How the parts work together](explanation/how-the-parts-work-together.md): the eight concepts of
+  four-loops, followed through one edit of the code and one change of meaning.
+- [Why only you accept a meaning](explanation/why-only-you-accept.md): what is lost otherwise, why
+  waiting is not failing, and what stops an agent.
+- [What a claim is worth](explanation/what-a-claim-is-worth.md): what Alloy is asked, what its answers
+  mean, and what it cannot see.
 - [Running Alloy fast](explanation/running-alloy-fast.md): where the time went, and what was done.
 
 ## Records

@@ -150,21 +150,17 @@ pub fn proposal_of(file: &str) -> String {
     format!("{stem}.proposed.{extension}")
 }
 
-/// The name of the file whose place a proposal is to take; none for a file that is no proposal.
-pub fn proposed_for(proposal: &str) -> Option<String> {
-    let (stem, extension) = proposal.rsplit_once('.')?;
-    Some(format!("{}.{extension}", stem.strip_suffix(".proposed")?))
-}
-
 /// The lines that change from a text to another, `- ` before each that goes and `+ ` before each that
 /// comes. Each group of them stands under the line that `heads` it: the last one above it, in the
-/// text that the changed line is of, for which `heads` holds.
-pub fn changes(from: &str, to: &str, heads: fn(&str) -> bool) -> String {
-    let [from, to] = [from, to].map(|text| text.replace("\r\n", "\n"));
-    let mut shown = String::new();
+/// text that the changed line is of, for which `heads` holds. A line ends at `\n` or `\r\n`, and holds any
+/// other carriage return: each is given without its end, so that whoever shows it can show what it holds.
+pub fn changes(from: &str, to: &str, heads: fn(&str) -> bool) -> Vec<String> {
+    let texts = [from, to].map(|text| text.replace("\r\n", "\n"));
+    let [from, to] = texts.each_ref().map(|text| text.split_inclusive('\n').collect::<Vec<_>>());
+    let mut shown = Vec::new();
     // The heading of each side, and the one that stands above the line to come.
     let (mut headings, mut above): ([Option<String>; 2], Option<String>) = ([None, None], None);
-    for change in TextDiff::from_lines(&from, &to).iter_all_changes() {
+    for change in TextDiff::from_slices(&from, &to).iter_all_changes() {
         let line = change.value().trim_end_matches('\n');
         let heading = heads(line).then(|| line.to_owned());
         let (side, mark) = match change.tag() {
@@ -181,11 +177,12 @@ pub fn changes(from: &str, to: &str, heads: fn(&str) -> bool) -> String {
         if heading.is_some() {
             headings[side] = heading;
         } else if headings[side] != above {
-            shown.extend(headings[side].iter().map(|heading| format!("  {heading}\n")));
+            shown.extend(headings[side].iter().map(|heading| format!("  {heading}")));
         }
         above = headings[side].clone();
-        let end = if change.missing_newline() { "   (the text ends here, without an end of line)" } else { "" };
-        shown.push_str(&format!("{mark} {line}{end}\n"));
+        let ended = change.value().ends_with('\n');
+        let end = if ended { "" } else { "   (the text ends here, without an end of line)" };
+        shown.push(format!("{mark} {line}{end}"));
     }
     shown
 }
@@ -284,13 +281,10 @@ mod tests {
     }
 
     #[test]
-    fn a_proposal_is_named_after_its_file_and_back() {
+    fn a_proposal_is_named_after_its_file() {
         for (file, proposal) in [("CONCEPT.md", "CONCEPT.proposed.md"), ("CONCEPT.als", "CONCEPT.proposed.als")] {
             assert_eq!(proposal_of(file), proposal);
-            assert_eq!(proposed_for(proposal).as_deref(), Some(file));
-            assert_eq!(proposed_for(file), None);
         }
-        assert_eq!(proposed_for("Makefile"), None);
     }
 
     #[test]
@@ -303,22 +297,24 @@ mod tests {
         };
         assert_eq!(
             changes(&entry("- status\n", ""), &entry("", "- status\n"), heads),
-            "  ## Words to use\n- - status\n  ## Words to avoid\n+ - status\n"
+            ["  ## Words to use", "- - status", "  ## Words to avoid", "+ - status"]
         );
         assert_eq!(
             changes(&entry("", ""), &entry("", "").replace("# Run", "# Session"), heads),
-            "- # Run\n+ # Session\n"
+            ["- # Run", "+ # Session"]
         );
         // Two groups of one section each have the heading, since lines that stay lie between them.
         let twice = changes("# A\n1\n2\n3\n", "# A\n1a\n2\n3a\n", heads);
-        assert_eq!(twice, "  # A\n- 1\n+ 1a\n  # A\n- 3\n+ 3a\n");
-        assert_eq!(changes("# A\r\n1\r\n", "# A\n1\n", heads), "", "ends of lines alone change nothing");
-        assert!(changes("# A\n1\n", "# A\n1", heads).contains("without an end of line"));
+        assert_eq!(twice, ["  # A", "- 1", "+ 1a", "  # A", "- 3", "+ 3a"]);
+        assert!(changes("# A\r\n1\r\n", "# A\n1\n", heads).is_empty(), "ends of lines alone change nothing");
+        assert!(changes("# A\n1\n", "# A\n1", heads)[2].contains("without an end of line"));
+        // What follows a carriage return alone begins no line, and so heads nothing.
+        assert_eq!(changes("# A\n1\n", "# A\n1\r# B\n2\n", heads), ["  # A", "- 1", "+ 1\r# B", "+ 2"]);
     }
 
     #[test]
     fn a_new_section_is_shown_as_its_own_heading() {
         let heads = |line: &str| line.starts_with('#');
-        assert_eq!(changes("# A\n1\n", "# A\n1\n# B\n2\n", heads), "+ # B\n+ 2\n");
+        assert_eq!(changes("# A\n1\n", "# A\n1\n# B\n2\n", heads), ["+ # B", "+ 2"]);
     }
 }

@@ -1,0 +1,125 @@
+# Find a project's concepts
+
+This guide takes you, the owner of a project, through one sitting with a coding agent. At its end the
+project has a few [entries](../reference/entry.md), one for each of its ideas, and they wait for your
+yes. The sitting takes about an hour. It works in a new project as in one that has code already.
+
+The example is a small program in Python, `photos`, which imports folders of pictures and keeps them
+in albums. Agents wrote most of it, and nobody has said yet what its ideas are.
+
+<!-- The conversation below was written from the skill `concept-design`, not recorded from a session.
+The question was asked, answered and checked with the commands shown, and their output is real. -->
+
+## Before you begin
+
+The project needs two things: a [`four-loops.toml`](../reference/settings.md) at its root, which says
+where its concepts are to live, and the skills `concept-design` and `cold-reader` in
+`.claude/skills/`, with the agent `cold-reader` in `.claude/agents/`.
+
+<!-- To complete with plan 033: `four-loops init` gives both. -->
+
+## Start the sitting
+
+Start Claude Code at the project's root and type `/concept-design`. The agent first looks whether the
+project states its ideas somewhere, in a glossary for instance. If it does, the agent begins from
+there. If not, it reads no further, and asks:
+
+> Before I look any further: which five to ten words name what this project does for somebody? One
+> line for each, the word and what it is for. If you would rather see mine first, say so.
+
+## Answer from memory
+
+Write what comes to mind, without opening the code. What you leave out, and what you hesitate over,
+is as useful to the agent as the rest:
+
+> - import: bring the pictures of a folder in
+> - album: pictures that go together, to find them again
+> - job: something that takes long, like an import, and that I want to follow
+> - collection: all the pictures
+
+It asks before it reads so that you hear your own words first, and not those that the code has
+drifted to.
+
+## Look at the table
+
+The agent now reads the documentation and the names in the code. It comes back with a small table:
+
+| Concept | Purpose | Folder | What it gathers |
+|---|---|---|---|
+| Importing | bring the pictures of a folder into the collection, each of them once | `src/photos/importing/` | `scan` and `ImportResult` of `importer.py` |
+| Album | let somebody find again the pictures that belong together | `src/photos/album/` | `albums.py` |
+| Run | carry out a piece of work and say how it ended | `src/photos/run/` | `Job` of `jobs.py`, `status` of `importer.py` |
+
+Under it, the agent says where it departed from you:
+
+> You said *job*. The code uses it for a thing that waits in a queue, so I propose *run* for a piece
+> of work that has begun. *Collection* has no entry of its own: nothing is done with it but importing
+> and making albums, so both entries speak of it.
+
+Ask one thing of each line: would you miss this, if the program stopped doing it? If you would not, it
+is no concept. If you cannot say what a line means in your own words, say so: the agent has to find
+better ones.
+
+## Judge one case at a time
+
+The agent does not ask what you think of the entries. It asks about the cases that they leave open, one
+at a time, seven at most:
+
+> Ada imports the folder Holidays. In August her brother gives her the same pictures on a memory
+> stick, where each file has another name. She imports the stick, then looks for the beach.
+>
+> 1. The collection shows the beach once.
+> 2. The collection shows the beach twice, once under each name.
+>
+> Which is it: 1, 2, neither, or "it does not matter yet"? And why, in a few words?
+
+Answer as you would to a colleague:
+
+> 1. One beach is enough.
+
+The agent records your answer, with your words, and only then shows you what it would have
+recommended:
+
+```console
+$ four-loops question answer same-picture-twice --choice 1 --words "One beach is enough."
+The recommendation was 1: She has one picture of the beach, and the two files are copies of it.
+What follows: an agent writes this sentence in the proposal of the entry, `CONCEPT.proposed.md`, and the claim that states it in `CONCEPT.proposed.als`, for the owner to accept:
+
+  A picture that the collection already has is not added again, whatever the name of its file.
+
+`four-loops check` keeps a note until an entry holds it.
+```
+
+If it recommended the other ending, it asks whether you keep yours. Then it writes the sentence into
+the proposal and puts the next case.
+
+Two answers are better than a polite yes. "Neither", with what should happen instead, often shows the
+idea that was missing. "I do not understand" sends the agent back for a smaller case. You may also
+stop at any moment: what is settled is in the proposals, and another `/concept-design` goes on from
+there.
+
+## Finish at a terminal
+
+At the end, the agent has each entry read by a stranger, the skill `cold-reader`, and mends what that
+reader took wrongly. Its last message says what your answers changed, which sentences are its own and
+not yours, and what only you can do. That is one command, which the check gives whole:
+
+```console
+$ four-loops check
+awaiting the owner: acceptance: Album has a proposal: src/photos/album/CONCEPT.proposed.md
+awaiting the owner: acceptance: Importing has a proposal: src/photos/importing/CONCEPT.proposed.als, src/photos/importing/CONCEPT.proposed.md
+awaiting the owner: acceptance: Run has a proposal: src/photos/run/CONCEPT.proposed.als, src/photos/run/CONCEPT.proposed.md
+...
+passed; 3 await the owner: `cd '/home/me/photos' && four-loops accept`
+```
+
+Run it yourself. It shows you each entry whole, and asks for `yes` or `no`. Read the sentences that
+the agent called its own with the most care: those are the ones that nobody asked you about. Then run
+the `git` line that the command prints at its end, so that your yes is kept.
+
+## Next
+
+In a project that has code, the code now moves under its concepts, [one at a
+time](bring-existing-code-under-its-concepts.md). In a new one, ask for the first piece of work: the
+agent finds your words in `AGENTS.md`. When an idea changes later, [change what the concept
+means](change-what-a-concept-means.md), or start `/concept-design` again for that concept alone.

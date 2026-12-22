@@ -1,9 +1,9 @@
 //! The Java runner that drives Alloy 6.2, behind a narrow contract.
 //!
 //! The runner is one Java file embedded in this binary. On first use it is compiled with the
-//! JDK's `javac` against the Alloy jar into the cache, then run as one child process for the
-//! whole of a check, so that the JVM starts once. A request is one line of tab-separated
-//! words: `load`, `variant`, `probes`, `exec`, `command`, `quit`. Each answer is JSON
+//! JDK's `javac` against the Alloy jar into the cache, then run as one child process for every
+//! item of a check, so that the JVM starts once. A request is one line of tab-separated
+//! words: `load`, `variant`, `probes`, `exec`, `holds`, `command`, `quit`. Each answer is JSON
 //! objects, one per line, closed by `{"done":true}`; an object with `error` is a refusal,
 //! such as claims that do not parse, with its position. Standard output carries
 //! the protocol only. A command past its deadline halts the JVM with status 3, which this
@@ -39,36 +39,45 @@ pub struct Setup {
     /// The folder of the compiled runner and of the cached reports.
     pub cache: PathBuf,
     pub settings: Settings,
-    /// The folder of optimised native solvers, from `FOUR_LOOPS_ALLOY_NATIVE`.
+    /// The folder of optimised native solvers, where there is one.
     pub native: Option<PathBuf>,
 }
 
 impl Setup {
-    /// Java and Alloy as the environment gives them: `FOUR_LOOPS_ALLOY_JAR` names the jar,
-    /// `JAVA_HOME` the JDK, or else `java` and `javac` are found on the `PATH`, and
-    /// `FOUR_LOOPS_ALLOY_NATIVE` an optional folder of optimised native solvers. The cache, which
-    /// every project and worktree shares, is where `FOUR_LOOPS_CACHE` says, or else `four-loops/` in
-    /// the user's own.
+    /// Java, Alloy and the optimised solvers, each by itself: where its variable says
+    /// (`JAVA_HOME`, `FOUR_LOOPS_ALLOY_JAR`, `FOUR_LOOPS_ALLOY_NATIVE`), else where the link that
+    /// `make install` made in the user's data folder leads. Only the solvers may be missing. The
+    /// cache, which every project and worktree shares, is where `FOUR_LOOPS_CACHE` says, or else
+    /// `four-loops/` in the user's own.
     pub fn from_environment(settings: &Settings) -> Result<Setup, String> {
-        let folder = |name: &str| std::env::var_os(name).map(PathBuf::from).filter(|folder| folder.is_absolute());
-        let caches = || folder("XDG_CACHE_HOME").or_else(|| Some(folder("HOME")?.join(".cache")));
-        let cache = std::env::var_os("FOUR_LOOPS_CACHE").map(PathBuf::from);
-        let cache = cache
-            .or_else(|| Some(caches()?.join("four-loops")))
+        let named = |name: &str| std::env::var_os(name).filter(|value| !value.is_empty()).map(PathBuf::from);
+        // The user's folder of a kind, by its variable or below their home.
+        let users = |name: &str, below: &str| {
+            let absolute = |name: &str| named(name).filter(|folder| folder.is_absolute());
+            let folder = absolute(name).or_else(|| absolute("HOME").map(|home| home.join(below)))?;
+            Some(folder.join("four-loops"))
+        };
+        // Where a link leads, so that what is cached follows it when it changes.
+        let linked = |link: &str| users("XDG_DATA_HOME", ".local/share")?.join(link).canonicalize().ok();
+        let missing = |what: &str, variable: &str| {
+            format!("{variable} does not name {what}, and `make install` of four-loops has linked none")
+        };
+        let cache = named("FOUR_LOOPS_CACHE")
+            .or_else(|| users("XDG_CACHE_HOME", ".cache"))
             .ok_or("no folder for the cache: FOUR_LOOPS_CACHE names one, or HOME the user's home")?;
-        let jar = std::env::var_os("FOUR_LOOPS_ALLOY_JAR").map(PathBuf::from).ok_or(
-            "FOUR_LOOPS_ALLOY_JAR does not name the Alloy 6.2 jar; `nix develop` sets it, or point it at alloy6.jar",
-        )?;
+        let jar = named("FOUR_LOOPS_ALLOY_JAR")
+            .or_else(|| linked("alloy/share/alloy/alloy6.jar"))
+            .ok_or_else(|| missing("the Alloy 6.2 jar", "FOUR_LOOPS_ALLOY_JAR"))?;
         if !jar.is_file() {
             return Err(format!("FOUR_LOOPS_ALLOY_JAR names {}, which is not a file", jar.display()));
         }
-        let native = std::env::var_os("FOUR_LOOPS_ALLOY_NATIVE").map(PathBuf::from);
+        let native = named("FOUR_LOOPS_ALLOY_NATIVE").or_else(|| linked("natives"));
         if let Some(folder) = native.as_ref().filter(|folder| !folder.is_dir()) {
             return Err(format!("FOUR_LOOPS_ALLOY_NATIVE names {}, which is not a folder", folder.display()));
         }
-        let bin = std::env::var_os("JAVA_HOME").map(|home| PathBuf::from(home).join("bin"));
-        let tool = |name: &str| bin.as_ref().map(|bin| bin.join(name)).unwrap_or_else(|| PathBuf::from(name));
-        Ok(Setup { java: tool("java"), javac: tool("javac"), jar, cache, settings: settings.clone(), native })
+        let jdk = named("JAVA_HOME").or_else(|| linked("jdk")).ok_or_else(|| missing("a JDK", "JAVA_HOME"))?;
+        let bin = jdk.join("bin");
+        Ok(Setup { java: bin.join("java"), javac: bin.join("javac"), jar, cache, settings: settings.clone(), native })
     }
 
     /// A digest of what decides the runner's answers: its source and the requests that this
@@ -151,14 +160,16 @@ pub enum Failure {
     Refused(String),
     /// A command passed its deadline, after which the runner is gone.
     Deadline,
-    /// Java or Alloy is missing, or stopped: nothing is decided.
+    /// Java did not start, or stopped: nothing is decided.
     Stopped(String),
+    /// The environment gives no Alloy to ask, whatever the item.
+    Missing(String),
 }
 
 impl std::fmt::Display for Failure {
     fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
         match self {
-            Failure::Refused(reason) | Failure::Stopped(reason) => f.write_str(reason),
+            Failure::Refused(reason) | Failure::Stopped(reason) | Failure::Missing(reason) => f.write_str(reason),
             Failure::Deadline => f.write_str("a command passed its deadline"),
         }
     }
@@ -180,7 +191,17 @@ pub struct Runner {
     _scratch: tempfile::TempDir,
 }
 
-/// One command for the runner: an expression to run or check in a loaded module.
+/// What a command asks of a loaded module.
+#[derive(Debug, Clone, Copy)]
+pub enum Formula<'a> {
+    /// An expression of Alloy, to run or check.
+    Expression(&'a str),
+    /// Whether some values satisfy a predicate, by its index in the description. The runner builds the
+    /// question from the parsed predicate, at the scope alone.
+    Predicate(usize),
+}
+
+/// One command for the runner: a formula to run or check in a loaded module.
 #[derive(Debug, Clone)]
 pub struct Exec<'a> {
     pub module: &'a str,
@@ -193,7 +214,7 @@ pub struct Exec<'a> {
     pub facts_always: bool,
     /// Whether to ask for the facts that make an unsatisfiable command so.
     pub core: bool,
-    pub expression: &'a str,
+    pub formula: Formula<'a>,
 }
 
 impl Runner {
@@ -290,7 +311,8 @@ impl Runner {
         }
     }
 
-    /// Parses a module from its root file, under a name for later requests, and describes it.
+    /// Parses a module from its root file, under a name for later requests, and describes it. The
+    /// runner forgets every other module, so that it holds one item at a time.
     pub fn load(&mut self, module: &str, root: &Path) -> Result<Value, Failure> {
         let root = root.to_string_lossy();
         single(self.request(&["load", module, &root])?)
@@ -311,10 +333,16 @@ impl Runner {
         single(self.request(&["probes", module, &file.to_string_lossy()])?).map(drop)
     }
 
-    /// Runs or checks one expression; see [`Failure::Deadline`].
+    /// Runs or checks one formula; see [`Failure::Deadline`].
     pub fn exec(&mut self, exec: &Exec) -> Result<Value, Failure> {
         let flag = |on: bool| if on { "1" } else { "0" };
         let (scope, steps) = (exec.scope.to_string(), exec.steps.to_string());
+        let expression = match exec.formula {
+            Formula::Expression(expression) => expression,
+            Formula::Predicate(index) => {
+                return single(self.request(&["holds", exec.module, exec.label, &index.to_string(), &scope])?);
+            }
+        };
         single(self.request(&[
             "exec",
             exec.module,
@@ -324,7 +352,7 @@ impl Runner {
             &steps,
             flag(exec.facts_always),
             flag(exec.core),
-            exec.expression,
+            expression,
         ])?)
     }
 

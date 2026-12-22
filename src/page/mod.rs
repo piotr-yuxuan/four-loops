@@ -127,13 +127,7 @@ impl Page {
         if let Some(place) = place(host)? {
             return Ok(format!("{}{self}{}", &host[..place.start], &host[place.end..]));
         }
-        let gap = match host {
-            "" => "",
-            _ if host.ends_with("\n\n") => "",
-            _ if host.ends_with('\n') => "\n",
-            _ => "\n\n",
-        };
-        Ok(format!("{host}{gap}{self}\n"))
+        Ok(added(host, &self.to_string()))
     }
 
     /// What differs between this page and the one that a host text holds; nothing when they are in step.
@@ -168,6 +162,12 @@ fn named(line: &str) -> Option<&str> {
     line.strip_prefix("- **")?.split_once("** (`").map(|(name, _)| name)
 }
 
+/// The page that a host text holds, without its marks, as it stands; none where it has no single pair of them.
+pub fn text(host: &str) -> Option<String> {
+    let lines: Vec<&str> = host[place(host).ok()??].lines().collect();
+    Some(lines[1..lines.len() - 1].join("\n"))
+}
+
 /// Where the page stands in a host text, from its opening mark to its closing one, if it does.
 fn place(host: &str) -> Result<Option<Range<usize>>, Unpaired> {
     let mut marks: Vec<(usize, bool, Range<usize>)> = Vec::new();
@@ -188,9 +188,33 @@ fn place(host: &str) -> Result<Option<Range<usize>>, Unpaired> {
     }
 }
 
-/// The file of an item's folder, which imports the item's entry, a file of the same folder.
-pub fn folder_file(entry: &str) -> String {
-    format!("<!-- Written by `four-loops page`: an edit here is lost; the owner edits {entry}. -->\n@{entry}\n")
+/// A text with more lines at its end, after a blank one.
+fn added(text: &str, lines: &str) -> String {
+    let gap = match text {
+        "" => "",
+        _ if text.ends_with("\n\n") => "",
+        _ if text.ends_with('\n') => "\n",
+        _ => "\n\n",
+    };
+    format!("{text}{gap}{lines}\n")
+}
+
+/// The text of an agent's instructions, as they are written, with the line that imports a file: at its end,
+/// unless the text holds that line.
+pub fn importing(file: &str, written: &str) -> String {
+    let import = format!("@{file}");
+    if written.lines().any(|line| line.trim_end() == import) { written.to_owned() } else { added(written, &import) }
+}
+
+/// The file of an item's folder, from what is written there: it imports the item's entry, a file of the same
+/// folder, and keeps what somebody wrote beside that.
+pub fn folder_file(entry: &str, written: &str) -> String {
+    if !written.is_empty() {
+        return importing(entry, written);
+    }
+    format!(
+        "<!-- Written by `four-loops page`, which keeps what you add; what the concept means is in {entry}. -->\n@{entry}\n"
+    )
 }
 
 /// What stands above the lines. It is paid for in every session: each sentence tells an agent what to do.
@@ -209,8 +233,8 @@ in the owner's words what it means: read it before you write there.
   synchronization, never by a copy.
 - Only the owner changes an entry, or its claims, `CONCEPT.als`. To propose a change, write the whole new text
   to `CONCEPT.proposed.md`, or `CONCEPT.proposed.als`, in the same folder, and ask the owner to run
-  `four-loops accept <concept>`. When an edit is refused with "File is in a directory that is denied by your
-  permission settings", this is why.
+  `four-loops accept <concept>`. Where such a file is there already, go on from it: it waits for the owner too.
+  When an edit is refused with "File is in a directory that is denied by your permission settings", this is why.
 - Before each commit, run `four-loops check` and mend every error. What awaits the owner is no error.
 
 The concepts, each with its folder:
@@ -351,12 +375,38 @@ mod tests {
     }
 
     #[test]
+    fn the_page_is_read_between_its_marks_and_as_it_stands() {
+        let (opens, closes) = ("<!-- four-loops:page: written by hand -->", "<!-- /four-loops:page -->");
+        for (host, page) in [
+            (format!("a\n{opens}\nb\n\nc\n{closes}\nd\n"), Some("b\n\nc")),
+            (format!("{opens}\r\nb\r\nc\r\n{closes}"), Some("b\nc")),
+            (format!("{opens}\n{closes}\n"), Some("")),
+            (format!("a\n{opens}\nb\n"), None),
+            ("a\n".into(), None),
+        ] {
+            assert_eq!(text(&host).as_deref(), page, "{host:?}");
+        }
+    }
+
+    #[test]
     fn a_folders_file_says_who_writes_it_and_imports_the_entry() {
-        let file = folder_file("CONCEPT.md");
+        let file = folder_file("CONCEPT.md", "");
         let lines: Vec<&str> = file.lines().collect();
         assert_eq!(lines.len(), 2);
         assert!(lines[0].starts_with("<!-- ") && lines[0].contains("`four-loops page`") && lines[0].ends_with(" -->"));
         assert_eq!(lines[1], "@CONCEPT.md");
         assert!(file.ends_with('\n'));
+    }
+
+    #[test]
+    fn a_folders_file_keeps_what_somebody_wrote_there() {
+        for (written, file) in [
+            ("Mind the books.\n", "Mind the books.\n\n@CONCEPT.md\n"),
+            ("See @CONCEPT.md first.", "See @CONCEPT.md first.\n\n@CONCEPT.md\n"),
+            ("@CONCEPT.md\r\nMind the books.\r\n", "@CONCEPT.md\r\nMind the books.\r\n"),
+        ] {
+            assert_eq!(folder_file("CONCEPT.md", written), file);
+            assert_eq!(folder_file("CONCEPT.md", file), file, "a second time changes nothing");
+        }
     }
 }
