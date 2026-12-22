@@ -17,6 +17,14 @@
           pkgs.python3
           # Alloy runs on the JVM: four-loops compiles its runner with this JDK's javac.
           pkgs.jdk21_headless
+          # To search and rewrite the source by its structure.
+          pkgs.ast-grep
+          # To judge the tests (mutants, run by nextest) and to measure time: `make check` uses
+          # none of them.
+          pkgs.cargo-mutants pkgs.cargo-nextest pkgs.hyperfine
+        ] ++ pkgs.lib.optionals pkgs.stdenv.hostPlatform.isLinux [
+          # To measure memory; they work on Linux only.
+          pkgs.heaptrack pkgs.valgrind
         ];
         # The jar that four-loops drives, found without any setting.
         FOUR_LOOPS_ALLOY_JAR = "${pkgs.alloy6}/share/alloy/alloy6.jar";
