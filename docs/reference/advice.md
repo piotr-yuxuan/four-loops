@@ -36,7 +36,8 @@ A name is split into words where its case changes, at its underscores and around
 `ImportResult`, `import_result` and `IMPORT_RESULT` hold *import* and *result*. A name holds a word when
 that word is one of its own, in the singular or in the plural, whatever the case; it holds a phrase when the words of
 the phrase follow one another in it. So `run_results` holds *result*, and `resulting` does not. An acronym is one word, in
-the plural too: `JobIDs` holds *ID*.
+the plural too: `JobIDs` holds *ID*. An acronym right before `As` or `Is` is therefore read as a plural: `JOBAsText` holds
+*text* and not *JOB*. `JobAsText` holds *job*.
 
 A concept **avoids** the words that its entry lists under *Words to avoid*. It **owns** its own name and
 the words that its entry lists under *Words to use*.
@@ -239,7 +240,8 @@ whether a remark was made or not:
 `Attempt` is a new type; the concepts nearest to it: *Run* (src/run/): carry out a piece of work and say how it ended, so that nobody has to guess whether it was done. Say in your answer, in one line, whether it is one of them, a kind of one, a part of one, or none.
 ```
 
-An answer gives that sentence once. After the remark on `ImportResult` above, which quotes it, the concept is only named:
+Such a line does not repeat a purpose that the remarks of the same edit, or a line before it, have given. After the
+remark on `ImportResult` above, which quotes it, the concept is only named:
 
 ```text
 `ImportResult` is a new type; the concepts nearest to it: *Run* (src/run/). Say in your answer, in one line, whether it is one of them, a kind of one, a part of one, or none.
@@ -250,3 +252,5 @@ its words to use and to avoid, its state and its actions. A word that three entr
 nothing. An entry is shown when it shares two words or more, three entries at most, the nearest first. The
 concept in whose folder the file lies is not shown. An edit that adds many types gets this line for the
 first three that have one.
+
+Two remarks may each give the same purpose: only a line on the nearest entries leaves it out.
