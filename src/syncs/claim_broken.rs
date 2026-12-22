@@ -5,7 +5,6 @@ use super::check::Level;
 use super::command_line::Stop;
 use super::project::{Found, Project};
 use super::{recorded, terminal};
-use crate::acceptance;
 use crate::claim::{self, Kind, Outcome, Verdict};
 use crate::journal::{Event, What};
 use crate::question::{Ending, Known, Question};
@@ -32,7 +31,7 @@ pub fn told(project: &Project, found: &Found, item: &claim::Item, verdict: &Verd
     let about = |question: &Question| {
         question.answer.is_none()
             && question.from == from(&verdict.subject)
-            && acceptance::key(&question.about) == acceptance::key(&found.item.name)
+            && project.is_named(found, &question.about)
     };
     let mut questions = project.questions.iter();
     if let Some((id, _)) = questions.find(|(_, question)| question.as_ref().is_ok_and(about)) {
@@ -49,8 +48,7 @@ pub fn told(project: &Project, found: &Found, item: &claim::Item, verdict: &Verd
         Some((command, _)) => format!("name it, as `{command} <name> {{ ... }}`, to put it to the owner as a question"),
         None => {
             // The last part of a folder may name another concept, or several.
-            let own = |concept: &Found| concept.concept.folder == found.concept.folder;
-            let named = if project.concept(&item.name).is_ok_and(own) { &item.name } else { &found.concept.folder };
+            let named = if project.is_named(found, &item.name) { &item.name } else { &found.concept.folder };
             let claim = format!("{named}.{}", verdict.subject);
             let plain = claim.chars().all(|c| c.is_ascii_alphanumeric() || "/._-".contains(c));
             let claim = if plain { claim } else { terminal::quoted(&claim) };

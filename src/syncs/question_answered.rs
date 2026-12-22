@@ -45,8 +45,7 @@ pub fn left(project: &Project, question: &Question) -> Left {
 
 /// The first open question about a concept, which names it in any of the ways that a command does.
 pub fn open_about<'p>(project: &'p Project, found: &Found) -> Option<&'p str> {
-    let own = |about: &Found| about.concept.folder == found.concept.folder;
-    let open = |question: &Question| question.answer.is_none() && project.concept(&question.about).is_ok_and(own);
+    let open = |question: &Question| question.answer.is_none() && project.is_named(found, &question.about);
     let mut questions = project.questions.iter();
     questions.find(|(_, question)| question.as_ref().is_ok_and(open)).map(|(id, _)| id.as_str())
 }

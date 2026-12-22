@@ -226,6 +226,12 @@ impl Project {
         }
     }
 
+    /// Whether what somebody writes as the name of a concept, on the command line or as the subject of a question,
+    /// names this one.
+    pub fn is_named(&self, found: &Found, named: &str) -> bool {
+        self.concept(named).is_ok_and(|other| other.concept.folder == found.concept.folder)
+    }
+
     /// The text of a file, none when it does not exist. The path is from the root.
     pub fn text(&self, file: &str) -> Result<Option<String>, String> {
         let place = self.root.join(file);
