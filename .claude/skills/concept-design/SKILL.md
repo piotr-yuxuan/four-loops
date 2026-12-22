@@ -105,7 +105,7 @@ one thing. No type, no reason, no sign of the ending that you prefer. In a move,
    ```
 
 2. **Put it to them**: write in your message the case and its two numbered endings, as `four-loops question show
-   run-ends-once` prints them, but not what it says above the case, nor what each ending "would then hold". Ask for 1,
+   run-ends-once` prints them, but not what it says above the case, nor what the entry "would then say". Ask for 1,
    2, neither, or "it does not matter yet", and why in a few words. One case, no dialog of choices; end your turn.
 3. **Record it**: `four-loops question answer run-ends-once --choice 1 --words "<their own words>"`, where the choice
    is `1`, `2`, `neither` or `"not yet"`. Show them the recommendation that it then prints. If it is not what they
