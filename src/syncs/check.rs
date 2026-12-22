@@ -177,7 +177,13 @@ impl Checked {
 
     /// The imports that cross a wall, the code that is beside its folder, and the walls' configuration.
     fn walls(&mut self, project: &Project) {
-        let (verified, files) = match entry_revised::verify_walls(project) {
+        let read = || -> Result<_, String> {
+            let walls = project.walls()?;
+            let sources = project.sources(&walls, |file| project.settings.reads(file))?;
+            let verified = walls.verify(sources.iter().map(|(file, text)| (file.as_path(), text.as_str())));
+            Ok((verified, entry_revised::configurations(project, &walls)?))
+        };
+        let (verified, files) = match read() {
             Ok(verified) => verified,
             Err(reason) => {
                 self.found(Level::Error, "wall", reason);

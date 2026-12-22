@@ -118,6 +118,11 @@ impl Walls {
         }
     }
 
+    /// The paths of the sources.
+    pub fn sources(&self) -> impl Iterator<Item = &PathBuf> {
+        self.sources.iter()
+    }
+
     /// Adds the folders of the concepts that are only proposed.
     pub fn proposing(self, proposed: impl IntoIterator<Item = PathBuf>) -> Walls {
         Walls { proposed: proposed.into_iter().collect(), ..self }

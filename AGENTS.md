@@ -184,8 +184,8 @@ src/journal/         Journal: an event a line, appended and read, the owner's ma
 src/syncs/           the synchronizations, one file per reaction: `check.rs`, all that is wrong
                      with a project's concepts and what awaits the owner; `project.rs`, its
                      settings, its concepts as proposed and as accepted, and its questions, read
-                     once; `entry_revised.rs`, `page`, all that is made from the entries, written or
-                     found out of step; `entry_accepted.rs`, `accept` and `decline`, and all that
+                     once, and its walls and its sources; `entry_revised.rs`, `page`, all that is
+                     made from the entries, written or found out of step; `entry_accepted.rs`, `accept` and `decline`, and all that
                      follows from an acceptance; `claim_broken.rs`, what the check says of a claim that
                      breaks, and the question that it raises; `question_answered.rs`, `question`;
                      `agent_edits_entry.rs`, the edits and the commands that an agent is refused;

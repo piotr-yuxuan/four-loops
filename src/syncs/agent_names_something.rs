@@ -5,7 +5,6 @@
 use std::path::{Path, PathBuf};
 
 use super::command_line::Stop;
-use super::entry_revised;
 use super::project::{self, Project, Settings};
 use super::{recorded, terminal};
 use crate::advice::{self, Edited, Holder, Item};
@@ -19,7 +18,8 @@ use crate::wall::{self, Walls};
 pub fn ask(project: &Project, phrase: &str) -> Result<u8, Stop> {
     let items = items(project);
     // In every folder: a project may keep its concepts in one of its layers, and its other names elsewhere.
-    let (walls, sources) = entry_revised::sources(project, |file| Language::of(file).is_some() && !is_test(file))?;
+    let walls = project.walls()?;
+    let sources = project.sources(&walls, |file| !is_test(file))?;
     let mut holders = Vec::new();
     for (file, text) in &sources {
         let item = item(&items, &walls.place(file)).map(|item| item.name.clone());

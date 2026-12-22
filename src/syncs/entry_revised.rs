@@ -7,7 +7,7 @@ use super::command_line::Stop;
 use super::project::{Found, Project};
 use super::terminal;
 use crate::acceptance::{self, Standing};
-use crate::shared::{file, path};
+use crate::shared::path;
 use crate::{concept, page, wall};
 
 /// A file made from the entries that is not what they give.
@@ -58,7 +58,7 @@ pub fn out_of_step(project: &Project) -> Result<Vec<OutOfStep>, Stop> {
         Stop::Refused(reason) => Stop::Refused(format!("nothing is written: {reason}")),
         unable => unable,
     })?;
-    files.extend(configurations(project, &walls(project)?.0)?);
+    files.extend(configurations(project, &project.walls()?)?);
     Ok(files)
 }
 
@@ -85,7 +85,8 @@ pub fn pages(project: &Project) -> Result<Vec<OutOfStep>, Stop> {
         let awaits = !differs.opening && names.iter().all(awaits);
         files.push(OutOfStep { file: host, text, awaits });
     }
-    for (found, file) in folder_files(project) {
+    for found in project.concepts.iter().filter(|found| found.written.is_some()) {
+        let file = format!("{}/{}", found.folder, page::FOLDER_FILE);
         let written = project.text(&file)?.unwrap_or_default();
         let text = page::folder_file(concept::FILE, &written);
         if text != written && project.root.join(&file).is_symlink() {
@@ -103,7 +104,7 @@ pub fn pages(project: &Project) -> Result<Vec<OutOfStep>, Stop> {
 }
 
 /// The walls' configurations that are not what these walls give.
-fn configurations(project: &Project, walls: &wall::Walls) -> Result<Vec<OutOfStep>, String> {
+pub fn configurations(project: &Project, walls: &wall::Walls) -> Result<Vec<OutOfStep>, String> {
     let awaits = |folder: &PathBuf| {
         let mut concepts = project.concepts.iter();
         let found = concepts.find(|found| Path::new(&found.folder) == folder);
@@ -119,32 +120,6 @@ fn configurations(project: &Project, walls: &wall::Walls) -> Result<Vec<OutOfSte
     Ok(files)
 }
 
-/// The walls of the concepts that have a `CONCEPT.md`, and each file of the project to be read, by its path from the
-/// root, with its text.
-pub fn sources(
-    project: &Project,
-    reads: impl Fn(&Path) -> bool,
-) -> Result<(wall::Walls, Vec<(PathBuf, String)>), String> {
-    let (walls, files) = walls(project)?;
-    let mut sources = Vec::new();
-    for file in files.into_iter().filter(|file| reads(file)) {
-        // Python takes other encodings than UTF-8, whose imports and names read all the same.
-        let content =
-            std::fs::read(project.root.join(&file)).map_err(|error| format!("{}: {error}", file.display()))?;
-        sources.push((file, String::from_utf8_lossy(&content).into_owned()));
-    }
-    Ok((walls, sources))
-}
-
-/// Reads the imports of the project's sources, and compares the walls' configuration with the folders of the
-/// settings.
-pub fn verify_walls(project: &Project) -> Result<(wall::Verified, Vec<OutOfStep>), String> {
-    let (walls, sources) = sources(project, |file| project.settings.reads(file))?;
-    let verified = walls.verify(sources.iter().map(|(file, text)| (file.as_path(), text.as_str())));
-    let differing = configurations(project, &walls)?;
-    Ok((verified, differing))
-}
-
 /// The page that the entries give: a line for each `CONCEPT.md` that reads, then the name of each concept that is
 /// only proposed.
 fn words(project: &Project) -> page::Page {
@@ -156,7 +131,8 @@ fn words(project: &Project) -> page::Page {
         }))
     });
     let page = page::Page::new(&project.settings.syncs, &project.settings.shared, lines.collect());
-    proposed(project).fold(page, |page, found| page.proposing(&found.name, &found.folder))
+    let proposed = project.concepts.iter().filter(|found| found.written.is_none());
+    proposed.fold(page, |page, found| page.proposing(&found.name, &found.folder))
 }
 
 /// The file that holds the page, from the root: that to which `AGENTS.md` leads, where it is a link to another
@@ -169,28 +145,6 @@ pub fn host(root: &Path) -> Result<String, String> {
     let linked = host.canonicalize().ok().zip(root.canonicalize().ok());
     let within = linked.and_then(|(file, root)| Some(path::relative(Path::new(""), file.strip_prefix(root).ok()?)));
     within.ok_or_else(|| format!("{} is a link out of the project: put a file in its place", page::HOST))
-}
-
-/// Each concept that has a `CONCEPT.md`, and the file of its folder that imports it, from the root.
-fn folder_files(project: &Project) -> impl Iterator<Item = (&Found, String)> {
-    let written = project.concepts.iter().filter(|found| found.written.is_some());
-    written.map(|found| (found, format!("{}/{}", found.folder, page::FOLDER_FILE)))
-}
-
-/// Each concept that has no `CONCEPT.md` yet.
-fn proposed(project: &Project) -> impl Iterator<Item = &Found> {
-    project.concepts.iter().filter(|found| found.written.is_none())
-}
-
-/// The walls of the concepts that have a `CONCEPT.md`, those that are only proposed told apart, and every file that
-/// git sees in the project, from its root.
-fn walls(project: &Project) -> Result<(wall::Walls, Vec<PathBuf>), String> {
-    let files = file::below(&project.root)?;
-    let files: Vec<PathBuf> =
-        files.iter().filter_map(|file| file.strip_prefix(&project.root).ok().map(Path::to_owned)).collect();
-    let concepts = folder_files(project).map(|(found, _)| PathBuf::from(&found.folder));
-    let walls = wall::Walls::declare(concepts, &project.settings.syncs, &project.settings.shared, files.clone());
-    Ok((walls.proposing(proposed(project).map(|found| PathBuf::from(&found.folder))), files))
 }
 
 /// Whether the entry of a concept, whatever is proposed, is not as the owner last accepted it.

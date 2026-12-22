@@ -1,5 +1,6 @@
 //! The project that a command works on: its settings, `four-loops.toml`, its concepts, each with what the
-//! owner accepted of it, and the questions to the owner, each file read once.
+//! owner accepted of it, and the questions to the owner, each file read once; then its walls and its sources, for
+//! the commands that need them.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Component, Path, PathBuf};
@@ -13,6 +14,7 @@ use crate::acceptance::{self, Acceptance, Item, Standing, Texts};
 use crate::question::{self, Question};
 use crate::shared::source::Language;
 use crate::shared::{file, path};
+use crate::wall::Walls;
 use crate::{claim, concept};
 
 /// The settings' file, which marks the root of a project of four-loops.
@@ -244,6 +246,28 @@ impl Project {
     /// names this one.
     pub fn is_named(&self, found: &Found, named: &str) -> bool {
         self.concept(named).is_ok_and(|other| other.folder == found.folder)
+    }
+
+    /// The walls of its concepts that have a `CONCEPT.md`, those that are only proposed told apart, in a project with
+    /// the sources that git sees.
+    pub fn walls(&self) -> Result<Walls, String> {
+        let files = file::below(&self.root)?;
+        let files = files.iter().filter_map(|file| file.strip_prefix(&self.root).ok().map(Path::to_owned));
+        let folders = |proposed: bool| {
+            let concepts = self.concepts.iter().filter(move |found| found.written.is_none() == proposed);
+            concepts.map(|found| PathBuf::from(&found.folder))
+        };
+        Ok(Walls::declare(folders(false), &self.settings.syncs, &self.settings.shared, files).proposing(folders(true)))
+    }
+
+    /// The sources of its walls that are to be read, each by its path from the root, with its text.
+    pub fn sources(&self, walls: &Walls, reads: impl Fn(&Path) -> bool) -> Result<Vec<(PathBuf, String)>, String> {
+        let read = |file: &PathBuf| match std::fs::read(self.root.join(file)) {
+            // Python takes other encodings than UTF-8, whose imports and names read all the same.
+            Ok(content) => Ok((file.clone(), String::from_utf8_lossy(&content).into_owned())),
+            Err(error) => Err(format!("{}: {error}", file.display())),
+        };
+        walls.sources().filter(|file| reads(file)).map(read).collect()
     }
 
     /// The text of a file, none when it does not exist. The path is from the root.
