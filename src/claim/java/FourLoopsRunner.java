@@ -215,7 +215,7 @@ public final class FourLoopsRunner {
                 return super.visit(x);
             }
         };
-        for (Sig sig : claims.getAllSigs()) {
+        for (Sig sig : sigs()) {
             if (sig.isVariable != null) found.add(time("var", sig.isVariable));
             for (Decl decl : sig.getFieldDecls()) {
                 if (decl.isVar != null) found.add(time("var", decl.isVar));
@@ -234,6 +234,13 @@ public final class FourLoopsRunner {
         return new Json().put("word", word).put("line", pos.y);
     }
 
+    /** The signatures that the claims declare; not those that Alloy adds, which stand nowhere, for claims that speak of `A$`. */
+    private List<Sig> sigs() {
+        List<Sig> sigs = new ArrayList<>();
+        for (Sig sig : claims.getAllSigs()) if (sig.isMeta == null) sigs.add(sig);
+        return sigs;
+    }
+
     /** The predicates and the functions of the claims, in the order that `holds` counts them; not the blocks of a `run`. */
     private List<Func> functions() {
         List<Func> functions = new ArrayList<>();
@@ -243,7 +250,7 @@ public final class FourLoopsRunner {
 
     private Json describe() throws Err {
         List<Json> sigs = new ArrayList<>();
-        for (Sig sig : claims.getAllSigs()) sigs.add(sig(sig));
+        for (Sig sig : sigs()) sigs.add(sig(sig));
         List<Json> functions = new ArrayList<>();
         for (Func function : functions())
             functions.add(new Json().put("name", strip(function.label)).put("line", function.pos.y).put("params", function.count())
@@ -282,7 +289,7 @@ public final class FourLoopsRunner {
      */
     private String variable() {
         TreeSet<Integer> places = new TreeSet<>();
-        for (Sig sig : claims.getAllSigs()) {
+        for (Sig sig : sigs()) {
             if (sig instanceof SubsetSig) places.add(keyword(offset(sig.labelPos)));
             for (Decl decl : sig.getFieldDecls()) {
                 // Alloy reads `var private disj f`, and no other order.
@@ -416,7 +423,7 @@ public final class FourLoopsRunner {
         }
         Json atoms = new Json();
         Json facts = new Json();
-        for (Sig sig : claims.getAllSigs()) {
+        for (Sig sig : sigs()) {
             List<String> members = new ArrayList<>();
             for (A4Tuple tuple : solution.eval(sig)) members.add(tuple.atom(0));
             atoms.put(strip(sig.label), members);

@@ -97,6 +97,14 @@ fn a_fact_that_only_one_scope_refuses_takes_no_part_in_a_contradiction() {
     );
 }
 
+/// Alloy adds signatures of its own to claims that speak of the fields of one, `A$f`: they stand nowhere in the text.
+#[test]
+fn claims_that_speak_of_their_own_declarations_are_checked() {
+    let found = found("sig A { f: set A }\nassert Loop { all a: A | a in a.f }\ncheck Loop\nrun Named { some A$f }\n");
+    let [broken] = found.as_slice() else { panic!("Loop alone: {found:#?}") };
+    assert!(broken.starts_with("2: Loop breaks"), "{broken}");
+}
+
 #[test]
 fn declarations_that_allow_nothing_are_told_so() {
     assert_eq!(
