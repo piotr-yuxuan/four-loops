@@ -141,9 +141,10 @@ impl Setup {
             let message = String::from_utf8_lossy(&output.stderr);
             // Its place is left out, whose folder is another each time: the reason is the same for every item.
             let error = message.lines().find_map(|line| line.split_once("error: "));
-            let first = error.map_or(message.trim(), |(_, error)| error);
+            let first = error.map_or_else(|| message.lines().next().unwrap_or_default(), |(_, error)| error);
             return Err(format!(
-                "{} cannot compile the runner against {}, which is to be the jar of Alloy 6.2: {first}",
+                "{} cannot compile the runner against {}; four-loops needs a JDK 17 or later and the jar of Alloy \
+                 6.2: {first}",
                 self.javac.display(),
                 self.jar.display()
             ));

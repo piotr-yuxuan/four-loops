@@ -34,12 +34,14 @@ cache are those of the jar and the solvers that the links lead to, so that a new
 with the verdicts of another Alloy.
 
 Without an Alloy to ask, a concept's claims have no verdict, and `check` says `undecided`
-([exit statuses](commands.md#exit-statuses)); a `FOUR_LOOPS_ALLOY_NATIVE` that names no folder counts as that, and so does a
-jar that is not Alloy 6.2's. The reason is said once, whatever the number of concepts. It names the jar, or the variable
-and each folder that was looked in:
+([exit statuses](commands.md#exit-statuses)); a `FOUR_LOOPS_ALLOY_NATIVE` that names no folder counts as that, and so do a
+jar that is not Alloy 6.2's and a JDK older than 17. The reason is said once, whatever the number of concepts. It names
+the variable and each folder that was looked in or, when the runner does not compile, both the JDK and the jar, with the
+first error of `javac`:
 
 ```text
 FOUR_LOOPS_ALLOY_JAR does not name the Alloy 6.2 jar, and `make install` of four-loops has linked none in /home/me/photos/.data/four-loops or in /home/me/.local/share/four-loops
+/opt/jdk-11/bin/javac cannot compile the runner against /opt/alloy6.jar; four-loops needs a JDK 17 or later and the jar of Alloy 6.2: release version 17 not supported
 ```
 
 Entries are checked all the same, and a project without claims needs none of this.

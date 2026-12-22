@@ -487,6 +487,26 @@ fn a_java_that_stops_is_quoted() {
     assert!(note.contains("Error: no room") && !note.contains("INFO"), "{note}");
 }
 
+/// `docs/reference/environment.md`: what the `javac` of JDK 11, then that of JDK 8, says of the runner.
+#[test]
+fn a_jdk_that_is_too_old_is_named_beside_the_jar() {
+    let project = project("sig A {}\n", "");
+    for (said, first) in [
+        ("error: release version 17 not supported", "release version 17 not supported"),
+        ("javac: invalid flag: --release", "javac: invalid flag: --release"),
+    ] {
+        let javac = format!("echo '{said}\nUsage: javac <options> <source files>' >&2; exit 2");
+        let line = "FOUR_LOOPS_CACHE=\"$PWD/cache\" four-loops check; echo \"$PWD/jdk $FOUR_LOOPS_ALLOY_JAR\"";
+        let lines = with_programs(&project, "exit 1", &javac, line).lines(0);
+        let (jdk, jar) = lines.last().unwrap().split_once(' ').unwrap();
+        let expected = format!(
+            "note: claim: undecided: {jdk}/bin/javac cannot compile the runner against {jar}; four-loops needs a JDK \
+             17 or later and the jar of Alloy 6.2: {first}"
+        );
+        assert!(lines.contains(&expected), "{lines:#?}");
+    }
+}
+
 /// Puts these two programs in the project's `jdk/`, in place of Java's own, which `JAVA` and `JAVAC` then name, and runs
 /// this shell line.
 fn with_programs(project: &Project, java: &str, javac: &str, line: &str) -> Run {
