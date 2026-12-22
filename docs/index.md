@@ -24,6 +24,8 @@ thing, to look something up, and to understand why.
 
 - [The entry of a concept](reference/entry.md): the format of `CONCEPT.md`, and what is wrong with one.
 - [The claims of a concept](reference/claims.md): `CONCEPT.als`, the checks made on it, and what they say.
+- [Acceptance](reference/acceptance.md): what awaits the owner, how they accept or decline it, and what is recorded.
+- [Questions](reference/questions.md): a decision put to the owner as a case with two endings, and their answer.
 - [Commands](reference/commands.md): what each prints, and its exit statuses.
 - [Settings](reference/settings.md): `four-loops.toml`, and where a project's concepts are found.
 - [Environment](reference/environment.md): the variables that four-loops reads.

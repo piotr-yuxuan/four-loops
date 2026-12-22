@@ -208,6 +208,18 @@ fn claims_that_do_not_parse_are_an_error_with_its_place() {
     assert!(run.stdout().lines().any(named), "{}", run.stdout());
 }
 
+/// Alloy would end the comment at the carriage return, and obey the fact that a reader sees in the comment.
+#[test]
+fn claims_that_hold_a_carriage_return_alone_are_an_error_with_its_place() {
+    let run = project("sig A {}\n// a note\rfact { no A }\n", "").run(&["check"], "");
+    let output = run.stdout();
+    assert_eq!((run.code(), summary(&run).as_str()), (1, "claims: not checked"), "{output}");
+    let errors: Vec<&str> = output.lines().filter(|line| line.starts_with("error: ")).collect();
+    assert_eq!(errors.len(), 1, "Alloy is not asked: {output}");
+    assert!(errors[0].starts_with("error: claim: src/shelf/CONCEPT.als:2:10: "), "{output}");
+    assert_eq!(found("sig A {}\r\n// a note\r\nsig B {}\r\n"), Vec::<String>::new(), "the ends of lines of Windows");
+}
+
 /// Claims without an Alloy to check them are undecided, whichever part of it is missing.
 #[test]
 fn claims_without_an_alloy_to_check_them_are_undecided() {
@@ -239,5 +251,6 @@ fn claims_open_no_file_of_the_project() {
     project.write("src/shelf/loan.als", "sig Loan {}\n");
     let run = project.run(&["check"], "");
     assert_eq!(run.code(), 1, "{}", run.stdout());
-    assert!(run.stdout().starts_with("error: claim: src/shelf/CONCEPT.als"), "{}", run.stdout());
+    let refused = |line: &str| line.starts_with("error: claim: src/shelf/CONCEPT.als");
+    assert!(run.stdout().lines().any(refused), "{}", run.stdout());
 }

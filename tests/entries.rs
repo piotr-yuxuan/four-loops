@@ -18,10 +18,15 @@ fn project(files: &[(&str, &str)]) -> Project {
     project
 }
 
-/// The lines of a check, once its exit status is the one expected.
+/// The lines of a check, once its exit status is the one expected, but for what awaits the owner, which
+/// `tests/acceptance.rs` tests: no entry here was ever accepted.
 fn lines(run: &Run, status: i32) -> Vec<String> {
-    assert_eq!(run.code(), status, "{}\n{}", run.stdout(), run.stderr());
-    run.stdout().lines().map(str::to_owned).collect()
+    let lines = run.lines(status).into_iter().filter(|line| !line.starts_with("awaiting the owner: "));
+    let verdict = |line: String| match line.split_once(" the owner: `cd ") {
+        Some((said, _)) => said.rsplit_once("; ").expect("the verdict comes first").0.to_owned(),
+        None => line,
+    };
+    lines.map(verdict).collect()
 }
 
 #[test]
@@ -66,6 +71,8 @@ fn a_folder_with_a_proposal_alone_is_a_concept_too() {
     let found = lines(&project.run(&["check"], ""), 1);
     assert_eq!(found[0], "error: entry: src/shelf/CONCEPT.proposed.md:1: no section \"Purpose\"");
     project.write("src/shelf/CONCEPT.md", &entry("Shelf"));
+    assert_eq!(lines(&project.run(&["check"], ""), 1), found, "the entry is read as proposed while a proposal waits");
+    project.write("src/shelf/CONCEPT.proposed.md", &entry("Shelf"));
     lines(&project.run(&["check"], ""), 0);
 }
 

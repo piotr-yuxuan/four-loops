@@ -30,6 +30,25 @@ pub struct Item {
     pub text: String,
 }
 
+impl Item {
+    /// Why Alloy would not read the claims as a person does, with the place, if so. Alloy ends a line at a carriage
+    /// return alone, where a person sees one line go on: what follows one in a comment is no comment.
+    pub fn misread(&self) -> Option<String> {
+        let text = self.text.replace("\r\n", "\n");
+        let (before, _) = text.split_once('\r')?;
+        let line = before.matches('\n').count() + 1;
+        let column = before.chars().rev().take_while(|&c| c != '\n').count() + 1;
+        let reason = "a carriage return alone, where Alloy ends the line: write a newline, or remove it";
+        Some(format!("{}:{line}:{column}: {reason}", self.path))
+    }
+}
+
+/// Whether a line of a file of claims may decide to what the lines below it belong: it holds a brace, which opens or
+/// closes a claim, or a mark that opens or closes a comment.
+pub fn divides(line: &str) -> bool {
+    ["{", "}", "/*", "*/"].iter().any(|mark| line.contains(mark))
+}
+
 /// Checks an item's claims, and says whether the report came from the cache, unless `fresh` asks for
 /// Alloy again. A report with a command left undecided is never cached. Alloy reads the text alone, in a
 /// folder that holds nothing else: claims open no file but those of Alloy's own library.
