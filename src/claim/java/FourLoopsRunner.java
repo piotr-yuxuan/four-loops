@@ -7,9 +7,12 @@ import edu.mit.csail.sdg.ast.Assert;
 import edu.mit.csail.sdg.ast.Command;
 import edu.mit.csail.sdg.ast.Decl;
 import edu.mit.csail.sdg.ast.Expr;
+import edu.mit.csail.sdg.ast.ExprBinary;
 import edu.mit.csail.sdg.ast.ExprCall;
 import edu.mit.csail.sdg.ast.ExprHasName;
+import edu.mit.csail.sdg.ast.ExprQt;
 import edu.mit.csail.sdg.ast.ExprUnary;
+import edu.mit.csail.sdg.ast.ExprVar;
 import edu.mit.csail.sdg.ast.Func;
 import edu.mit.csail.sdg.ast.Sig;
 import edu.mit.csail.sdg.ast.Sig.Field;
@@ -36,6 +39,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -50,10 +54,11 @@ import java.util.TreeMap;
  * words separated by tabs; each answer is JSON objects, one per line, then {"done":true}.
  *
  * <pre>
- * load     NAME ROOT              parse a file of claims, describe it
+ * load     NAME ROOT              parse a file of claims, describe it, forget every other
  * variant  NAME FROM              the module FROM with every field variable, described
  * probes   NAME FILE              expressions to evaluate in every instance found, NAME TAB EXPR
  * exec     NAME LABEL run|check SCOPE STEPS FACTS-ALWAYS CORE EXPRESSION
+ * holds    NAME LABEL INDEX SCOPE whether some values satisfy the predicate of that index
  * command  NAME INDEX             the module's own command of that index
  * quit
  * </pre>
@@ -142,10 +147,14 @@ public final class FourLoopsRunner {
 
     private void handle(String[] words) throws Exception {
         switch (words[0]) {
-            case "load" -> OUT.println(load(words[1], words[2], new LinkedHashMap<>()));
+            case "load" -> {
+                modules.clear();
+                OUT.println(load(words[1], words[2], new LinkedHashMap<>()));
+            }
             case "variant" -> OUT.println(variant(words[1], words[2]));
             case "probes" -> OUT.println(probes(words[1], words[2]));
             case "exec" -> OUT.println(exec(words));
+            case "holds" -> OUT.println(holds(words[1], words[2], Integer.parseInt(words[3]), Integer.parseInt(words[4])));
             case "command" -> OUT.println(command(words[1], Integer.parseInt(words[2])));
             default -> OUT.println(new Json().put("error", "unknown request " + words[0]));
         }
@@ -212,6 +221,59 @@ public final class FourLoopsRunner {
         return new ArrayList<>(names);
     }
 
+    private static final Set<ExprUnary.Op> TIME_OF_ONE = EnumSet.of(ExprUnary.Op.ALWAYS, ExprUnary.Op.EVENTUALLY,
+            ExprUnary.Op.AFTER, ExprUnary.Op.BEFORE, ExprUnary.Op.HISTORICALLY, ExprUnary.Op.ONCE, ExprUnary.Op.PRIME);
+    private static final Set<ExprBinary.Op> TIME_OF_TWO =
+            EnumSet.of(ExprBinary.Op.UNTIL, ExprBinary.Op.RELEASES, ExprBinary.Op.SINCE, ExprBinary.Op.TRIGGERED);
+
+    /** Each `var` and each operator of time that the claims' own files hold, wherever it stands, with its line. */
+    private static List<Json> time(CompModule world, Map<String, String> sources, String root) throws Err {
+        List<Json> found = new ArrayList<>();
+        VisitQuery<Object> operators = new VisitQuery<>() {
+            @Override
+            public Object visit(ExprUnary x) throws Err {
+                // `a ; b` is read as `a and after b`, whose operator stands where the semicolon does.
+                if (TIME_OF_ONE.contains(x.op)) {
+                    boolean sequence = sources.get(x.pos.filename).startsWith(";", offset(sources.get(x.pos.filename), x.pos.y, x.pos.x));
+                    found.add(new Json().put("word", sequence ? ";" : x.op.toString()).put("line", x.pos.y));
+                }
+                return super.visit(x);
+            }
+
+            @Override
+            public Object visit(ExprBinary x) throws Err {
+                if (TIME_OF_TWO.contains(x.op)) found.add(new Json().put("word", x.op.toString()).put("line", x.pos.y));
+                return super.visit(x);
+            }
+        };
+        for (CompModule module : world.getAllReachableModules()) {
+            if (!own(module.span().filename, root)) continue;
+            for (Sig sig : module.getAllSigs()) {
+                if (sig.isVariable != null) found.add(new Json().put("word", "var").put("line", sig.isVariable.y));
+                for (Decl decl : sig.getFieldDecls()) {
+                    if (decl.isVar != null) found.add(new Json().put("word", "var").put("line", decl.isVar.y));
+                    decl.expr.accept(operators);
+                }
+                for (Expr fact : sig.getFacts()) fact.accept(operators);
+            }
+            // The block of a `run` is a function too, and that of a `check` an assertion.
+            for (Func function : module.getAllFunc()) function.getBody().accept(operators);
+            for (Pair<String, Expr> fact : module.getAllFacts()) fact.b.accept(operators);
+            for (Assert assertion : module.getAllAssertions()) assertion.expr.accept(operators);
+        }
+        return found;
+    }
+
+    /** The predicates and the functions of the claims' own files, in the order that `holds` counts them; not the blocks of a `run`. */
+    private static List<Func> functions(CompModule world, String root) {
+        List<Func> functions = new ArrayList<>();
+        for (CompModule module : world.getAllReachableModules()) {
+            if (!own(module.span().filename, root)) continue;
+            for (Func function : module.getAllFunc()) if (!function.label.contains("$")) functions.add(function);
+        }
+        return functions;
+    }
+
     private static Json describe(CompModule world, Map<String, String> sources, String root) {
         List<Json> sigs = new ArrayList<>();
         List<Json> functions = new ArrayList<>();
@@ -221,26 +283,30 @@ public final class FourLoopsRunner {
             // A module's path() is its alias in the `open`; its span names its file.
             if (!own(module.span().filename, root)) continue;
             for (Sig sig : module.getAllSigs()) sigs.add(sig(sig));
-            for (Func function : module.getAllFunc()) {
-                if (function.label.contains("$")) continue;
-                int params = 0;
-                for (Decl decl : function.decls) params += decl.names.size();
-                Json json = new Json().put("name", strip(function.label)).put("span", span(function.pos)).put("pred", function.isPred)
-                        .put("params", params).put("refs", refs(function.getBody()));
-                if (!function.isPred) json.put("returns", function.returnDecl.type().toString());
-                functions.add(json);
-            }
             for (Pair<String, Expr> fact : module.getAllFacts())
                 facts.add(new Json().put("name", fact.a).put("span", span(fact.b.span())).put("refs", refs(fact.b)));
             for (Assert assertion : module.getAllAssertions())
                 assertions.add(new Json().put("name", assertion.label).put("span", span(assertion.pos)).put("refs", refs(assertion.expr)));
         }
+        for (Func function : functions(world, root)) {
+            Json json = new Json().put("name", strip(function.label)).put("span", span(function.pos)).put("pred", function.isPred)
+                    .put("params", function.count()).put("refs", refs(function.getBody()));
+            if (!function.isPred) json.put("returns", function.returnDecl.type().toString());
+            functions.add(json);
+        }
         List<Json> commands = new ArrayList<>();
-        for (Command command : world.getAllCommands())
-            commands.add(new Json().put("label", command.label).put("check", command.check).put("expects", command.expects).put("span", span(command.pos)));
+        // The label may differ from what a command names, and a block names nothing.
+        for (Command command : world.getAllCommands()) {
+            // Alloy writes a command as `Run Story for 4 but 5 this/State expect 1`; without a scope, it takes 3.
+            String scope = command.toString().substring((command.check ? "Check " : "Run ").length() + command.label.length());
+            scope = scope.replaceFirst(" expect \\d+$", "").replace("this/", "").strip();
+            commands.add(new Json().put("label", command.label).put("names", command.nameExpr instanceof ExprVar name ? strip(name.label) : null)
+                    .put("check", command.check).put("expects", command.expects).put("scope", scope.isEmpty() ? "for 3" : scope)
+                    .put("span", span(command.pos)));
+        }
         List<String> files = new ArrayList<>();
         for (String file : sources.keySet()) if (own(file, root)) files.add(file);
-        return new Json().put("files", files).put("temporal", temporal(world)).put("sigs", sigs).put("functions", functions)
+        return new Json().put("files", files).put("time", time(world, sources, root)).put("sigs", sigs).put("functions", functions)
                 .put("facts", facts).put("assertions", assertions).put("commands", commands);
     }
 
@@ -349,8 +415,8 @@ public final class FourLoopsRunner {
     }
 
     /**
-     * Whether a module, or any module it opens, declares a variable signature or field: the one
-     * answer that the description gives and that decides the options of every command.
+     * Whether a module, or any module it opens, declares a variable signature or field, as the
+     * copy of {@link #variant} does: it decides the options of every command.
      */
     private static boolean temporal(CompModule world) {
         for (Sig sig : world.getAllReachableUserDefinedSigs()) {
@@ -396,10 +462,27 @@ public final class FourLoopsRunner {
         Command command = steps > 1
                 ? new Command(words[3].equals("check"), scope, -1, -1, steps, steps, null, formula)
                 : new Command(words[3].equals("check"), scope, -1, -1, null, formula);
+        return answer(module, words[2], command, core);
+    }
+
+    /**
+     * Whether some values of its parameters satisfy a predicate. The question is made of the parsed
+     * predicate, not of its text; one that quantifies over sets is refused.
+     */
+    private Json holds(String name, String label, int index, int scope) throws Exception {
+        Module module = module(name);
+        Func predicate = functions(module.world(), module.root()).get(index);
+        Expr some = ExprQt.Op.SOME.make(null, null, predicate.decls, predicate.getBody());
+        Expr formula = some.and(module.world().getAllReachableFacts());
+        return answer(module, label, new Command(false, scope, -1, -1, null, formula), false);
+    }
+
+    /** Runs a command that four-loops made, and tells what came of it. */
+    private Json answer(Module module, String label, Command command, boolean core) throws Exception {
         long start = System.nanoTime();
         Sizes sizes = new Sizes();
         A4Solution solution = solve(module, command, core ? prover : solver, sizes, core);
-        Json json = new Json().put("label", words[2]).put("outcome", solution.satisfiable() ? "sat" : "unsat")
+        Json json = new Json().put("label", label).put("outcome", solution.satisfiable() ? "sat" : "unsat")
                 .put("ms", (System.nanoTime() - start) / 1_000_000).put("solver", (core ? prover : solver).id())
                 .put("primary", sizes.primary).put("clauses", sizes.clauses);
         if (solution.satisfiable()) json.put("probes", values(module, solution));
@@ -445,20 +528,48 @@ public final class FourLoopsRunner {
         A4Solution solution = solve(module, command, solver, A4Reporter.NOP, false);
         Json json = new Json().put("label", command.label).put("check", command.check).put("expects", command.expects)
                 .put("outcome", solution.satisfiable() ? "sat" : "unsat").put("ms", (System.nanoTime() - start) / 1_000_000);
-        if (solution.satisfiable()) json.put("instance", instance(module, solution));
+        if (solution.satisfiable()) json.put("case", found(module, command, solution));
         return json;
     }
 
-    /** A short text of an instance: the atoms of each signature and the tuples of each field. */
-    private static String instance(Module module, A4Solution solution) throws Err {
-        StringBuilder text = new StringBuilder();
+    /**
+     * An instance as data: the variables of the claim, the atoms of each signature, and the tuples of
+     * each field. Alloy names a variable after its command's label, `$EndsOnce_pre`, or bare, `$pre`, for
+     * a block without a name of its own; the variables of the predicates that a claim calls bear theirs.
+     */
+    private static Json found(Module module, Command command, A4Solution solution) throws Err {
+        boolean bare = !(command.nameExpr instanceof ExprVar);
+        List<Func> called = functions(module.world(), module.root());
+        List<Json> variables = new ArrayList<>();
+        for (ExprVar skolem : solution.getAllSkolems()) {
+            String prefix = bare ? "$" : "$" + command.label + "_";
+            if (!skolem.label.startsWith(prefix)) continue;
+            if (bare && called.stream().anyMatch(function -> skolem.label.startsWith("$" + strip(function.label) + "_"))) continue;
+            List<String> value = new ArrayList<>();
+            if (solution.eval(skolem) instanceof A4TupleSet set) for (A4Tuple tuple : set) value.add(String.join(" -> ", tuple(tuple)));
+            variables.add(new Json().put("name", skolem.label.substring(prefix.length())).put("value", value));
+        }
+        Json atoms = new Json();
+        Json facts = new Json();
         for (Sig sig : module.world().getAllReachableUserDefinedSigs()) {
             if (!own(sig.pos.filename, module.root())) continue;
-            text.append(strip(sig.label)).append('=').append(solution.eval(sig)).append(' ');
-            for (Field field : sig.getFields()) text.append(strip(sig.label)).append('.').append(field.label).append('=').append(solution.eval(field)).append(' ');
-            if (text.length() > 2000) return text.substring(0, 2000) + "...";
+            List<String> members = new ArrayList<>();
+            for (A4Tuple tuple : solution.eval(sig)) members.add(tuple.atom(0));
+            atoms.put(strip(sig.label), members);
+            for (Field field : sig.getFields()) {
+                List<List<String>> tuples = new ArrayList<>();
+                for (A4Tuple tuple : solution.eval(field)) tuples.add(tuple(tuple));
+                facts.put(strip(sig.label) + "." + field.label, tuples);
+            }
         }
-        return text.toString().trim();
+        return new Json().put("variables", variables).put("atoms", atoms).put("facts", facts);
+    }
+
+    /** The atoms of a tuple, in order. */
+    private static List<String> tuple(A4Tuple tuple) {
+        List<String> atoms = new ArrayList<>();
+        for (int i = 0; i < tuple.arity(); i++) atoms.add(tuple.atom(i));
+        return atoms;
     }
 
     /** A JSON object, written in insertion order. */

@@ -271,7 +271,8 @@ fn a_crossing_says_where_and_where_the_thing_belongs() {
         said("src/importing/session.rs", "crate::run::Outcome"),
         "src/importing/session.rs:2: `crate::run::Outcome` crosses the wall between importing and run. If this is a \
          reaction of one to the other, it belongs in src/syncs/; if it is a name or a value without meaning, in \
-         src/shared/. Do not copy the type."
+         src/shared/. A value with a meaning stays where it is, and a synchronization hands it over. Do not copy the \
+         type."
     );
     assert_eq!(
         said("src/shared/day.rs", "crate::run::Outcome"),

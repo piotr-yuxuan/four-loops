@@ -7,6 +7,7 @@ use std::process::Command;
 
 use serde::Deserialize;
 
+use super::command_line::Stop;
 use crate::acceptance::{self, Acceptance, Item, Standing, Texts};
 use crate::question::{self, Question};
 use crate::shared::{file, path};
@@ -110,13 +111,18 @@ impl Found {
         let title = |texts: &Texts| texts.get(concept::FILE).map(|text| concept::title(text).map(str::to_owned));
         let folder = path::relative(root, folder);
         let name = title(&written).or_else(|| title(&proposal)).flatten();
-        let name = name.unwrap_or_else(|| folder.rsplit('/').next().unwrap_or_default().to_owned());
+        let place = folder.rsplit('/').next().unwrap_or_default().to_owned();
+        let name = name.unwrap_or_else(|| place.clone());
         let item = Item { name, files: written, proposal };
         let mut proposed = item.as_proposed();
         Ok(Found {
             concept: concept::Concept { folder, entry: entry(&proposed).expect("the folder holds an entry") },
             file: given[concept::FILE].clone(),
-            claims: proposed.remove(claim::FILE).map(|text| claim::Item { path: given[claim::FILE].clone(), text }),
+            claims: proposed.remove(claim::FILE).map(|text| claim::Item {
+                name: place,
+                path: given[claim::FILE].clone(),
+                text,
+            }),
             written: entry(&item.files),
             item,
             accepted: None,
@@ -133,17 +139,9 @@ pub fn root(from: &Path) -> Option<PathBuf> {
     nearest.filter(|folder| marked(folder)).map(Path::to_owned)
 }
 
-impl Project {
-    /// The project of the current folder.
-    pub fn here() -> Result<Project, String> {
-        let folder = std::env::current_dir().map_err(|error| format!("the current folder: {error}"))?;
-        let none = || format!("no {SETTINGS} in {} or above it: this is no project of four-loops", folder.display());
-        Project::read(&root(&folder).ok_or_else(none)?)
-    }
-
-    /// Reads the project of this root, or says why it cannot be read. An entry with problems is no such
-    /// reason: the check tells of it.
-    pub fn read(root: &Path) -> Result<Project, String> {
+impl Settings {
+    /// Reads the settings of the project of this root, or says why they do not read.
+    pub fn read(root: &Path) -> Result<Settings, String> {
         let mut settings: Settings =
             toml::from_str(&file::read(&root.join(SETTINGS))?).map_err(|error| format!("{SETTINGS}: {error}"))?;
         let folders =
@@ -157,6 +155,22 @@ impl Project {
             }
             *folder = path::relative(Path::new(""), &path::normalize(given));
         }
+        Ok(settings)
+    }
+}
+
+impl Project {
+    /// The project of the current folder.
+    pub fn here() -> Result<Project, String> {
+        let folder = std::env::current_dir().map_err(|error| format!("the current folder: {error}"))?;
+        let none = || format!("no {SETTINGS} in {} or above it: this is no project of four-loops", folder.display());
+        Project::read(&root(&folder).ok_or_else(none)?)
+    }
+
+    /// Reads the project of this root, or says why it cannot be read. An entry with problems is no such
+    /// reason: the check tells of it.
+    pub fn read(root: &Path) -> Result<Project, String> {
+        let settings = Settings::read(root)?;
         let concepts = root.join(&settings.concepts);
         if !concepts.is_dir() {
             return Err(format!("{SETTINGS}: concepts = {:?} names no folder", settings.concepts));
@@ -182,24 +196,37 @@ impl Project {
         Ok(Project { root: root.to_owned(), settings, concepts, gone: gone.collect(), questions })
     }
 
+    /// The concept in this folder, else the one of this name, else the one in a folder whose path ends with this
+    /// part, in any case. A name that several concepts bear in the same way chooses none of them.
+    pub fn concept(&self, named: &str) -> Result<&Found, Stop> {
+        let folder = path::relative(Path::new(""), &path::normalize(Path::new(named))).to_lowercase();
+        let key = acceptance::key(named);
+        let ways: [&dyn Fn(&Found) -> bool; 3] = [
+            &|found| found.concept.folder.to_lowercase() == folder,
+            &|found| acceptance::key(&found.item.name) == key,
+            &|found| found.concept.folder.to_lowercase().rsplit('/').next() == Some(&folder),
+        ];
+        let found = ways.map(|way| self.concepts.iter().filter(|found| way(found)).collect::<Vec<_>>());
+        match found.into_iter().find(|found| !found.is_empty()).as_deref() {
+            None => Err(Stop::Unable(format!("no concept of this project is named {named:?}, nor its folder"))),
+            Some([found]) => Ok(found),
+            Some(several) => {
+                let folders: Vec<&str> = several.iter().map(|found| found.concept.folder.as_str()).collect();
+                let folders = folders.join(", ");
+                Err(Stop::Unable(format!("{named:?} names several concepts: write the folder of one: {folders}")))
+            }
+        }
+    }
+
     /// The text of a file, none when it does not exist. The path is from the root.
     pub fn text(&self, file: &str) -> Result<Option<String>, String> {
         let place = self.root.join(file);
         if place.exists() { file::read(&place).map(Some) } else { Ok(None) }
     }
 
-    /// Whether git holds the text of a file as it stands, committed or staged. The path is from the root.
-    pub fn in_git(&self, file: &str) -> bool {
-        let object = git(&self.root, &["hash-object", "--", file]);
-        object.is_some_and(|object| git(&self.root, &["cat-file", "-e", object.trim()]).is_some())
-    }
-
     /// Writes a file whole, its folder made when it is missing. The path is from the root.
     pub fn write(&self, file: &str, text: &str) -> Result<(), String> {
-        let place = self.root.join(file);
-        let folder = place.parent().expect("a file is in a folder");
-        let written = std::fs::create_dir_all(folder).and_then(|()| file::put(&place, text.as_bytes()));
-        written.map_err(|error| format!("{file}: {error}"))
+        file::put(&self.root.join(file), text.as_bytes()).map_err(|error| format!("{file}: {error}"))
     }
 
     /// Removes a file. The path is from the root.

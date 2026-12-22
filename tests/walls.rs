@@ -56,7 +56,8 @@ fn check_fails_on_an_import_that_crosses_and_says_where_it_belongs() {
         [
             "error: wall: src/importing/mod.rs:3: `crate::run::Outcome` crosses the wall between importing and run. \
              If this is a reaction of one to the other, it belongs in src/syncs/; if it is a name or a value without \
-             meaning, in src/shared/. Do not copy the type.",
+             meaning, in src/shared/. A value with a meaning stays where it is, and a synchronization hands it over. \
+             Do not copy the type.",
             "walls: 5 files and 3 imports read, 1 file in no concept's folder",
         ]
     );

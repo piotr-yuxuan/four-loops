@@ -1,6 +1,8 @@
 //! A file of claims as the runner describes it: its declarations with their source spans and the
 //! names that they reference.
 
+use std::collections::BTreeSet;
+
 use serde::{Deserialize, Serialize};
 
 /// Where a declaration sits: a file and a range of lines and columns, from 1, inclusive.
@@ -63,10 +65,22 @@ pub struct Paragraph {
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 pub struct CommandInfo {
     pub label: String,
+    /// The assertion or the predicate that it names, whatever its label; none for a block.
+    #[serde(default)]
+    pub names: Option<String>,
     pub check: bool,
     /// Alloy's `expect`: 1 for an instance, 0 for none, -1 when not given.
     pub expects: i32,
+    /// Its own scope, such as `for 4 but 5 State`.
+    pub scope: String,
     pub span: Span,
+}
+
+/// A `var` or an operator of time, as it is written, and its line, from 1.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize)]
+pub struct Time {
+    pub line: usize,
+    pub word: String,
 }
 
 /// What the runner says of a parsed file of claims.
@@ -74,10 +88,10 @@ pub struct CommandInfo {
 pub struct Description {
     /// The claims' own files, absolute; library modules left out.
     pub files: Vec<String>,
-    /// Whether the claims, or a module that they open, declare a variable signature or field.
-    #[serde(default)]
-    pub temporal: bool,
+    /// All that speaks of time in the claims' own files.
+    pub time: BTreeSet<Time>,
     pub sigs: Vec<Sig>,
+    /// The predicates and the functions, whose places here are the runner's indices of them.
     pub functions: Vec<Function>,
     pub facts: Vec<Paragraph>,
     pub assertions: Vec<Paragraph>,

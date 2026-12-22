@@ -15,6 +15,8 @@ pub struct Project {
     folder: tempfile::TempDir,
     /// Whether the processes that the tests start there are told of no Alloy.
     pub without_alloy: bool,
+    /// The folder of the project in which the processes start, from its root: empty for the root itself.
+    pub within: PathBuf,
 }
 
 /// The folder in which every test of this run caches the compiled runner and the results.
@@ -26,7 +28,8 @@ fn cache() -> &'static Path {
 impl Project {
     /// An empty project with a git repository and an initial commit.
     pub fn new() -> Project {
-        let project = Project { folder: tempfile::tempdir().expect("a temporary folder"), without_alloy: false };
+        let folder = tempfile::tempdir().expect("a temporary folder");
+        let project = Project { folder, without_alloy: false, within: PathBuf::new() };
         std::fs::create_dir_all(project.home()).unwrap();
         project.git(&["init", "-q", "-b", "main"]);
         project.write("README.md", "A project.\n");
@@ -78,9 +81,10 @@ impl Project {
             command.env_remove("FOUR_LOOPS_ALLOY_JAR");
         }
         command
-            .current_dir(self.root())
+            .current_dir(self.root().join(&self.within))
             .env("HOME", self.home())
             .env("XDG_CONFIG_HOME", self.home().join(".config"))
+            .env("XDG_DATA_HOME", self.home().join(".local/share"))
             .env("GIT_CONFIG_NOSYSTEM", "1")
             .env("GIT_CONFIG_GLOBAL", "/dev/null")
             .env("GIT_AUTHOR_NAME", "Tests")
@@ -152,6 +156,38 @@ impl Project {
         let run = self.run(args, "");
         assert_eq!(run.code(), 0, "four-loops {args:?}:\n{}\n{}", run.stdout(), run.stderr());
         run.stdout()
+    }
+}
+
+/// A Java that counts how often it starts, with a cache of its own, which knows no claim yet.
+pub struct CountedJava {
+    folder: tempfile::TempDir,
+}
+
+impl CountedJava {
+    pub fn new() -> CountedJava {
+        use std::os::unix::fs::PermissionsExt;
+        let java = CountedJava { folder: tempfile::tempdir().expect("a temporary folder") };
+        let bin = java.folder.path().join("bin");
+        std::fs::create_dir_all(&bin).unwrap();
+        let real = std::env::var("JAVA_HOME").map(|home| format!("{home}/bin/")).unwrap_or_default();
+        let count = format!("echo start >> '{}'\n", java.folder.path().join("starts").display());
+        for (tool, first) in [("java", count.as_str()), ("javac", "")] {
+            let file = bin.join(tool);
+            std::fs::write(&file, format!("#!/bin/sh\n{first}exec '{real}{tool}' \"$@\"\n")).unwrap();
+            std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        java
+    }
+
+    /// `four-loops check` in a project, under this Java and this cache.
+    pub fn check(&self, project: &Project) -> Run {
+        let folder = self.folder.path().display();
+        project.shell(&format!("JAVA_HOME='{folder}' FOUR_LOOPS_CACHE='{folder}/cache' four-loops check"))
+    }
+
+    pub fn starts(&self) -> usize {
+        std::fs::read_to_string(self.folder.path().join("starts")).unwrap_or_default().lines().count()
     }
 }
 

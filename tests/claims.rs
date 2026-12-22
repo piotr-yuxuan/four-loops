@@ -1,13 +1,14 @@
 //! The claims of a concept, `CONCEPT.als`, checked by `four-loops check`: each file plants the
 //! defect that Alloy must find, a contradiction, a vacuous signature, an idea declared twice, a
-//! derivable field beside a free one, a subset signature that a fact fixes, a claim that breaks; a
-//! sound file passes, and a failure that a larger scope refutes is not reported. Expectations come
+//! derivable field beside a free one, a subset signature that a fact fixes, an action that can never
+//! happen, an assertion that nothing checks, a word of time, a claim that breaks; a sound file
+//! passes, and a failure that a larger scope refutes is not reported. Expectations come
 //! from the meaning of each file; the form of a finding, the exit statuses and what the cache may
 //! serve, from `docs/reference/`.
 
 mod common;
 
-use common::{Project, Run};
+use common::{CountedJava, Project, Run};
 
 /// The settings of a deadline of one second, the scopes given.
 const HURRIED: &str = "\n[claims]\nscope = 3\ntimeout = 1\n";
@@ -21,12 +22,13 @@ fn project(claims: &str, settings: &str) -> Project {
     project
 }
 
-/// What a check finds of the claims, each finding from the name of its check on.
+/// What a check finds of the claims, each finding from the name of its check on, or from its line when
+/// it has one: `3: static: ...`.
 fn findings(run: &Run) -> Vec<String> {
     assert!([0, 1].contains(&run.code()), "the check did not run:\n{}\n{}", run.stdout(), run.stderr());
     let output = run.stdout();
-    let of_claims = output.lines().filter_map(|line| line.strip_prefix("error: claim: src/shelf/CONCEPT.als: "));
-    of_claims.map(str::to_owned).collect()
+    let of_claims = output.lines().filter_map(|line| line.strip_prefix("error: claim: src/shelf/CONCEPT.als:"));
+    of_claims.map(|line| line.trim_start().to_owned()).collect()
 }
 
 /// What a check finds of these claims, under the default settings.
@@ -107,39 +109,123 @@ fn a_subset_signature_that_a_fact_fixes_is_derivable() {
 #[test]
 fn a_claim_that_breaks_shows_its_counterexample_and_expect_turns_it_round() {
     let claims = "sig A { f: set A }\nassert Symmetric { f = ~f }\n";
-    let broken = found(&format!("{claims}check Symmetric for 3\n"));
-    assert!(
-        broken.iter().any(|line| line.starts_with("asserted: Symmetric: a counterexample exists: ")),
-        "{broken:#?}"
-    );
-    let expected = found(&format!("{claims}check Symmetric for 3 expect 1\n"));
-    assert!(!expected.iter().any(|line| line.contains("asserted")), "{expected:#?}");
+    assert_eq!(found(&format!("{claims}check Symmetric for 3\n")), ["2: Symmetric breaks"]);
+    assert_eq!(found(&format!("{claims}check Symmetric for 3 expect 1\n")), Vec::<String>::new());
+}
+
+/// The words of time that a check refuses in these claims, each with its line.
+fn refused(claims: &str) -> Vec<String> {
+    let found = found(claims);
+    let refused = found.iter().map(|line| {
+        let (word, says) = line.split_once(": claims know no time: ").expect(line);
+        assert!(says.contains("`pred act[pre, post: State, ...]`"), "it says what to write: {says}");
+        word.to_owned()
+    });
+    refused.collect()
 }
 
 #[test]
-fn a_module_with_variables_gets_consistency_and_assertions_only() {
-    let project = project(
-        "sig Node {}\nvar sig Active in Node {}\nfact Grow { always Active in Active' }\n\
-         assert Kept { always all n: Active | after n in Active }\ncheck Kept for 3 but 4 steps\n",
-        "",
+fn a_claim_about_time_is_refused() {
+    assert_eq!(
+        refused("sig Node { var next: lone Node }\nvar sig Active in Node {}\nfact { some Node }\n"),
+        ["1: static: `var`", "2: static: `var`"]
     );
-    let run = project.run(&["check"], "");
-    assert_eq!(findings(&run), Vec::<String>::new());
-    let summary = summary(&run);
-    assert!(summary.starts_with("claims: 5 of 5 checks passed"), "consistent, three not applicable, Kept: {summary}");
 }
 
-/// With symbolic bounds off and partial-instance inference on, `Pending = Msg` would fix Pending
-/// in every state.
+/// Each operator of `docs/reference/claims.md`, in every place where one may stand.
 #[test]
-fn a_fact_of_the_first_state_does_not_fix_a_variable_relation_for_good() {
-    let found = found(
-        "abstract sig Msg {}\none sig M1, M2 extends Msg {}\nvar sig Pending in Msg {}\n\
-         fact init { Pending = Msg }\nrun Drains { eventually no Pending } for 3\n\
-         assert Stays { always some Pending }\ncheck Stays for 3\n",
-    );
-    assert!(!found.iter().any(|line| line.contains("asserted: Drains")), "the run has an instance: {found:#?}");
-    assert!(found.iter().any(|line| line.starts_with("asserted: Stays: a counterexample exists")), "{found:#?}");
+fn an_operator_of_time_without_var_is_refused() {
+    let claims = "sig A { f: set A, g: set A' } {\nalways some f }\n\
+                  fact { eventually some A }\n\
+                  fact { some A ; some f }\n\
+                  pred p[a: A] { after a in a.f }\n\
+                  fun q: set A { { a: A | before a in a.f } }\n\
+                  assert Kept { historically some A }\n\
+                  check Kept\n\
+                  check { once some A }\n\
+                  fact { (some A until some f) or (some A releases some f) }\n\
+                  fact { (some A since some f) or\n(some A triggered some f) }\n";
+    let expected = [
+        (1, "'"),
+        (2, "always"),
+        (3, "eventually"),
+        (4, ";"),
+        (5, "after"),
+        (6, "before"),
+        (7, "historically"),
+        (9, "once"),
+        (10, "releases"),
+        (10, "until"),
+        (11, "since"),
+        (12, "triggered"),
+    ];
+    assert_eq!(refused(claims), expected.map(|(line, word)| format!("{line}: static: `{word}`")));
+}
+
+#[test]
+fn a_story_that_speaks_of_time_is_refused() {
+    let claims = "sig A { f: set A }\npred p[a: A] { some a.f }\nrun Story { some a: A | after p[a] } for 3\n";
+    assert_eq!(refused(claims), ["3: static: `after`"]);
+}
+
+/// The claims of a shelf over two moments, `take` and `put` its actions; the example of an action that
+/// its own conditions forbid is planted in `put`.
+const MOMENTS: &str = "sig Book {}\nsig State { held: set Book }\n\
+                       pred take[pre, post: State, b: Book] { b in pre.held and post.held = pre.held - b }\n";
+
+#[test]
+fn an_action_that_can_never_happen_is_found() {
+    let found =
+        found(&format!("{MOMENTS}pred put[pre, post: State, b: Book] {{\n  b in pre.held and b not in pre.held\n}}\n"));
+    let [forbidden] = found.as_slice() else { panic!("put, and not take: {found:#?}") };
+    assert!(forbidden.starts_with("4: not vacuous: put: nothing satisfies it up to scope 5"), "{forbidden}");
+    assert!(forbidden.contains("`run put expect 0`"), "how to say that it is meant: {forbidden}");
+}
+
+#[test]
+fn an_action_that_needs_more_atoms_than_the_scope_can_happen() {
+    let claims = format!("{MOMENTS}pred fill[pre, post: State] {{ no pre.held and #post.held = 4 }}\n");
+    assert_eq!(found(&claims), Vec::<String>::new());
+}
+
+/// Six moments fit neither the scope nor the confirming one. A `run` that only uses the predicate in its
+/// block does not name it.
+#[test]
+fn a_story_that_a_run_names_is_left_to_it() {
+    let story = format!("{MOMENTS}pred story[a: State] {{ #State = 6 and a in State }}\n");
+    assert_eq!(found(&format!("{story}run story for 6\n")), Vec::<String>::new());
+    assert_eq!(found(&format!("{story}again: run story for 6\n")), Vec::<String>::new());
+    let used = found(&format!("{story}run Used {{ some a: State | story[a] }} for 6\n"));
+    assert!(matches!(used.as_slice(), [one] if one.starts_with("4: not vacuous: story: ")), "{used:#?}");
+    let never = format!("{MOMENTS}pred never[s: State] {{ some s and no s }}\nrun never expect 0\n");
+    assert_eq!(found(&never), Vec::<String>::new(), "a predicate declared on purpose never to hold");
+}
+
+#[test]
+fn a_predicate_that_alloy_cannot_run_costs_no_other_verdict() {
+    let claims = "sig Item {}\nsig State { held: set Item }\n\
+                  pred covered[s: State] { all x: set Item | x in s.held or some x }\n\
+                  pred never[s: State] { some s and no s }\n\
+                  assert Covered { all s: State | covered[s] }\ncheck Covered for 3\n";
+    let run = project(claims, "").run(&["check"], "");
+    let found = findings(&run);
+    assert!(matches!(found.as_slice(), [one] if one.starts_with("4: not vacuous: never: ")), "{found:#?}");
+    let note = "note: claim: src/shelf/CONCEPT.als:3: not vacuous: covered: ";
+    assert!(run.stdout().lines().any(|line| line.starts_with(note)), "{}", run.stdout());
+    let sound = project(&claims.replace("some s and no s", "some s"), "").run(&["check"], "");
+    assert_eq!(sound.code(), 0, "a note fails nothing:\n{}", sound.stdout());
+}
+
+#[test]
+fn an_assertion_that_no_command_checks_is_an_error() {
+    let found = found("sig A {}\nassert Lost { no none }\nassert Kept { no none }\ncheck Kept\ncheck { no none }\n");
+    let [lost] = found.as_slice() else { panic!("one assertion was never asked: {found:#?}") };
+    assert!(lost.starts_with("2: asserted: Lost: ") && lost.contains("`check Lost`"), "{lost}");
+}
+
+#[test]
+fn a_labelled_check_asks_its_assertion() {
+    assert_eq!(found("sig A {}\nassert Kept { no none }\nlabelled: check Kept for 3\n"), Vec::<String>::new());
 }
 
 #[test]
@@ -234,6 +320,76 @@ fn claims_without_an_alloy_to_check_them_are_undecided() {
     }
 }
 
+/// Runs `check --fresh` with none of the variables that name Alloy, after this shell line.
+fn check_without_variables(project: &Project, before: &str) -> common::Run {
+    let unset = "unset FOUR_LOOPS_ALLOY_JAR JAVA_HOME FOUR_LOOPS_ALLOY_NATIVE XDG_DATA_HOME";
+    project.shell(&format!("{before} && {unset} && four-loops check --fresh"))
+}
+
+/// Makes a link in the user's data folder, as `make install` does.
+const LINK: &str = "mkdir -p ~/.local/share/four-loops && cd ~/.local/share/four-loops && ln -s";
+
+/// `docs/reference/environment.md`, *Where Alloy is looked for*: the links of `make install` serve where no
+/// variable is set, each by itself.
+#[test]
+fn alloy_is_found_by_the_links_of_make_install() {
+    let project = project("sig A {}\n", "");
+    let linked = |link: &str| check_without_variables(&project, &format!("(unset CDPATH; {LINK} {link})"));
+    // A Java stands on the PATH of the development shell, and is never taken.
+    assert_eq!(project.shell("command -v java").code(), 0);
+    for (link, missing) in
+        [("/nonexistent natives", "FOUR_LOOPS_ALLOY_JAR"), ("\"${FOUR_LOOPS_ALLOY_JAR%/share/*}\" alloy", "JAVA_HOME")]
+    {
+        let run = linked(link);
+        let output = run.stdout();
+        assert_eq!(run.code(), 3, "{output}");
+        assert!(output.contains(missing) && output.contains("`make install`"), "{output}");
+    }
+    let run = linked("\"$JAVA_HOME\" jdk");
+    assert!(
+        summary(&run).contains("with the jar's natives"),
+        "the link of the solvers leads nowhere: {}",
+        run.stdout()
+    );
+    assert_eq!(run.code(), 0);
+    // XDG_DATA_HOME names the user's data folder.
+    project.shell("mv ~/.local/share data");
+    assert_eq!(check_without_variables(&project, "true").code(), 3);
+    let moved = "unset FOUR_LOOPS_ALLOY_JAR JAVA_HOME; XDG_DATA_HOME=\"$PWD/data\" four-loops check --fresh";
+    assert_eq!(project.shell(moved).code(), 0);
+}
+
+/// A variable that names what is not there is said, whatever the link would give.
+#[test]
+fn a_variable_comes_before_its_link() {
+    let project = project("sig A {}\n", "");
+    let links =
+        format!("{LINK} \"${{FOUR_LOOPS_ALLOY_JAR%/share/*}}\" alloy && ln -s \"$JAVA_HOME\" jdk && mkdir natives");
+    assert_eq!(project.shell(&links).code(), 0);
+    for variable in ["FOUR_LOOPS_ALLOY_JAR", "JAVA_HOME", "FOUR_LOOPS_ALLOY_NATIVE"] {
+        let run = project.shell(&format!("{variable}=/nonexistent four-loops check --fresh"));
+        assert!(run.stdout().contains("/nonexistent"), "{variable}: {}", run.stdout());
+        assert_eq!(run.code(), 3);
+        let run = project.shell(&format!("{variable}= four-loops check --fresh"));
+        assert_eq!(run.code(), 0, "{variable}, empty: {}", run.stdout());
+    }
+}
+
+/// The verdicts that are kept follow the link to another Alloy, though its jar has the size and the time of the first.
+#[test]
+fn another_alloy_behind_the_link_misses_the_cache() {
+    let project = project("sig A {}\n", "");
+    let copies = "for copy in one two; do mkdir -p $copy/share/alloy && \\
+                  cp -p \"$FOUR_LOOPS_ALLOY_JAR\" $copy/share/alloy/ || exit 1; done; mkdir -p data/four-loops";
+    assert_eq!(project.shell(copies).code(), 0);
+    let check = |copy: &str| {
+        let link = format!("ln -sfn \"$PWD/{copy}\" data/four-loops/alloy && unset FOUR_LOOPS_ALLOY_JAR");
+        let run = project.shell(&format!("{link} && XDG_DATA_HOME=\"$PWD/data\" four-loops check"));
+        summary(&run).rsplit(", ").next().unwrap_or_default().to_owned()
+    };
+    assert_eq!([check("one"), check("one"), check("two")], ["ran", "cached", "ran"]);
+}
+
 /// What is kept of a check is shared by every project and worktree, and names no place of the one that
 /// it came from.
 #[test]
@@ -253,4 +409,365 @@ fn claims_open_no_file_of_the_project() {
     assert_eq!(run.code(), 1, "{}", run.stdout());
     let refused = |line: &str| line.starts_with("error: claim: src/shelf/CONCEPT.als");
     assert!(run.stdout().lines().any(refused), "{}", run.stdout());
+}
+
+#[test]
+fn several_concepts_start_one_jvm() {
+    let project = project("sig Shelf {}\n", "");
+    for name in ["Reader", "Loan"] {
+        project.concept(&name.to_lowercase(), &common::entry(name), Some(&format!("sig {name} {{}}\n")));
+    }
+    let java = CountedJava::new();
+    let run = java.check(&project);
+    assert_eq!((run.code(), java.starts()), (0, 1), "{}\n{}", run.stdout(), run.stderr());
+}
+
+#[test]
+fn an_unchanged_project_starts_none() {
+    let project = project("sig Shelf {}\n", "");
+    let java = CountedJava::new();
+    java.check(&project);
+    let again = java.check(&project);
+    assert_eq!((again.code(), java.starts()), (0, 1), "{}\n{}", again.stdout(), again.stderr());
+    assert!(summary(&again).ends_with(", cached"), "{}", again.stdout());
+}
+
+/// The concepts are checked in the order of their folders: the first ends its JVM by four commands past
+/// their deadline, the second does not parse, and the third is as it would be alone.
+#[test]
+fn claims_that_stop_the_solver_cost_no_other_concept_its_verdicts() {
+    let heavy = "{ some a: A | a not in a.^r and #A = 40 and all b: A | some b.r } for 80 but 7 int\n";
+    let project = project("sig Shelf { holds: set Book }\nsig Book {}\nfact { no Shelf }\n", HURRIED);
+    let stories: String = ["One", "Two", "Three", "Four"].map(|name| format!("run {name} {heavy}")).concat();
+    project.concept("a", &common::entry("A"), Some(&format!("sig A {{ r: set A }}\n{stories}")));
+    project.concept("b", &common::entry("B"), Some("sig B { f: one Nope }\n"));
+    let run = project.run(&["check"], "");
+    let output = run.stdout();
+    assert!(output.contains("note: claim: src/a/CONCEPT.als: undecided: "), "{output}");
+    assert!(output.contains("error: claim: src/b/CONCEPT.als:1:"), "{output}");
+    assert!(findings(&run).iter().any(|line| line.starts_with("not vacuous: Shelf: ")), "{output}");
+}
+
+/// The verdicts are kept by the text, not by its place.
+#[test]
+fn the_same_claims_in_two_folders_are_reported_each_under_its_own_path() {
+    let claims = "sig A {}\nfact Some { some A }\nfact None { no A }\n";
+    let project = project(claims, "");
+    project.concept("rack", &common::entry("Rack"), Some(claims));
+    let output = project.run(&["check"], "").stdout();
+    for path in ["src/rack/CONCEPT.als", "src/shelf/CONCEPT.als"] {
+        let of_path = |line: &&str| line.starts_with(&format!("error: claim: {path}: consistent: "));
+        let line = output.lines().find(of_path).unwrap_or_else(|| panic!("{path}:\n{output}"));
+        assert!(line.contains(&format!("{path}:2 some A")), "{line}");
+        assert_eq!(line.matches("src/").count(), 3, "no other path: {line}");
+    }
+}
+
+/// The entry and the claims of *Run* that the reference gives as its examples, some of the claims' text replaced.
+fn run_with(from: &str, to: &str) -> Project {
+    common::alloy();
+    let block = |page: &str, opens: &str| {
+        let (_, text) = page.split_once(opens).unwrap();
+        text.split_once("```").unwrap().0.to_owned()
+    };
+    let entry = block(include_str!("../docs/reference/entry.md"), "```markdown\n");
+    let claims = block(include_str!("../docs/reference/claims.md"), "```alloy\n");
+    assert!(claims.contains(from), "the example holds {from:?}");
+    let project = Project::new();
+    project.configure("");
+    project.concept("run", &entry, Some(&claims.replacen(from, to, 1)));
+    project
+}
+
+/// *Run* where a run may end twice, which breaks `EndsOnce` alone.
+fn run_that_ends_twice() -> Project {
+    run_with(" and no pre.outcome[r]", "")
+}
+
+/// The lines of a check on the claims, which ends with this status.
+fn told(project: &Project, status: i32) -> Vec<String> {
+    let lines = project.run(&["check"], "").lines(status).into_iter();
+    let of_claims = |line: &String| line.contains(": claim: ") || line.starts_with("  ");
+    lines.filter(of_claims).collect()
+}
+
+#[test]
+fn a_claim_whose_sentence_left_the_entry_is_an_error() {
+    assert_eq!(told(&run_with("", ""), 0), Vec::<String>::new());
+    let project = run_with("\"A run ends once.\"", "\"A run ends only once.\"");
+    assert_eq!(
+        told(&project, 1),
+        ["error: claim: src/run/CONCEPT.als:23: EndsOnce states \"A run ends only once.\", which \
+          src/run/CONCEPT.md does not hold: the claims and the entry have drifted apart"]
+    );
+}
+
+#[test]
+fn layout_and_marks_do_not_change_a_sentence() {
+    let project = run_with("-- \"A run ends once.\"", "-- \"A run\n--   ends once.\"");
+    let entry = project.read("src/run/CONCEPT.md");
+    project.write("src/run/CONCEPT.md", &entry.replace("A run ends once.", "A *run* ends\n`once`."));
+    assert_eq!(told(&project, 0), Vec::<String>::new());
+}
+
+#[test]
+fn a_check_that_quotes_nothing_gets_a_note_and_a_run_none() {
+    let project = run_with("-- \"A run ends once.\"", "-- A run ends once.");
+    let note = "note: claim: src/run/CONCEPT.als:23: EndsOnce quotes no sentence: quote, in the comment above it, \
+                the one that it states";
+    assert_eq!(told(&project, 0), [note]);
+    let story = "-- \"After a piece of work is started as a run, and the run ends, whoever asks later is told how it \
+                 ended\"";
+    assert_eq!(told(&run_with(story, ""), 0), Vec::<String>::new());
+}
+
+/// The owner chose another sentence, and an agent wrote it in the proposal of the entry alone.
+#[test]
+fn a_sentence_that_only_the_proposal_changes_is_a_note() {
+    let project = run_with("", "");
+    let entry = project.read("src/run/CONCEPT.md").replace("A run ends once.", "A run may end twice.");
+    project.write("src/run/CONCEPT.proposed.md", &entry);
+    assert_eq!(
+        told(&project, 0),
+        ["note: claim: src/run/CONCEPT.als:23: EndsOnce states \"A run ends once.\", which \
+          src/run/CONCEPT.proposed.md changes: state the new sentence in CONCEPT.proposed.als"]
+    );
+}
+
+#[test]
+fn the_claims_are_checked_as_proposed() {
+    let project = run_with("", "");
+    let claims = project.read("src/run/CONCEPT.als");
+    project.write("src/run/CONCEPT.proposed.als", &claims.replace(" and no pre.outcome[r]", ""));
+    let broken = "error: claim: src/run/CONCEPT.proposed.als:23: EndsOnce breaks: \"A run ends once.\"";
+    assert_eq!(told(&project, 1)[0], broken);
+    project.write("src/run/CONCEPT.als", &claims.replace(" and no pre.outcome[r]", ""));
+    project.write("src/run/CONCEPT.proposed.als", &claims);
+    assert_eq!(told(&project, 0), Vec::<String>::new());
+}
+
+/// The solver chooses the atoms; the lines are those of the reference all the same.
+#[test]
+fn a_broken_claim_is_told_with_its_case_and_the_command_that_asks_it() {
+    let lines = told(&run_that_ends_twice(), 1);
+    assert_eq!(lines[0], "error: claim: src/run/CONCEPT.als:23: EndsOnce breaks: \"A run ends once.\"");
+    assert!(lines[1].starts_with("  pre = State$") && lines[1].contains(", r = Run$"), "{lines:#?}");
+    assert!(lines[2].starts_with("  State$") && lines[2].contains(": started Run$"), "{lines:#?}");
+    assert_eq!(lines.last().unwrap(), "  four-loops question ask <id> --claim run.EndsOnce");
+}
+
+#[test]
+fn what_has_no_case_or_no_name_is_told_so() {
+    for (written, scope) in [
+        ("", "for 3"),
+        ("for 2", "for 2"),
+        ("for 2 but exactly 1 A", "for 2 but exactly 1 A"),
+        ("for 1 A expect 1", "for 1 A"),
+    ] {
+        assert_eq!(
+            told(&project(&format!("sig A {{}}\nrun Kept {{ some none }} {written}\n"), ""), 1),
+            [
+                "error: claim: src/shelf/CONCEPT.als:2: Kept breaks".to_owned(),
+                format!("  nothing satisfies it at its scope, `{scope}`"),
+                "  raise the scope, to at least one atom for each moment that it names, or mend the action that forbids \
+                 one of its steps"
+                    .into(),
+                "  to ask the owner instead, write the case and its two endings in case.toml: four-loops question ask \
+                 <id> --claim shelf.Kept < case.toml"
+                    .into(),
+            ]
+        );
+    }
+    let unnamed = told(&project("sig A {}\ncheck { some A }\n", ""), 1);
+    assert!(unnamed.contains(&"error: claim: src/shelf/CONCEPT.als:2: a `check` without a name breaks".to_owned()));
+    let last = "  name it, as `check <name> { ... }`, to put it to the owner as a question";
+    assert_eq!(unnamed.last().unwrap(), last);
+}
+
+/// The story of the reference, at a scope that is too small for its three moments: the case that the solver could
+/// not give is the asker's to tell, in the file that the printed command names.
+#[test]
+fn a_story_that_nothing_satisfies_is_asked_with_the_case_of_its_asker() {
+    let project = run_with("} for 4", "} for 2");
+    let lines = told(&project, 1);
+    let page = include_str!("../docs/reference/claims.md");
+    assert!(page.contains(&format!("```console\n{}\n```", lines.join("\n"))), "the page shows {lines:#?}");
+    let (_, command) = lines.last().unwrap().split_once("in case.toml: ").unwrap();
+    let command = command.replace("<id>", "story");
+    let case = "case = \"A run fails at noon, and Ann asks at one.\"\n";
+    let endings =
+        "[[ending]]\nhappens = \"She is told that it failed.\"\n[[ending]]\nhappens = \"She is told nothing.\"\n";
+    project.write("case.toml", case);
+    let refused = project.shell(&command);
+    assert_eq!(refused.code(), 1, "{}", refused.stdout());
+    assert!(refused.stderr().contains("two endings"), "{}", refused.stderr());
+    project.write("case.toml", &format!("{case}{endings}"));
+    project.shell(&command).lines(0);
+    let question: toml::Table = project.read(".four-loops/questions/story.toml").parse().unwrap();
+    assert_eq!(question["from"].as_str(), Some("claim Story"));
+    assert_eq!(question["case"].as_str(), Some("A run fails at noon, and Ann asks at one."));
+    assert_eq!(question["ending"][1]["happens"].as_str(), Some("She is told nothing."));
+    assert!(told(&project, 0)[0].starts_with("awaiting the owner: claim: "), "asked");
+}
+
+#[test]
+fn a_broken_claim_is_asked_as_a_question() {
+    let project = run_that_ends_twice();
+    let case = told(&project, 1);
+    let asked = project.run(&["question", "ask", "run-ends-once", "--claim", "Run.EndsOnce"], "");
+    asked.lines(0);
+    let question: toml::Table = project.read(".four-loops/questions/run-ends-once.toml").parse().unwrap();
+    assert_eq!((question["about"].as_str(), question["from"].as_str()), (Some("Run"), Some("claim EndsOnce")));
+    let told: Vec<&str> = case[1..case.len() - 1].iter().map(|line| line.trim_start()).collect();
+    assert_eq!(
+        question["case"].as_str().unwrap().lines().collect::<Vec<_>>(),
+        [vec!["EndsOnce breaks: \"A run ends once.\""], told].concat()
+    );
+    let endings = question["ending"].as_array().unwrap().iter().map(|ending| ending["happens"].as_str().unwrap());
+    assert_eq!(
+        endings.collect::<Vec<_>>(),
+        [
+            "This cannot happen: the sentence stands, and the claims lack what forbids it.",
+            "This can happen: the sentence says too much."
+        ]
+    );
+}
+
+/// The command that the check prints names the concept by its folder, whatever its title.
+#[test]
+fn the_command_that_asks_works_as_it_is_printed() {
+    common::alloy();
+    let project = Project::new();
+    project.configure("");
+    project.concept(
+        "photos/album",
+        &common::entry("Photo album"),
+        Some("sig A {}\nassert Kept { some A }\ncheck Kept\n"),
+    );
+    let told = told(&project, 1);
+    let command = told.iter().find_map(|line| line.trim_start().strip_prefix("four-loops question ask <id> ")).unwrap();
+    assert_eq!(command, "--claim album.Kept");
+    let run = project.shell(&format!("four-loops question ask kept {command} < /dev/null"));
+    assert_eq!(run.code(), 0, "{}", run.stderr());
+    assert!(project.read(".four-loops/questions/kept.toml").contains("about = \"Photo album\""));
+}
+
+/// Two folders of one last part, and a title that is the last part of another folder: the command that the check
+/// prints names the concept whose claim breaks, and no name chooses one of two in silence.
+#[test]
+fn a_claim_is_asked_of_the_concept_that_it_breaks_in() {
+    common::alloy();
+    let project = Project::new();
+    project.configure("");
+    let [holds, breaks] =
+        ["one sig A {}", "sig A {}"].map(|sig| format!("{sig}\nassert Kept {{ some A }}\ncheck Kept\n"));
+    let concepts = [
+        ("a/run", "Alpha", &holds),
+        ("b/run", "Beta", &breaks),
+        ("c", "Walk", &holds),
+        ("d/walk", "Delta", &breaks),
+        ("e/my shelf", "Epsilon", &breaks),
+    ];
+    for (folder, title, claims) in concepts {
+        project.concept(folder, &common::entry(title), Some(claims));
+    }
+    let told = told(&project, 1);
+    let commands = told.iter().filter_map(|line| line.trim_start().strip_prefix("four-loops question ask <id> "));
+    let commands: Vec<&str> = commands.collect();
+    assert_eq!(commands, ["--claim src/b/run.Kept", "--claim src/d/walk.Kept", "--claim 'my shelf.Kept'"]);
+    for (command, title) in commands.iter().zip(["Beta", "Delta", "Epsilon"]) {
+        let run = project.shell(&format!("four-loops question ask of-{title} {command} < /dev/null"));
+        assert_eq!(run.code(), 0, "{}", run.stderr());
+        let question = project.read(&format!(".four-loops/questions/of-{title}.toml"));
+        assert!(question.contains(&format!("about = \"{title}\"")), "{question}");
+    }
+    let refused = project.run(&["question", "ask", "why", "--claim", "run.Kept"], "");
+    assert_eq!(refused.code(), 2, "{}", refused.stdout());
+    assert!(refused.stderr().contains("src/a/run, src/b/run"), "{}", refused.stderr());
+    let refused = project.at_terminal(&["decline", "run"], "", &[]);
+    assert_eq!(refused.code(), 2, "{}", refused.stdout());
+    assert!(refused.stdout().contains("src/a/run, src/b/run"), "{}", refused.stdout());
+}
+
+/// The case told as a story, with endings of its own, takes the place of what four-loops knows.
+#[test]
+fn the_story_of_the_asker_takes_the_place_of_the_counterexample() {
+    let project = run_that_ends_twice();
+    let story = "case = \"The laptop wakes at one.\"\n[[ending]]\nhappens = \"Interrupted.\"\n[[ending]]\nhappens = \"Done.\"\n";
+    let ask = |input: &str| project.run(&["question", "ask", "woken", "--claim", "src/run.EndsOnce"], input);
+    let refused = ask(&format!("about = \"Shelf\"\n{story}"));
+    assert_eq!(refused.code(), 1, "{}", refused.stdout());
+    assert!(refused.stderr().contains("`about`"), "{}", refused.stderr());
+    ask(story).lines(0);
+    let question: toml::Table = project.read(".four-loops/questions/woken.toml").parse().unwrap();
+    assert_eq!(question["case"].as_str(), Some("The laptop wakes at one."));
+    assert_eq!(question["ending"][1]["happens"].as_str(), Some("Done."));
+    assert_eq!(question["from"].as_str(), Some("claim EndsOnce"));
+}
+
+#[test]
+fn a_claim_that_does_not_break_is_not_asked() {
+    let project = run_with("", "");
+    let ask = |claim: &str| project.run(&["question", "ask", "why", "--claim", claim], "");
+    for (claim, status) in [("run.EndsOnce", 1), ("run.EndsTwice", 2), ("walk.EndsOnce", 2), ("EndsOnce", 2)] {
+        assert_eq!(ask(claim).code(), status, "{claim}: {}", ask(claim).stderr());
+    }
+    assert!(!project.root().join(".four-loops/questions").exists());
+}
+
+/// Each file stops the check before its claims, whose names say nothing yet: the refusal gives the reason.
+#[test]
+fn a_claim_that_was_not_tried_is_refused_with_the_reason() {
+    let broken = "assert Kept { some A }\ncheck Kept\n";
+    for (claims, reason) in [
+        ("sig A {}\nfact { after some A }\n", "static: `after`: claims know no time"),
+        ("sig A {}\nfact { some A }\nfact { no A }\n", "consistent: the claims: no instance satisfies every fact"),
+        ("sig A {}\n// a note\rfact { no A }\n", "src/shelf/CONCEPT.als:2:10: a carriage return alone"),
+    ] {
+        let project = project(&format!("{claims}{broken}"), "");
+        let ask = project.run(&["question", "ask", "why", "--claim", "shelf.Kept"], "");
+        assert_eq!(ask.code(), 1, "{claims:?}: {}", ask.stderr());
+        assert!(ask.stderr().contains(reason), "{claims:?}: {}", ask.stderr());
+        assert!(!project.root().join(".four-loops/questions").exists(), "{claims:?}");
+    }
+}
+
+/// While its question is open, a claim that breaks awaits the owner, who is asked once.
+#[test]
+fn a_broken_claim_fails_until_its_question_is_open() {
+    let project = run_that_ends_twice();
+    assert_eq!(project.at_terminal(&["accept"], "", &["yes"]).code(), 0);
+    let other = common::QUESTION.replace("two readers", "claim EndsOnce");
+    project.run(&["question", "ask", "of-another-concept"], &other).lines(0);
+    told(&project, 1);
+    project.run(&["question", "withdraw", "of-another-concept"], "").lines(0);
+    project.run(&["question", "ask", "run-ends-once", "--claim", "run.EndsOnce"], "").lines(0);
+    let broken = "awaiting the owner: claim: src/run/CONCEPT.als:23: EndsOnce breaks: \"A run ends once.\", asked in \
+                  run-ends-once";
+    assert_eq!(told(&project, 0), [broken]);
+    let last = project.check(0).pop().unwrap();
+    assert!(
+        last.starts_with("passed; 1 awaits the owner: ") && last.contains("question answer run-ends-once"),
+        "{last}"
+    );
+    // The owner is told that the claim breaks all the same.
+    project.write("src/run/CONCEPT.proposed.md", &project.read("src/run/CONCEPT.md").replace("record", "note"));
+    let screen = project.at_terminal(&["accept"], "", &[""]).stdout();
+    assert!(screen.contains("Its claims do not all hold (EndsOnce): "), "{screen}");
+}
+
+#[test]
+fn a_broken_claim_fails_again_once_its_question_is_answered() {
+    let project = run_that_ends_twice();
+    let ask = |id: &str| project.run(&["question", "ask", id, "--claim", "run.EndsOnce"], "").lines(0);
+    ask("run-ends-once");
+    told(&project, 0);
+    let answered = project.at_terminal(&["question", "answer", "run-ends-once"], "", &["1"]);
+    assert_eq!(answered.code(), 0, "{}", answered.stdout());
+    assert!(answered.stdout().contains("an agent mends the claims"), "{}", answered.stdout());
+    assert!(told(&project, 1)[0].starts_with("error: claim: "), "answered");
+    ask("again");
+    told(&project, 0);
+    project.run(&["question", "withdraw", "again"], "").lines(0);
+    assert!(told(&project, 1)[0].starts_with("error: claim: "), "withdrawn");
 }

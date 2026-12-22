@@ -34,8 +34,8 @@ in the owner's words what it means: read it before you write there.
   synchronization, never by a copy.
 - Only the owner changes an entry, or its claims, `CONCEPT.als`. To propose a change, write the whole new text
   to `CONCEPT.proposed.md`, or `CONCEPT.proposed.als`, in the same folder, and ask the owner to run
-  `four-loops accept <concept>`. When an edit is refused with "File is in a directory that is denied by your
-  permission settings", this is why.
+  `four-loops accept <concept>`. Where such a file is there already, go on from it: it waits for the owner too.
+  When an edit is refused with "File is in a directory that is denied by your permission settings", this is why.
 - Before each commit, run `four-loops check` and mend every error. What awaits the owner is no error.
 
 The concepts, each with its folder:
@@ -65,10 +65,8 @@ Every change follows the skill `workflow:plans`: load it before the first edit. 
   commit.
 - A decision about the tool whose reasons will be asked for again is a page of `docs/decisions/`, in
   MADR's short form.
-- Do not run `make install` until the tree has the command `hook` again, which plan 033 brings. The hook
-  of `.claude/settings.json` runs the `four-loops` on `PATH`; one without that command blocks every
-  edit. Version 0.1.0, already installed, serves this repository meanwhile. If the hook blocks every
-  edit, put the kept copy back: `cp ~/.local/bin/four-loops-0.1.0 ~/.local/bin/four-loops`.
+- The hook of `.claude/settings.json` runs the `four-loops` on `PATH`. If it blocks every edit, put the
+  kept copy of version 0.1.0 back: `cp ~/.local/bin/four-loops-0.1.0 ~/.local/bin/four-loops`.
 
 Write en-US in code, comments and entries. clippy's `cognitive_complexity` at 10 stands for the
 owner's McCabe limit of 10; a flat dispatch of the command line's verbs is the one exception.
@@ -129,6 +127,10 @@ To judge the tests of a concept:
 four-loops' own concepts are the entries of `src/<concept>/CONCEPT.md`, which `four-loops.toml` names
 and `make check` checks with the binary under development, their page and their walls included.
 
+Their claims, `CONCEPT.als` beside the entry, are checked with them. `tests/own_claims.rs` plants one fault
+at a time in the actions of these claims, and names every claim that then breaks. Give a claim that you add
+its fault there: one that no fault breaks says nothing.
+
 `.concepts/` is the old store of the same concepts, as the code was before it was organised by concept.
 Leave it alone until it is retired: the hook of the installed `four-loops` guards it and speaks of it, and
 nothing in the tree reads it, so that its advice on homes says nothing of the code below. Never run
@@ -143,8 +145,12 @@ four-loops.toml      where four-loops finds the concepts of this repository
 src/main.rs          the entry point, which only calls `syncs`
 src/concept/         Concept: the format of an entry, read, with all that is wrong with one
 src/claim/           Claim: all that runs Alloy, an item's claims checked, the report cached
-src/claim/checks.rs  the checks: consistent, not vacuous, distinct, independent, asserted;
+src/claim/checks.rs  the checks: static, consistent, not vacuous, distinct, independent, asserted;
                      instances reused, failures confirmed, deadlines
+src/claim/sentence.rs
+                     the sentence that a claim quotes in the comment above it
+src/claim/counterexample.rs
+                     the case that breaks a claim, and the lines that tell it
 src/claim/alloy.rs   the Java runner: finding Java and the jar, compiling, the protocol
 src/claim/description.rs
                      a file of claims as the runner describes it
@@ -168,14 +174,26 @@ src/syncs/           the synchronizations, one file per reaction: `check.rs`, al
                      settings, its concepts as proposed and as accepted, and its questions, read
                      once; `entry_revised.rs`, `page`, all that is made from the entries, written or
                      found out of step; `entry_accepted.rs`, `accept` and `decline`, and `after`, all that
-                     follows from an acceptance; `question_answered.rs`, `question`;
-                     `terminal.rs`, the owner's prompt; `command_line.rs`, the verbs
+                     follows from an acceptance; `claim_broken.rs`, what the check says of a claim that
+                     breaks, and the question that it raises; `question_answered.rs`, `question`;
+                     `agent_edits_entry.rs`, the edits and the commands that an agent is refused;
+                     `subagent_starts.rs`, the page given to a subagent; `template.rs`, `init`, what a
+                     project is given; `claude_settings.rs`, what Claude Code's settings of a
+                     project lack; `hook.rs`, Claude Code's protocol alone; `shell.rs`, the
+                     simple commands of a shell's line, which the hook reads; `terminal.rs`, the
+                     owner's prompt; `command_line.rs`, the verbs
 src/shared/          values without meaning: days, digests, paths, lines typed, files read,
                      found and written, the syntax trees of sources
+template/            what `four-loops init` gives a project, embedded in the binary by `build.rs` and
+                     `src/syncs/template.rs`: `common/` to each; `new/`, and `rust/` or `python/`, to
+                     one without sources. A name ends in `.tmpl`, and `dot-` begins one that begins
+                     with a dot, so that no tool here takes the file for its own. The skills and
+                     their agent are those of `.claude/`, embedded too
 docs/                tutorials, how-to guides, reference, explanation (Diátaxis), and the
                      decisions about the tool; `book/` is the design of the two books
 tests/               integration tests, and the claims of a real project as a fixture
-scripts/             the build of optimised native solvers
+scripts/             the build of optimised native solvers, and the links to Alloy, a JDK and these
+                     solvers that `make install` makes beside the binary
 scripts/minisat/     the JNI wrapper of MiniSat that the build compiles, which runs
                      variable elimination past a budget, and its check
 ```

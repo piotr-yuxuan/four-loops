@@ -5,11 +5,11 @@ project's root, which coding agents read when a session starts. Beside it, a `CL
 concept's folder gives an agent the concept's whole [entry](entry.md) when it opens a file there.
 
 `four-loops page` writes both from the entries, and `four-loops check` compares them with what it would
-write, so that neither can drift from the entries. Nobody edits them by hand.
+write, so that neither can drift from the entries. Nobody edits the page by hand.
 
 ## Where the page stands
 
-The page stands between two marks, each on a line of its own:
+The page stands between two markers, each on a line of its own:
 
 ```markdown
 <!-- four-loops:page: written by `four-loops page` from the CONCEPT.md files; edit those, not this -->
@@ -17,16 +17,16 @@ The page stands between two marks, each on a line of its own:
 <!-- /four-loops:page -->
 ```
 
-The opening mark is a line that begins with `<!-- four-loops:page`, whatever follows. The closing one is
+The opening marker is a line that begins with `<!-- four-loops:page`, whatever follows. The closing one is
 the line `<!-- /four-loops:page -->`.
 
 | `AGENTS.md` | What `four-loops page` does |
 |---|---|
-| holds one pair of marks | writes the page in its place, marks included; every other byte stays as it was |
-| holds no mark | adds the page at its end, after a blank line |
+| holds one pair of markers | writes the page in its place, markers included; every other byte stays as it was |
+| holds no marker | adds the page at its end, after a blank line |
 | does not exist | creates it, with the page alone |
 | is a link to another file of the project | does the same in that file, and the link stays |
-| holds one mark without the other, or more than one pair | writes nothing, and names the line of the mark that is out of place; `check` gives an error |
+| holds one marker without the other, or more than one pair | writes nothing, and names the line of the marker that is out of place; `check` gives an error |
 
 When a `CONCEPT.md` does not read, `four-loops page` writes nothing at all, and gives what is wrong with it.
 `check` then compares every line but that one's.
@@ -35,7 +35,7 @@ When a `CONCEPT.md` does not read, `four-loops page` writes nothing at all, and 
 
 The page opens with what an agent does with the words: use each for what it means here; look for the
 concept that already holds an idea before adding to the code; keep to [the walls](walls.md); propose a
-change of an entry rather than make it; run `four-loops check` before each commit. The folders that it
+change of an entry rather than make it, and go on from a proposal that is there already; run `four-loops check` before each commit. The folders that it
 names, that of the synchronizations and that of the shared values, come from [the settings](settings.md).
 
 ## The line of a concept
@@ -65,23 +65,22 @@ A concept that is only proposed has no line until its entry is accepted.
 
 ## The file of a folder
 
-The `CLAUDE.md` of each concept's folder holds two lines: a comment that says who writes it, and the
-import of the entry.
+The `CLAUDE.md` of each concept's folder imports the entry. Where there is none, `four-loops page` writes one
+of two lines, a comment that says who wrote it and the import:
 
 ```markdown
-<!-- Written by `four-loops page`: an edit here is lost; the owner edits CONCEPT.md. -->
+<!-- Written by `four-loops page`, which keeps what you add; what the concept means is in CONCEPT.md. -->
 @CONCEPT.md
 ```
 
-A `CLAUDE.md` that somebody wrote there is replaced: what it says of the concept belongs in the entry, and
-the rest in the `AGENTS.md` of the root. Its text must be in git first, committed or staged: while git does
-not hold it, `four-loops page` writes nothing at all, and names the file.
+A `CLAUDE.md` that somebody wrote keeps its text. It is in step when one of its lines is `@CONCEPT.md` and
+nothing else; `four-loops page` adds that line at the end of one that lacks it.
 
 ## Out of step
 
 `four-loops check` compares the page line by line:
 
-- the opening, the marks and the order of the lines must be what `four-loops page` would write;
+- the opening, the markers and the order of the lines must be what `four-loops page` would write;
 - so must the line of each concept: it is out of step when it differs, when it is missing, and when it is
   left over from a concept that is gone.
 

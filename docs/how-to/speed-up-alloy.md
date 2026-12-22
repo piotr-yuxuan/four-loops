@@ -5,8 +5,8 @@ the scopes of the checks that four-loops derives, a longer deadline for heavy cl
 scopes in the claims' own commands. A check of claims that have not changed reads the cache and needs
 none of this.
 
-You need a project with [claims](../reference/claims.md) that `four-loops check` can run, with a JDK 17
-or later and the Alloy 6.2 jar named by `FOUR_LOOPS_ALLOY_JAR`. Building the solvers needs a clone of
+You need a project that `four-loops check` can run, with [Alloy and a JDK](install-four-loops.md)
+linked by `make install` or named by variables. Building the solvers needs a clone of
 four-loops, Linux, nix and network access.
 
 ## Measure where you stand
@@ -50,13 +50,19 @@ not decide quickly.
    `-Dalloy.native.lib.minisat=<folder>/libminisat.so`, and likewise `glucose` and
    `minisatprover`; a file that does not exist falls back to the jar's copy without an error.
 
-2. Enter `nix develop` again: in four-loops' clone it sets `FOUR_LOOPS_ALLOY_NATIVE` to that
-   folder, and says in one line when the solvers of its sources are missing. Anywhere else, name
-   the folder where you run `four-loops`:
+2. In the same clone, link them beside the installed `four-loops`, which then finds them in any
+   folder of your machine, with no variable set:
 
    ```console
-   $ export FOUR_LOOPS_ALLOY_NATIVE="$(<clone of four-loops>/scripts/build-native-solvers.sh --where)"
+   $ make install
+   ...
+   linked: /home/me/.local/share/four-loops
+   checked without a development shell: claims: 5 of 5 checks passed in 165 ms, minisat with optimised natives, ...
    ```
+
+   In the clone itself, enter `nix develop` again: it sets `FOUR_LOOPS_ALLOY_NATIVE` to the folder of
+   the solvers, and says in one line when those of its sources are missing. If you built the
+   solvers into a folder of your choice, set that variable to it yourself.
 
 3. Check that they load: run `four-loops check --fresh` again. The line `claims:` reads `minisat
    with optimised natives`, not `sat4j` nor `the jar's natives`, and its time drops. The solvers

@@ -1,0 +1,376 @@
+//! When a project takes four-loops up, whether it is new or has years of code, it is given the files that it
+//! lacks, and those that it has are completed, never replaced. `docs/reference/template.md` lists them.
+
+use std::collections::BTreeMap;
+use std::fmt;
+use std::path::{Path, PathBuf};
+
+use clap::ValueEnum;
+use include_dir::{Dir, File, include_dir};
+
+use super::command_line::Stop;
+use super::project::{Project, SETTINGS, Settings, git};
+use super::{claude_settings, entry_revised, terminal};
+use crate::page;
+use crate::shared::source::Language;
+use crate::shared::{file, path};
+
+/// The files of a project: `common/` for each, `new/` and the folder of its language for one without sources.
+static TEMPLATE: Dir = include_dir!("$CARGO_MANIFEST_DIR/template");
+
+/// This repository's own skills, and the agent that one of them starts.
+static SKILLS: Dir = include_dir!("$CARGO_MANIFEST_DIR/.claude/skills");
+const READER: &str = include_str!("../../.claude/agents/cold-reader.md");
+
+const CLAUDE_SETTINGS: &str = ".claude/settings.json";
+
+/// The files that, like a source, show that a project is not new.
+const MANIFESTS: [&str; 3] = ["Cargo.toml", "pyproject.toml", "setup.py"];
+
+/// The line of a project's own check, which passes where four-loops is not installed.
+const CHECK: &str = "if command -v four-loops >/dev/null; then four-loops check; else echo \"four-loops is not \
+                     installed: entries and walls not checked\"; fi";
+
+/// The names that no crate can bear, in lower case: the keywords of Rust 2024, those that it reserves, and the
+/// crates that come with the compiler.
+const RUST_KEEPS: &str = "
+    abstract as async await become box break const continue crate do dyn else enum extern false final fn for gen if
+    impl in let loop macro match mod move mut override priv pub ref return self static struct super trait true try
+    type typeof unsafe unsized use virtual where while yield
+    alloc core proc_macro std test";
+
+/// The names that no package can bear, in lower case: the keywords of Python and the modules of its library, as
+/// `sys.stdlib_module_names` of Python 3.14 gives them. A package of such a name takes the module's place.
+const PYTHON_KEEPS: &str = "
+    and as assert async await break class continue def del elif else except finally for from global if import in is
+    lambda nonlocal not or pass raise return try while with yield
+    abc annotationlib antigravity argparse array ast asyncio atexit base64 bdb binascii bisect builtins bz2
+    calendar cmath cmd code codecs codeop collections colorsys compileall compression concurrent configparser
+    contextlib contextvars copy copyreg csv ctypes curses dataclasses datetime dbm decimal difflib dis doctest email
+    encodings ensurepip enum errno faulthandler fcntl filecmp fileinput fnmatch fractions ftplib functools gc
+    genericpath getopt getpass gettext glob graphlib grp gzip hashlib heapq hmac html http idlelib imaplib importlib
+    inspect io ipaddress itertools json keyword linecache locale logging lzma mailbox marshal math mimetypes mmap
+    modulefinder msvcrt multiprocessing netrc nt ntpath nturl2path numbers opcode operator optparse os pathlib pdb
+    pickle pickletools pkgutil platform plistlib poplib posix posixpath pprint profile pstats pty pwd py_compile
+    pyclbr pydoc pydoc_data pyexpat queue quopri random re readline reprlib resource rlcompleter runpy sched secrets
+    select selectors shelve shlex shutil signal site smtplib socket socketserver sqlite3 sre_compile sre_constants
+    sre_parse ssl stat statistics string stringprep struct subprocess symtable sys sysconfig syslog tabnanny tarfile
+    tempfile termios textwrap this threading time timeit tkinter token tokenize tomllib trace traceback tracemalloc
+    tty turtle turtledemo types typing unicodedata unittest urllib uuid venv warnings wave weakref webbrowser winreg
+    winsound wsgiref xml xmlrpc zipapp zipfile zipimport zlib zoneinfo";
+
+/// What became of a file.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Fate {
+    Created,
+    Completed,
+    Left,
+}
+
+impl fmt::Display for Fate {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        f.write_str(match self {
+            Fate::Created => "created",
+            Fate::Completed => "completed",
+            Fate::Left => "left as it is",
+        })
+    }
+}
+
+/// What a file that is there becomes, from its text; or why nothing can be added to it.
+type Completion<'a> = &'a dyn Fn(&str) -> Result<String, String>;
+
+/// What a project is given.
+struct Given {
+    root: PathBuf,
+    /// By their paths from the root.
+    files: BTreeMap<String, Fate>,
+    /// Why some file lacks what four-loops needs there.
+    problems: Vec<String>,
+}
+
+/// Gives the current folder all that four-loops needs, and says what became of each file. Status 1 when some
+/// file could not be given or completed; the others are all the same.
+pub fn init(language: Language) -> Result<u8, Stop> {
+    let root = std::env::current_dir().map_err(|error| format!("the current folder: {error}"))?;
+    let files: Vec<String> = file::below(&root)?.iter().map(|file| path::relative(&root, file)).collect();
+    let taken_up = root.join(SETTINGS).exists();
+    let is_code = |file: &String| {
+        Language::of(Path::new(file)).is_some() || MANIFESTS.contains(&file.rsplit('/').next().unwrap_or(file))
+    };
+    let new = !taken_up && !files.iter().any(is_code);
+    let name = root.file_name().unwrap_or_default().to_string_lossy().into_owned();
+    let package = named(language, &name, "_");
+    let settled =
+        if taken_up { Ok(Settings::read(&root)?.concepts) } else { concepts(language, new, &package, &files) };
+    let concepts = settled.as_deref().unwrap_or("src");
+    let within = if concepts.is_empty() { String::new() } else { format!("{concepts}/") };
+    let fill = |text: &str| {
+        let text = text.replace("{{concepts}}/", &within).replace("{{concepts}}", concepts);
+        let text = text.replace("{{name}}", &named(language, &name, "-"));
+        text.replace("{{package}}", &package).replace("{{check}}", CHECK)
+    };
+    let verb = language.to_possible_value().expect("each language is a value of the command line");
+    let verb = verb.get_name();
+    let mut given = Given { root, files: BTreeMap::new(), problems: Vec::new() };
+    let parts: &[&str] = if new { &["common", "new", verb] } else { &["common"] };
+    given.template(parts, fill);
+    given.instructions();
+    given.say(verb, new, settled.err())
+}
+
+/// The folder of the concepts of a project that four-loops does not know yet: in Rust, `src/`; in Python, the one
+/// package there. Or, where it cannot be told which folder holds the code, one such as it may be.
+fn concepts(language: Language, new: bool, package: &str, files: &[String]) -> Result<String, &'static str> {
+    let src = files.iter().any(|file| file.starts_with("src/"));
+    if language == Language::Rust {
+        return if new || src { Ok("src".into()) } else { Err("crates/photos/src") };
+    }
+    if new {
+        return Ok(format!("src/{package}"));
+    }
+    let packages = files.iter().filter_map(|file| file.strip_prefix("src/")?.strip_suffix("/__init__.py"));
+    let packages: Vec<&str> = packages.filter(|package| !package.contains('/')).collect();
+    let [package] = packages[..] else { return Err(if src { "src/photos" } else { "photos" }) };
+    Ok(format!("src/{package}"))
+}
+
+/// A name that cargo and Python take, made of a folder's: its ASCII letters and digits in lower case, with this
+/// between them where it holds anything else, and `project` before what is no name or is the language's own.
+fn named(language: Language, folder: &str, between: &str) -> String {
+    let folder = folder.to_lowercase();
+    let words: Vec<&str> = folder.split(|c: char| !c.is_ascii_alphanumeric()).filter(|word| !word.is_empty()).collect();
+    let name = words.join(between);
+    let kept = match language {
+        Language::Rust => RUST_KEEPS,
+        Language::Python => PYTHON_KEEPS,
+    };
+    // As the code would name it, whatever stands between the words.
+    let code = words.join("_");
+    let kept = kept.split_whitespace().any(|kept| kept == code);
+    match name.chars().next() {
+        None => "project".into(),
+        Some(first) if kept || first.is_ascii_digit() => format!("project{between}{name}"),
+        Some(_) => name,
+    }
+}
+
+/// The files below a folder that the binary holds.
+fn embedded(folder: &'static Dir) -> Vec<&'static File<'static>> {
+    folder.files().chain(folder.dirs().flat_map(embedded)).collect()
+}
+
+impl Given {
+    /// Gives the files of these parts of the template, filled in, the skills and their agent. The pages of
+    /// `docs/` are for a project that has no such folder.
+    fn template(&mut self, parts: &[&str], fill: impl Fn(&str) -> String) {
+        let documented = self.root.join("docs").exists();
+        for part in parts {
+            let part = TEMPLATE.get_dir(part).expect("the template has this part");
+            for embedded in embedded(part) {
+                let place = embedded.path().strip_prefix(part.path()).unwrap_or(embedded.path());
+                let place = path::relative(Path::new(""), place).replace("dot-", ".");
+                let place = fill(place.trim_end_matches(".tmpl"));
+                let text = fill(embedded.contents_utf8().expect("the template is text"));
+                if place == CLAUDE_SETTINGS {
+                    self.give(&place, &text, Some(&|written: &str| claude_settings::completed(written, &text)));
+                } else if documented && place.starts_with("docs/") {
+                    self.files.insert("docs/".into(), Fate::Left);
+                } else {
+                    self.give(&place, &text, None);
+                }
+            }
+        }
+        for skill in embedded(&SKILLS) {
+            let place = format!(".claude/skills/{}", path::relative(Path::new(""), skill.path()));
+            self.give(&place, skill.contents_utf8().expect("a skill is text"), None);
+        }
+        self.give(".claude/agents/cold-reader.md", READER, None);
+    }
+
+    /// Gives an agent the page and the folders' files, made from the entries that are there, and `CLAUDE.md`,
+    /// through which Claude Code reads the page.
+    fn instructions(&mut self) {
+        if let Err(Stop::Refused(reason) | Stop::Unable(reason)) = self.page() {
+            self.problems.push(reason);
+        }
+        let place = |file: &str| self.root.join(file).canonicalize().ok();
+        if place(page::FOLDER_FILE).is_some_and(|file| Some(file) == place(page::HOST)) {
+            self.files.insert(page::FOLDER_FILE.into(), Fate::Left);
+            return;
+        }
+        let import = |written: &str| Ok(page::importing(page::HOST, written));
+        self.give(page::FOLDER_FILE, &page::importing(page::HOST, ""), Some(&import));
+    }
+
+    /// Writes what is made from the entries, as `four-loops page` does, but through no link that leads out of
+    /// the project.
+    fn page(&mut self) -> Result<(), Stop> {
+        let host = self.root.join(page::HOST);
+        let root = self.root.canonicalize().map_err(|error| format!("{}: {error}", self.root.display()))?;
+        if host.is_symlink() && !host.canonicalize().is_ok_and(|file| file.starts_with(root)) {
+            self.files.insert(page::HOST.into(), Fate::Left);
+            return Err(Stop::Refused(format!("{} is left as it is: it is a link out of the project", page::HOST)));
+        }
+        for (file, text) in entry_revised::given(&Project::read(&self.root)?)?.differing {
+            let there = self.root.join(&file).exists();
+            self.write(&file, &text).map_err(|reason| format!("{file} is not written: {reason}"))?;
+            if self.files.get(&file) != Some(&Fate::Created) {
+                self.files.insert(file, if there { Fate::Completed } else { Fate::Created });
+            }
+        }
+        self.files.entry(page::HOST.into()).or_insert(Fate::Left);
+        Ok(())
+    }
+
+    /// Gives a file: its whole text where it is missing; else what `completed` makes of the text that it has.
+    fn give(&mut self, file: &str, whole: &str, completed: Option<Completion>) {
+        let place = self.root.join(file);
+        let there = place.exists();
+        let fate = match completed {
+            _ if !there => self.write(file, whole).map(|()| Fate::Created),
+            None => Ok(Fate::Left),
+            Some(completed) => file::read(&place).and_then(|written| match completed(&written)? {
+                text if text == written => Ok(Fate::Left),
+                text => self.write(file, &text).map(|()| Fate::Completed),
+            }),
+        };
+        if there || fate.is_ok() {
+            self.files.insert(file.into(), *fate.as_ref().unwrap_or(&Fate::Left));
+        }
+        if let Err(reason) = fate {
+            let fate = if there { "left as it is" } else { "not created" };
+            self.problems.push(format!("{file} is {fate}: {reason}"));
+        }
+    }
+
+    /// Writes a file whole, unless it is reached through a link: what the link leads to may serve others.
+    fn write(&self, file: &str, text: &str) -> Result<(), String> {
+        let parts = Path::new(file).ancestors().filter(|part| !part.as_os_str().is_empty());
+        if let Some(link) = parts.into_iter().find(|part| self.root.join(part).is_symlink()) {
+            return Err(format!(
+                "{} is a link, and it lacks what four-loops needs there. Put a file or a folder in its place",
+                link.display()
+            ));
+        }
+        file::put(&self.root.join(file), text.as_bytes()).map_err(|error| error.to_string())
+    }
+
+    /// What there is to know for git, the root of whose repository is this: the files that it ignores, and the
+    /// line that keeps the others.
+    fn for_git(&self, repository: Option<&Path>) -> String {
+        let files: Vec<&str> = self.files.keys().map(String::as_str).collect();
+        let asked = [&["-c", "core.quotePath=false", "check-ignore", "-v", "--"], files.as_slice()].concat();
+        let answer = git(&self.root, &asked).unwrap_or_default();
+        // Each line gives the file of the rule, its line, the rule, then the file that it is about.
+        let rules = answer.lines().filter_map(|line| {
+            let (rule, file) = line.rsplit_once('\t')?;
+            let mut place = rule.splitn(3, ':');
+            Some((file, place.next()?, place.next()?, place.next()?))
+        });
+        let ignored: Vec<_> = rules.filter(|(_, _, _, rule)| !rule.starts_with('!')).collect();
+        let mut said = String::from(if ignored.is_empty() { "" } else { "\n" });
+        for (file, from, line, rule) in &ignored {
+            said +=
+                &format!("git ignores {file}, by `{rule}` in {from}, line {line}: no worktree or clone will have it\n");
+        }
+        let kept = |(file, fate): &(&String, &Fate)| {
+            **fate != Fate::Left && !ignored.iter().any(|(ignored, ..)| ignored == file)
+        };
+        let written = self.files.iter().filter(kept).map(|(file, _)| format!(" {}", terminal::quoted(file)));
+        let written: String = written.collect();
+        if !written.is_empty() {
+            let begin = if repository.is_none() { "git init && " } else { "" };
+            said += &format!("\nThis line keeps in git what is new here:\n\n{begin}git add{written}\n");
+        }
+        said
+    }
+
+    /// Says what became of each file, and what is left to do: status 1 when that is to mend a problem. Where the
+    /// folder of the code is not settled, it says how to set one such as this.
+    fn say(self, verb: &str, new: bool, unsettled: Option<&str>) -> Result<u8, Stop> {
+        let mut said: String = self.files.iter().map(|(file, fate)| format!("{fate}: {file}\n")).collect();
+        let repository = self.root.ancestors().find(|folder| folder.join(".git").exists());
+        said += &self.for_git(repository);
+        if !new || self.files.get("Makefile") == Some(&Fate::Left) {
+            said += &format!("\nAdd this line to the project's own check, if it is not there yet:\n\n{CHECK}\n");
+        }
+        // Cargo looks for a workspace in every folder above a crate, past the root of a git repository.
+        let is_workspace = |folder: &&Path| {
+            let manifest = file::read(&folder.join("Cargo.toml")).unwrap_or_default();
+            toml::from_str::<toml::Table>(&manifest).is_ok_and(|manifest| manifest.contains_key("workspace"))
+        };
+        if self.files.get("Cargo.toml") == Some(&Fate::Created)
+            && let Some(workspace) = self.root.ancestors().skip(1).find(is_workspace)
+        {
+            said += &format!(
+                "\nCargo builds nothing here until the workspace of {} takes this folder in: add `\"{}\"` to its \
+                 `members`, unless its `members` or its `exclude` cover it already.\n",
+                workspace.join("Cargo.toml").display(),
+                path::relative(workspace, &self.root)
+            );
+        }
+        if let Some(such) = unsettled {
+            said += &format!(
+                "\n{SETTINGS} says `concepts = \"src\"`, since it cannot be told which folder holds the code. If it is \
+                 another, such as {such}, set the three paths there, `concepts = \"{such}\"`, `syncs = \
+                 \"{such}/syncs\"` and `shared = \"{such}/shared\"`, then run `four-loops init {verb}` again.\n"
+            );
+        }
+        said += "\nNext, start Claude Code here and ask for the skill concept-design: it leads you to the project's own \
+                 concepts.\n";
+        if repository.is_some_and(|repository| repository != self.root) {
+            let root = self.root.display();
+            said += &format!("\nClaude Code reads {CLAUDE_SETTINGS} only in a session that starts in {root}\n");
+        }
+        terminal::show(&said);
+        if self.problems.is_empty() {
+            return Ok(0);
+        }
+        let problems = self.problems.join("\nerror: ");
+        Err(Stop::Refused(format!("{problems}\nMend this, then run `four-loops init {verb}` again.")))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_project_is_named_after_its_folder_as_cargo_and_python_take_it() {
+        for (folder, name, package) in [
+            ("photos", "photos", "photos"),
+            ("My photos", "my-photos", "my_photos"),
+            ("photos.v2", "photos-v2", "photos_v2"),
+            ("2026-photos", "project-2026-photos", "project_2026_photos"),
+            ("(Été) -- photos_", "t-photos", "t_photos"),
+            ("照片", "project", "project"),
+        ] {
+            for language in [Language::Rust, Language::Python] {
+                let given = (named(language, folder, "-"), named(language, folder, "_"));
+                assert_eq!(given, (name.into(), package.into()), "{folder}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_name_that_the_language_keeps_is_that_of_no_project() {
+        let (rust, python) = (Language::Rust, Language::Python);
+        for (language, folder, name, package) in [
+            (rust, "test", "project-test", "project_test"),
+            (rust, "Core", "project-core", "project_core"),
+            (rust, "fn", "project-fn", "project_fn"),
+            (rust, "proc macro", "project-proc-macro", "project_proc_macro"),
+            (python, "async", "project-async", "project_async"),
+            (python, "calendar", "project-calendar", "project_calendar"),
+            (python, "py-compile", "project-py-compile", "project_py_compile"),
+            // Each language keeps its own names alone, and only whole.
+            (rust, "calendar", "calendar", "calendar"),
+            (python, "core", "core", "core"),
+            (rust, "test photos", "test-photos", "test_photos"),
+        ] {
+            let given = (named(language, folder, "-"), named(language, folder, "_"));
+            assert_eq!(given, (name.into(), package.into()), "{folder}");
+        }
+    }
+}

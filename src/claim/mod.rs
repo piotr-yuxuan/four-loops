@@ -4,15 +4,19 @@
 
 mod alloy;
 mod checks;
+mod counterexample;
 mod description;
+mod sentence;
 mod settings;
 
 use std::fs;
 
 use crate::shared::digest::digest;
 use crate::shared::file::put;
-pub use alloy::{Failure, Setup};
-pub use checks::{Kind, Outcome, Report, Verdict};
+pub use alloy::Failure;
+use alloy::{Runner, Setup};
+pub use checks::{Claim, Kind, Outcome, Report, Verdict};
+pub use counterexample::Counterexample;
 pub use settings::Settings;
 
 /// The name of the file of a concept's claims, in its folder.
@@ -20,11 +24,19 @@ pub const FILE: &str = "CONCEPT.als";
 
 /// The code of the checks and of what they read of a file of claims, whose digests key the cache:
 /// a change to any runs Alloy again.
-const CODE: [&str; 3] = [include_str!("checks.rs"), include_str!("description.rs"), include_str!("mod.rs")];
+const CODE: [&str; 5] = [
+    include_str!("checks.rs"),
+    include_str!("counterexample.rs"),
+    include_str!("description.rs"),
+    include_str!("mod.rs"),
+    include_str!("sentence.rs"),
+];
 
 /// The claims of one item.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Item {
+    /// The name that the command line knows the item by, as in `run.EndsOnce`.
+    pub name: String,
     /// The path of the claims from the project's root, which every message about them names.
     pub path: String,
     pub text: String,
@@ -33,7 +45,7 @@ pub struct Item {
 impl Item {
     /// Why Alloy would not read the claims as a person does, with the place, if so. Alloy ends a line at a carriage
     /// return alone, where a person sees one line go on: what follows one in a comment is no comment.
-    pub fn misread(&self) -> Option<String> {
+    fn misread(&self) -> Option<String> {
         let text = self.text.replace("\r\n", "\n");
         let (before, _) = text.split_once('\r')?;
         let line = before.matches('\n').count() + 1;
@@ -49,41 +61,71 @@ pub fn divides(line: &str) -> bool {
     ["{", "}", "/*", "*/"].iter().any(|mark| line.contains(mark))
 }
 
-/// Checks an item's claims, and says whether the report came from the cache, unless `fresh` asks for
-/// Alloy again. A report with a command left undecided is never cached. Alloy reads the text alone, in a
-/// folder that holds nothing else: claims open no file but those of Alloy's own library.
-pub fn check(setup: &Setup, item: &Item, fresh: bool) -> Result<(Report, bool), Failure> {
-    let code = CODE.map(|source| digest(source.as_bytes())).join("\n");
-    let text = digest(item.text.as_bytes());
-    let decided = format!("{}\n{text}\n{}\n{code}\n{:?}", item.path, setup.fingerprint(), setup.settings);
-    let cached = setup.cache.join(format!("report-{}.json", &digest(decided.as_bytes())[7..23]));
-    let report = fs::read_to_string(&cached).ok().and_then(|text| serde_json::from_str(&text).ok());
-    if let Some(report) = report.filter(|_| !fresh) {
-        return Ok((report, true));
+/// Checks the claims of each item, in order, in one JVM, which starts only for those that the cache
+/// does not know, or for all when `fresh` asks for Alloy again. What stops one item costs no other its
+/// verdicts. Claims that Alloy would misread are refused without it, and so also where it is missing.
+pub fn check(items: &[Item], settings: &Settings, fresh: bool) -> Vec<Result<Report, Failure>> {
+    let mut checker = Setup::from_environment(settings).map(|setup| Checker { setup, runner: None });
+    let reports = items.iter().map(|item| match (item.misread(), &mut checker) {
+        (Some(reason), _) => Err(Failure::Refused(reason)),
+        (None, Ok(checker)) => checker.report(item, fresh),
+        (None, Err(reason)) => Err(Failure::Missing(reason.clone())),
+    });
+    reports.collect()
+}
+
+/// The JVM of a check, from the first item that needs it to the end; it ends with this.
+struct Checker {
+    setup: Setup,
+    /// None until an item needs it, and after one that ended it.
+    runner: Option<Runner>,
+}
+
+impl Checker {
+    /// The report on an item, from the cache unless it is `fresh`. A report with a command left
+    /// undecided is never cached. Alloy reads the text alone, in a folder that holds nothing else: claims
+    /// open no file but those of Alloy's own library.
+    fn report(&mut self, item: &Item, fresh: bool) -> Result<Report, Failure> {
+        let setup = &self.setup;
+        let code = CODE.map(|source| digest(source.as_bytes())).join("\n");
+        let text = digest(item.text.as_bytes());
+        let decided = format!("{text}\n{}\n{code}\n{:?}", setup.fingerprint(), setup.settings);
+        let kept = setup.cache.join(format!("report-{}.json", &digest(decided.as_bytes())[7..23]));
+        let report = fs::read_to_string(&kept).ok().and_then(|text| serde_json::from_str::<Report>(&text).ok());
+        if let Some(report) = report.filter(|_| !fresh) {
+            return Ok(Report { cached: true, ..report.at(&item.path) });
+        }
+        let mut runner = self.runner.take().map_or_else(|| Runner::start(setup), Ok)?;
+        let scratch = tempfile::tempdir_in(&setup.cache).map_err(|error| error.to_string())?;
+        let folder = scratch.path().canonicalize().map_err(|error| error.to_string())?;
+        let file = folder.join(FILE);
+        fs::write(&file, &item.text).map_err(|error| format!("{}: {error}", file.display()))?;
+        let report = runner.load("main", &file).and_then(|described| {
+            let description =
+                serde_json::from_value(described).map_err(|error| format!("the runner's description: {error}"))?;
+            let context =
+                checks::Context { setup, root: &file, text: &item.text, scratch: &folder, description: &description };
+            checks::Checks::new(&mut runner, context).run()
+        });
+        // Alloy may refuse a text and go on; any other failure ends the JVM.
+        if matches!(report, Ok(_) | Err(Failure::Refused(_))) {
+            self.runner = Some(runner);
+        }
+        let report = report.map_err(|failure| match failure {
+            Failure::Refused(reason) => Failure::Refused(reason.replace(&*file.to_string_lossy(), &item.path)),
+            other => other,
+        })?;
+        if report.undecided == 0 {
+            let text = serde_json::to_string(&report).expect("a report serializes");
+            put(&kept, text.as_bytes()).map_err(|error| format!("{}: {error}", kept.display()))?;
+        }
+        Ok(report.at(&item.path))
     }
-    let mut runner = alloy::Runner::start(setup)?;
-    let scratch = tempfile::tempdir_in(&setup.cache).map_err(|error| error.to_string())?;
-    let folder = scratch.path().canonicalize().map_err(|error| error.to_string())?;
-    let file = folder.join(FILE);
-    fs::write(&file, &item.text).map_err(|error| format!("{}: {error}", file.display()))?;
-    let named = |failure| match failure {
-        Failure::Refused(reason) => Failure::Refused(reason.replace(&*file.to_string_lossy(), &item.path)),
-        other => other,
-    };
-    let described = runner.load("main", &file).map_err(named)?;
-    let description =
-        serde_json::from_value(described).map_err(|error| format!("the runner's description: {error}"))?;
-    let context = checks::Context { setup, root: &file, path: &item.path, scratch: &folder, description: &description };
-    let report = checks::Checks::new(runner, context).run().map_err(named)?;
-    if report.undecided == 0 {
-        let text = serde_json::to_string(&report).expect("a report serializes");
-        put(&cached, text.as_bytes()).map_err(|error| format!("{}: {error}", cached.display()))?;
-    }
-    Ok((report, false))
 }
 
 #[cfg(test)]
 mod tests {
+    use super::checks::Kind;
     use super::*;
 
     /// The report of a text of claims under these settings, checked in a cache of its own.
@@ -91,10 +133,12 @@ mod tests {
         let folder = tempfile::tempdir().unwrap();
         let mut setup = Setup::from_environment(settings).expect("run in `nix develop`");
         setup.cache = folder.path().join("cache");
-        let item = Item { path: "src/shelf/CONCEPT.als".into(), text: text.into() };
-        let (first, cached) = check(&setup, &item, false).unwrap();
-        assert!(!cached, "the cache was empty");
-        assert_eq!(check(&setup, &item, false).unwrap(), (first.clone(), true), "nothing changed");
+        let item = Item { name: "shelf".into(), path: "src/shelf/CONCEPT.als".into(), text: text.into() };
+        let mut checker = Checker { setup, runner: None };
+        let first = checker.report(&item, false).unwrap();
+        assert!(!first.cached, "the cache was empty");
+        let kept = Report { cached: true, ..first.clone() };
+        assert_eq!(checker.report(&item, false).unwrap(), kept, "nothing changed");
         first
     }
 
@@ -110,7 +154,7 @@ mod tests {
     /// fewer runs than pairs, but in some; one run for each of the 28 fields and subset signatures;
     /// the file's 10 commands.
     #[test]
-    fn the_claims_of_static_sql_lineage_keep_their_verdicts() {
+    fn the_example_of_static_sql_lineage_keeps_its_verdicts() {
         let text = include_str!("../../tests/fixtures/static-sql-lineage.als");
         let report = report(text, &Settings { timeout: 120, ..Settings::default() });
         assert_eq!((failed(&report), report.verdicts.len(), report.undecided), (vec![], 41, 0));
@@ -118,6 +162,73 @@ mod tests {
         assert_eq!([Kind::Consistent, Kind::NotVacuous, Kind::Independent, Kind::Asserted].map(runs), [1, 1, 28, 10]);
         assert_eq!(report.pairs, 8);
         assert!((1..8).contains(&runs(Kind::Distinct)), "{:?}", report.runs);
+    }
+
+    /// The claims that `docs/reference/claims.md` gives as its example, some text of theirs replaced.
+    fn example(from: &str, to: &str) -> String {
+        let page = include_str!("../../docs/reference/claims.md");
+        let (_, claims) = page.split_once("```alloy\n").unwrap();
+        let (claims, _) = claims.split_once("```").unwrap();
+        assert!(claims.contains(from), "the example holds {from:?}");
+        claims.replacen(from, to, 1)
+    }
+
+    #[test]
+    fn each_claim_has_its_sentence_and_its_line() {
+        let text = example("", "");
+        let report = report(&text, &Settings::default());
+        assert_eq!(failed(&report), vec![]);
+        let line = |start: &str| 1 + text.lines().position(|line| line.starts_with(start)).unwrap();
+        let claims = report.verdicts.iter().filter_map(|verdict| Some((verdict, verdict.claim.as_ref()?)));
+        let claims: Vec<_> = claims.map(|(v, claim)| (v.subject.as_str(), v.line, claim.sentence.as_deref())).collect();
+        let story =
+            "After a piece of work is started as a run, and the run ends, whoever asks later is told how it ended";
+        let expected = [
+            ("EndsOnce", Some(line("assert EndsOnce")), Some("A run ends once.")),
+            ("Story", Some(line("run Story")), Some(story)),
+        ];
+        assert_eq!(claims, expected);
+    }
+
+    /// The solver chooses the atoms, so that the test follows the names that it gave.
+    #[test]
+    fn a_broken_claim_shows_its_case_by_name() {
+        for (from, to) in [("", ""), ("check EndsOnce", "Again: check EndsOnce")] {
+            let text = example(" and no pre.outcome[r]", "").replacen(from, to, 1);
+            let report = report(&text, &Settings::default());
+            let broken: Vec<&Verdict> = report.verdicts.iter().filter(|v| v.outcome == Outcome::Failed).collect();
+            let [broken] = broken.as_slice() else { panic!("one claim breaks: {report:#?}") };
+            let claim = broken.claim.as_ref().expect("a command of the file");
+            let case = claim.counterexample.as_ref().expect("a claim that breaks has a case");
+            let [pre, post, run] = case.variables.as_slice() else { panic!("three variables: {case:#?}") };
+            assert_eq!([&pre.name, &post.name, &run.name], ["pre", "post", "r"]);
+            let [pre, post, run] = [pre, post, run].map(|variable| variable.value.join(" "));
+            let lines = case.lines();
+            assert_eq!(lines[0], format!("pre = {pre}, post = {post}, r = {run}"));
+            let ending = |moment: &str| {
+                let line = lines.iter().find(|line| line.starts_with(&format!("{moment}: started "))).unwrap();
+                let (_, outcome) = line.split_once("; outcome ").unwrap();
+                let of_run = |tuple: &str| tuple.strip_prefix(&format!("{run} -> ")).map(str::to_owned);
+                outcome.split(", ").find_map(of_run).unwrap()
+            };
+            let endings = [ending(&pre), ending(&post)];
+            assert_ne!(endings[0], endings[1], "the run ends twice: {lines:#?}");
+            for ending in endings {
+                assert!(["Done$0", "Failed$0", "Interrupted$0"].contains(&ending.as_str()), "{ending}");
+            }
+        }
+    }
+
+    /// A block without a name shows its own variables, and not those of the predicates that it calls.
+    #[test]
+    fn a_block_without_a_name_shows_its_variables() {
+        let text = example(
+            "check EndsOnce for 4",
+            "check EndsOnce for 4\ncheck { all pre, post: State | not step[pre, post] } for 3",
+        );
+        let report = report(&text, &Settings::default());
+        let case = report.verdicts.iter().find_map(|verdict| verdict.claim.as_ref()?.counterexample.as_ref()).unwrap();
+        assert_eq!(case.variables.iter().map(|variable| variable.name.as_str()).collect::<Vec<_>>(), ["pre", "post"]);
     }
 
     #[test]

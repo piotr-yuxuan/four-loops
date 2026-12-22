@@ -156,7 +156,8 @@ impl Walls {
             let rule = json!({ "any": crossing, "not": within_file });
             let message = format!(
                 "This crosses the wall of {name}. A reaction between concepts belongs in {}/; a name or a value \
-                 without meaning, in {}/. Do not copy the type.",
+                 without meaning, in {}/. A value with a meaning stays where it is, and a synchronization hands it \
+                 over. Do not copy the type.",
                 slashed(&self.syncs),
                 slashed(&self.shared)
             );

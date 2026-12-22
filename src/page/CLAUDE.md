@@ -1,2 +1,2 @@
-<!-- Written by `four-loops page`: an edit here is lost; the owner edits CONCEPT.md. -->
+<!-- Written by `four-loops page`, which keeps what you add; what the concept means is in CONCEPT.md. -->
 @CONCEPT.md

@@ -14,6 +14,8 @@ These pages are for people: the owner reads them to understand, not to skim.
   exact there.
 - A dated measurement, and an accepted page of `decisions/`, is a record: never rewrite one, add
   another.
-- In `tutorials/getting-started.md`, `...` stands for output that varies; `tests/tutorial.rs` runs
-  every command of the page.
+- In the output that a page shows, `...` stands for what varies or is left out, and a line `> ...` is
+  typed by the owner at a terminal.
+- `tests/tutorials.rs` runs every command of the two tutorials, `tutorials/a-new-project-in-python.md` and
+  `tutorials/an-existing-project-in-rust.md`, and compares what they print.
 - See the result with `make book`.

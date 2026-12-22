@@ -14,6 +14,9 @@ any change since then shows as awaiting them, without failing the check.
 
 A folder that holds a `CONCEPT.proposed.md` and no `CONCEPT.md` proposes a concept for the first time.
 
+One proposal waits for a file at a time. Whoever proposes next goes on from it: a text written from the entry
+alone would take its place, and the owner would never see what it asked.
+
 A record is named after the concept: its title in lowercase, each run of characters other than
 letters and digits made one hyphen. *Photo album* gives `photo-album.toml`. Two concepts whose
 titles give the same file are of one name, which is an error. There is one record per concept, so
@@ -63,12 +66,13 @@ command that mends it. It accepts nothing: `accept` shows the whole text again a
 
 `four-loops accept [<concept>]`, for the owner, at a terminal. It goes through all that awaits them,
 one concept after another, those that are gone first, or through one concept, named by its title or by its
-folder, in any case: `Run`, `run`, `src/run`.
+folder, whose last part will do, in any case: `Run`, `run`, `src/run`. A folder comes before a title, and a title
+before the last part of a folder. A name that several concepts bear is refused, with the folder of each.
 
 For each, it shows in this order:
 
 1. The concept, its folder and how many there are.
-2. Whether the claims hold, as they would be accepted, with what the check finds of them. Claims
+2. Whether the claims hold, as they would be accepted, or which break, with what the check finds of them. Claims
    that break, or that no Alloy could check, do not prevent the owner from accepting.
 3. Why the concept awaits them.
 4. What they accept. For a proposal over files that stand as they were last accepted, it is the lines that
@@ -164,4 +168,4 @@ changes nothing and says how the concept stands.
 |---|---|
 | 0 | Whatever the owner types, and when nothing awaits them. |
 | 1 | Standard input is no terminal: nothing is shown and nothing changes. Or a concept could not be put to the owner, or changed while they read. |
-| 2 | The project has no concept of that name or in that folder, or there is no project. |
+| 2 | The project has no concept of that name or in that folder, or several, or there is no project. |

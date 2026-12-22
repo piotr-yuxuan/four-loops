@@ -19,7 +19,7 @@ their place.
 ## Actions
 
 - record.
-- mark.
+- mark: the owner's.
 - read.
 
 ## Words to use
