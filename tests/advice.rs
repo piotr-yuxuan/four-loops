@@ -106,6 +106,10 @@ fn an_owned_word_is_told_where_its_folder_is_not() {
     for file in silent {
         assert_eq!(written(&project, file, if file.ends_with(".rs") { "struct Outcome;" } else { outcome }), None);
     }
+    // An identity lies in the folder of the shared values, and bears its concept's name there.
+    assert_eq!(written(&project, "src/shared/run_id.rs", "pub struct RunId(u64);\n"), None);
+    let given = written(&project, "src/shared/ids.rs", "pub struct JobId(u64);\n").unwrap();
+    assert!(given.starts_with("`JobId` (src/shared/ids.rs): *Run* avoids *job*"), "{given}");
     // Beside a folder that is a package, Python never loads the file, which is then not in the concept's place.
     project.write("src/run/__init__.py", "");
     assert!(written(&project, "src/run.py", outcome).is_some());

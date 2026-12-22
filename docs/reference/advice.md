@@ -107,8 +107,8 @@ A name that holds a word that a concept avoids gets a remark, in whatever folder
 `ImportResult` (src/importing/session.py): *Run* avoids *result* and says *outcome*: carry out a piece of work and say how it ended, so that nobody has to guess whether it was done (src/run/). Keep the name only if it means something else here.
 ```
 
-A name that holds a word that a concept owns gets one when its file lies in another concept's folder or in
-none:
+A name that holds a word that a concept owns gets one when its file lies in another concept's folder, or in none of
+the declared folders, which are those of the concepts, of the synchronizations and of the shared values:
 
 ```text
 `ImportOutcome` (src/importing/session.py): *outcome* is a word of *Run*: carry out a piece of work and say how it ended, so that nobody has to guess whether it was done (src/run/). If it means that, it belongs in src/run/ or, for a reaction, in src/syncs/; if it means something else, choose another word.
@@ -119,7 +119,8 @@ There is no remark on:
 - the name of a function, which [asking](#asking) finds all the same;
 - a word that no entry holds;
 - a word that a concept owns, in that concept's own folder, in the file beside it (`src/run.rs` for
-  `src/run/`), or in the synchronizations, whose names are made of the concepts' words;
+  `src/run/`), in the synchronizations, whose names are made of the concepts' words, or in the folder of the shared
+  values, where an identity such as `RunId` belongs;
 - the name of a file that stands for a declared folder: that of a concept, of the synchronizations or of the
   shared values.
 

@@ -84,8 +84,9 @@ fn a_name_with_a_word_to_avoid_is_told_its_meaning() {
         ),
         ("Layer", "*Wall* avoids *layer*: give each concept one place (src/wall/)."),
     ] {
-        // Wherever the file lies, the item's own folder and the synchronizations included.
-        for place in [Place::Elsewhere, Place::Item("Run"), Place::Item("Claim"), Place::Synchronizations] {
+        // Wherever the file lies, the item's own folder included.
+        let folders = [Place::Item("Run"), Place::Item("Claim"), Place::Synchronizations, Place::Shared];
+        for place in folders.into_iter().chain([Place::Elsewhere]) {
             let given = told("src/a.rs", place, &format!("struct {name};\n"));
             let whole = format!("`{name}` (src/a.rs): {remark} Keep the name only if it means something else here.");
             assert_eq!(given[0], whole, "{place:?}");
@@ -152,6 +153,11 @@ fn an_owned_word_in_a_synchronization_is_silent() {
 }
 
 #[test]
+fn an_owned_word_among_the_shared_values_is_silent() {
+    assert!(told("src/shared/ids.rs", Place::Shared, "struct RunId;\n").is_empty());
+}
+
+#[test]
 fn the_module_of_a_concepts_folder_is_silent() {
     // *Claim* avoids the word, and the folder of a concept is named so all the same.
     let mut items = items();
@@ -167,10 +173,10 @@ fn the_module_of_a_concepts_folder_is_silent() {
         let below = remarks(&items, edited("src/run/photo.rs", Place::Item("Run")), &[name]);
         assert_eq!(below.len(), 1, "a file that only shares the name");
     }
-    // Nor is the folder of the shared values told that a concept owns its name.
-    items[3].words = words_of(&["shared"]);
+    // Nor is the folder of the shared values told that a concept avoids its name.
+    items[3].avoided.push(("shared".into(), None, None));
     let name = Name::of(Path::new("src/shared/mod.rs")).unwrap();
-    assert!(remarks(&items, edited("src/shared/mod.rs", Place::Elsewhere), &[name]).is_empty());
+    assert!(remarks(&items, edited("src/shared/mod.rs", Place::Shared), &[name]).is_empty());
 }
 
 #[test]
@@ -392,6 +398,7 @@ fn the_remarks_on_two_real_histories_are_judged() {
         let place = match items.iter().find(|item| within(&item.folder)) {
             Some(item) => Place::Item(&item.name),
             None if within("src/syncs") => Place::Synchronizations,
+            None if within("src/shared") => Place::Shared,
             None => Place::Elsewhere,
         };
         let fields = fields.split_whitespace().map(str::to_owned).collect();

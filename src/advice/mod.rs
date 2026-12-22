@@ -49,6 +49,7 @@ pub enum Place<'a> {
     /// In the folder of the item of this name, or beside it.
     Item(&'a str),
     Synchronizations,
+    Shared,
     Elsewhere,
 }
 
@@ -187,7 +188,7 @@ pub fn remarks(items: &[Item], edited: Edited, added: &[Name]) -> Vec<Remark> {
     let speaks = |meaning: &Meaning| match edited.place {
         _ if meaning.avoided.is_some() => true,
         Place::Item(item) => item != meaning.item.name,
-        Place::Synchronizations => false,
+        Place::Synchronizations | Place::Shared => false,
         Place::Elsewhere => true,
     };
     // The folder that the file's name stands for, when it stands for one: `src/run/mod.rs`, or `src/run.rs`.

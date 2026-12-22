@@ -71,6 +71,7 @@ fn told(file: &Path, tool: &str, input: &Value) -> Option<String> {
     let place = match (item(&items, &lies), lies) {
         (Some(item), _) => advice::Place::Item(&item.name),
         (None, wall::Place::Synchronizations) => advice::Place::Synchronizations,
+        (None, wall::Place::Shared) => advice::Place::Shared,
         (None, _) => advice::Place::Elsewhere,
     };
     let advice = advice::advise(&items, Edited { file: &within, syncs, shared, place }, &added);
