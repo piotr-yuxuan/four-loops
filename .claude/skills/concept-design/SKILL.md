@@ -156,6 +156,7 @@ shortened or left out; the words that you did not list as ones to avoid, since t
 - run the commands that the last line of the check gives, in their order: while a question about what waits is open,
   `four-loops question answer <id>`, then `four-loops accept`.
 
-Say what comes next, and begin none of it unasked: a few lines in `AGENTS.md`, above the page, say in which
-files the code of each concept lies until it moves; the code moves into its folders one concept at a time, `four-loops check` naming what crosses a wall; the old page gives up what the accepted entries hold, and
-those lines of `AGENTS.md` lead to it no more; the example *Run* goes once they have accepted a concept of their own.
+Say what comes next, and begin none of it unasked: a few lines in `AGENTS.md`, above the page, say in which files the
+code of each concept lies until it moves; the code moves into its folders one concept at a time, `four-loops check`
+naming what crosses a wall; the old page gives up what the accepted entries hold, and those lines of `AGENTS.md` lead
+to it no more; the example *Run* goes once they have accepted a concept of their own.
