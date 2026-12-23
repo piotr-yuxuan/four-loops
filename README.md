@@ -60,7 +60,7 @@ type or rule for one idea.
 - **Shown there**: agents with [a page and its rules](docs/explanation/does-it-help.md) left fewer: 16 of 40 left one again, and 27 of 40 with nothing.
 - **Not shown**, and these tasks could hardly have shown it: that the words of the concepts add to [those five rules](docs/explanation/does-it-help.md#the-page-its-rules-and-nothing), which anybody can copy.
 - **Not shown**: that the rest of the tool does. With all of it agents did no better than with the page alone. By the rule written beforehand they did [worse](docs/explanation/does-it-help.md#what-the-rule-says), which two pairs of 32 put in doubt.
-- **Not shown**, by other trials there: that a remark on a name [is of use](docs/explanation/what-an-agent-does-with-a-hint.md), nor that a second place [makes the next change go wrong](docs/explanation/what-a-second-place-costs.md).
+- **Not shown**, by other trials there: that a remark on a name, [right 19 times in 192](docs/explanation/what-reaches-agents.md), [does good or harm](docs/explanation/what-an-agent-does-with-a-hint.md); nor that a second place [makes the next change go wrong](docs/explanation/what-a-second-place-costs.md).
 - **Open**: whether it is to [speak when an agent commits](docs/explanation/what-sees-a-second-place.md). And what it gives to you, no trial has looked at.
 
 ## How to begin
