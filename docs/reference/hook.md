@@ -104,8 +104,8 @@ only reads is silent.
 
 The words of a command are evidence, not prevention. The hook does not read a command inside another,
 such as the argument of `bash -c` or what stands in backticks, a folder that holds an entry, as in `rm -r
-src/run`, nor a script. `four-loops check` finds what it misses: an entry changed in any way awaits the
-owner.
+src/run`, a file copied or moved into such a folder, as in `cp draft/CONCEPT.md src/run`, nor a script. `four-loops
+check` finds what it misses: an entry changed in any way awaits the owner.
 
 ## A question that an agent puts
 
