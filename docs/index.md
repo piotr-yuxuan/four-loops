@@ -89,6 +89,8 @@ They are dated. A correction says that it is one.
   what one sentence does just before the commit.
 - [One sentence before the commit](explanation/one-sentence-before-the-commit.md), 23 December 2026: the same sentence at 33 requests that had not
   suggested it, what it costs, and where it joins too much.
+- [A line or a pause](explanation/a-line-or-a-pause.md), 23 December 2026: the same sentence as one more line of the page that agents read at
+  the start, what it leaves for a pause at the commit, and why long sessions are the first doubt.
 - [Once for a branch](explanation/once-for-a-branch.md), 23 December 2026: what a fresh reader finds at the end of whole branches of what
   they decide twice, the words that it was given, and what nobody has tried.
 - [Deep in long work](explanation/deep-in-long-work.md), 23 December 2026: whether agents still do what their owner said early, after long work on
