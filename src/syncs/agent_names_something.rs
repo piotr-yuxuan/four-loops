@@ -22,7 +22,7 @@ pub fn ask(project: &Project, phrase: &str) -> Result<u8, Stop> {
     let sources = project.sources(&walls, |file| !is_test(file))?;
     let mut holders = Vec::new();
     for (file, text) in &sources {
-        let item = item(&items, &walls.place(file)).map(|item| item.name.clone());
+        let item = item(&items, &walls.moved(file)).map(|item| item.name.clone());
         let names = Language::of(file).into_iter().flat_map(|language| language.names(text));
         let holder = |name| Holder { file: path::relative(Path::new(""), file), item: item.clone(), name };
         holders.extend(Name::of(file).into_iter().chain(names).map(holder));
@@ -31,7 +31,9 @@ pub fn ask(project: &Project, phrase: &str) -> Result<u8, Stop> {
         terminal::show(&advice::list(&holders));
         return Ok(0);
     }
-    terminal::show(&format!("{}\n", advice::answer(&items, phrase, &holders)));
+    let unread = project.concepts.iter().filter(|found| found.written.as_ref().unwrap_or(&found.entry).is_err());
+    let unread = unread.map(|found| format!("{} does not read, and nothing of it is said here\n", found.file));
+    terminal::show(&format!("{}\n{}", advice::answer(&items, phrase, &holders), unread.collect::<String>()));
     recorded::record(&project.root, Event { word: Some(phrase.into()), ..recorded::event(What::WordAsked) });
     Ok(0)
 }

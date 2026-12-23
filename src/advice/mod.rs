@@ -297,6 +297,9 @@ fn meant<'a>(item: &'a Item, phrase: &[String]) -> Option<Meaning<'a>> {
     Some(Meaning { item, word, avoided: None, meaning: own(word) })
 }
 
+/// What an answer says of the names that it does not know.
+const NOT_READ: &str = "(methods and constants are not read)";
+
 /// The whole answer to an agent that asks a word or a phrase: what it means here, which of the code's names
 /// hold it and, when there is neither, the items that are nearest.
 pub fn answer(items: &[Item], phrase: &str, names: &[Holder]) -> String {
@@ -304,7 +307,7 @@ pub fn answer(items: &[Item], phrase: &str, names: &[Holder]) -> String {
     let holders: Vec<&Holder> = names.iter().filter(|holder| holds(&words(&holder.name.name), &given)).collect();
     let mut lines: Vec<String> = asked(items, phrase).iter().map(Meaning::to_string).collect();
     if !holders.is_empty() {
-        lines.push("names that hold it:".into());
+        lines.push(format!("names that hold it {NOT_READ}:"));
         lines.extend(holders.iter().take(HOLDERS).map(|holder| holder.to_string()));
     }
     if holders.len() > HOLDERS {
@@ -313,7 +316,7 @@ pub fn answer(items: &[Item], phrase: &str, names: &[Holder]) -> String {
     if lines.is_empty() {
         let near = near(items, &given, 1);
         let end = if near.is_empty() { "" } else { "; the concepts nearest to it:" };
-        lines.push(format!("no concept and no name holds *{phrase}*{end}"));
+        lines.push(format!("no concept and no name holds *{phrase}* {NOT_READ}{end}"));
         lines.extend(near.into_iter().take(NEAREST).map(near_line));
     }
     lines.join("\n")
