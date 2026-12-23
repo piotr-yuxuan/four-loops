@@ -74,11 +74,21 @@ is `pub(in crate::run)`, which imports nothing.
 
 ## What a crossing says
 
-One line for each import that crosses, with where the thing belongs instead:
+One line for all the imports that lead from one place to another across a wall, with where such a thing belongs instead:
 
 ```text
-src/importing/session.rs:3: `crate::run::Outcome` crosses the wall between importing and run. If this is a reaction of one to the other, it belongs in src/syncs/; if it is a name or a value without meaning, in src/shared/. A value with a meaning stays where it is, and a synchronization hands it over. Do not copy the type.
+src/importing/session.rs:3: `crate::run::Outcome` crosses the wall between importing and run. A reaction of one to the other belongs in src/syncs/; a name or a value without meaning, in src/shared/. A value with a meaning stays where it is, and a synchronization hands it over. Do not copy the type.
 ```
+
+Where several lead from the one place to the other, the line gives their number, then each of them. A place stands
+before an import where it is not that of the one before: a line alone, `:7`, in the same file, else the file and the line:
+
+```text
+src/importing/session.rs:3: 3 imports cross the wall between importing and run: `crate::run::Outcome`, :7 `crate::run::Run`, src/importing/told.rs:2 `crate::run::Outcome`.
+```
+
+The lines come in the order of their first import. Where such a thing belongs is said once in a run: a line whose advice
+stands in an earlier one ends before it, as this one does. The advice goes by where the import leads:
 
 | The import leads | Where the thing belongs |
 |---|---|
@@ -91,13 +101,14 @@ src/importing/session.rs:3: `crate::run::Outcome` crosses the wall between impor
 
 A folder that holds a `CONCEPT.proposed.md` and no `CONCEPT.md` is that of a concept once the owner accepts it. An
 import that crosses nothing today, and will cross a wall then, gives a note, and fails nothing. The note names the
-concept to be accepted, or says `them` where neither of the two is yet:
+concept to be accepted, or says `both` where neither of the two is yet:
 
 ```text
-src/queue/mod.rs:3: `crate::loan::Loans` will cross the wall between queue and loan once the owner accepts them. If this is a reaction of one to the other, it belongs in src/syncs/; if it is a name or a value without meaning, in src/shared/. A value with a meaning stays where it is, and a synchronization hands it over. Do not copy the type.
+src/queue/mod.rs:3: `crate::loan::Loans` will cross the wall between queue and loan once the owner accepts both. A reaction of one to the other belongs in src/syncs/; a name or a value without meaning, in src/shared/. A value with a meaning stays where it is, and a synchronization hands it over. Do not copy the type.
 ```
 
-The rest of the note is that of a crossing. It is time to move the code before the acceptance, which would
+The rest of the note is that of a crossing, with one line for several imports too, and without the advice where an error
+or an earlier note has given it. It is time to move the code before the acceptance, which would
 otherwise make the check fail.
 
 ## Code beside its folder

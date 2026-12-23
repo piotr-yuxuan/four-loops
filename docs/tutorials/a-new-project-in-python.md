@@ -303,18 +303,16 @@ It is tidy, and it would work. See what the project says of it:
 ```console
 $ four-loops check
 note: wall: .four-loops/walls/import-linter.ini is out of step with the entries: `four-loops page` writes it again
-error: wall: src/photos/importing/__init__.py:9: `photos.run.Done` crosses the wall between importing and run. If this is a reaction of one to the other, it belongs in src/photos/syncs/; if it is a name or a value without meaning, in src/photos/shared/. A value with a meaning stays where it is, and a synchronization hands it over. Do not copy the type.
-error: wall: src/photos/importing/__init__.py:9: `photos.run.Failed` crosses the wall between importing and run. ...
-error: wall: src/photos/importing/__init__.py:9: `photos.run.Outcome` crosses the wall between importing and run. ...
+error: wall: src/photos/importing/__init__.py:9: 3 imports cross the wall between importing and run: `photos.run.Done`, `photos.run.Failed`, `photos.run.Outcome`. A reaction of one to the other belongs in src/photos/syncs/; a name or a value without meaning, in src/photos/shared/. A value with a meaning stays where it is, and a synchronization hands it over. Do not copy the type.
 claims: 14 of 14 checks passed in ...
 walls: 5 files and 3 imports read, 1 file in no concept's folder
-failed: 3 errors
+failed: 1 error
 ```
 
 The first line is housekeeping. The folder now holds code, and a file that four-loops writes for another tool must take
 that into account. It is a note, which fails nothing: you will let `four-loops page` do it in a moment.
 
-The three errors are one mistake. Between any two concepts there is a **wall**: the code of one never imports
+Three imports, and one mistake. Between any two concepts there is a **wall**: the code of one never imports
 that of the other. With this one line, nobody could read, test or change *Importing* any more without *Run*.
 Look at the last line of the function too. It decides how a piece of work ended, and you accepted that this is
 decided in *Run* and nowhere else.

@@ -23,7 +23,7 @@ fn crossings(root: &str, others: &[&str], file: &str, text: &str) -> Vec<String>
     let verified = verify(root, &sources);
     let shown = verified.crossings.iter().map(|crossing| {
         assert_eq!(crossing.file, file);
-        format!("{} {}", crossing.line, crossing.said.split('`').nth(1).unwrap())
+        format!("{} {}", crossing.line, crossing.path)
     });
     shown.collect()
 }
@@ -302,14 +302,13 @@ fn a_crossing_says_where_and_where_the_thing_belongs() {
         let mut sources: Vec<(&str, &str)> = RUST.iter().map(|other| (*other, "")).collect();
         let text = format!("\nuse {import};\n");
         sources.push((file, &text));
-        verify("src", &sources).crossings[0].to_string()
+        verify("src", &sources).said.remove(0)
     };
     assert_eq!(
         said("src/importing/session.rs", "crate::run::Outcome"),
-        "src/importing/session.rs:2: `crate::run::Outcome` crosses the wall between importing and run. If this is a \
-         reaction of one to the other, it belongs in src/syncs/; if it is a name or a value without meaning, in \
-         src/shared/. A value with a meaning stays where it is, and a synchronization hands it over. Do not copy the \
-         type."
+        "src/importing/session.rs:2: `crate::run::Outcome` crosses the wall between importing and run. A reaction \
+         of one to the other belongs in src/syncs/; a name or a value without meaning, in src/shared/. A value with a \
+         meaning stays where it is, and a synchronization hands it over. Do not copy the type."
     );
     assert_eq!(
         said("src/shared/day.rs", "crate::run::Outcome"),
@@ -327,6 +326,60 @@ fn a_crossing_says_where_and_where_the_thing_belongs() {
         "src/run/session.rs:2: `crate::Outcome` goes round the walls, through the root, src/main.rs. What the root \
          only passes on is imported from where it lies, and the walls stand there too. What it holds belongs to the concept whose meaning it has; \
          if it is a name or a value without meaning, in src/shared/; if it is a reaction, in src/syncs/. Do not copy the type."
+    );
+}
+
+#[test]
+fn imports_from_one_place_to_another_make_one_line() {
+    let sources = [
+        ("src/main.rs", ""),
+        ("src/importing/mod.rs", "use crate::run::{Outcome, Run};\nuse crate::photos::Album;\nuse crate::run::Step;\n"),
+        ("src/importing/session.rs", "use crate::run::Outcome;\n\nfn a(_: crate::run::Run, _: crate::run::Run) {}\n"),
+        ("src/photos/mod.rs", ""),
+        ("src/run/mod.rs", "use crate::importing::Session;\nuse crate::Limit;\nuse crate::Outcome;\n"),
+    ];
+    let verified = verify("src", &sources);
+    assert_eq!(
+        verified.said,
+        [
+            "src/importing/mod.rs:1: 5 imports cross the wall between importing and run: `crate::run::Outcome`, \
+             `crate::run::Run`, :3 `crate::run::Step`, src/importing/session.rs:1 `crate::run::Outcome`, :3 \
+             `crate::run::Run`. A reaction of one to the other belongs in src/syncs/; a name or a value without \
+             meaning, in src/shared/. A value with a meaning stays where it is, and a synchronization hands it over. \
+             Do not copy the type.",
+            // Where such a thing belongs is said once.
+            "src/importing/mod.rs:2: `crate::photos::Album` crosses the wall between importing and photos.",
+            "src/run/mod.rs:1: `crate::importing::Session` crosses the wall between run and importing.",
+            "src/run/mod.rs:2: 2 imports go round the walls, through the root, src/main.rs: `crate::Limit`, :3 \
+             `crate::Outcome`. What the root only passes on is imported from where it lies, and the walls stand there \
+             too. What it holds belongs to the concept whose meaning it has; if it is a name or a value without \
+             meaning, in src/shared/; if it is a reaction, in src/syncs/. Do not copy the type.",
+        ]
+    );
+    assert_eq!(verified.notes, [""; 0]);
+}
+
+#[test]
+fn what_crosses_now_and_what_will_make_two_lines() {
+    let sources = [
+        ("src/main.rs", ""),
+        ("src/run/mod.rs", "use crate::photos::Album;\nuse crate::queue::Queue;\nuse crate::queue::Turn;\n"),
+        ("src/photos/mod.rs", ""),
+        ("src/queue/mod.rs", "use crate::late::Late;\nuse crate::late::Later;\n"),
+        ("src/late/mod.rs", ""),
+    ];
+    let walls = walls("src", &sources).proposing(["src/queue", "src/late"].map(PathBuf::from));
+    let verified = walls.verify(sources.iter().map(|(file, text)| (Path::new(*file), *text)));
+    assert_eq!(verified.said.len(), 1);
+    assert!(verified.said[0].ends_with(" Do not copy the type."), "{:?}", verified.said);
+    assert_eq!(
+        verified.notes,
+        [
+            "src/run/mod.rs:2: 2 imports will cross the wall between run and queue once the owner accepts queue: \
+             `crate::queue::Queue`, :3 `crate::queue::Turn`.",
+            "src/queue/mod.rs:1: 2 imports will cross the wall between queue and late once the owner accepts both: \
+             `crate::late::Late`, :2 `crate::late::Later`.",
+        ]
     );
 }
 
@@ -491,7 +544,7 @@ fn import_linter_breaks_the_same_contracts() {
         .iter()
         .map(|crossing| {
             let folder = Path::new(&crossing.file).parent().unwrap().file_name().unwrap().to_string_lossy();
-            let round = crossing.said.contains("through the root");
+            let round = matches!(crossing.to, Place::Root(_));
             // What a nested folder breaks, the folder that holds it breaks too.
             format!("{folder} {}", if round { "does not go round" } else { "imports no other" })
         })

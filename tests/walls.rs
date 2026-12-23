@@ -60,9 +60,8 @@ fn check_fails_on_an_import_that_crosses_and_says_where_it_belongs() {
         said(&project, 1),
         [
             "error: wall: src/importing/mod.rs:3: `crate::run::Outcome` crosses the wall between importing and run. \
-             If this is a reaction of one to the other, it belongs in src/syncs/; if it is a name or a value without \
-             meaning, in src/shared/. A value with a meaning stays where it is, and a synchronization hands it over. \
-             Do not copy the type.",
+             A reaction of one to the other belongs in src/syncs/; a name or a value without meaning, in src/shared/. A \
+             value with a meaning stays where it is, and a synchronization hands it over. Do not copy the type.",
             "walls: 5 files and 3 imports read, 1 file in no concept's folder",
         ]
     );
@@ -177,14 +176,14 @@ fn an_import_between_proposed_concepts_is_told_and_fails_nothing() {
     // A concept whose folder holds its proposal alone.
     project.write("src/tools/late/CONCEPT.proposed.md", &entry("Late loan"));
     let found = said(&project, 0);
-    let advice = "If this is a reaction of one to the other, it belongs in src/syncs/; if it is a name or a value \
-                  without meaning, in src/shared/. A value with a meaning stays where it is, and a synchronization \
-                  hands it over. Do not copy the type.";
+    let advice = "A reaction of one to the other belongs in src/syncs/; a name or a value without meaning, in \
+                  src/shared/. A value with a meaning stays where it is, and a synchronization hands it over. Do not \
+                  copy the type.";
     assert_eq!(
         found[1],
         format!(
             "note: wall: src/tools/queue/__init__.py:3: `tools.loan.Loans` will cross the wall between queue and loan \
-             once the owner accepts them. {advice}"
+             once the owner accepts both. {advice}"
         ),
         "{found:#?}"
     );
@@ -215,7 +214,7 @@ fn an_import_of_a_written_concept_by_a_proposed_one_is_told() {
     assert!(
         found[0].starts_with(
             "note: wall: src/tools/queue/__init__.py:3: `tools.loan.Loans` will cross the wall between queue and loan \
-             once the owner accepts queue. If this is a reaction"
+             once the owner accepts queue. A reaction of one"
         ),
         "{found:#?}"
     );

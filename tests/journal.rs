@@ -188,8 +188,10 @@ fn a_crossing_tells_the_concept_whose_wall_it_crosses() {
     project.write("src/main.rs", "mod run;\nmod shared;\nmod shelf;\nmod syncs;\n");
     project.write("src/syncs/mod.rs", "pub struct Night;\n");
     project.write("src/shared/mod.rs", &format!("{CROSSING}use crate::syncs::Night;\n"));
-    project.write("src/shelf/mod.rs", CROSSING);
-    project.run(&["check"], "").lines(1);
+    project.write("src/shelf/mod.rs", &format!("{CROSSING}use crate::run::Run;\n"));
+    let said = project.run(&["check"], "").lines(1);
+    let lines = said.iter().filter(|line| line.starts_with("error: wall: ")).count();
+    assert_eq!(lines, 3, "one line for the two imports of the shelf, and an event for each: {said:#?}");
     let crossed = |event: &Value| (event["file"].clone(), event["name"].clone(), event["concept"].clone());
     let of = |file: &str, name: &str, concept: Value| (json!(file), json!(name), concept);
     let mut found: Vec<_> = project.journal().iter().map(crossed).collect();
@@ -198,6 +200,7 @@ fn a_crossing_tells_the_concept_whose_wall_it_crosses() {
         of("src/shared/mod.rs", "crate::run::Outcome", json!("Run")),
         of("src/shared/mod.rs", "crate::syncs::Night", json!(null)),
         of("src/shelf/mod.rs", "crate::run::Outcome", json!("Shelf")),
+        of("src/shelf/mod.rs", "crate::run::Run", json!("Shelf")),
     ];
     assert_eq!(found, expected);
 }

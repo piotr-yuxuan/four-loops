@@ -13,11 +13,10 @@ Each mending is shown in Python, then in Rust.
 
 ```console
 $ four-loops check
-error: wall: src/photos/album/album.py:3: `photos.importing.picture_id.picture_id` crosses the wall between album and importing. If this is a reaction of one to the other, it belongs in src/photos/syncs/; if it is a name or a value without meaning, in src/photos/shared/. A value with a meaning stays where it is, and a synchronization hands it over. Do not copy the type.
-error: wall: src/photos/importing/screen.py:3: `photos.run.outcome.Outcome` crosses the wall between importing and run. ...
-error: wall: src/photos/importing/session.py:5: `photos.run.runs` crosses the wall between importing and run. ...
+error: wall: src/photos/album/album.py:3: `photos.importing.picture_id.picture_id` crosses the wall between album and importing. A reaction of one to the other belongs in src/photos/syncs/; a name or a value without meaning, in src/photos/shared/. A value with a meaning stays where it is, and a synchronization hands it over. Do not copy the type.
+error: wall: src/photos/importing/screen.py:3: 2 imports cross the wall between importing and run: `photos.run.outcome.Outcome`, src/photos/importing/session.py:5 `photos.run.runs`.
 ...
-failed: 3 errors
+failed: 2 errors
 ```
 
 Of each import, ask what it brings in:
