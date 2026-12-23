@@ -81,6 +81,8 @@ They are dated. A correction says that it is one.
   looked into its folder, and how often what four-loops says of a name is right.
 - [What an agent does with a hint](explanation/what-an-agent-does-with-a-hint.md), 22 December 2026: real agents told that a type like
   theirs stood already, or that a word was taken, rightly and wrongly.
+- [What a second place costs](explanation/what-a-second-place-costs.md), 22 December 2026: the same change asked of a program in which an idea has two
+  places, and of one in which it has one.
 - [The measurements behind running Alloy fast](explanation/alloy-measurements.md), from 26 November 2026.
 - [Decisions about the tool](decisions/0001-keep-decisions-about-the-tool-in-madr.md), one page for each
   choice whose reasons will be asked for again:
