@@ -242,8 +242,8 @@ impl Walls {
         let crosses = format!("{crosses} the wall between {one} and {other}{once}.");
         match (from, to) {
             (_, Place::Root(_)) => format!(
-                "{goes} round the walls{once}, through {other}. What the root holds belongs to the concept whose meaning \
-                 it has; if it is a name or a value without meaning, in {shared}; if it is a reaction, in {syncs}. \
+                "{goes} round the walls{once}, through {other}. What the root only passes on is imported from where it \
+                 lies. What it holds belongs to the concept whose meaning it has; if it is a name or a value without meaning, in {shared}; if it is a reaction, in {syncs}. \
                  Do not copy the type."
             ),
             (Place::Shared, Place::Concept(concept)) => format!(
