@@ -44,9 +44,7 @@ pub fn told(project: &Project, found: &Found, verdict: &Verdict) -> (Level, Stri
         None => {
             // The last part of a folder may name another concept, or several.
             let named = Some(last(&found.folder)).filter(|last| project.is_named(found, last)).unwrap_or(&found.folder);
-            let claim = format!("{named}.{}", verdict.subject);
-            let plain = claim.chars().all(|c| c.is_ascii_alphanumeric() || "/._-".contains(c));
-            let claim = if plain { claim } else { terminal::quoted(&claim) };
+            let claim = terminal::word(&format!("{named}.{}", verdict.subject));
             format!("{how}four-loops question ask <id> --claim {claim}{input}")
         }
     };

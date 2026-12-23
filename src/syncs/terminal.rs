@@ -63,7 +63,29 @@ pub fn quoted(text: &str) -> String {
     format!("'{}'", text.replace('\'', r"'\''"))
 }
 
+/// The same without the quotes, where a shell reads nothing in the text.
+pub fn word(text: &str) -> String {
+    let plain = !text.is_empty() && text.chars().all(|c| c.is_ascii_alphanumeric() || "/._-".contains(c));
+    if plain { text.to_owned() } else { quoted(text) }
+}
+
 /// The whole command that runs four-loops with these arguments on the project of this root, from any folder.
 pub fn command(root: &Path, arguments: &str) -> String {
     format!("cd {} && four-loops {arguments}", quoted(&root.to_string_lossy()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_word_loses_its_quotes_only_where_a_shell_reads_nothing_in_it() {
+        for plain in ["src/run.EndsOnce", "shelf-1", "import_result"] {
+            assert_eq!(word(plain), plain);
+        }
+        for (read, shown) in [("", "''"), ("a job", "'a job'"), ("a*", "'a*'"), ("$a", "'$a'"), ("it's", r"'it'\''s'")]
+        {
+            assert_eq!(word(read), shown);
+        }
+    }
 }

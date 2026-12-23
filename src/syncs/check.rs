@@ -156,8 +156,7 @@ impl Checked {
                 Ok(accepted) => (Level::Awaiting, format!("{name} is gone, accepted on {}", accepted.on)),
                 Err(reason) => {
                     // The name of a file that four-loops did not write may hold anything.
-                    let named = if acceptance::key(name) == *name { name.clone() } else { terminal::quoted(name) };
-                    let removes = format!("`four-loops accept {named}` removes it");
+                    let removes = format!("`four-loops accept {}` removes it", terminal::word(name));
                     (Level::Error, format!("{file} does not read: {reason}: {removes}"))
                 }
             };

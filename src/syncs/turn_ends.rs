@@ -44,8 +44,7 @@ pub fn follow_up(folder: &Path, session: &str, agent: Option<&str>) -> Option<St
     let told = |remark: &&Event| {
         let name = remark.name.clone().unwrap_or_default();
         // The name of a file may hold a space, or what a shell reads.
-        let plain = name.chars().all(|c| c.is_alphanumeric() || "_-".contains(c));
-        let keep = format!("keep {} '<why it stays>'", if plain { name } else { terminal::quoted(&name) });
+        let keep = format!("keep {} '<why it stays>'", terminal::word(&name));
         let root = Path::new(remark.root.as_deref().unwrap_or_default());
         let elsewhere = within(&remark.root) != here;
         let command = if elsewhere { terminal::command(root, &keep) } else { format!("four-loops {keep}") };
