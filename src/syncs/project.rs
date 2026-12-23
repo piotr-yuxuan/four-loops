@@ -98,7 +98,7 @@ impl Found {
         self.entry.is_ok() && self.item.awaits(self.record())
     }
 
-    fn record(&self) -> Option<&Acceptance> {
+    pub fn record(&self) -> Option<&Acceptance> {
         self.accepted.as_ref().and_then(|record| record.as_ref().ok())
     }
 

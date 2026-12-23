@@ -909,6 +909,20 @@ fn an_entry_that_does_not_read_awaits_nobody_in_another_worktree() {
     assert!(there.stdout().contains("\nsrc/loan/CONCEPT.md:1: no section \"Purpose\"\n"), "{}", there.stdout());
 }
 
+/// Such as where a later four-loops asks more of an entry than the one that the owner accepted it by.
+#[test]
+fn an_entry_that_stands_as_accepted_and_does_not_read_awaits_nobody() {
+    let project = accepted();
+    project.git(&["worktree", "add", "-q", ".worktree/busy"]);
+    project.write(".worktree/busy/src/loan/CONCEPT.md", &entry("Loan"));
+    let digest = || project.shell(&format!("sha256sum {ENTRY}")).stdout().split(' ').next().unwrap().to_owned();
+    let former = digest();
+    project.write(ENTRY, "# Shelf\n");
+    project.write(RECORD, &project.read(RECORD).replace(&former, &digest()));
+    let screen = accept(&project, &[], "yes").stdout();
+    assert!(screen.starts_with("Nothing awaits you here.\nIn another worktree, Loan awaits you: "), "{screen}");
+}
+
 /// The line is run as the owner would, while another file is staged.
 #[test]
 fn accept_ends_with_the_commit_that_keeps_it() {

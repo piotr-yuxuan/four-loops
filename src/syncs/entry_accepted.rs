@@ -91,9 +91,9 @@ fn attended(project: &Project) -> Result<(), Stop> {
 }
 
 /// All that awaits the owner: the concepts that are gone, whose names are free once the owner ends their
-/// acceptance, then the others; and with these, to say why it cannot be accepted, each whose entry does not read.
+/// acceptance, then the others; and those that would, did their entry read, to say why they cannot be accepted.
 fn waiting(project: &Project) -> Vec<Matter<'_>> {
-    let concepts = project.concepts.iter().filter(|found| found.awaits() || found.entry.is_err());
+    let concepts = project.concepts.iter().filter(|found| found.item.awaits(found.record()));
     project.gone.iter().map(Matter::Gone).chain(concepts.map(Matter::Concept)).collect()
 }
 
