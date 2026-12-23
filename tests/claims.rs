@@ -1115,14 +1115,16 @@ fn a_claim_checked_at_two_scopes_is_asked_when_it_breaks_at_one() {
 fn a_claim_has_no_verdict_while_one_of_its_commands_has_none() {
     // The formula of `HEAVY`, denied.
     let late = "no a: A | a not in a.^r and #A = 40 and all b: A | some b.r";
+    let claims = |few: &str, scopes: &[u32]| {
+        let checks: String = scopes.iter().map(|scope| format!("check Few for {scope} but 7 int\n")).collect();
+        format!("sig A {{ r: set A }}\nassert Few {{ {few} }}\n{checks}")
+    };
     for scopes in [[80, 3], [3, 80]] {
-        let claims = |few: &str| {
-            let checks = scopes.map(|scope| format!("check Few for {scope} but 7 int\n")).concat();
-            format!("sig A {{ r: set A }}\nassert Few {{ {few} }}\n{checks}")
-        };
-        let project = project(&claims("lone A"), HURRIED);
+        // The claim breaks first, without a hurry: on a busy machine even an instance of the facts takes a second.
+        let project = project(&claims("lone A", &[3]), "");
         project.run(&["check"], "").lines(1);
-        project.write("src/shelf/CONCEPT.als", &claims(late));
+        project.configure(HURRIED);
+        project.write("src/shelf/CONCEPT.als", &claims(late, &scopes));
         project.run(&["check"], "").lines(3);
         assert_eq!(project.whats(), ["claim broken"], "it does not hold again: {scopes:?}");
         let ask = project.run(&["question", "ask", "few", "--claim", "shelf.Few"], "");
