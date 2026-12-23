@@ -44,11 +44,10 @@ pub fn left(project: &Project, question: &Question) -> Left {
     sentence.filter(waiting).map_or(Left::Nothing, |sentence| Left::Sentence(sentence.to_owned()))
 }
 
-/// The first open question about a concept, which names it in any of the ways that a command does.
-pub fn open_about<'p>(project: &'p Project, found: &Found) -> Option<&'p str> {
-    let open = |question: &Question| question.answer.is_none() && project.is_named(found, &question.about);
-    let mut questions = project.questions.iter();
-    questions.find(|(_, question)| question.as_ref().is_ok_and(open)).map(|(id, _)| id.as_str())
+/// The open questions about a concept, by id, each of which names it in any of the ways that a command does.
+pub fn open_about<'p>(project: &'p Project, found: &'p Found) -> impl Iterator<Item = (&'p str, &'p Question)> {
+    let open = |question: &&Question| question.answer.is_none() && project.is_named(found, &question.about);
+    project.questions.iter().filter_map(move |(id, question)| Some((id.as_str(), question.as_ref().ok().filter(open)?)))
 }
 
 /// Marks as followed each answer whose sentence stands in the text of a concept that the owner accepted just now,

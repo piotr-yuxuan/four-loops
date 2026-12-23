@@ -4,7 +4,7 @@
 use super::check::Level;
 use super::command_line::Stop;
 use super::project::{Found, Project, last};
-use super::{recorded, terminal};
+use super::{question_answered, recorded, terminal};
 use crate::claim::{self, Outcome, Report, Verdict};
 use crate::journal::{Event, What};
 use crate::question::{Ending, Known, Question};
@@ -28,11 +28,8 @@ const TOLD_BY_ITS_ASKER: &str = "to ask the owner instead, write the case and it
 
 /// What the check says of a claim that breaks, from its line on.
 pub fn told(project: &Project, found: &Found, verdict: &Verdict) -> (Level, String) {
-    let about = |question: &Question| {
-        question.answer.is_none() && question.from == from(&verdict.subject) && project.is_named(found, &question.about)
-    };
-    let mut questions = project.questions.iter();
-    if let Some((id, _)) = questions.find(|(_, question)| question.as_ref().is_ok_and(about)) {
+    let mut open = question_answered::open_about(project, found);
+    if let Some((id, _)) = open.find(|(_, question)| question.from == from(&verdict.subject)) {
         return (Level::Awaiting, format!("{}, asked in {id}", breaks(verdict)));
     }
     let without_case = |advice: &str| (vec![verdict.detail.clone(), advice.into()], TOLD_BY_ITS_ASKER, " < case.toml");

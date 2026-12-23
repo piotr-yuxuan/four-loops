@@ -205,7 +205,7 @@ impl<'p> Matter<'p> {
                 format!("It changed since you accepted it on {since}: {}.\n{gone}", files.join(", "))
             }
         });
-        if let Some(id) = question_answered::open_about(project, found) {
+        if let Some((id, _)) = question_answered::open_about(project, found).next() {
             let open = format!(
                 "A question about it is open, {id}: answer it first, since your answer may change this text.\n"
             );

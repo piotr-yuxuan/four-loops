@@ -254,7 +254,7 @@ impl Checked {
     /// text; any other comes after.
     fn answered_by(&mut self, project: &Project) {
         let waiting = project.concepts.iter().filter(|found| found.awaits());
-        let before = waiting.filter_map(|found| question_answered::open_about(project, found)).min();
+        let before = waiting.flat_map(|found| question_answered::open_about(project, found)).map(|(id, _)| id).min();
         let owed = |question: &Question| matches!(question_answered::left(project, question), Left::Owner(_));
         let mut questions = project.questions.iter();
         let first = questions.find(|(_, question)| question.as_ref().is_ok_and(owed)).map(|(id, _)| id.as_str());
