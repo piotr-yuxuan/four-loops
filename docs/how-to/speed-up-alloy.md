@@ -1,12 +1,12 @@
 # Speed up Alloy
 
-This guide makes `four-loops check` faster when it asks Alloy: optimised native solvers first, then
+This guide makes `four-loops check` faster when it asks Alloy: an optimised native solver first, then
 the scopes of the checks that four-loops derives, a longer deadline for heavy claims, and smaller
 scopes in the claims' own commands. A check of claims that have not changed reads the cache and needs
 none of this.
 
 You need a project that `four-loops check` can run, with [Alloy and a JDK](install-four-loops.md)
-linked by `make install` or named by variables. Building the solvers needs a clone of
+linked by `make install` or named by variables. Building the solver needs a clone of
 four-loops, Linux, nix and network access.
 
 ## Measure where you stand
@@ -26,14 +26,11 @@ Java: see the last step of the next section.
 [The measurements](../explanation/alloy-measurements.md#the-example-store-26-november-2026)
 give the times of one real project's claims with each solver.
 
-## Build the optimised native solvers
+## Build the optimised native solver
 
-The jar's MiniSat and Glucose are compiled without optimisation, and the jar's MiniSat never runs
-its preprocessing. The build gives you both optimised, and a MiniSat that turns to variable
-elimination, its preprocessing, on the problems that a plain search does not decide quickly. It
-makes the jar's MiniSat prover too, which four-loops never runs.
+The jar's MiniSat is compiled without optimisation. The build gives you the same one, optimised.
 
-1. In a clone of four-loops, build optimised copies:
+1. In a clone of four-loops, build it once:
 
    ```console
    $ make natives
@@ -41,16 +38,16 @@ makes the jar's MiniSat prover too, which four-loops never runs.
    built: /home/me/.cache/four-loops/natives/ab4da58694ef9306
    ```
 
-   They go to the folder of their sources in your cache, which every clone and worktree of
+   It goes to the folder of its sources in your cache, which every clone and worktree of
    four-loops with the same sources shares, and which `scripts/build-native-solvers.sh --where`
-   names. A second run prints `up to date` and builds nothing; a change to MiniSat's wrapper, its
-   check or the script builds into a folder of its own. To build them anywhere else, such as on a
-   CI runner, name the folder: `scripts/build-native-solvers.sh <folder>`. Alloy run outside
-   four-loops, such as `alloy6 exec`, loads them when its JVM is given
-   `-Dalloy.native.lib.minisat=<folder>/libminisat.so`, and likewise `glucose` and
-   `minisatprover`; a file that does not exist falls back to the jar's copy without an error.
+   names. A second run prints `up to date` and builds nothing; a change to the script builds
+   into a folder of its own. To build it anywhere else, such as on a CI runner, name the
+   folder: `scripts/build-native-solvers.sh <folder>`. Alloy run outside four-loops, such as
+   `alloy6 exec`, loads it when its JVM is given
+   `-Dalloy.native.lib.minisat=<folder>/libminisat.so`; a file that does not exist falls back to the
+   jar's copy without an error.
 
-2. In the same clone, link them beside the installed `four-loops`, which then finds them in any
+2. In the same clone, link it beside the installed `four-loops`, which then finds it in any
    folder of your machine, with no variable set:
 
    ```console
@@ -61,16 +58,16 @@ makes the jar's MiniSat prover too, which four-loops never runs.
    ```
 
    In the clone itself, enter `nix develop` again: it sets `FOUR_LOOPS_ALLOY_NATIVE` to the folder of
-   the solvers, and says in one line when those of its sources are missing. If you built the
-   solvers into a folder of your choice, set that variable to it yourself.
+   the solver, and says in one line when that of its sources is missing. If you built the
+   solver into a folder of your choice, set that variable to it yourself.
 
-3. Check that they load: run `four-loops check --fresh` again. The line `claims:` reads `minisat
-   with optimised natives`, not `sat4j` nor `the jar's natives`, and its time drops. The solvers
-   link the glibc and `libstdc++` of the nixpkgs that four-loops pins: on another JDK, such as
+3. Check that it loads: run `four-loops check --fresh` again. The line `claims:` reads `minisat
+   with optimised natives`, not `sat4j` nor `the jar's natives`, and its time drops. The solver
+   links the glibc and `libstdc++` of the nixpkgs that four-loops pins: on another JDK, such as
    Temurin on NixOS, give `LD_LIBRARY_PATH` the folder of that `libstdc++`
    ([environment](../reference/environment.md)).
 
-The solvers are part of the cache's key, so the first check after a change of solvers runs Alloy.
+The solver is part of the cache's key, so the first check after a change of solver runs Alloy.
 
 ## Choose scope and confirm_scope
 

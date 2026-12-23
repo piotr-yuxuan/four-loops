@@ -35,17 +35,16 @@ measure:
 
 # The binary where the `four-loops` first on PATH stands, which the edit hook runs, taken
 # to be `<root>/bin/four-loops` as cargo installs it; else in cargo's own root.  Then Alloy,
-# a JDK and the optimised solvers, linked in the user's data folder, so that the binary
+# a JDK and the optimised solver, linked in the user's data folder, so that the binary
 # checks claims in any folder of the machine, outside `nix develop`; nix alone links them.
 install:
 	@bin=$$(command -v four-loops); \
 	cargo install --locked --force --path . $${bin:+--root "$$(dirname "$$(dirname "$$bin")")"} && \
 	bash scripts/link-alloy.sh "$${bin:-$${CARGO_INSTALL_ROOT:-$${CARGO_HOME:-$$HOME/.cargo}}/bin/four-loops}"
 
-# Optimised builds of Alloy's native solvers, into the folder of their sources in the
+# An optimised build of MiniSat, Alloy's native solver, into the folder of its sources in the
 # user's cache that every checkout of the same sources shares, which `nix develop` then
-# exports as FOUR_LOOPS_ALLOY_NATIVE; MiniSat's is checked before it is installed. They
-# need nix and the network.
+# exports as FOUR_LOOPS_ALLOY_NATIVE. It needs nix and the network.
 natives:
 	@scripts/build-native-solvers.sh "$$(scripts/build-native-solvers.sh --where)"
 

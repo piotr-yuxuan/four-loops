@@ -85,7 +85,7 @@ enum Verb {
         #[arg(long, value_name = "CONCEPT.CLAIM")]
         claim: Option<String>,
     },
-    /// Show a case and its endings, or every open question
+    /// Show a case and its endings, or every question that awaits the owner
     Show { id: Option<String> },
     /// Answer, as the owner and at a terminal; or record what they answered in conversation
     Answer {

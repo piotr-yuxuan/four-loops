@@ -2,15 +2,16 @@
 //! by it: the sentence that the owner chose is written in a proposal, which they then accept.
 
 use std::io::Read;
+use std::path::Path;
 
-use super::claim_broken;
+use super::agent_edits_entry::Answer as ToAgent;
 use super::command_line::Stop;
-use super::project::{Found, Project};
-use super::{recorded, terminal};
+use super::project::{self, Found, Project};
+use super::{claim_broken, recorded, terminal};
 use crate::acceptance::Standing;
 use crate::concept;
 use crate::journal::{Event, What};
-use crate::question::{self, Answer, Choice, Question, Said};
+use crate::question::{self, Answer, Choice, Dialog, Question, Said};
 use crate::shared::day::today;
 use crate::shared::file;
 
@@ -97,7 +98,7 @@ pub fn ask(project: &Project, id: &str, claim: Option<&str>) -> Result<u8, Stop>
         return Err(Stop::Refused(format!("{file} is there already: give this question another name")));
     }
     project.write(&file, &question.text())?;
-    record(project, id, &question, What::QuestionAsked, Some(question.from.clone()));
+    record(project, id, &question, Some(question.from.clone()), recorded::event(What::QuestionAsked));
     terminal::show(&format!("asked, in {file}\n{}\n", answered_with(project, id)));
     Ok(0)
 }
@@ -107,19 +108,19 @@ fn answered_with(project: &Project, id: &str) -> String {
     format!("The owner answers with `{}`", terminal::command(&project.root, &format!("question answer {id}")))
 }
 
-/// Shows a question, or each open one, and how the owner answers it while it awaits them: the recommendation comes
-/// with the answer and never before.
+/// Shows a question, or each one that awaits the owner, and how they answer it while it does: the recommendation
+/// comes with the answer and never before.
 pub fn show(project: &Project, id: Option<&str>) -> Result<u8, Stop> {
     let questions: Vec<(&str, &Question)> = match id {
         Some(id) => vec![(id, known(project, id)?)],
         None => {
             let read =
                 project.questions.iter().filter_map(|(id, question)| Some((id.as_str(), question.as_ref().ok()?)));
-            read.filter(|(_, question)| question.answer.is_none()).collect()
+            read.filter(|(_, question)| matches!(left(project, question), Left::Owner(_))).collect()
         }
     };
     if questions.is_empty() {
-        terminal::show("No question is open.\n");
+        terminal::show("No question awaits the owner.\n");
     }
     for (id, question) in questions {
         terminal::show(&format!("{id}\n{}", question.before()));
@@ -155,24 +156,19 @@ pub fn answer(project: &Project, id: &str) -> Result<u8, Stop> {
         Ok(match Said::read(&terminal::ask()?.unwrap_or_default()) {
             Said::Nothing => None,
             Said::NotYet => Some(Question { answer: None, ..question.clone() }),
-            Said::Chosen(choice, words) => {
-                // The same choice without words confirms the answer kept, words included.
-                let former = question.answer.as_ref().filter(|former| former.choice == choice);
-                let words = words.or_else(|| former?.words.clone());
-                Some(answered(project, question, choice, words, false))
-            }
+            Said::Chosen(choice, words) => Some(answered(project, question, choice, words, false)),
         })
     };
     let Some(mut kept) = typed(question)? else {
         terminal::show("That is no answer: nothing changed.\n");
         return Ok(0);
     };
-    keep(project, id, question, &kept)?;
+    keep(project, id, question, &kept, None)?;
     if let Some(recommendation) = question.after().filter(|_| kept.answer.is_some()) {
         terminal::show(&format!("\nYour answer is kept. {recommendation}"));
         terminal::show("\nEnter keeps your answer; another one replaces it, and `not yet` opens the question again.\n");
         if let Some(again) = typed(&kept)?.filter(|again| *again != kept) {
-            keep(project, id, &kept, &again)?;
+            keep(project, id, &kept, &again, None)?;
             kept = again;
         }
     }
@@ -180,14 +176,55 @@ pub fn answer(project: &Project, id: &str) -> Result<u8, Stop> {
     Ok(0)
 }
 
+/// The answer to an agent that opens a dialog of choices on questions of these texts. One that could be the id of a
+/// question is four-loops', and is put alone, in the words of its file.
+pub fn put(folder: &Path, texts: &[&str]) -> ToAgent {
+    let named = texts.iter().find(|text| question::is_id(text));
+    let (Some(id), Some(root)) = (named, project::root(folder)) else { return ToAgent::Silent };
+    let dialog = |project| Ok(known(&project, id)?.dialog(terminal::escaped));
+    match Project::read(&root).map_err(Stop::from).and_then(dialog) {
+        _ if texts.len() > 1 => ToAgent::Refused(format!("{id} is put alone: open one dialog for each question")),
+        Ok(dialog) => ToAgent::Put(dialog),
+        Err(Stop::Refused(why) | Stop::Unable(why)) => ToAgent::Refused(format!("{why}, in {}", root.display())),
+    }
+}
+
+/// Keeps what the owner replied in a dialog as their own answer, when what it had `shown` is a question of the
+/// project, word for word as it stands now.
+pub fn replied(folder: &Path, shown: impl Fn(&Dialog) -> bool, reply: &str, session: Option<String>) -> ToAgent {
+    let Some(Ok(project)) = project::root(folder).map(|root| Project::read(&root)) else { return ToAgent::Silent };
+    let questions = project.questions.iter().filter_map(|(id, question)| Some((id, question.as_ref().ok()?)));
+    let mut put = questions.map(|(id, question)| (id, question, question.dialog(terminal::escaped)));
+    let Some((id, question, dialog)) = put.find(|(.., dialog)| shown(dialog)) else { return ToAgent::Silent };
+    let kept = match Said::picked(&dialog, reply) {
+        Said::NotYet => return ToAgent::Silent,
+        Said::Nothing => {
+            let record = format!("question answer {id} --choice <1, 2 or neither> --words '<their words>'");
+            return ToAgent::Told(format!(
+                "nothing is kept of {id}: this reply picks no ending. If the owner settled it in their own words, record \
+                 these as they are, with `{}`, where 1 and 2 are the endings in their order, without `Not now`. If they \
+                 had answered it themself before, put it to them again instead, to pick an ending",
+                terminal::command(&project.root, &record)
+            ));
+        }
+        Said::Chosen(choice, words) => answered(&project, question, choice, words, false),
+    };
+    if let Err(Stop::Refused(reason) | Stop::Unable(reason)) = keep(&project, id, question, &kept, session) {
+        return ToAgent::Told(reason);
+    }
+    let owner = terminal::escaped(&kept.after_dialog().unwrap_or_default());
+    let agent = format!("tell the owner this in your last message:\n\n{owner}\n\n{}", follows(id, &kept));
+    ToAgent::Kept(owner, agent)
+}
+
 /// Records what the owner answered in conversation, and then shows the recommendation. An answer that they
-/// gave at a terminal is theirs, and is not replaced so.
+/// gave themself is not replaced so.
 pub fn relay(project: &Project, id: &str, choice: &str, words: Option<String>) -> Result<u8, Stop> {
     let question = known(project, id)?;
     if question.answer.as_ref().is_some_and(|answer| !answer.relayed) {
         let command = terminal::command(&project.root, &format!("question answer {id}"));
         return Err(Stop::Refused(format!(
-            "the owner answered {id} at a terminal: they alone change it, with `{command}`"
+            "the owner answered {id} themself: they alone change it, in Claude's dialog or with `{command}`"
         )));
     }
     let kept = match Said::read(choice) {
@@ -195,7 +232,7 @@ pub fn relay(project: &Project, id: &str, choice: &str, words: Option<String>) -
         Said::NotYet => Question { answer: None, ..question.clone() },
         _ => return Err(Stop::Unable(format!("--choice {choice:?} is none of `1`, `2`, `neither` and `not yet`"))),
     };
-    keep(project, id, question, &kept)?;
+    keep(project, id, question, &kept, None)?;
     let recommendation = question.after().filter(|_| kept.answer.is_some()).unwrap_or_default();
     terminal::show(&format!("{recommendation}{}", follows(id, &kept)));
     Ok(0)
@@ -223,8 +260,10 @@ fn known<'p>(project: &'p Project, id: &str) -> Result<&'p Question, Stop> {
 }
 
 /// A question with this answer, already followed when the entry that the owner accepted says it: an agent's word
-/// is not enough for that.
+/// is not enough for that. The same choice without words, from the owner, confirms the answer kept, words included.
 fn answered(project: &Project, question: &Question, choice: Choice, words: Option<String>, relayed: bool) -> Question {
+    let former = question.answer.as_ref().filter(|former| !relayed && former.choice == choice);
+    let words = words.or_else(|| former?.words.clone());
     let answer = Answer { on: today(), choice, words, relayed, followed: None };
     let mut answered = Question { answer: Some(answer), ..question.clone() };
     let says = |sentence| project.concepts.iter().any(|found| stood(found, sentence));
@@ -236,13 +275,14 @@ fn answered(project: &Project, question: &Question, choice: Choice, words: Optio
 }
 
 /// Writes a question in the place of what was read of it, unless its file changed meanwhile, and records the
-/// answer, or that a question which had one is asked again.
-fn keep(project: &Project, id: &str, read: &Question, kept: &Question) -> Result<(), Stop> {
+/// answer, or that a question which had one is asked again, in this session where one is known.
+fn keep(project: &Project, id: &str, read: &Question, kept: &Question, session: Option<String>) -> Result<(), Stop> {
     let file = question::path(id);
     if file::read(&project.root.join(&file)).ok().and_then(|text| Question::read(&text).ok()).as_ref() != Some(read) {
-        return Err(Stop::Refused(format!("{file} changed meanwhile: nothing is kept, run the command again")));
+        return Err(Stop::Refused(format!("{file} changed meanwhile: nothing is kept, begin again")));
     }
     project.write(&file, &kept.text())?;
+    let event = |what| Event { session, ..recorded::event(what) };
     match (&kept.answer, &read.answer) {
         (Some(answer), before) => {
             let recommended = kept.follows_recommendation(answer);
@@ -254,18 +294,18 @@ fn keep(project: &Project, id: &str, read: &Question, kept: &Question) -> Result
                 relayed: answer.relayed,
                 claim: claim_broken::raised(kept).map(str::to_owned),
             };
-            record(project, id, kept, what, answer.words.clone());
+            record(project, id, kept, answer.words.clone(), event(what));
         }
-        (None, Some(_)) => record(project, id, kept, What::QuestionAsked, Some(kept.from.clone())),
+        (None, Some(_)) => record(project, id, kept, Some(kept.from.clone()), event(What::QuestionAsked)),
         (None, None) => {}
     }
     Ok(())
 }
 
 /// Records what happened to a question.
-fn record(project: &Project, id: &str, question: &Question, what: What, said: Option<String>) {
+fn record(project: &Project, id: &str, question: &Question, said: Option<String>, event: Event) {
     let (name, concept) = (Some(id.to_owned()), Some(question.about.clone()));
-    recorded::record(&project.root, Event { name, concept, said, ..recorded::event(what) });
+    recorded::record(&project.root, Event { name, concept, said, ..event });
 }
 
 /// What follows from an answer, in the words of whoever is to do it.

@@ -11,6 +11,8 @@ use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
 use time::format_description::well_known::Rfc3339;
 
+use crate::shared::sentence::on_one_line;
+
 /// The journal's file, from the common folder of a git repository.
 const FILE: &str = "four-loops/journal.jsonl";
 /// The events that are listed at most, `remark asked` left out.
@@ -87,8 +89,6 @@ pub enum What {
     },
     #[serde(rename = "question withdrawn")]
     QuestionWithdrawn,
-    #[serde(rename = "entry proposed")]
-    EntryProposed,
     #[serde(rename = "entry accepted")]
     EntryAccepted,
     #[serde(rename = "entry declined")]
@@ -248,9 +248,8 @@ const PARTS: [(&str, &str, Counted); 6] = [
     ("claim", "claims", claims),
     ("question", "questions", questions),
     ("entry", "entries", |events| {
-        let [proposed, accepted, declined] =
-            [What::EntryProposed, What::EntryAccepted, What::EntryDeclined].map(|what| count(events, &what));
-        format!("{proposed} proposed, {accepted} accepted, {declined} declined")
+        let [accepted, declined] = [What::EntryAccepted, What::EntryDeclined].map(|what| count(events, &what));
+        format!("{accepted} accepted, {declined} declined")
     }),
     ("wall", "walls", |events| {
         let (crossed, mended) = broke_and_mended(events, &What::WallCrossed, &What::WallMended);
@@ -367,10 +366,6 @@ impl fmt::Display for Numbered {
         }
         f.write_str(&line)
     }
-}
-
-fn on_one_line(text: &str) -> String {
-    text.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 impl fmt::Display for Journal {

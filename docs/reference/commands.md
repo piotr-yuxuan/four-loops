@@ -14,7 +14,7 @@ commands, `four-loops <command> --help` gives the options of one, and `four-loop
 | `accept [<concept>]` | Shows the owner what awaits them, or one concept, and takes `yes` or `no`. | [acceptance](acceptance.md#accept) |
 | `decline <concept>` | Removes, for the owner, the proposal of a concept. | [acceptance](acceptance.md#decline) |
 | `question ask <id> [--claim <concept>.<claim>]` | Asks the owner a question, read on standard input, or about a claim that breaks. | [questions](questions.md#what-is-asked) |
-| `question show [<id>]` | Shows a question, or each open one, without its recommendation. | [questions](questions.md#show) |
+| `question show [<id>]` | Shows a question, or each one that awaits the owner, without its recommendation until it is answered. | [questions](questions.md#show) |
 | `question answer <id> [--choice <choice> [--words <words>]]` | Takes the owner's answer or, with `--choice`, records what they said in conversation. | [questions](questions.md#answer) |
 | `question withdraw <id>` | Removes a question that no longer matters. | [questions](questions.md#withdraw) |
 | `journal` | Shows the owner what each part of four-loops did, and what came of it. | [the journal](journal.md#what-the-owner-reads) |
@@ -31,11 +31,12 @@ Paths are from the project's root. A command that is not here writes nothing in 
 | Command | Writes | Removes |
 |---|---|---|
 | `init` | [the files of the template](template.md#the-files), none in the place of another | |
-| `page` | `AGENTS.md`, the `CLAUDE.md` of each concept's folder, `.four-loops/walls/` | a file of `.four-loops/walls/` that would hold no rule any more |
-| `accept` | `CONCEPT.md` and `CONCEPT.als` from their proposals, `.four-loops/accepted/`, the day on which an answer was followed, and all that `page` writes | the proposals accepted or declined; the record of a concept that is gone, the former one of a concept that a proposal renames, and a copy of a record; what `page` removes |
+| `page` | `AGENTS.md`, the `CLAUDE.md` of each concept's folder, `.four-loops/walls/` | |
+| `accept` | `CONCEPT.md` and `CONCEPT.als` from their proposals, `.four-loops/accepted/`, the day on which an answer was followed, and all that `page` writes | the proposals accepted or declined; the record of a concept that is gone, the former one of a concept that a proposal renames, and a copy of a record |
 | `decline` | for a concept that was only proposed, all that `page` writes | the proposals of the concept |
 | `question ask`, `question answer` | `.four-loops/questions/<id>.toml` | |
 | `question withdraw` | | that file |
+| `hook claude` | that file too, when the owner answers in [Claude's dialog](questions.md#in-claudes-dialog), `AskUserQuestion` | |
 
 `ask`, `keep`, `check`, `accept`, `decline`, `journal mark`, `hook` and the commands of `question` but `show` also add [what
 happened](journal.md#what-is-recorded) to the journal, which lies in git's own folder and not in the project's tree.
@@ -113,7 +114,7 @@ passed; 2 await the owner: `cd '/home/me/library' && four-loops question answer 
 ## page
 
 `four-loops page` writes [the page](page.md), the `CLAUDE.md` of each concept's folder and [the walls'
-configuration](walls.md#the-walls-in-an-editor-and-in-ci), and prints one line for each file that it
+configuration](walls.md#the-walls-on-a-server-without-four-loops), and prints one line for each file that it
 changed:
 
 ```console
@@ -121,11 +122,10 @@ $ four-loops page
 written: AGENTS.md
 ```
 
-The line begins with `removed:` for a configuration that would hold no rule any more. A file that is in step is left
-alone; when all are, it says so. `four-loops accept` does the same after each acceptance, and so does the owner's no to
-a concept that was only proposed.
+A file that is in step is left alone; when all are, it says so. `four-loops accept` does the same after each
+acceptance, and so does the owner's no to a concept that was only proposed.
 
 It writes nothing at all, says why and exits 1 when a `CONCEPT.md` does not read, when the markers of the
-page are [not one pair](page.md#where-the-page-stands), or when a file that it would write or remove is a link or lies
+page are [not one pair](page.md#where-the-page-stands), or when a file that it would write is a link or lies
 in a folder that is one: what a link leads to may serve other projects. An `AGENTS.md` that leads to another file of the
 project [is no such case](page.md#where-the-page-stands).

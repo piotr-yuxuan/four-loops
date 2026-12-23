@@ -122,13 +122,16 @@ one thing. No type, no reason, no sign of the ending that you prefer. In a move,
    EOF
    ```
 
-2. **Put it to them**: write in your message the case and its two numbered endings, as `four-loops question show
-   run-ends-once` prints them; leave out what it says above the case, what the entry "would then say", and the
-   command at its end. Ask for 1, 2, neither, or "it does not matter yet", and why in a few words. One case, no dialog
-   of choices; end your turn.
-3. **Record it**: `four-loops question answer run-ends-once --choice 1 --words "<their own words>"`, where the choice
-   is `1`, `2`, `neither` or `"not yet"`. Show them the recommendation that it then prints. If it is not what they
-   chose, ask whether they keep their answer, and wait; if they change it, record the new one in the same way.
+2. **Put it to them** in Claude's dialog of choices: call `AskUserQuestion` with the id alone, as step 2 of
+   [open-questions](../open-questions/SKILL.md) shows. One case, of which you say nothing beforehand. Where there is no such
+   dialog, or the hook of four-loops did not put the question, write in your message the case and its two numbered endings, as
+   `four-loops question show run-ends-once` prints them; leave out what it says above the case, what the entry "would then
+   say", and the command at its end. Ask for 1, 2, neither, or "it does not matter yet", and why in a few words; end your turn.
+3. **See that it is kept.** Of an ending picked in the dialog, four-loops says so beside the reply, with the recommendation:
+   record nothing. Where nothing is said beside an ending that they picked, nothing was kept: put the question again. What they said in their own
+   words, you record: `four-loops question answer run-ends-once --choice 1 --words "<their own words>"`, where the choice is
+   `1`, `2`, `neither` or `"not yet"`; it then prints the recommendation. Tell them the recommendation. If it is not what they chose, ask whether they keep their answer, and wait; if they change
+   it, put the question again.
 4. **Write it down** in the proposals, the entry and its claim together, and run `four-loops check`. Say in a line
    what changed, then put the next case.
 

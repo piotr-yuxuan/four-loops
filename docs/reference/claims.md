@@ -284,7 +284,7 @@ status](commands.md#exit-statuses) is 3 when it finds no error.
   run; after the fourth that passes it, four-loops gives up on the file, and says so in place of its
   verdicts. The other concepts are checked all the same.
 - Java stopped before it answered. The note quotes the last lines that it wrote.
-- There is no Alloy to ask: no jar of Alloy 6.2, no Java, or a folder of solvers that is none
+- There is no Alloy to ask: no jar of Alloy 6.2, no Java, or a folder of the optimised solver that is none
   ([environment](environment.md)).
 
 ## The solver
@@ -296,13 +296,11 @@ status](commands.md#exit-statuses) is 3 when it finds no error.
   slower, runs in its place, and a note says so.
 - Pardinus's symbolic bounds, which Alloy 6.2 adds to every field and which make it quadratic in the
   number of relations, are off.
-- The optimised MiniSat of `make natives` preprocesses a problem that a plain search does not decide
-  soon. The verdicts are the same, but a counterexample may differ.
 
 ## The cache
 
 The verdicts on a file are kept in [the user's cache](environment.md), under a digest of all that
-decides them: the text of the claims, the settings, the code of the checks, the jar and the solvers.
+decides them: the text of the claims, the settings, the code of the checks, the jar and the solver.
 They hold lines and no path, so that the same text has the same verdicts wherever it lies. A check in
 which nothing of this changed starts no JVM, in any worktree or clone. `four-loops check --fresh` asks
 Alloy again. The verdicts on a file are not kept when a command that passed its deadline left one of them

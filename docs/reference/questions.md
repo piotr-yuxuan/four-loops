@@ -53,7 +53,7 @@ name of the claim. Standard input may then be empty, for this is what four-loops
 |---|---|
 | `about` | the title of the concept |
 | `from` | `claim EndsOnce`, by which `check` knows that the claim was asked |
-| `case` | that the claim breaks, with its sentence, then the counterexample in the lines that `check` prints |
+| `case` | that the claim breaks, with its sentence, then the counterexample in the lines that `check` prints, each a paragraph of its own |
 | `[[ending]]` | *This cannot happen: the sentence stands, and the claims lack what forbids it.* and *This can happen: the sentence says too much.* |
 
 What the input gives of `case` and of the two endings stands in the place of these: a case told as a story is
@@ -96,7 +96,8 @@ owner answers the open questions before they read such a commit.
 would then say: "A run ends once, and what it says after is refused."` It says nothing of the recommendation, not even that
 there is one, until the question is answered; then it prints the answer and the recommendation too. While the question
 [awaits the owner](#what-follows-from-an-answer), it ends with the whole command by which they answer it. Without an id,
-it prints each open question so.
+it prints so each question that awaits the owner: the open ones, and those that were answered through an agent and that
+nothing else shows them.
 
 ## answer
 
@@ -119,10 +120,56 @@ words. That is also how they confirm an answer that an agent relayed: `relayed` 
 
 **In conversation.** An agent to which the owner gave their answer records it with `four-loops question answer <id> --choice
 <choice> --words "<their words>"`, where the choice is `1`, `2`, `neither` or `not yet`. It needs no terminal, prints the
-recommendation then, and marks the answer as relayed. It never replaces an answer given at a terminal.
+recommendation then, and marks the answer as relayed. It never replaces an answer that the owner gave themself, at a
+terminal or [in Claude's dialog](#in-claudes-dialog).
 
 What is shown at the terminal is escaped, and what is typed before a prompt thrown away, as
 [`accept`](acceptance.md#accept) says.
+
+## In Claude's dialog
+
+An agent in Claude Code puts a question to the owner in Claude's own dialog of choices, the tool `AskUserQuestion`. Its call
+holds one question, whose text is the id, such as `run-ends-once`, and any two options. [The hook](hook.md#a-question-that-an-agent-puts)
+then puts there the words of the question's file, and nothing of what the agent wrote:
+
+| Part | Holds |
+|---|---|
+| header | `Question` |
+| question | `About <about>.`; the case, each paragraph of it on one line; for a question that has an answer, the one kept until now, by the words of its ending; then `What then? If neither, type: neither, then what is.` |
+| first option | `Not now`, with the text `Nothing changes.` |
+| second and third options | an ending each, in their order: what happens is the title, and the text is `The entry would then say: "..."`, or empty for an ending that says no sentence |
+
+Nothing there says that there is a recommendation. What a terminal would obey or not show is escaped, as
+[`accept`](acceptance.md#accept) says. Claude Code adds a row in which the owner types what they like. It offers no such dialog
+to a subagent, nor in a session with nobody to ask, and refuses one whose two endings happen alike.
+
+| Reply | Does |
+|---|---|
+| the title of an ending | Keeps that ending as the answer. |
+| `neither`, with words after it or not | Keeps `neither`, with these words. |
+| `Not now`, or no reply | Changes nothing: an answer kept until now stays. Nothing is said. |
+| anything else, `1`, `2` and `not yet` included | Changes nothing. The agent is told so: if the owner settled the question in their own words, how to record them as [relayed](#answer), or, if they had answered it themself before, to put it again. |
+
+The answer is kept as at a terminal: it is the owner's own, not a relayed one, so that it confirms or replaces one that an agent
+relayed; the same choice without words keeps the words; and a file that changed meanwhile is not written over. When the
+question of the dialog is no longer, word for word, what the file gives, nothing is kept and nothing is said. The call holds one
+question, so that its one reply is the answer, whatever text Claude Code files it under; and a dialog that shows anything else, such as
+a preview beside an ending, is no dialog of four-loops'.
+
+Once an answer is kept, a notice tells the owner which, and only then what was recommended, if anything was:
+
+```text
+four-loops: Your answer is kept: The run says interrupted. What was written at one is refused.
+The recommendation was: The run says interrupted. What was written at one is refused.
+Its reason: Whoever read 'interrupted' at half past twelve may already have started the work again.
+To change your answer, say so.
+```
+
+The agent is given the same, to tell the owner in its last message, then [what follows](#what-follows-from-an-answer). To change
+an answer, the question is put in a dialog again.
+
+That the answer is the owner's rests on Claude Code, which hands over what its user picked. A program that answers Claude's
+dialogs in the owner's stead answers this one too, as a script can type at a terminal.
 
 ## withdraw
 
@@ -149,7 +196,7 @@ all the same:
 | `note: question: run-ends-once was answered, and no entry holds yet "..."` | the sentence chosen stands in no entry, as proposed where a proposal waits |
 
 Once the owner has accepted a text that holds the sentence, the answer is marked `followed`, and nothing more is said of it,
-even if they later accept another text without it. An answer given at a terminal is marked at once when the accepted entry
+even if they later accept another text without it. An answer that the owner gave themself is marked at once when the accepted entry
 already holds its sentence.
 
 A file that does not read is an error. So is one whose name is no id, such as the copy that a synchronizer of folders

@@ -29,8 +29,6 @@ const PROTOCOL: &str = include_str!("alloy.rs");
 const CLASS: &str = "FourLoopsRunner";
 /// The path by which Alloy knows the claims, and may name them in a refusal; no file is there.
 pub const PLACE: &str = "/claims/CONCEPT.als";
-/// The native solvers that Alloy 6.2 loads from a file named by `alloy.native.lib.<name>`.
-const NATIVES: [&str; 2] = ["minisat", "glucose"];
 
 /// Where Java and Alloy are, and how the runner solves.
 #[derive(Debug, Clone)]
@@ -41,15 +39,15 @@ pub struct Setup {
     /// The folder of the compiled runner and of the cached reports.
     pub cache: PathBuf,
     pub settings: Settings,
-    /// The folder of optimised native solvers, where there is one.
+    /// The folder of the optimised MiniSat, where there is one.
     pub native: Option<PathBuf>,
 }
 
 impl Setup {
-    /// Java, Alloy and the optimised solvers, each by itself: where its variable says
+    /// Java, Alloy and the optimised solver, each by itself: where its variable says
     /// (`JAVA_HOME`, `FOUR_LOOPS_ALLOY_JAR`, `FOUR_LOOPS_ALLOY_NATIVE`), else where the link that
     /// `make install` made in the user's data folder leads, that of `XDG_DATA_HOME` before the one below
-    /// their home. Only the solvers may be missing. The cache, which every project and worktree shares,
+    /// their home. Only the solver may be missing. The cache, which every project and worktree shares,
     /// is where `FOUR_LOOPS_CACHE` says, or else `four-loops/` in the user's own.
     pub fn from_environment(settings: &Settings) -> Result<Setup, String> {
         let named = |name: &str| std::env::var_os(name).filter(|value| !value.is_empty()).map(PathBuf::from);
@@ -89,25 +87,18 @@ impl Setup {
     }
 
     /// A digest of what decides the runner's answers: its source and the requests that this
-    /// module phrases, the jar, the solving settings and the native solvers. A cached result
+    /// module phrases, the jar, the solving settings and the native solver. A cached result
     /// holds only under the same one. Files count by path, size and time of change, so that
     /// a check of unchanged claims stays fast; a jar of the nix store changes its path with
     /// its content anyway.
     pub fn fingerprint(&self) -> String {
-        let natives: Vec<String> = self.natives().map(|(_, file)| stamp(&file)).collect();
-        format!("{}\n{PROTOCOL}\n{:?}\n{}", self.compiled(), self.settings, natives.join(","))
+        let native = self.optimised().map(|file| stamp(&file)).unwrap_or_default();
+        format!("{}\n{PROTOCOL}\n{:?}\n{native}", self.compiled(), self.settings)
     }
 
-    /// The optimised solvers that are there, each with the name by which Alloy loads it.
-    fn natives(&self) -> impl Iterator<Item = (&'static str, PathBuf)> {
-        let files =
-            self.native.iter().flat_map(|folder| NATIVES.map(|name| (name, folder.join(format!("lib{name}.so")))));
-        files.filter(|(_, file)| file.is_file())
-    }
-
-    /// Whether every native solver that may run is an optimised one.
-    pub fn optimised(&self) -> bool {
-        self.natives().count() == NATIVES.len()
+    /// The library of the optimised MiniSat, where it is there.
+    pub fn optimised(&self) -> Option<PathBuf> {
+        self.native.as_ref().map(|folder| folder.join("libminisat.so")).filter(|file| file.is_file())
     }
 
     /// A digest of what the compiled runner depends on: its source and the jar it was
@@ -260,9 +251,8 @@ impl Runner {
             .args(["-Dalloy.native.exe.plingeling=NO", "-Dalloy.native.exe.electrod=NO"])
             // Java would tell of its own crash in a file of the current folder, which is the project's.
             .arg(format!("-XX:ErrorFile={}", scratch.path().join("crash.log").display()));
-        for (name, file) in setup.natives() {
-            command.arg(format!("-Dalloy.native.lib.{name}={}", file.display()));
-        }
+        // Alloy takes the jar's own MiniSat without it.
+        command.args(setup.optimised().map(|file| format!("-Dalloy.native.lib.minisat={}", file.display())));
         command
             .arg("-cp")
             .arg(format!("{}:{}", classes.display(), setup.jar.display()))
@@ -291,7 +281,7 @@ impl Runner {
 
     fn answer<T: DeserializeOwned>(&mut self) -> Result<T, Failure> {
         let mut line = String::new();
-        // Native solvers, such as Glucose, write to standard output behind Java's back.
+        // A native solver may write to standard output behind Java's back.
         while !line.starts_with('{') {
             line.clear();
             if self.output.read_line(&mut line).map_err(|error| error.to_string())? == 0 {

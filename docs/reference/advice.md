@@ -235,8 +235,9 @@ a turn that ended with the remark unanswered; when the reason is empty; and when
 
 ### How often a remark is right
 
-A remark is a meaning to weigh, not an order: on two real histories, [one in four was
-right](../explanation/how-good-it-is.md#how-often-is-a-remark-right).
+A remark is a meaning to weigh, not an order. On the histories of four-loops itself and of static-sql-lineage, [one in four
+was right](../explanation/how-good-it-is.md#how-often-is-a-remark-right), of four remarks in all; on that of kb-mcp, [one in
+ten](../explanation/what-reaches-agents.md#how-often-is-it-worth-hearing), of 192.
 
 ## The nearest entries of a new type
 

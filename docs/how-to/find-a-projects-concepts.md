@@ -12,7 +12,8 @@ some](#add-a-concept-to-a-project-that-has-some). If a page of it states them al
 read the sitting below, then [what is different for you](#where-a-page-states-the-concepts-already).
 
 <!-- The conversation below was written from the skill `concept-design`, not recorded from a session.
-The question was asked, answered and checked with the commands shown, and their output is real. -->
+The question was asked and checked with the commands shown, and their output is real; the dialog and the notice are laid out as
+docs/reference/questions.md says. -->
 
 ## Before you begin
 
@@ -83,32 +84,34 @@ better ones.
 ## Judge one case at a time
 
 The agent does not ask what you think of the entries. It asks about the cases that they leave open, one
-at a time, seven at most:
+at a time, seven at most, in Claude's own dialog of choices:
 
-> Ada imports the folder Holidays. In August her brother gives her the same pictures on a memory
-> stick, where each file has another name. She imports the stick, then looks for the beach.
->
-> 1. The collection shows the beach once.
-> 2. The collection shows the beach twice, once under each name.
->
-> Which is it: 1, 2, neither, or "it does not matter yet"? And why, in a few words?
+```text
+About Importing.
 
-Answer as you would to a colleague:
+Ada imports the folder Holidays. In August her brother gives her the same pictures on a memory stick, where each file has another name. She imports the stick, then looks for the beach.
 
-> 1. One beach is enough.
+What then? If neither, type: neither, then what is.
 
-The agent records your answer, with your words, and only then shows you what it would have
+  Not now
+    Nothing changes.
+  The collection shows the beach once.
+    The entry would then say: "A picture that the collection already has is not added again, whatever the name of its file."
+  The collection shows the beach twice, once under each name.
+```
+
+Pick the ending that you mean: here, that the beach is shown once. Your answer is kept, and only then do you read what the agent would have
 recommended:
 
-```console
-$ four-loops question answer same-picture-twice --choice 1 --words "One beach is enough."
-The recommendation was 1: She has one picture of the beach, and the two files are copies of it.
-What follows: an agent writes this sentence in the proposal of the entry, `CONCEPT.proposed.md`, and the claim that states it in `CONCEPT.proposed.als`, for the owner to accept:
-
-  A picture that the collection already has is not added again, whatever the name of its file.
-
-`four-loops check` keeps a note until an entry holds it.
+```text
+four-loops: Your answer is kept: The collection shows the beach once.
+The recommendation was: The collection shows the beach once.
+Its reason: She has one picture of the beach, and the two files are copies of it.
+To change your answer, say so.
 ```
+
+You may also type your answer as you would to a colleague: "Once, one beach is enough." The agent then records it for you, with
+your words ([answer a question](answer-a-question.md)).
 
 If it recommended the other ending, it asks whether you keep yours. Then it writes the sentence into
 the proposal and puts the next case.
