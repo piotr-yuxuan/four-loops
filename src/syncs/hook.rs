@@ -38,7 +38,7 @@ pub fn claude() -> Result<(), String> {
     let asked = &input["tool_input"]["questions"];
     let event = given("hook_event_name");
     let answer = match (event, given("tool_name")) {
-        ("PreToolUse", "Edit" | "Write") => agent_edits_entry::edits(&file),
+        ("PreToolUse", "Edit" | "Write") => agent_edits_entry::edits(&file, file.is_symlink()),
         ("PostToolUse", "Edit" | "Write") => edited().map_or(Answer::Silent, Answer::Told),
         ("PreToolUse", "Bash") => agent_edits_entry::runs(tool("command"), &folder),
         ("SubagentStart", _) if ["Explore", "Plan"].contains(&given("agent_type")) => {

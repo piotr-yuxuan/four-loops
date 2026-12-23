@@ -8,12 +8,12 @@ use super::agent_edits_entry::Answer as ToAgent;
 use super::command_line::Stop;
 use super::project::{self, Found, Project};
 use super::{claim_broken, recorded, terminal};
-use crate::acceptance::Standing;
-use crate::concept;
+use crate::acceptance::{self, Standing};
 use crate::journal::{Event, What};
 use crate::question::{self, Answer, Choice, Dialog, Question, Said};
 use crate::shared::day::today;
 use crate::shared::file;
+use crate::{claim, concept};
 
 /// What is still to follow from a question.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -44,11 +44,10 @@ pub fn left(project: &Project, question: &Question) -> Left {
     sentence.filter(waiting).map_or(Left::Nothing, |sentence| Left::Sentence(sentence.to_owned()))
 }
 
-/// The first open question about a concept, which names it in any of the ways that a command does.
-pub fn open_about<'p>(project: &'p Project, found: &Found) -> Option<&'p str> {
-    let open = |question: &Question| question.answer.is_none() && project.is_named(found, &question.about);
-    let mut questions = project.questions.iter();
-    questions.find(|(_, question)| question.as_ref().is_ok_and(open)).map(|(id, _)| id.as_str())
+/// The open questions about a concept, by id, each of which names it in any of the ways that a command does.
+pub fn open_about<'p>(project: &'p Project, found: &'p Found) -> impl Iterator<Item = (&'p str, &'p Question)> {
+    let open = |question: &&Question| question.answer.is_none() && project.is_named(found, &question.about);
+    project.questions.iter().filter_map(move |(id, question)| Some((id.as_str(), question.as_ref().ok().filter(open)?)))
 }
 
 /// Marks as followed each answer whose sentence stands in the text of a concept that the owner accepted just now,
@@ -84,7 +83,7 @@ fn stood(found: &Found, sentence: &str) -> bool {
 pub fn ask(project: &Project, id: &str, claim: Option<&str>) -> Result<u8, Stop> {
     if !question::is_id(id) {
         return Err(Stop::Unable(format!(
-            "{id:?} names no question: write a letter or a digit, then letters, digits, `.`, `_` and `-`"
+            "{id:?} names no question: write a letter or a digit, then letters, digits, `.`, `_` and `-`, all of ASCII"
         )));
     }
     let known = claim.map(|claim| claim_broken::known(project, claim)).transpose()?;
@@ -327,9 +326,11 @@ fn follows(id: &str, question: &Question) -> String {
             "What follows: nothing, since the entry that the owner accepted says so already.\n".into()
         }
         (Some(sentence), _) => format!(
-            "What follows: an agent writes this sentence in the proposal of the entry, `CONCEPT.proposed.md`, and the \
-             claim that states it in `CONCEPT.proposed.als`, for the owner to accept:\n\n  {sentence}\n\n\
-             `four-loops check` keeps a note until an entry holds it.\n"
+            "What follows: an agent writes this sentence in the proposal of the entry, `{}`, and the claim that \
+             states it in `{}`, for the owner to accept:\n\n  {sentence}\n\n\
+             `four-loops check` keeps a note until an entry holds it.\n",
+            acceptance::proposal_of(concept::FILE),
+            acceptance::proposal_of(claim::FILE)
         ),
     }
 }

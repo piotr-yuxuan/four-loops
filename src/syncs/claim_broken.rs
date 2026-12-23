@@ -4,8 +4,8 @@
 use super::check::Level;
 use super::command_line::Stop;
 use super::project::{Found, Project, last};
-use super::{recorded, terminal};
-use crate::claim::{self, Kind, Outcome, Verdict};
+use super::{question_answered, recorded, terminal};
+use crate::claim::{self, Outcome, Report, Verdict};
 use crate::journal::{Event, What};
 use crate::question::{Ending, Known, Question};
 
@@ -28,11 +28,8 @@ const TOLD_BY_ITS_ASKER: &str = "to ask the owner instead, write the case and it
 
 /// What the check says of a claim that breaks, from its line on.
 pub fn told(project: &Project, found: &Found, verdict: &Verdict) -> (Level, String) {
-    let about = |question: &Question| {
-        question.answer.is_none() && question.from == from(&verdict.subject) && project.is_named(found, &question.about)
-    };
-    let mut questions = project.questions.iter();
-    if let Some((id, _)) = questions.find(|(_, question)| question.as_ref().is_ok_and(about)) {
+    let mut open = question_answered::open_about(project, found);
+    if let Some((id, _)) = open.find(|(_, question)| question.from == from(&verdict.subject)) {
         return (Level::Awaiting, format!("{}, asked in {id}", breaks(verdict)));
     }
     let without_case = |advice: &str| (vec![verdict.detail.clone(), advice.into()], TOLD_BY_ITS_ASKER, " < case.toml");
@@ -47,9 +44,7 @@ pub fn told(project: &Project, found: &Found, verdict: &Verdict) -> (Level, Stri
         None => {
             // The last part of a folder may name another concept, or several.
             let named = Some(last(&found.folder)).filter(|last| project.is_named(found, last)).unwrap_or(&found.folder);
-            let claim = format!("{named}.{}", verdict.subject);
-            let plain = claim.chars().all(|c| c.is_ascii_alphanumeric() || "/._-".contains(c));
-            let claim = if plain { claim } else { terminal::quoted(&claim) };
+            let claim = terminal::word(&format!("{named}.{}", verdict.subject));
             format!("{how}four-loops question ask <id> --claim {claim}{input}")
         }
     };
@@ -65,18 +60,11 @@ pub fn known(project: &Project, named: &str) -> Result<Known, Stop> {
     let item = found.claims.as_ref().ok_or_else(none)?;
     let report = claim::check(std::slice::from_ref(item), &project.settings.claims, false).remove(0);
     let report = report.map_err(|failure| Stop::Refused(format!("nothing is known of {named}: {failure}")))?;
-    // Either of these ends the check before any claim is tried.
-    let ends = |verdict: &&Verdict| {
-        matches!(verdict.kind, Kind::Static | Kind::Consistent) && verdict.outcome != Outcome::Passed
-    };
-    if let Some(Verdict { kind, subject, detail, .. }) = report.verdicts.iter().find(ends) {
+    if let Some(Verdict { kind, subject, detail, .. }) = report.ended() {
         let reason = format!("{}: {subject}: {detail}", kind.word());
         return Err(Stop::Refused(format!("nobody knows whether {named} breaks: {reason}")));
     }
-    let mut verdicts = report.verdicts.iter().filter(|verdict| verdict.claim.is_some() && verdict.subject == label);
-    // Two commands may bear one name, such as an assertion that is checked at two scopes.
-    let first = verdicts.clone().next().ok_or_else(none)?;
-    let verdict = verdicts.find(|verdict| verdict.outcome == Outcome::Failed).unwrap_or(first);
+    let verdict = verdict(&report, label).filter(|verdict| verdict.subject == label).ok_or_else(none)?;
     // Each line is a paragraph, which a dialog keeps apart from the next.
     let case = case(verdict).map(|case| [vec![breaks(verdict)], case].concat().join("\n\n"));
     let endings = ENDINGS.map(|happens| Ending { happens: happens.into(), says: None });
@@ -90,6 +78,13 @@ pub fn known(project: &Project, named: &str) -> Result<Known, Stop> {
     }
 }
 
+/// The verdict of the claim of this name, which several commands may state, such as an assertion that is checked at two
+/// scopes: it breaks when one of them breaks it, else it has no verdict while one of them has none.
+pub fn verdict<'r>(report: &'r Report, claim: &str) -> Option<&'r Verdict> {
+    let stating = report.verdicts.iter().filter(|verdict| verdict.claim.is_some() && name(verdict) == claim);
+    stating.min_by_key(|verdict| (verdict.outcome != Outcome::Failed, verdict.outcome == Outcome::Passed))
+}
+
 /// The claim whose break raised a question, by its name, when one did: a name is one word, where whoever asks may
 /// write a sentence that begins as this does.
 pub fn raised(question: &Question) -> Option<&str> {
@@ -100,7 +95,6 @@ pub fn raised(question: &Question) -> Option<&str> {
 /// that it holds.
 pub fn event(found: &Found, verdict: &Verdict) -> Option<Event> {
     let (what, said) = match verdict.outcome {
-        _ if verdict.claim.is_none() => return None,
         Outcome::Passed => (What::ClaimHolds, None),
         Outcome::Failed => {
             let case = case(verdict).map(|lines| lines.join("\n"));
@@ -134,4 +128,34 @@ fn breaks(verdict: &Verdict) -> String {
 /// The lines of the case that breaks a claim; none for one that breaks because it finds nothing.
 fn case(verdict: &Verdict) -> Option<Vec<String>> {
     verdict.claim.as_ref()?.counterexample.clone()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::claim::{Claim, Kind};
+
+    /// As `docs/reference/claims.md` says of several commands that state one claim, whatever their order.
+    #[test]
+    fn a_claim_breaks_by_one_of_its_commands_and_holds_by_them_all() {
+        let stated = |outcome| Verdict {
+            kind: Kind::Asserted,
+            subject: "Few".into(),
+            line: None,
+            claim: Some(Claim { check: true, sentence: None, counterexample: None }),
+            outcome,
+            detail: String::new(),
+            conflicts: Vec::new(),
+        };
+        let [breaks, unknown, holds] = [Outcome::Failed, Outcome::Undecided, Outcome::Passed];
+        for (outcomes, expected) in [
+            ([unknown, breaks, holds], breaks),
+            ([holds, unknown, breaks], breaks),
+            ([holds, unknown, holds], unknown),
+            ([holds, holds, holds], holds),
+        ] {
+            let report = Report { verdicts: outcomes.map(stated).into(), ..Report::default() };
+            assert_eq!(verdict(&report, "Few").map(|verdict| verdict.outcome), Some(expected), "{outcomes:?}");
+        }
+    }
 }

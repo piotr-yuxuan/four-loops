@@ -368,6 +368,17 @@ fn accept_says_first_whether_the_claims_hold() {
     assert!(project.read(RECORD).contains("\"CONCEPT.als\" = \"sha256:"));
 }
 
+/// Several commands may state one claim, as `docs/reference/claims.md` says: it is one claim that breaks.
+#[test]
+fn accept_names_once_a_claim_that_two_commands_break() {
+    common::alloy();
+    let project = project();
+    let claims = "sig Shelf {}\nassert Few { lone Shelf }\ncheck Few for 3\ncheck Few for 4\n";
+    project.write("src/shelf/CONCEPT.als", claims);
+    let screen = accept(&project, &[], "no").stdout();
+    assert!(screen.contains("\nIts claims do not all hold (Few).\n"), "{screen}");
+}
+
 #[test]
 fn an_open_question_awaits_the_owner_and_passes() {
     let project = accepted();
@@ -400,6 +411,18 @@ fn a_question_about_a_concept_comes_before_its_acceptance() {
     }
     let last = last();
     assert!(last.ends_with(" && four-loops accept`, then `four-loops question answer a-library`"), "{last}");
+}
+
+#[test]
+fn a_question_about_an_entry_that_does_not_read_comes_in_its_turn() {
+    let project = accepted();
+    for (id, about) in [("a-library", "Library"), ("b-loan", "src/loan")] {
+        let asked = common::QUESTION.replace("about = \"Shelf\"", &format!("about = \"{about}\""));
+        assert_eq!(project.run(&["question", "ask", id], &asked).code(), 0);
+    }
+    let last = |status| project.check(status).pop().unwrap();
+    project.write("src/loan/CONCEPT.md", "# Loan\n");
+    assert!(last(1).ends_with(" && four-loops question answer a-library`"), "{}", last(1));
 }
 
 /// The case met on 22 December 2026: a question left open for good, which would hide that a text awaits.
@@ -872,6 +895,32 @@ fn accept_names_the_worktree_where_something_awaits() {
     // Without its link to the repository, a folder is no worktree any more, and git is to prune it.
     std::fs::remove_file(project.root().join(".worktree/busy/.git")).unwrap();
     assert_eq!(accept(&project, &[], "yes").stdout(), nothing);
+}
+
+#[test]
+fn an_entry_that_does_not_read_awaits_nobody_in_another_worktree() {
+    let mut project = accepted();
+    project.git(&["worktree", "add", "-q", ".worktree/busy"]);
+    project.write(".worktree/busy/src/loan/CONCEPT.md", "# Loan\n");
+    assert_eq!(accept(&project, &[], "yes").stdout(), "Nothing awaits you here.\n");
+    project.within.push(".worktree/busy");
+    let there = project.at_terminal(&["accept"], "", &[]);
+    assert_eq!(there.code(), 1, "{}", there.stdout());
+    assert!(there.stdout().contains("\nsrc/loan/CONCEPT.md:1: no section \"Purpose\"\n"), "{}", there.stdout());
+}
+
+/// Such as where a later four-loops asks more of an entry than the one that the owner accepted it by.
+#[test]
+fn an_entry_that_stands_as_accepted_and_does_not_read_awaits_nobody() {
+    let project = accepted();
+    project.git(&["worktree", "add", "-q", ".worktree/busy"]);
+    project.write(".worktree/busy/src/loan/CONCEPT.md", &entry("Loan"));
+    let digest = || project.shell(&format!("sha256sum {ENTRY}")).stdout().split(' ').next().unwrap().to_owned();
+    let former = digest();
+    project.write(ENTRY, "# Shelf\n");
+    project.write(RECORD, &project.read(RECORD).replace(&former, &digest()));
+    let screen = accept(&project, &[], "yes").stdout();
+    assert!(screen.starts_with("Nothing awaits you here.\nIn another worktree, Loan awaits you: "), "{screen}");
 }
 
 /// The line is run as the owner would, while another file is staged.

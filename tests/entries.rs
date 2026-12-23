@@ -73,9 +73,11 @@ fn two_concepts_of_one_name_are_an_error() {
 #[test]
 fn a_folder_with_a_proposal_alone_is_a_concept_too() {
     let project = project(&[("src/shelf/CONCEPT.proposed.md", "# Shelf\n")]);
+    project.ok(&["page"]);
     let found = lines(&project.run(&["check"], ""), 1);
     assert_eq!(found[0], "error: entry: src/shelf/CONCEPT.proposed.md:1: no section \"Purpose\"");
     project.write("src/shelf/CONCEPT.md", &entry("Shelf"));
+    project.ok(&["page"]);
     assert_eq!(lines(&project.run(&["check"], ""), 1), found, "the entry is read as proposed while a proposal waits");
     project.write("src/shelf/CONCEPT.proposed.md", &entry("Shelf"));
     lines(&project.run(&["check"], ""), 0);
@@ -99,6 +101,24 @@ fn a_folder_without_settings_is_no_project() {
     let run = outside.run(&["check"], "");
     assert_eq!((run.code(), run.stdout().as_str()), (2, ""));
     assert!(run.stderr().starts_with("error: no four-loops.toml in "), "{}", run.stderr());
+}
+
+/// `tests/CLAUDE.md`: each test works in a scratch folder with a repository of its own. A hook of git, or `git rebase
+/// --exec`, hands down the one in which it runs.
+#[test]
+fn a_project_leaves_the_repository_of_whoever_runs_the_tests_as_it_is() {
+    let theirs = Project::new();
+    theirs.write("theirs.txt", "No test knows of this file.\n");
+    theirs.commit("Theirs");
+    let asked = ["log --format=%H --name-only", "ls-files --stage", "status --porcelain"];
+    let state = || asked.map(|asked| theirs.git(&asked.split(' ').collect::<Vec<_>>()));
+    let before = state();
+    let mut tests = std::process::Command::new(std::env::current_exe().unwrap());
+    let git = theirs.root().join(".git");
+    tests.env("GIT_DIR", &git).env("GIT_INDEX_FILE", git.join("index")).env("GIT_WORK_TREE", theirs.root());
+    let run = Run(tests.args(["--exact", "a_folder_without_settings_is_no_project"]).output().unwrap());
+    assert_eq!(state(), before);
+    assert!(run.stdout().contains("1 passed"), "{}", run.stdout());
 }
 
 /// A worktree, or a repository inside a project, is never taken for the project that holds it.

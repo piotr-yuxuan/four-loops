@@ -115,10 +115,11 @@ fn declarations_that_allow_nothing_are_told_so() {
     );
 }
 
-/// Twelve pigeons in eleven holes: no search settles in time whether they fit.
+/// Fourteen pigeons in thirteen holes: no search settles in time whether they fit. Twelve in eleven are settled within
+/// three seconds on a quiet machine.
 fn pigeons() -> String {
     let ones = |name: &str, count: usize| (0..count).map(|n| format!("{name}{n}")).collect::<Vec<_>>().join(", ");
-    let (pigeons, holes) = (ones("P", 12), ones("H", 11));
+    let (pigeons, holes) = (ones("P", 14), ones("H", 13));
     format!(
         "abstract sig Pigeon {{}}\none sig {pigeons} extends Pigeon {{}}\nabstract sig Hole {{}}\n\
          one sig {holes} extends Hole {{}}\none sig Loft {{ nests: Pigeon -> lone Hole }}\n\
@@ -952,10 +953,16 @@ fn what_has_no_case_or_no_name_is_told_so() {
             ]
         );
     }
-    let unnamed = told(&project("sig A {}\ncheck { some A }\n", ""), 1);
+    let project = project("sig A {}\ncheck { some A }\n", "");
+    let unnamed = told(&project, 1);
     assert!(unnamed.contains(&"error: claim: src/shelf/CONCEPT.als:2: a `check` without a name breaks".to_owned()));
     let last = "  name it, as `check <name> { ... }`, to put it to the owner as a question";
     assert_eq!(unnamed.last().unwrap(), last);
+    // Neither these words nor Alloy's own label are a name to ask by.
+    for label in ["a `check` without a name", "check$1"] {
+        let ask = project.run(&["question", "ask", "why", "--claim", &format!("shelf.{label}")], "");
+        assert_eq!(ask.code(), 2, "{label}: {}{}", ask.stdout(), ask.stderr());
+    }
 }
 
 /// The story of the reference, at a scope that is too small for its three moments: the case that the solver could
@@ -1102,6 +1109,29 @@ fn a_claim_checked_at_two_scopes_is_asked_when_it_breaks_at_one() {
     let project = project("sig A {}\nassert Few { lone A }\ncheck Few for 1\ncheck Few for 3\n", "");
     project.run(&["question", "ask", "few", "--claim", "shelf.Few"], "").lines(0);
     assert!(project.read(".four-loops/questions/few.toml").contains("Few breaks"));
+}
+
+/// Whichever comes first, the one that passes its deadline or the one that holds.
+#[test]
+fn a_claim_has_no_verdict_while_one_of_its_commands_has_none() {
+    // The formula of `HEAVY`, denied.
+    let late = "no a: A | a not in a.^r and #A = 40 and all b: A | some b.r";
+    let claims = |few: &str, scopes: &[u32]| {
+        let checks: String = scopes.iter().map(|scope| format!("check Few for {scope} but 7 int\n")).collect();
+        format!("sig A {{ r: set A }}\nassert Few {{ {few} }}\n{checks}")
+    };
+    for scopes in [[80, 3], [3, 80]] {
+        // The claim breaks first, without a hurry: on a busy machine even an instance of the facts takes a second.
+        let project = project(&claims("lone A", &[3]), "");
+        project.run(&["check"], "").lines(1);
+        project.configure(HURRIED);
+        project.write("src/shelf/CONCEPT.als", &claims(late, &scopes));
+        project.run(&["check"], "").lines(3);
+        assert_eq!(project.whats(), ["claim broken"], "it does not hold again: {scopes:?}");
+        let ask = project.run(&["question", "ask", "few", "--claim", "shelf.Few"], "");
+        assert_eq!(ask.code(), 1, "{scopes:?}");
+        assert!(ask.stderr().contains("nobody knows whether shelf.Few breaks"), "{scopes:?}: {}", ask.stderr());
+    }
 }
 
 /// Each file stops the check before its claims, whose names say nothing yet: the refusal gives the reason.

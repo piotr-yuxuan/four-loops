@@ -93,8 +93,7 @@ fn new_project(language: &str, more: &[&str]) -> Project {
 fn passes_its_own_check(project: &Project, tests: &str) {
     common::alloy();
     let folder = "2026 Photos";
-    // Not as a part of the `make` that may run these tests.
-    let check = at(project, folder, "env -u MAKELEVEL -u MAKEFLAGS make check 2>&1");
+    let check = at(project, folder, "make check 2>&1");
     let said = check.stdout();
     assert_eq!(check.code(), 0, "{said}");
     assert!(said.contains(tests), "{said}");
@@ -162,17 +161,13 @@ fn a_new_python_project_passes_and_checks() {
 /// Each of these names would shadow what the example's own tests use, or be no name in a `use` or an `import`.
 #[test]
 fn a_name_that_the_language_keeps_still_gives_a_project_that_passes_its_tests() {
-    let python = "PYTHONPATH=src python3 -m unittest discover -s tests 2>&1";
-    for (language, folder, tests) in [
-        ("rust", "test", "cargo test 2>&1"),
-        ("rust", "Type", "cargo test 2>&1"),
-        ("python", "async", python),
-        ("python", "types", python),
-    ] {
+    let (rust, python) = (("rust", "test a_run_ends_once ... ok"), ("python", "Ran 2 tests in "));
+    for ((language, tests), folder) in [(rust, "test"), (rust, "Type"), (python, "async"), (python, "types")] {
         let project = Project::new();
         at(&project, folder, &format!("four-loops init {language}")).lines(0);
-        let run = at(&project, folder, tests);
+        let run = at(&project, folder, "make test 2>&1");
         assert_eq!(run.code(), 0, "{language}, {folder}: {}", run.stdout());
+        assert!(run.stdout().contains(tests), "{language}, {folder}: {}", run.stdout());
     }
 }
 

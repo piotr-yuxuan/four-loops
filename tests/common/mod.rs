@@ -82,10 +82,15 @@ impl Project {
     }
 
     /// The environment of every process the tests start: a home of the project's own, git
-    /// without any configuration file, the test identity, and the shared cache.
+    /// without any configuration file, the test identity, and the shared cache. What a git or a `make` that runs
+    /// the tests hands down stays out, such as the repository that a hook runs in.
     fn isolate<'a>(&self, command: &'a mut Command) -> &'a mut Command {
         if self.without_alloy {
             command.env_remove("FOUR_LOOPS_ALLOY_JAR");
+        }
+        let outer = |name: &str| name.starts_with("GIT_") || ["MAKELEVEL", "MAKEFLAGS", "MFLAGS"].contains(&name);
+        for (name, _) in std::env::vars_os().filter(|(name, _)| outer(&name.to_string_lossy())) {
+            command.env_remove(name);
         }
         command
             .current_dir(self.root().join(&self.within))
@@ -114,17 +119,22 @@ impl Project {
         self.journal().iter().map(|event| event["what"].as_str().unwrap().to_owned()).collect()
     }
 
-    /// Claude Code's event before an agent uses a tool with this input, in the session `5f0c`, from the project's root.
+    /// Claude Code's event of this name, in the session `5f0c`, from the project's root, with more keys.
+    pub fn event(&self, name: &str, more: serde_json::Value) -> serde_json::Value {
+        let mut event = serde_json::json!({ "session_id": "5f0c", "cwd": self.root(), "hook_event_name": name });
+        event.as_object_mut().unwrap().extend(more.as_object().unwrap().clone());
+        event
+    }
+
+    /// The event before an agent uses a tool with this input.
     pub fn call(&self, tool: &str, input: serde_json::Value) -> serde_json::Value {
-        serde_json::json!({
-            "session_id": "5f0c",
+        let more = serde_json::json!({
             "transcript_path": self.home().join("transcript.jsonl"),
-            "cwd": self.root(),
             "permission_mode": "default",
-            "hook_event_name": "PreToolUse",
             "tool_name": tool,
             "tool_input": input,
-        })
+        });
+        self.event("PreToolUse", more)
     }
 
     /// Makes an agent's edit by `Write` or `Edit`, after which a file, a path from the root, holds this text; and gives

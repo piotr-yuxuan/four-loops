@@ -1,5 +1,7 @@
 //! What is expected here comes from `docs/reference/advice.md`, whose examples are held word for word.
 
+use std::path::Path;
+
 use super::*;
 use crate::shared::source::Language;
 
@@ -56,7 +58,7 @@ fn items() -> Vec<Item> {
 }
 
 fn edited<'a>(file: &'a str, place: Place<'a>) -> Edited<'a> {
-    Edited { file, syncs: "src/syncs", shared: "src/shared", place }
+    Edited { file, syncs: "src/syncs", place }
 }
 
 /// The lines told of an edit that brings this text into an empty file.
@@ -160,28 +162,6 @@ fn an_owned_word_in_a_synchronization_is_silent() {
 #[test]
 fn an_owned_word_among_the_shared_values_is_silent() {
     assert!(told("src/shared/ids.rs", Place::Shared, "struct RunId;\n").is_empty());
-}
-
-#[test]
-fn the_module_of_a_concepts_folder_is_silent() {
-    // *Claim* avoids the word, and the folder of a concept is named so all the same.
-    let mut items = items();
-    items[1].folder = "src/photo".into();
-    let folders = [
-        ("src/photo/mod.rs", Place::Item("Importing")),
-        ("src/photo/__init__.py", Place::Item("Importing")),
-        ("src/photo.rs", Place::Item("Importing")),
-    ];
-    for (file, place) in folders {
-        let name = Name::of(Path::new(file)).unwrap();
-        assert!(remarks(&items, edited(file, place), std::slice::from_ref(&name)).is_empty(), "{file}");
-        let below = remarks(&items, edited("src/run/photo.rs", Place::Item("Run")), &[name]);
-        assert_eq!(below.len(), 1, "a file that only shares the name");
-    }
-    // Nor is the folder of the shared values told that a concept avoids its name.
-    items[3].avoided.push(("shared".into(), None, None));
-    let name = Name::of(Path::new("src/shared/mod.rs")).unwrap();
-    assert!(remarks(&items, edited("src/shared/mod.rs", Place::Shared), &[name]).is_empty());
 }
 
 #[test]

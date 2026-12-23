@@ -138,6 +138,39 @@ fn a_concept_file_outside_the_concepts_folder_is_free() {
     refused(&project, &edits(&project, "docs/run/CONCEPT.md")[0]);
 }
 
+/// That folder is no concept's, as `docs/reference/settings.md` says.
+#[test]
+fn a_concept_file_in_the_concepts_folder_itself_is_free() {
+    let project = project();
+    free(&project, &["src/CONCEPT.md", "src/CONCEPT.als"]);
+    // But for a link, through which a tool would write an entry.
+    std::os::unix::fs::symlink("run/CONCEPT.md", project.root().join("src/CONCEPT.md")).unwrap();
+    for input in edits(&project, "src/CONCEPT.md") {
+        refused(&project, &input);
+    }
+}
+
+/// It is free to a tool that edits it: a shell's command leads on from there into the folder of a concept.
+#[test]
+fn a_shell_command_is_refused_a_concept_file_in_the_concepts_folder_itself() {
+    let project = project();
+    let src = format!("{}/src", project.root().display());
+    refuses_writing(
+        &project,
+        &[
+            // The file goes on, under its name.
+            &format!("mv '{src}/CONCEPT.md' '{src}/run/'"),
+            &format!("git mv -f '{src}/CONCEPT.als' '{src}/run/'"),
+            // Where `src/album` is a link to `photos/album`, this is the entry of `src/photos`.
+            &format!("sed -i 's/a reader/nobody/' '{src}/album/../CONCEPT.md'"),
+            &format!("rm '{src}/album/../CONCEPT.md'"),
+            // What is written there goes through the link.
+            &format!("ln -s run/CONCEPT.md '{src}/CONCEPT.md'"),
+            &format!("echo '# Run' > '{src}/CONCEPT.md'"),
+        ],
+    );
+}
+
 #[test]
 fn a_project_without_settings_is_silent() {
     let project = Project::new();
@@ -335,11 +368,6 @@ fn reading_an_entry_is_silent() {
     );
 }
 
-/// The input of an event that is no call of a tool.
-fn event(project: &Project, name: &str, more: (&str, &str)) -> Value {
-    json!({ "session_id": "5f0c", "cwd": project.root(), "hook_event_name": name, more.0: more.1 })
-}
-
 /// An `AGENTS.md` with a page of these words between the marks, and with text around them.
 fn agents(page: &str) -> String {
     format!(
@@ -353,14 +381,14 @@ fn a_session_starts_in_silence() {
     let project = project();
     project.write("AGENTS.md", &agents("## The words of this project"));
     for source in ["startup", "resume", "compact"] {
-        assert_eq!(project.hook(&event(&project, "SessionStart", ("source", source))), None);
+        assert_eq!(project.hook(&project.event("SessionStart", json!({ "source": source }))), None);
     }
 }
 
 #[test]
 fn explore_and_plan_get_the_page() {
     let project = project();
-    let starts = |kind: &str| event(&project, "SubagentStart", ("agent_type", kind));
+    let starts = |kind: &str| project.event("SubagentStart", json!({ "agent_type": kind }));
     std::fs::remove_file(project.root().join("AGENTS.md")).unwrap();
     assert_eq!(project.hook(&starts("Explore")), None, "no AGENTS.md");
     project.write("AGENTS.md", "# Working here\n\n<!-- four-loops:page: a page without its end -->\n");
@@ -391,7 +419,7 @@ fn explore_and_plan_get_the_page() {
 fn an_unknown_event_or_a_broken_input_never_gives_status_2() {
     let project = project();
     for name in ["PostToolUse", "Stop", "SomethingNew"] {
-        assert_eq!(project.hook(&event(&project, name, ("tool_name", "Edit"))), None, "{name}");
+        assert_eq!(project.hook(&project.event(name, json!({ "tool_name": "Edit" }))), None, "{name}");
     }
     let odd = [
         project.call("Read", json!({ "file_path": project.root().join("src/run/CONCEPT.md") })),

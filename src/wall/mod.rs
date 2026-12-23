@@ -205,14 +205,18 @@ impl Walls {
         }
     }
 
+    /// Whether this is the folder of a concept, that of the synchronizations or the shared one.
+    pub fn declares(&self, folder: &Path) -> bool {
+        self.concepts.contains(folder) || folder == self.syncs || folder == self.shared
+    }
+
     /// The folder whose code a file is while it lies beside it: `src/run/` for `src/run.rs`, and for
     /// `gallery/run.py` as long as `gallery/run/` holds no `__init__.py`, since Python then loads `run.py`.
     fn beside(&self, file: &Path) -> Option<PathBuf> {
         let language = Language::of(file).filter(|_| self.sources.contains(file))?;
         let folder = file.with_extension("");
-        let declared = self.concepts.contains(&folder) || folder == self.syncs || folder == self.shared;
         let package = language == Language::Python && self.sources.contains(&folder.join("__init__.py"));
-        (declared && !package).then_some(folder)
+        (self.declares(&folder) && !package).then_some(folder)
     }
 
     /// What a message calls a place.

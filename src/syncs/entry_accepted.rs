@@ -91,10 +91,10 @@ fn attended(project: &Project) -> Result<(), Stop> {
 }
 
 /// All that awaits the owner: the concepts that are gone, whose names are free once the owner ends their
-/// acceptance, then the others.
+/// acceptance, then the others; and those that would, did their entry read, to say why they cannot be accepted.
 fn waiting(project: &Project) -> Vec<Matter<'_>> {
-    let concepts = project.concepts.iter().filter(|found| found.awaits()).map(Matter::Concept);
-    project.gone.iter().map(Matter::Gone).chain(concepts).collect()
+    let concepts = project.concepts.iter().filter(|found| found.item.awaits(found.record()));
+    project.gone.iter().map(Matter::Gone).chain(concepts.map(Matter::Concept)).collect()
 }
 
 /// The concept that is gone under this name, or the one of this name or of this folder, in any case.
@@ -205,7 +205,7 @@ impl<'p> Matter<'p> {
                 format!("It changed since you accepted it on {since}: {}.\n{gone}", files.join(", "))
             }
         });
-        if let Some(id) = question_answered::open_about(project, found) {
+        if let Some((id, _)) = question_answered::open_about(project, found).next() {
             let open = format!(
                 "A question about it is open, {id}: answer it first, since your answer may change this text.\n"
             );
@@ -262,14 +262,16 @@ fn claims(project: &Project, found: &Found) -> Result<(String, String), String> 
     }
     let checked = Checked::of_claims(project, found);
     let findings: String = checked.findings.iter().map(|finding| format!("{finding}\n")).collect();
+    let broken = checked.claimed.iter().filter(|event| event.what == What::ClaimBroken);
+    let broken = broken.filter_map(|event| event.name.as_deref()).collect::<Vec<_>>().join(", ");
     let holds = match checked.status() {
         1 if checked.claims == NOT_CHECKED => return Err(format!("its claims do not read.\n{}", findings.trim_end())),
-        _ if !checked.broken.is_empty() => format!("Its claims do not all hold ({})", checked.broken.join(", ")),
+        _ if !broken.is_empty() => format!("Its claims do not all hold ({broken})"),
         0 => "Its claims hold".into(),
         3 => "Nobody knows whether its claims hold".into(),
         _ => "Something else is wrong with its claims".into(),
     };
-    let warned = if checked.status() == 0 && checked.broken.is_empty() { String::new() } else { format!("{holds}.\n") };
+    let warned = if checked.status() == 0 && broken.is_empty() { String::new() } else { format!("{holds}.\n") };
     Ok((format!("{holds}: {}.\n{findings}", checked.claims), warned))
 }
 
@@ -398,7 +400,8 @@ fn elsewhere(project: &Project) -> String {
     let waiting = kept_in_git::worktrees(&project.root).into_iter().filter_map(|root| {
         // Neither a bare repository nor a worktree without settings holds a project to read.
         let other = Project::read(&root).ok()?;
-        let names: Vec<&str> = waiting(&other).iter().map(Matter::name).collect();
+        let awaits = |matter: &&Matter| !matches!(matter, Matter::Concept(found) if !found.awaits());
+        let names: Vec<&str> = waiting(&other).iter().filter(awaits).map(Matter::name).collect();
         let command = terminal::command(&root, "accept");
         (!names.is_empty()).then(|| format!("In another worktree, {} awaits you: `{command}`\n", names.join(", ")))
     });

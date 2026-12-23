@@ -54,14 +54,8 @@ pub fn changes(root: &Path, checked: &Checked) {
             before.insert(event.subject(), event);
         }
     }
-    let mut found = BTreeMap::new();
-    let crossings = checked.crossings.iter().flatten();
-    // Two commands may state one claim: it breaks when either does.
-    for event in checked.claimed.iter().chain(crossings) {
-        if wrong(event) || !found.contains_key(&event.subject()) {
-            found.insert(event.subject(), event.clone());
-        }
-    }
+    let events = checked.claimed.iter().chain(checked.crossings.iter().flatten());
+    let mut found: BTreeMap<_, _> = events.map(|event| (event.subject(), event.clone())).collect();
     if checked.crossings.is_some() {
         for (subject, crossed) in before.iter().filter(|(_, event)| event.what == What::WallCrossed) {
             let Event { file, line, name, concept, .. } = (*crossed).clone();

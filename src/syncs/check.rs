@@ -1,7 +1,7 @@
 //! `four-loops check`: all that is wrong with a project's concepts, as `docs/reference/commands.md` says
 //! it. It writes nothing in the project's tree.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::path::Path;
 
@@ -15,6 +15,7 @@ use crate::acceptance::{self, Standing};
 use crate::claim::{self, Failure};
 use crate::journal::{Event, What};
 use crate::question::Question;
+use crate::shared::file;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Level {
@@ -57,14 +58,12 @@ pub struct Checked {
     pub claims: String,
     /// The line on the walls, without its `walls: `.
     pub walls: String,
-    /// The names of the claims that break, asked of the owner or not.
-    pub broken: Vec<String>,
     /// The number of concepts of which some claim has no verdict.
     pub undecided: usize,
     /// The commands by which the owner answers what awaits them, in the order in which to run them. The first is
     /// whole; the other runs where it left them.
     pub commands: Vec<String>,
-    /// What the journal is to say of each claim with a verdict, if that is a change.
+    /// That each claim with a verdict breaks, or that it holds: the journal is to say so, if that is a change.
     pub claimed: Vec<Event>,
     /// The same for each import that crosses a wall; none when the imports were not read.
     pub crossings: Option<Vec<Event>>,
@@ -127,8 +126,7 @@ impl Checked {
         }
     }
 
-    /// How each concept stands against what the owner accepted. An entry that does not read awaits nobody
-    /// yet: it is an error first.
+    /// How each concept stands against what the owner accepted.
     fn acceptances(&mut self, project: &Project) {
         for found in &project.concepts {
             if let Some(Err(reason)) = &found.accepted {
@@ -137,7 +135,7 @@ impl Checked {
                 self.found(Level::Error, "acceptance", message);
             }
         }
-        for found in project.concepts.iter().filter(|found| found.awaits() && found.entry.is_ok()) {
+        for found in project.concepts.iter().filter(|found| found.awaits()) {
             let (name, item) = (&found.name, &found.item);
             let within = |files: Vec<String>| {
                 files.iter().map(|file| format!("{}/{file}", found.folder)).collect::<Vec<_>>().join(", ")
@@ -158,8 +156,7 @@ impl Checked {
                 Ok(accepted) => (Level::Awaiting, format!("{name} is gone, accepted on {}", accepted.on)),
                 Err(reason) => {
                     // The name of a file that four-loops did not write may hold anything.
-                    let named = if acceptance::key(name) == *name { name.clone() } else { terminal::quoted(name) };
-                    let removes = format!("`four-loops accept {named}` removes it");
+                    let removes = format!("`four-loops accept {}` removes it", terminal::word(name));
                     (Level::Error, format!("{file} does not read: {reason}: {removes}"))
                 }
             };
@@ -205,7 +202,8 @@ impl Checked {
         if configuration.is_some() {
             // Another tool reads it, on a server: this check applies the walls by itself.
             let file = crate::wall::CONFIGURATION;
-            let message = format!("{file} is out of step with the entries: `four-loops page` writes it again");
+            let stale = || format!("{file} is out of step with the entries: `four-loops page` writes it again");
+            let message = file::unlinked(&project.root, file).err().unwrap_or_else(stale);
             self.found(Level::Note, "wall", message);
         }
         for crossing in &verified.crossings {
@@ -255,7 +253,7 @@ impl Checked {
     /// text; any other comes after.
     fn answered_by(&mut self, project: &Project) {
         let waiting = project.concepts.iter().filter(|found| found.awaits());
-        let before = waiting.filter_map(|found| question_answered::open_about(project, found)).min();
+        let before = waiting.flat_map(|found| question_answered::open_about(project, found)).map(|(id, _)| id).min();
         let owed = |question: &Question| matches!(question_answered::left(project, question), Left::Owner(_));
         let mut questions = project.questions.iter();
         let first = questions.find(|(_, question)| question.as_ref().is_ok_and(owed)).map(|(id, _)| id.as_str());
@@ -312,13 +310,9 @@ impl Checked {
             if let Some(claim) = &verdict.claim {
                 self.sentence(found, &format!("{place}: {}", claim_broken::name(verdict)), claim);
             }
-            self.claimed.extend(claim_broken::event(found, verdict));
             let (level, said) = match verdict.outcome {
                 claim::Outcome::Passed => continue,
-                claim::Outcome::Failed if verdict.claim.is_some() => {
-                    self.broken.push(claim_broken::name(verdict));
-                    claim_broken::told(project, found, verdict)
-                }
+                claim::Outcome::Failed if verdict.claim.is_some() => claim_broken::told(project, found, verdict),
                 outcome => {
                     let level = if outcome == claim::Outcome::Failed { Level::Error } else { Level::Note };
                     (level, format!("{}: {}: {}", verdict.kind.word(), verdict.subject, verdict.detail))
@@ -326,6 +320,9 @@ impl Checked {
             };
             self.found(level, "claim", format!("{place}: {said}"));
         }
+        let claims = report.verdicts.iter().filter(|verdict| verdict.claim.is_some()).map(claim_broken::name);
+        let stated = BTreeSet::from_iter(claims).into_iter().filter_map(|name| claim_broken::verdict(report, &name));
+        self.claimed.extend(stated.filter_map(|verdict| claim_broken::event(found, verdict)));
         for claim::Warning { line, column, message } in &report.warned {
             self.found(Level::Note, "claim", format!("{}:{line}:{column}: Alloy warns: {message}", item.path));
         }

@@ -30,7 +30,7 @@ the line `<!-- /four-loops:page -->`.
 | holds one marker without the other, or more than one pair | writes nothing, and names the line of the marker that is out of place; `check` gives an error |
 
 When a `CONCEPT.md` does not read, `four-loops page` writes nothing at all, and gives what is wrong with it.
-`check` then compares every line but that one's.
+`check` then compares every line but that one's, and every folder's file but its own.
 
 ## The opening
 
@@ -92,11 +92,12 @@ of two lines, a comment that says who wrote it and the import:
 A `CLAUDE.md` that somebody wrote keeps its text. It is in step when one of its lines is `@CONCEPT.md` and
 nothing else; `four-loops page` adds that line at the end of one that lacks it.
 
-A `CLAUDE.md` that is a link is never replaced, nor what it leads to written. Where it lacks the line, `four-loops page`
-writes nothing, and `check` gives an error, until a file stands in its place:
+A `CLAUDE.md` that is a link, or that lies below a folder that is one, is never replaced, nor what the link leads to
+written. Where it lacks the line, `four-loops page` writes nothing, and `check` gives an error that names the link, until
+a file or a folder stands in its place:
 
 ```text
-error: page: src/run/CLAUDE.md is a link, and lacks the line `@CONCEPT.md`: put a file in its place
+error: page: src/run/CLAUDE.md is a link, and it lacks what four-loops needs there. Put a file or a folder in its place
 ```
 
 ## Out of step
@@ -113,6 +114,10 @@ awaiting the owner: page: AGENTS.md is out of step with an entry that awaits the
 ```
 
 A concept whose entry awaits the owner, because it is new, only proposed, was edited in place or is gone, may put its own line and
-its folder's file out of step. That is said as awaiting the owner, and fails nothing. Anything else that is
-out of step is an error, which `four-loops page` mends. For a concept that awaits, a line edited by hand
-cannot be told from a line that waits, since only digests of the accepted text are kept.
+its folder's file out of step. That is said as awaiting the owner, and fails nothing; but one whose proposal does not
+read [awaits nobody](acceptance.md#how-a-concept-stands) yet. Anything else that is out of step is an error, which
+`four-loops page` mends. For a concept that awaits, a line edited by hand cannot be told from a line that waits, since
+only digests of the accepted text are kept.
+
+While a line of `check` names a link, `four-loops page` writes none of these files, whatever the other lines say, until a
+file or a folder stands in the link's place.
