@@ -83,6 +83,8 @@ They are dated. A correction says that it is one.
   theirs stood already, or that a word was taken, rightly and wrongly.
 - [What a second place costs](explanation/what-a-second-place-costs.md), 22 December 2026: the same change asked of a program in which an idea has two
   places, and of one in which it has one.
+- [Had it seen the original?](explanation/had-it-seen-the-original.md), 23 December 2026: what stood in an agent's context when it wrote a second type or
+  rule for an idea that had one, in the owner's real sessions.
 - [What sees a second place](explanation/what-sees-a-second-place.md), 23 December 2026: what a fresh reader finds of what an agent has decided twice, and
   what one sentence does just before the commit.
 - [Deep in long work](explanation/deep-in-long-work.md), 23 December 2026: whether agents still do what their owner said early, after long work on
