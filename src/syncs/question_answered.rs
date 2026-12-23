@@ -8,12 +8,12 @@ use super::agent_edits_entry::Answer as ToAgent;
 use super::command_line::Stop;
 use super::project::{self, Found, Project};
 use super::{claim_broken, recorded, terminal};
-use crate::acceptance::Standing;
-use crate::concept;
+use crate::acceptance::{self, Standing};
 use crate::journal::{Event, What};
 use crate::question::{self, Answer, Choice, Dialog, Question, Said};
 use crate::shared::day::today;
 use crate::shared::file;
+use crate::{claim, concept};
 
 /// What is still to follow from a question.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -326,9 +326,11 @@ fn follows(id: &str, question: &Question) -> String {
             "What follows: nothing, since the entry that the owner accepted says so already.\n".into()
         }
         (Some(sentence), _) => format!(
-            "What follows: an agent writes this sentence in the proposal of the entry, `CONCEPT.proposed.md`, and the \
-             claim that states it in `CONCEPT.proposed.als`, for the owner to accept:\n\n  {sentence}\n\n\
-             `four-loops check` keeps a note until an entry holds it.\n"
+            "What follows: an agent writes this sentence in the proposal of the entry, `{}`, and the claim that \
+             states it in `{}`, for the owner to accept:\n\n  {sentence}\n\n\
+             `four-loops check` keeps a note until an entry holds it.\n",
+            acceptance::proposal_of(concept::FILE),
+            acceptance::proposal_of(claim::FILE)
         ),
     }
 }
