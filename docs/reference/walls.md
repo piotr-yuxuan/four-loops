@@ -146,5 +146,6 @@ lies in its own. A concept whose code still lies beside its folder is forbidden 
 ## Out of step
 
 `four-loops check` compares that file with what `four-loops page` would write, and a difference is a note, which fails
-nothing. `four-loops page` writes the file again, and so does each acceptance. Until then, the server judges by the former
-walls or, once a package has another name, fails without a word of four-loops.
+nothing. `four-loops page` writes the file again, and so does each acceptance, but not through a link, which the note then
+names. Until then, the server judges by the former walls or, once a package has another name, fails without a word of
+four-loops.

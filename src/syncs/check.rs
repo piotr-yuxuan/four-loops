@@ -15,6 +15,7 @@ use crate::acceptance::{self, Standing};
 use crate::claim::{self, Failure};
 use crate::journal::{Event, What};
 use crate::question::Question;
+use crate::shared::file;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Level {
@@ -205,7 +206,8 @@ impl Checked {
         if configuration.is_some() {
             // Another tool reads it, on a server: this check applies the walls by itself.
             let file = crate::wall::CONFIGURATION;
-            let message = format!("{file} is out of step with the entries: `four-loops page` writes it again");
+            let stale = || format!("{file} is out of step with the entries: `four-loops page` writes it again");
+            let message = file::unlinked(&project.root, file).err().unwrap_or_else(stale);
             self.found(Level::Note, "wall", message);
         }
         for crossing in &verified.crossings {

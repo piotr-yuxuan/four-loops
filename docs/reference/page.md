@@ -92,11 +92,12 @@ of two lines, a comment that says who wrote it and the import:
 A `CLAUDE.md` that somebody wrote keeps its text. It is in step when one of its lines is `@CONCEPT.md` and
 nothing else; `four-loops page` adds that line at the end of one that lacks it.
 
-A `CLAUDE.md` that is a link is never replaced, nor what it leads to written. Where it lacks the line, `four-loops page`
-writes nothing, and `check` gives an error, until a file stands in its place:
+A `CLAUDE.md` that is a link, or that lies below a folder that is one, is never replaced, nor what the link leads to
+written. Where it lacks the line, `four-loops page` writes nothing, and `check` gives an error that names the link, until
+a file or a folder stands in its place:
 
 ```text
-error: page: src/run/CLAUDE.md is a link, and lacks the line `@CONCEPT.md`: put a file in its place
+error: page: src/run/CLAUDE.md is a link, and it lacks what four-loops needs there. Put a file or a folder in its place
 ```
 
 ## Out of step

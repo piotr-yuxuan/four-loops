@@ -49,6 +49,9 @@ fn awaiting(file: &str) -> String {
     )
 }
 
+/// What is said of a link on the way to a file that is to be written, after its path.
+const LINKED: &str = "is a link, and it lacks what four-loops needs there. Put a file or a folder in its place";
+
 /// Replaces a text that a file of the project holds.
 fn edit(project: &Project, file: &str, from: &str, to: &str) {
     let text = project.read(file);
@@ -150,7 +153,7 @@ fn a_link_that_the_page_cannot_be_written_through_stops_page_and_fails_the_check
     for (link, to, reason) in [
         (HOST, ours.to_str().unwrap(), "is a link out of the project: put a file in its place"),
         (HOST, "nowhere.md", "is a link out of the project: put a file in its place"),
-        (FOLDER_FILE, "AGENTS.md", "is a link, and lacks the line `@CONCEPT.md`: put a file in its place"),
+        (FOLDER_FILE, "AGENTS.md", LINKED),
     ] {
         let project = accepted();
         project.write("src/shelf/AGENTS.md", "Mind the books.\n");
@@ -170,6 +173,18 @@ fn a_link_that_the_page_cannot_be_written_through_stops_page_and_fails_the_check
         assert_eq!(std::fs::read_to_string(&ours).unwrap(), "Ours.\n");
         assert!(!project.root().join("src/loan/CLAUDE.md").exists(), "nothing at all is written");
     }
+}
+
+#[test]
+fn a_folder_that_is_a_link_stops_page_and_fails_the_check() {
+    let project = accepted();
+    project.shell("mv src code && ln -s code src").lines(0);
+    assert_eq!(said(&project, 0), Vec::<String>::new(), "nothing is to be written through it");
+    remove(&project, FOLDER_FILE);
+    let reason = format!("src {LINKED}");
+    assert_eq!(said(&project, 1), [format!("error: page: {reason}")]);
+    let run = project.run(&["page"], "");
+    assert_eq!((run.code(), run.stderr()), (1, format!("error: nothing is written: {reason}\n")));
 }
 
 #[test]

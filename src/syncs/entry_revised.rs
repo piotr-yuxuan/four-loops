@@ -91,14 +91,8 @@ pub fn pages(project: &Project) -> Result<Vec<OutOfStep>, Stop> {
         let file = format!("{}/{}", found.folder, page::FOLDER_FILE);
         let written = project.text(&file)?.unwrap_or_default();
         let text = page::folder_file(concept::FILE, &written);
-        if text != written && project.root.join(&file).is_symlink() {
-            // What it leads to may serve others, and a file in its place would part from that unseen.
-            return Err(Stop::Refused(format!(
-                "{file} is a link, and lacks the line `@{}`: put a file in its place",
-                concept::FILE
-            )));
-        }
         if text != written {
+            file::unlinked(&project.root, &file).map_err(Stop::Refused)?;
             files.push(OutOfStep { file, text, awaits: revised(found) });
         }
     }

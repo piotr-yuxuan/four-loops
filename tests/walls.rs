@@ -268,8 +268,9 @@ fn a_configuration_reached_through_a_link_is_not_written() {
         let (ours, edited) = (format!("ours/{file}"), "# Written by hand\n");
         project.write(&ours, edited);
         std::fs::remove_file(project.root().join("src/gallery/run/CLAUDE.md")).unwrap();
-        assert_eq!(said(&project, 1)[0], STALE);
         let refusal = format!("{link} is a link, and it lacks what four-loops needs there.");
+        let note = &said(&project, 1)[0];
+        assert!(note.starts_with(&format!("note: wall: {refusal}")), "{note}");
         let page = project.run(&["page"], "");
         assert_eq!((page.code(), page.stdout()), (1, String::new()));
         assert!(page.stderr().starts_with(&format!("error: nothing is written: {refusal}")), "{}", page.stderr());
