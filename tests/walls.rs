@@ -125,14 +125,15 @@ fn python_code_beside_its_folder_is_noted_and_does_not_fail() {
     assert_eq!(found.len(), 3, "a note for each file, then the counts: {found:#?}");
 }
 
-/// The folders of the synchronizations and of the shared values, beside that of the concepts and not below it.
+/// The folders of the synchronizations and of the shared values, beside that of the concepts and not below it. What lies
+/// beside that one is read as well, `src/ideas.rs`, and has no concept's folder to go to.
 #[test]
 fn code_beside_a_folder_of_the_settings_is_noted_wherever_that_lies() {
     let project = Project::new();
     project.configure("");
     project.write("four-loops.toml", "concepts = \"src/ideas\"\nsyncs = \"src/syncs\"\nshared = \"src/shared\"\n");
     project.write("src/main.rs", "mod ideas;\nmod shared;\nmod syncs;\n");
-    project.write("src/ideas/mod.rs", "pub mod run;\n");
+    project.write("src/ideas.rs", "pub mod run;\n");
     project.write("src/ideas/run/mod.rs", "pub struct Outcome;\n");
     project.write("src/ideas/run/CONCEPT.md", &entry("Run"));
     for folder in ["shared", "syncs"] {
