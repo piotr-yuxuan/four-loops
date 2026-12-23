@@ -251,12 +251,16 @@ impl Project {
     /// the sources that git sees.
     pub fn walls(&self) -> Result<Walls, String> {
         let files = file::below(&self.root)?;
-        let files = files.iter().filter_map(|file| file.strip_prefix(&self.root).ok().map(Path::to_owned));
+        Ok(self.walls_with(files.iter().filter_map(|file| file.strip_prefix(&self.root).ok().map(Path::to_owned))))
+    }
+
+    /// The same walls, in a project with these sources, each a path from the root.
+    pub fn walls_with(&self, sources: impl IntoIterator<Item = PathBuf>) -> Walls {
         let folders = |proposed: bool| {
             let concepts = self.concepts.iter().filter(move |found| found.written.is_none() == proposed);
             concepts.map(|found| PathBuf::from(&found.folder))
         };
-        Ok(Walls::declare(folders(false), &self.settings.syncs, &self.settings.shared, files).proposing(folders(true)))
+        Walls::declare(folders(false), &self.settings.syncs, &self.settings.shared, sources).proposing(folders(true))
     }
 
     /// The sources of its walls that are to be read, each by its path from the root, with its text.

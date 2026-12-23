@@ -2,7 +2,7 @@
 //! the result of the edit that adds the name. The journal keeps what it asked and each remark. `docs/reference/advice.md` says what it is told, which never
 //! decides anything.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use super::command_line::Stop;
 use super::project::{self, Project, Settings};
@@ -12,7 +12,7 @@ use crate::concept;
 use crate::journal::{Event, What};
 use crate::shared::path;
 use crate::shared::source::{Language, Name, is_test};
-use crate::wall::{self, Walls};
+use crate::wall;
 
 /// Answers an agent that asks a word or a phrase before it names something; without a word, lists every name of the
 /// code.
@@ -68,9 +68,8 @@ pub fn edited(file: &Path, before: &str, given: &Event) -> Option<String> {
     // Python loads the file beside a folder only while that is no package.
     let package = place.with_extension("").join("__init__.py");
     let sources = [Some(place.to_owned()), root.join(&package).exists().then_some(package)];
-    let folders = items.iter().map(|item| PathBuf::from(&item.folder));
     let Settings { syncs, shared, .. } = &project.settings;
-    let lies = Walls::declare(folders, syncs, shared, sources.into_iter().flatten()).moved(place);
+    let lies = project.walls_with(sources.into_iter().flatten()).moved(place);
     let place = match (item(&items, &lies), lies) {
         (Some(item), _) => advice::Place::Item(&item.name),
         (None, wall::Place::Synchronizations) => advice::Place::Synchronizations,

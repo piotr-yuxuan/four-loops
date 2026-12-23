@@ -96,6 +96,16 @@ fn an_owned_word_is_told_where_its_folder_is_not() {
     assert!(written(&project, "src/run.py", outcome).is_some());
 }
 
+/// The nearest folder of a concept is where a file lies, whether its entry reads or not.
+#[test]
+fn a_folder_whose_entry_does_not_read_is_not_that_of_the_concept_above_it() {
+    let project = project();
+    project.write("src/run/deep/CONCEPT.md", "# Deep\n");
+    let given = written(&project, "src/run/deep/ending.py", "class ImportOutcome: pass\n").unwrap_or_default();
+    let given = given.replace("src/run/deep/ending.py", SESSION);
+    assert!(PAGE.contains(&format!("```text\n{given}\n```")), "{given}");
+}
+
 /// Nobody can tell which names an edit added without the text before it, or the one after.
 #[test]
 fn an_edit_whose_texts_are_not_known_is_silent() {
