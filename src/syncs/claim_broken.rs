@@ -64,7 +64,7 @@ pub fn known(project: &Project, named: &str) -> Result<Known, Stop> {
         let reason = format!("{}: {subject}: {detail}", kind.word());
         return Err(Stop::Refused(format!("nobody knows whether {named} breaks: {reason}")));
     }
-    let verdict = verdict(&report, label).ok_or_else(none)?;
+    let verdict = verdict(&report, label).filter(|verdict| verdict.subject == label).ok_or_else(none)?;
     // Each line is a paragraph, which a dialog keeps apart from the next.
     let case = case(verdict).map(|case| [vec![breaks(verdict)], case].concat().join("\n\n"));
     let endings = ENDINGS.map(|happens| Ending { happens: happens.into(), says: None });

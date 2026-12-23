@@ -952,10 +952,16 @@ fn what_has_no_case_or_no_name_is_told_so() {
             ]
         );
     }
-    let unnamed = told(&project("sig A {}\ncheck { some A }\n", ""), 1);
+    let project = project("sig A {}\ncheck { some A }\n", "");
+    let unnamed = told(&project, 1);
     assert!(unnamed.contains(&"error: claim: src/shelf/CONCEPT.als:2: a `check` without a name breaks".to_owned()));
     let last = "  name it, as `check <name> { ... }`, to put it to the owner as a question";
     assert_eq!(unnamed.last().unwrap(), last);
+    // Neither these words nor Alloy's own label are a name to ask by.
+    for label in ["a `check` without a name", "check$1"] {
+        let ask = project.run(&["question", "ask", "why", "--claim", &format!("shelf.{label}")], "");
+        assert_eq!(ask.code(), 2, "{label}: {}{}", ask.stdout(), ask.stderr());
+    }
 }
 
 /// The story of the reference, at a scope that is too small for its three moments: the case that the solver could
