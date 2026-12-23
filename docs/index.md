@@ -81,6 +81,8 @@ They are dated. A correction says that it is one.
   looked into its folder, and how often what four-loops says of a name is right.
 - [What an agent does with a hint](explanation/what-an-agent-does-with-a-hint.md), 22 December 2026: real agents told that a type like
   theirs stood already, or that a word was taken, rightly and wrongly.
+- [Does code laid out by concept help?](explanation/laid-out-by-concept.md), 23 December 2026: what a folder for each concept brings together in a real
+  program, by a count, and the same requests given to agents in both layouts.
 - [What a second place costs](explanation/what-a-second-place-costs.md), 22 December 2026: the same change asked of a program in which an idea has two
   places, and of one in which it has one.
 - [The measurements behind running Alloy fast](explanation/alloy-measurements.md), from 26 November 2026.
