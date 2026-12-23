@@ -128,8 +128,7 @@ impl Checked {
         }
     }
 
-    /// How each concept stands against what the owner accepted. An entry that does not read awaits nobody
-    /// yet: it is an error first.
+    /// How each concept stands against what the owner accepted.
     fn acceptances(&mut self, project: &Project) {
         for found in &project.concepts {
             if let Some(Err(reason)) = &found.accepted {
@@ -138,7 +137,7 @@ impl Checked {
                 self.found(Level::Error, "acceptance", message);
             }
         }
-        for found in project.concepts.iter().filter(|found| found.awaits() && found.entry.is_ok()) {
+        for found in project.concepts.iter().filter(|found| found.awaits()) {
             let (name, item) = (&found.name, &found.item);
             let within = |files: Vec<String>| {
                 files.iter().map(|file| format!("{}/{file}", found.folder)).collect::<Vec<_>>().join(", ")

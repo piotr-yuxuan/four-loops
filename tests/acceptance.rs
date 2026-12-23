@@ -402,6 +402,18 @@ fn a_question_about_a_concept_comes_before_its_acceptance() {
     assert!(last.ends_with(" && four-loops accept`, then `four-loops question answer a-library`"), "{last}");
 }
 
+#[test]
+fn a_question_about_an_entry_that_does_not_read_comes_in_its_turn() {
+    let project = accepted();
+    for (id, about) in [("a-library", "Library"), ("b-loan", "src/loan")] {
+        let asked = common::QUESTION.replace("about = \"Shelf\"", &format!("about = \"{about}\""));
+        assert_eq!(project.run(&["question", "ask", id], &asked).code(), 0);
+    }
+    let last = |status| project.check(status).pop().unwrap();
+    project.write("src/loan/CONCEPT.md", "# Loan\n");
+    assert!(last(1).ends_with(" && four-loops question answer a-library`"), "{}", last(1));
+}
+
 /// The case met on 22 December 2026: a question left open for good, which would hide that a text awaits.
 #[test]
 fn the_last_line_gives_the_question_then_the_acceptance() {
@@ -872,6 +884,18 @@ fn accept_names_the_worktree_where_something_awaits() {
     // Without its link to the repository, a folder is no worktree any more, and git is to prune it.
     std::fs::remove_file(project.root().join(".worktree/busy/.git")).unwrap();
     assert_eq!(accept(&project, &[], "yes").stdout(), nothing);
+}
+
+#[test]
+fn an_entry_that_does_not_read_awaits_nobody_in_another_worktree() {
+    let mut project = accepted();
+    project.git(&["worktree", "add", "-q", ".worktree/busy"]);
+    project.write(".worktree/busy/src/loan/CONCEPT.md", "# Loan\n");
+    assert_eq!(accept(&project, &[], "yes").stdout(), "Nothing awaits you here.\n");
+    project.within.push(".worktree/busy");
+    let there = project.at_terminal(&["accept"], "", &[]);
+    assert_eq!(there.code(), 1, "{}", there.stdout());
+    assert!(there.stdout().contains("\nsrc/loan/CONCEPT.md:1: no section \"Purpose\"\n"), "{}", there.stdout());
 }
 
 /// The line is run as the owner would, while another file is staged.

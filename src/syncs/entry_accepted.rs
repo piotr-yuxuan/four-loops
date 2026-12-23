@@ -91,10 +91,10 @@ fn attended(project: &Project) -> Result<(), Stop> {
 }
 
 /// All that awaits the owner: the concepts that are gone, whose names are free once the owner ends their
-/// acceptance, then the others.
+/// acceptance, then the others; and with these, to say why it cannot be accepted, each whose entry does not read.
 fn waiting(project: &Project) -> Vec<Matter<'_>> {
-    let concepts = project.concepts.iter().filter(|found| found.awaits()).map(Matter::Concept);
-    project.gone.iter().map(Matter::Gone).chain(concepts).collect()
+    let concepts = project.concepts.iter().filter(|found| found.awaits() || found.entry.is_err());
+    project.gone.iter().map(Matter::Gone).chain(concepts.map(Matter::Concept)).collect()
 }
 
 /// The concept that is gone under this name, or the one of this name or of this folder, in any case.
@@ -398,7 +398,8 @@ fn elsewhere(project: &Project) -> String {
     let waiting = kept_in_git::worktrees(&project.root).into_iter().filter_map(|root| {
         // Neither a bare repository nor a worktree without settings holds a project to read.
         let other = Project::read(&root).ok()?;
-        let names: Vec<&str> = waiting(&other).iter().map(Matter::name).collect();
+        let awaits = |matter: &&Matter| !matches!(matter, Matter::Concept(found) if !found.awaits());
+        let names: Vec<&str> = waiting(&other).iter().filter(awaits).map(Matter::name).collect();
         let command = terminal::command(&root, "accept");
         (!names.is_empty()).then(|| format!("In another worktree, {} awaits you: `{command}`\n", names.join(", ")))
     });

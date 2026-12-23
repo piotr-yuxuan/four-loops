@@ -93,9 +93,9 @@ impl Found {
     }
 
     /// Whether the owner has something to say of the concept: a proposal, or files that are not as they
-    /// last accepted them.
+    /// last accepted them. An entry that does not read awaits nobody yet: it is an error first.
     pub fn awaits(&self) -> bool {
-        self.item.awaits(self.record())
+        self.entry.is_ok() && self.item.awaits(self.record())
     }
 
     fn record(&self) -> Option<&Acceptance> {
