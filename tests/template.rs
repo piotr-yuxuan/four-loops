@@ -161,16 +161,10 @@ fn a_new_python_project_passes_and_checks() {
 /// Each of these names would shadow what the example's own tests use, or be no name in a `use` or an `import`.
 #[test]
 fn a_name_that_the_language_keeps_still_gives_a_project_that_passes_its_tests() {
-    let python = "PYTHONPATH=src python3 -m unittest discover -s tests 2>&1";
-    for (language, folder, tests) in [
-        ("rust", "test", "cargo test 2>&1"),
-        ("rust", "Type", "cargo test 2>&1"),
-        ("python", "async", python),
-        ("python", "types", python),
-    ] {
+    for (language, folder) in [("rust", "test"), ("rust", "Type"), ("python", "async"), ("python", "types")] {
         let project = Project::new();
         at(&project, folder, &format!("four-loops init {language}")).lines(0);
-        let run = at(&project, folder, tests);
+        let run = at(&project, folder, "make test 2>&1");
         assert_eq!(run.code(), 0, "{language}, {folder}: {}", run.stdout());
     }
 }
