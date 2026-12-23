@@ -163,11 +163,11 @@ impl Settings {
         Ok(settings)
     }
 
-    /// Whether a file, a path from the root, is a source of the project's: in one of these folders, and in a
-    /// language that is read.
+    /// Whether a file, a path from the root, is a source of the project's: in one of these folders, or beside it as
+    /// `src/syncs.rs` is, and in a language that is read.
     pub fn reads(&self, file: &Path) -> bool {
         let folders = [&self.concepts, &self.syncs, &self.shared];
-        Language::of(file).is_some() && folders.iter().any(|folder| file.starts_with(folder))
+        Language::of(file).is_some() && folders.iter().any(|folder| file.with_extension("").starts_with(folder))
     }
 }
 

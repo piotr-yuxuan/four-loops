@@ -139,6 +139,18 @@ fn what_is_no_source_of_the_project_is_silent() {
     assert_eq!(written(&project, SESSION, &format!("{BEFORE}\n\n{PYTHON}")), None, "moved");
 }
 
+/// Such as `src/syncs.py` where the concepts lie in `src/ideas/`: the walls read it, and so does the hook.
+#[test]
+fn code_beside_a_folder_of_the_settings_is_told_wherever_that_lies() {
+    let project = project();
+    project.write("four-loops.toml", "concepts = \"src\"\nsyncs = \"syncs\"\nshared = \"shared\"\n");
+    let remark = example().lines().next().unwrap().to_owned();
+    for file in ["syncs.py", "shared.py"] {
+        let given = written(&project, file, PYTHON).unwrap_or_default();
+        assert!(given.starts_with(&remark.replace(SESSION, file)), "{file}: {given}");
+    }
+}
+
 #[test]
 fn a_project_without_settings_is_told_nothing_of_its_names() {
     let project = project();

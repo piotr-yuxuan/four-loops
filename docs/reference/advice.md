@@ -16,9 +16,9 @@ Which sources are read depends on who asks:
 
 - [`four-loops ask`](#asking) reads every one that git sees in the project, wherever it lies: a project may keep its
   concepts in one of its layers and hold names of theirs in the others, or in a script.
-- [The hook](hook.md) speaks of an edit below the folders of the settings, `concepts`, `syncs` and `shared`, which are
-  also those that [the walls](walls.md#the-counts) read. It does not ask git: an edit of a file there that git ignores,
-  such as generated code, is told of its names all the same.
+- [The hook](hook.md) speaks of an edit below the folders of the settings, `concepts`, `syncs` and `shared`, or beside
+  one of them: of the files that [the walls](walls.md#the-counts) read. It does not ask git: an edit of a file there that
+  git ignores, such as generated code, is told of its names all the same.
 
 | Language | Types | Others |
 |---|---|---|

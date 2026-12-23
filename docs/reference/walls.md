@@ -126,9 +126,9 @@ So a flat project comes under its walls one concept at a time.
 ```
 
 The files are the sources in Rust and in Python that git sees below the folders of the settings,
-`concepts`, `syncs` and `shared`. The imports are those that lead inside the project. The last number is
-that of the files that lie elsewhere: neither in a concept's folder, nor in the synchronizations' or the
-shared one.
+`concepts`, `syncs` and `shared`, or [beside one of them](#code-beside-its-folder), as `src/syncs.rs` is. The imports
+are those that lead inside the project. The last number is that of the files that lie elsewhere: neither in a concept's
+folder, nor in the synchronizations' or the shared one.
 
 ## The walls on a server without four-loops
 
