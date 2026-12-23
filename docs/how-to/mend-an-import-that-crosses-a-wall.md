@@ -2,7 +2,8 @@
 
 No concept's folder may import another's. When one does, `four-loops check` fails and names the import.
 This guide mends it. There are three cases, by what was imported: a reaction, a name, or a value with a
-meaning.
+meaning. Two more are told after them: an import that stands in [a test](#a-test), and [a type that most of a concept
+takes](#a-type-that-most-of-a-concept-takes).
 
 The example is a small program that imports folders of pictures and puts them in albums. It has three
 concepts: *Importing*; *Album*; and *Run*, which carries out a piece of work and says how it ended.
@@ -185,8 +186,36 @@ pub fn last_import(folder: &str, run: &Run) -> String {
 If the concept needs so much of the other's value that no plain text or number will do, the function is
 probably in the wrong folder. Move it whole into the synchronizations.
 
-One function or two may go so. If most of the concept would have to, stop, and ask the owner: the edge between the two
-concepts is in the wrong place, and no move of code mends that.
+One function or two may go so. If most of the concept would have to, no move of code mends that: see [the last
+case](#a-type-that-most-of-a-concept-takes).
+
+## A test
+
+Test code counts as any other. Ask what the test needs of the other concept:
+
+- **a helper that knows no concept**, such as one that writes a scratch folder: move it to the shared folder, in Rust under
+  `#[cfg(test)]`;
+- **a value of the other concept, to try this one with**: since the mending above, this concept takes a plain text, a
+  number or a list. Write that value in the test;
+- **both concepts at work**: then it tests what ties them. Move it to the foot of that synchronization's file, or to the
+  project's `tests/`.
+
+## A type that most of a concept takes
+
+*Importing* takes the `Outcome` of a run in one function. Suppose that *Report* took it in nine functions out of ten. Handing
+over a text nine times would only hide that *Report* is about runs.
+
+Do not count imports to see this, since one `use` may stand above seventeen lines that need it. Count the functions that
+name the type in what they take or give. Where they are most of the concept, stop, move nothing, and put the edge to the
+owner, with that count. There are three ways out, and each changes what a concept means:
+
+- the two are one concept, and their folders become one;
+- the type is what the first concept is about, and the edge between them moves: the type, or the functions, change sides;
+- the first concept does its work on anything of a certain kind, and its entry says so under *Generic over*. It then takes any
+  such thing, and a synchronization gives it runs.
+
+Never move a type with a meaning to the shared folder to be rid of the errors. The check would pass, and the concept that
+owned it would be an entry without code.
 
 ## Check again
 

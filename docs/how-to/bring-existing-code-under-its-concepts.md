@@ -45,12 +45,13 @@ folder. Code that belongs to no concept, such as `main.rs`, stays where it is.
 
 ## Move it
 
-Move the file with git, so that its history follows. Neither its text nor any import of it has to
-change, since `crate::run` still leads there:
+Move the file with git, so that its history follows. No import of it has to change, since `crate::run` still leads
+there, and nor has its text, but for a path that it gives as text, such as `include_str!("../tests/a.sql")`: that one leads
+from the file's folder. Another file may name this one so too, often in a test. So build the tests as well:
 
 ```console
 $ git mv src/run.rs src/run/mod.rs
-$ cargo build
+$ cargo check --all-targets
 ```
 
 Now check:
@@ -106,9 +107,14 @@ walls: 6 files and 4 imports read, 1 file in no concept's folder
 passed
 ```
 
-Put the move and the mending in one commit, so that each commit passes the check. If there are too many
-crossings for one sitting, put the file back with git, mend them while it still lies beside its folder,
-and move it last. Nothing fails in the meantime, and the number in the note goes down.
+With two crossings, put the move and the mending in one commit, so that each commit passes the check. With more, put the
+file back with git, mend them while it still lies beside its folder, in commits of their own, and move it last, in a
+commit that changes nothing else. Nothing fails in the meantime, and the number in the note goes down. The file's
+history is safe too: git follows a file that moved only while about half of it stays the same.
+
+The number counts what the file imports, and not what imports it. A concept that has moved may import one that still lies
+beside its folder, and the check says nothing of it until that one moves too. So look in the folder that you have
+finished for each `crate::` that leads to another concept.
 
 ## Know when you are done
 
