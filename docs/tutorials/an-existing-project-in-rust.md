@@ -593,7 +593,7 @@ It has no claims.
 You have not accepted it yet.
 This is its whole text.
 ...
-`yes` accepts it, with words after it if you like. Anything else changes nothing.
+`yes` accepts it, with words after it if you like. Anything else changes nothing. Ctrl-D stops here, and keeps what you accepted.
 > yes
 Accepted: Importing.
 

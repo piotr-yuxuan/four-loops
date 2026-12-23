@@ -355,6 +355,14 @@ fn accept_says_first_whether_the_claims_hold() {
         let (claims, text) = (screen.find(said), screen.find("## Purpose"));
         assert!(claims.is_some() && claims < text, "{said}\n{screen}");
         assert_eq!(screen.contains(": Placed breaks"), line == "yes", "{screen}");
+        // The text may fill several screens: what speaks against a `yes` stands again above the line that they type.
+        let last = screen.rsplit_once("## What it is not").expect("the whole entry").1;
+        assert_eq!(
+            last.contains("\nIts claims do not all hold (Placed).\n`yes` accepts it"),
+            line == "yes",
+            "{screen}"
+        );
+        assert!(!last.contains("Its claims hold"), "{screen}");
     }
     assert_eq!(project.read("src/shelf/CONCEPT.als"), claims, "accepted, though a claim breaks");
     assert!(project.read(RECORD).contains("\"CONCEPT.als\" = \"sha256:"));
@@ -419,7 +427,12 @@ fn accept_says_that_a_question_about_the_concept_is_open() {
     let open = "A question about it is open, one-shelf: answer it first, since your answer may change this text.\n";
     let (loan, shelf) = screen.split_once("Shelf, in src/shelf/").expect("Loan comes first");
     assert!(!loan.contains("A question about it"), "{screen}");
-    assert!(shelf.find(open).is_some_and(|open| open < shelf.find("---- CONCEPT.md").unwrap()), "{screen}");
+    let (before, text) = shelf.split_once("---- CONCEPT.md").expect("its lines");
+    assert!(before.contains(open), "{screen}");
+    assert!(text.contains(&format!("\n{open}`yes` accepts it, `no` declines the proposal")), "said again: {screen}");
+    // While another concept waits, the owner reads how to stop.
+    let stop = "Ctrl-D stops here, and keeps what you accepted.";
+    assert!(loan.contains(stop) && !shelf.contains(stop), "{screen}");
     project.ok(&["question", "answer", "one-shelf", "--choice", "2"]);
     assert!(!accept(&project, &["shelf"], "yes").stdout().contains("A question about it"));
 }
@@ -511,7 +524,7 @@ fn a_mark_of_the_claims_that_moves_shows_the_whole_text_after_the_lines() {
         project.write("src/shelf/CONCEPT.proposed.als", &proposed);
         let screen = accept(&project, &[], "").stdout();
         assert_eq!(screen.contains(&proposed), whole, "{screen}");
-        assert!(screen.contains("\n---- CONCEPT.als\n"), "{screen}");
+        assert!(screen.contains("\n---- CONCEPT.als, for the solver: you need not read it\n"), "{screen}");
     }
 }
 
@@ -524,8 +537,9 @@ fn a_changed_line_of_the_claims_stands_under_the_last_one_that_is_not_indented()
     accept(&project, &[], "yes");
     project.write("src/shelf/CONCEPT.proposed.als", &claims.replace("some Shelf", "one Shelf"));
     let screen = accept(&project, &[], "").stdout();
-    let shown = "\n---- CONCEPT.als\n  assert Placed {\n-   some Shelf\n+   one Shelf\n\n";
-    assert!(screen.contains(shown), "{screen}");
+    let heading = "---- CONCEPT.als, for the solver: you need not read it";
+    let shown = format!("\n{heading}\n  assert Placed {{\n-   some Shelf\n+   one Shelf\n\n");
+    assert!(screen.contains(&shown), "{screen}");
 }
 
 #[test]

@@ -142,7 +142,7 @@ Its claims hold: 14 of 14 checks passed in ...
 You have not accepted it yet.
 This is its whole text.
 
----- CONCEPT.als
+---- CONCEPT.als, for the solver: you need not read it
 -- Run: the sentences of CONCEPT.md, each stated so that it can break.
 ...
 -- "A run ends once."
