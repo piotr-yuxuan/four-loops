@@ -175,6 +175,21 @@ fn a_link_that_the_page_cannot_be_written_through_stops_page_and_fails_the_check
     }
 }
 
+/// `docs/reference/acceptance.md`: an entry that does not read awaits nobody until it is mended.
+#[test]
+fn what_an_entry_that_does_not_read_puts_out_of_step_awaits_nobody() {
+    let project = accepted();
+    project.write("src/photo/CONCEPT.md", "# Photo\n");
+    assert_eq!(said(&project, 1), Vec::<String>::new(), "neither `accept` nor `page` would mend it");
+    project.write("src/photo/CONCEPT.md", &entry("Photo"));
+    assert_eq!(said(&project, 0), [awaiting(HOST), awaiting("src/photo/CLAUDE.md")]);
+    // Where the proposal alone does not read, `page` goes by the entry that it is to replace.
+    project.write("src/photo/CONCEPT.proposed.md", "# Photo\n");
+    assert_eq!(said(&project, 1), [stale(HOST), stale("src/photo/CLAUDE.md")]);
+    project.ok(&["page"]);
+    assert_eq!(said(&project, 1), Vec::<String>::new());
+}
+
 #[test]
 fn a_folder_that_is_a_link_stops_page_and_fails_the_check() {
     let project = accepted();

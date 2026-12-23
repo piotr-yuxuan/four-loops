@@ -73,9 +73,11 @@ fn two_concepts_of_one_name_are_an_error() {
 #[test]
 fn a_folder_with_a_proposal_alone_is_a_concept_too() {
     let project = project(&[("src/shelf/CONCEPT.proposed.md", "# Shelf\n")]);
+    project.ok(&["page"]);
     let found = lines(&project.run(&["check"], ""), 1);
     assert_eq!(found[0], "error: entry: src/shelf/CONCEPT.proposed.md:1: no section \"Purpose\"");
     project.write("src/shelf/CONCEPT.md", &entry("Shelf"));
+    project.ok(&["page"]);
     assert_eq!(lines(&project.run(&["check"], ""), 1), found, "the entry is read as proposed while a proposal waits");
     project.write("src/shelf/CONCEPT.proposed.md", &entry("Shelf"));
     lines(&project.run(&["check"], ""), 0);
