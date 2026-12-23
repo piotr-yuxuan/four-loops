@@ -168,6 +168,19 @@ fn a_second_check_of_the_same_claim_adds_no_line() {
     assert_eq!(project.whats(), [&mended[..], &["claim broken"]].concat());
 }
 
+/// The journal calls every check without a name the same: one that holds does not say that another holds again.
+#[test]
+fn a_check_without_a_name_that_breaks_is_recorded_beside_one_that_holds() {
+    common::alloy();
+    let project = project();
+    let claims = "sig Shelf {}\ncheck { no Shelf }\ncheck { no Shelf or some Shelf }\n";
+    project.concept("shelf", &entry("Shelf"), Some(claims));
+    for _ in 0..2 {
+        project.run(&["check"], "").lines(1);
+    }
+    assert_eq!(project.whats(), ["claim broken"]);
+}
+
 /// The shared folder is no concept's: what its code imports says whose wall it crosses, where that is a concept's.
 #[test]
 fn a_crossing_tells_the_concept_whose_wall_it_crosses() {

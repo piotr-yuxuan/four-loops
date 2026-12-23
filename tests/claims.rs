@@ -1104,6 +1104,27 @@ fn a_claim_checked_at_two_scopes_is_asked_when_it_breaks_at_one() {
     assert!(project.read(".four-loops/questions/few.toml").contains("Few breaks"));
 }
 
+/// Whichever comes first, the one that passes its deadline or the one that holds.
+#[test]
+fn a_claim_has_no_verdict_while_one_of_its_commands_has_none() {
+    // The formula of `HEAVY`, denied.
+    let late = "no a: A | a not in a.^r and #A = 40 and all b: A | some b.r";
+    for scopes in [[80, 3], [3, 80]] {
+        let claims = |few: &str| {
+            let checks = scopes.map(|scope| format!("check Few for {scope} but 7 int\n")).concat();
+            format!("sig A {{ r: set A }}\nassert Few {{ {few} }}\n{checks}")
+        };
+        let project = project(&claims("lone A"), HURRIED);
+        project.run(&["check"], "").lines(1);
+        project.write("src/shelf/CONCEPT.als", &claims(late));
+        project.run(&["check"], "").lines(3);
+        assert_eq!(project.whats(), ["claim broken"], "it does not hold again: {scopes:?}");
+        let ask = project.run(&["question", "ask", "few", "--claim", "shelf.Few"], "");
+        assert_eq!(ask.code(), 1, "{scopes:?}");
+        assert!(ask.stderr().contains("nobody knows whether shelf.Few breaks"), "{scopes:?}: {}", ask.stderr());
+    }
+}
+
 /// Each file stops the check before its claims, whose names say nothing yet: the refusal gives the reason.
 #[test]
 fn a_claim_that_was_not_tried_is_refused_with_the_reason() {

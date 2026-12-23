@@ -312,9 +312,11 @@ impl Checked {
         for verdict in &report.verdicts {
             let place = verdict.line.map_or_else(|| item.path.clone(), |line| format!("{}:{line}", item.path));
             if let Some(claim) = &verdict.claim {
-                self.sentence(found, &format!("{place}: {}", claim_broken::name(verdict)), claim);
+                let name = claim_broken::name(verdict);
+                self.sentence(found, &format!("{place}: {name}"), claim);
+                let stated = claim_broken::verdict(report, &name);
+                self.claimed.extend(stated.and_then(|verdict| claim_broken::event(found, verdict)));
             }
-            self.claimed.extend(claim_broken::event(found, verdict));
             let (level, said) = match verdict.outcome {
                 claim::Outcome::Passed => continue,
                 claim::Outcome::Failed if verdict.claim.is_some() => {

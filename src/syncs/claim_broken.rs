@@ -5,7 +5,7 @@ use super::check::Level;
 use super::command_line::Stop;
 use super::project::{Found, Project, last};
 use super::{recorded, terminal};
-use crate::claim::{self, Outcome, Verdict};
+use crate::claim::{self, Outcome, Report, Verdict};
 use crate::journal::{Event, What};
 use crate::question::{Ending, Known, Question};
 
@@ -69,10 +69,7 @@ pub fn known(project: &Project, named: &str) -> Result<Known, Stop> {
         let reason = format!("{}: {subject}: {detail}", kind.word());
         return Err(Stop::Refused(format!("nobody knows whether {named} breaks: {reason}")));
     }
-    let mut verdicts = report.verdicts.iter().filter(|verdict| verdict.claim.is_some() && verdict.subject == label);
-    // Two commands may bear one name, such as an assertion that is checked at two scopes.
-    let first = verdicts.clone().next().ok_or_else(none)?;
-    let verdict = verdicts.find(|verdict| verdict.outcome == Outcome::Failed).unwrap_or(first);
+    let verdict = verdict(&report, label).ok_or_else(none)?;
     // Each line is a paragraph, which a dialog keeps apart from the next.
     let case = case(verdict).map(|case| [vec![breaks(verdict)], case].concat().join("\n\n"));
     let endings = ENDINGS.map(|happens| Ending { happens: happens.into(), says: None });
@@ -86,6 +83,13 @@ pub fn known(project: &Project, named: &str) -> Result<Known, Stop> {
     }
 }
 
+/// The verdict of the claim of this name, which several commands may state, such as an assertion that is checked at two
+/// scopes: it breaks when one of them breaks it, else it has no verdict while one of them has none.
+pub fn verdict<'r>(report: &'r Report, claim: &str) -> Option<&'r Verdict> {
+    let stating = report.verdicts.iter().filter(|verdict| verdict.claim.is_some() && name(verdict) == claim);
+    stating.min_by_key(|verdict| (verdict.outcome != Outcome::Failed, verdict.outcome == Outcome::Passed))
+}
+
 /// The claim whose break raised a question, by its name, when one did: a name is one word, where whoever asks may
 /// write a sentence that begins as this does.
 pub fn raised(question: &Question) -> Option<&str> {
@@ -96,7 +100,6 @@ pub fn raised(question: &Question) -> Option<&str> {
 /// that it holds.
 pub fn event(found: &Found, verdict: &Verdict) -> Option<Event> {
     let (what, said) = match verdict.outcome {
-        _ if verdict.claim.is_none() => return None,
         Outcome::Passed => (What::ClaimHolds, None),
         Outcome::Failed => {
             let case = case(verdict).map(|lines| lines.join("\n"));

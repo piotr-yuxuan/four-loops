@@ -54,6 +54,8 @@ run Story {
 - A claim bears the name of its command: `EndsOnce` for `check EndsOnce`, `Again` for `Again: check
   EndsOnce`, `Story` for `run Story { ... }`. A command without a name, `check { ... }`, is checked
   like any other, but nobody can ask about it by name.
+- Several commands may state one claim, such as `check EndsOnce for 4` and `check EndsOnce for 8`. It breaks when one
+  of them breaks it; else it has [no verdict](#no-verdict) while one of them has none.
 - An assertion that no command checks is an error: it was never asked, and would look like one that
   held.
 - Where a `CONCEPT.proposed.als` waits for the owner's [acceptance](acceptance.md), its claims are the ones checked.
