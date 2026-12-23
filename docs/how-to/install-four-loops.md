@@ -63,7 +63,8 @@ faster ([speed up Alloy](speed-up-alloy.md)).
    in `~/.cargo/bin`, which must then be on your `PATH`.
 2. It links Alloy, a JDK and the optimised solver in your data folder, `~/.local/share/four-loops/`,
    where `four-loops` finds them. The links to Alloy and to the JDK also keep Nix from collecting the two as
-   garbage. It then checks the claims of a new project, which `four-loops init` makes in a temporary folder, with
+   garbage, and a link beside them, `needed`, does the same for the C library that `four-loops` was built with,
+   without which it would not start. It then checks the claims of a new project, which `four-loops init` makes in a temporary folder, with
    nothing set in the environment, and fails if that does not pass.
 
 Where the solver is not built, it says so, and Alloy runs with its own: run `make natives`, then
