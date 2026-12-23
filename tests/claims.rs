@@ -115,10 +115,11 @@ fn declarations_that_allow_nothing_are_told_so() {
     );
 }
 
-/// Twelve pigeons in eleven holes: no search settles in time whether they fit.
+/// Fourteen pigeons in thirteen holes: no search settles in time whether they fit. Twelve in eleven are settled within
+/// three seconds on a quiet machine.
 fn pigeons() -> String {
     let ones = |name: &str, count: usize| (0..count).map(|n| format!("{name}{n}")).collect::<Vec<_>>().join(", ");
-    let (pigeons, holes) = (ones("P", 12), ones("H", 11));
+    let (pigeons, holes) = (ones("P", 14), ones("H", 13));
     format!(
         "abstract sig Pigeon {{}}\none sig {pigeons} extends Pigeon {{}}\nabstract sig Hole {{}}\n\
          one sig {holes} extends Hole {{}}\none sig Loft {{ nests: Pigeon -> lone Hole }}\n\
