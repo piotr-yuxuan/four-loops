@@ -191,6 +191,7 @@ Beside your claims, `four-loops check` asks four questions of the file. An error
 | `pre.outcome[r] in Done` | true also when `r` has no outcome | `pre.outcome[r] = Done` |
 | `some r: Run \| ... or some w: Work \| ...` | where there is no run, the second half is never tried | parentheses round each part |
 | a parameter with the name of a field | "This cannot be a legal relational join" | another name |
+| `some failed: set Failure \| ...`, for an action that takes a set of things | "higher-order quantification that could not be skolemized", and no claim is checked | a signature that holds the set, `sig Build { failed: set Failure }`, and `some b: Build \| ...` |
 | a story of five moments `for 4` | it finds nothing: moments count too | `for 4 but 5 State` |
 | `#s.on > 7` | never true: numbers go from -8 to 7 | `some`, `lone`, or sets compared |
 | `a or b implies c` | it is read as `a or (b implies c)`, so that the claim holds for nothing wherever `a` does | `(a or b) implies c` |

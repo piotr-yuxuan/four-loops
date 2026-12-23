@@ -47,8 +47,8 @@ new project came with; `CONCEPTS.md`, `docs/concepts.md`, a kernel or a glossary
 
 `AGENTS.md`, the documentation, then the code by its names rather than file by file:
 
-- `codegraph`, where it is installed: `codegraph init` once, which leaves an index, `.codegraph/`, that you tell the
-  owner of; then `codegraph query <word>` for the names that hold a word, and `codegraph explore "<question>"`;
+- `codegraph`, where it is installed: `codegraph sync` where there is an index already, `.codegraph/`, else `codegraph
+  init` once, which leaves one that you tell the owner of; then `codegraph query <word>` for the names that hold a word, and `codegraph explore "<question>"`;
 - `ast-grep outline <folder>` for each file's top-level names, if `command -v ast-grep` finds it; never call `sg`;
 - the LSP tool for who uses a name; `git log --diff-filter=R --summary --oneline` for what was renamed.
 
@@ -87,7 +87,8 @@ at what cost. A move on what the owner said or accepted is a question: until the
 
 Read [claims.md](claims.md). State as claims the sentences that could be false, in `CONCEPT.proposed.als`, run
 `four-loops check`, and mend what is your own mistake. A claim that breaks by the entry as it is written is not yours
-to mend: file it as a question. If the check is undecided, the claims were not tried: say so.
+to mend: file it as a question, and withdraw that question should you find that the slip was yours. If the check is
+undecided, the claims were not tried: say so.
 
 ## 6. Question the owner, one case at a time
 
@@ -155,6 +156,7 @@ shortened or left out; the words that you did not list as ones to avoid, since t
 - run the commands that the last line of the check gives, in their order: while a question about what waits is open,
   `four-loops question answer <id>`, then `four-loops accept`.
 
-Say what comes next, and begin none of it unasked: the code moves into its folders one concept at a time,
-`four-loops check` naming what crosses a wall; the old page gives up what the accepted entries hold, and
+Say what comes next, and begin none of it unasked: until the code moves, `AGENTS.md` says above the page in which files
+the code of each concept lies, and that nothing goes into the folders of the synchronizations or of shared names yet; the
+code moves into its folders one concept at a time, `four-loops check` naming what crosses a wall; the old page gives up what the accepted entries hold, and
 those lines of `AGENTS.md` lead to it no more; the example *Run* goes once they have accepted a concept of their own.
