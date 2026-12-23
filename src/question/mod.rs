@@ -288,8 +288,8 @@ impl fmt::Display for Answer {
     }
 }
 
-/// Whether a text may name a question: a letter or a digit, then letters, digits, `.`, `_` and `-`, so that no
-/// name leads out of the folder.
+/// Whether a text may name a question: a letter or a digit, then letters, digits, `.`, `_` and `-`, all of ASCII,
+/// so that no name leads out of the folder.
 pub fn is_id(id: &str) -> bool {
     id.starts_with(|c: char| c.is_ascii_alphanumeric())
         && id.chars().all(|c| c.is_ascii_alphanumeric() || ['.', '_', '-'].contains(&c))

@@ -84,7 +84,7 @@ fn stood(found: &Found, sentence: &str) -> bool {
 pub fn ask(project: &Project, id: &str, claim: Option<&str>) -> Result<u8, Stop> {
     if !question::is_id(id) {
         return Err(Stop::Unable(format!(
-            "{id:?} names no question: write a letter or a digit, then letters, digits, `.`, `_` and `-`"
+            "{id:?} names no question: write a letter or a digit, then letters, digits, `.`, `_` and `-`, all of ASCII"
         )));
     }
     let known = claim.map(|claim| claim_broken::known(project, claim)).transpose()?;
