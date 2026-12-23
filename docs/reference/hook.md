@@ -35,7 +35,7 @@ of the files below, and the hook says nothing of it.
 
 | File | Decision |
 |---|---|
-| a `CONCEPT.md` or a `CONCEPT.als` anywhere below the folder `concepts` of [the settings](settings.md) | refused: the reason names the proposal to write in its place, such as `src/run/CONCEPT.proposed.md`, and the command by which the owner accepts it |
+| a `CONCEPT.md` or a `CONCEPT.als` in any folder below the folder `concepts` of [the settings](settings.md#which-folders-are-concepts), but not in that one itself | refused: the reason names the proposal to write in its place, such as `src/run/CONCEPT.proposed.md`, and the command by which the owner accepts it |
 | anything in a folder `.four-loops/` | refused: four-loops alone writes there |
 | anything else: a proposal, a `CONCEPT.md` elsewhere, the code | not refused |
 

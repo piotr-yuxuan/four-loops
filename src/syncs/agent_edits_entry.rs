@@ -42,7 +42,8 @@ pub fn edits(file: &Path) -> Answer {
         ));
     }
     let (folder, name) = place.rsplit_once('/').unwrap_or(("", &place));
-    if !Path::new(&place).starts_with(&settings.concepts) || !owned(name) {
+    // The folder of the concepts is itself no concept's, as `Project::read` has it.
+    if folder == settings.concepts || !Path::new(&place).starts_with(&settings.concepts) || !owned(name) {
         return Answer::Silent;
     }
     let proposal = Path::new(folder).join(acceptance::proposal_of(name));

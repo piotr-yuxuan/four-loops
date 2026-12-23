@@ -138,6 +138,14 @@ fn a_concept_file_outside_the_concepts_folder_is_free() {
     refused(&project, &edits(&project, "docs/run/CONCEPT.md")[0]);
 }
 
+/// That folder is no concept's, as `docs/reference/settings.md` says.
+#[test]
+fn a_concept_file_in_the_concepts_folder_itself_is_free() {
+    let project = project();
+    free(&project, &["src/CONCEPT.md", "src/CONCEPT.als"]);
+    silent(&project, &[&format!("rm '{}/src/CONCEPT.md'", project.root().display())]);
+}
+
 #[test]
 fn a_project_without_settings_is_silent() {
     let project = Project::new();
