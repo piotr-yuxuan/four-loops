@@ -1,7 +1,7 @@
 //! `four-loops check`: all that is wrong with a project's concepts, as `docs/reference/commands.md` says
 //! it. It writes nothing in the project's tree.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::path::Path;
 
@@ -58,14 +58,12 @@ pub struct Checked {
     pub claims: String,
     /// The line on the walls, without its `walls: `.
     pub walls: String,
-    /// The names of the claims that break, asked of the owner or not.
-    pub broken: Vec<String>,
     /// The number of concepts of which some claim has no verdict.
     pub undecided: usize,
     /// The commands by which the owner answers what awaits them, in the order in which to run them. The first is
     /// whole; the other runs where it left them.
     pub commands: Vec<String>,
-    /// What the journal is to say of each claim with a verdict, if that is a change.
+    /// That each claim with a verdict breaks, or that it holds: the journal is to say so, if that is a change.
     pub claimed: Vec<Event>,
     /// The same for each import that crosses a wall; none when the imports were not read.
     pub crossings: Option<Vec<Event>>,
@@ -311,17 +309,11 @@ impl Checked {
         for verdict in &report.verdicts {
             let place = verdict.line.map_or_else(|| item.path.clone(), |line| format!("{}:{line}", item.path));
             if let Some(claim) = &verdict.claim {
-                let name = claim_broken::name(verdict);
-                self.sentence(found, &format!("{place}: {name}"), claim);
-                let stated = claim_broken::verdict(report, &name);
-                self.claimed.extend(stated.and_then(|verdict| claim_broken::event(found, verdict)));
+                self.sentence(found, &format!("{place}: {}", claim_broken::name(verdict)), claim);
             }
             let (level, said) = match verdict.outcome {
                 claim::Outcome::Passed => continue,
-                claim::Outcome::Failed if verdict.claim.is_some() => {
-                    self.broken.push(claim_broken::name(verdict));
-                    claim_broken::told(project, found, verdict)
-                }
+                claim::Outcome::Failed if verdict.claim.is_some() => claim_broken::told(project, found, verdict),
                 outcome => {
                     let level = if outcome == claim::Outcome::Failed { Level::Error } else { Level::Note };
                     (level, format!("{}: {}: {}", verdict.kind.word(), verdict.subject, verdict.detail))
@@ -329,6 +321,9 @@ impl Checked {
             };
             self.found(level, "claim", format!("{place}: {said}"));
         }
+        let claims = report.verdicts.iter().filter(|verdict| verdict.claim.is_some()).map(claim_broken::name);
+        let stated = BTreeSet::from_iter(claims).into_iter().filter_map(|name| claim_broken::verdict(report, &name));
+        self.claimed.extend(stated.filter_map(|verdict| claim_broken::event(found, verdict)));
         for claim::Warning { line, column, message } in &report.warned {
             self.found(Level::Note, "claim", format!("{}:{line}:{column}: Alloy warns: {message}", item.path));
         }

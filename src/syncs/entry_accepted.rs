@@ -262,14 +262,16 @@ fn claims(project: &Project, found: &Found) -> Result<(String, String), String> 
     }
     let checked = Checked::of_claims(project, found);
     let findings: String = checked.findings.iter().map(|finding| format!("{finding}\n")).collect();
+    let broken = checked.claimed.iter().filter(|event| event.what == What::ClaimBroken);
+    let broken = broken.filter_map(|event| event.name.as_deref()).collect::<Vec<_>>().join(", ");
     let holds = match checked.status() {
         1 if checked.claims == NOT_CHECKED => return Err(format!("its claims do not read.\n{}", findings.trim_end())),
-        _ if !checked.broken.is_empty() => format!("Its claims do not all hold ({})", checked.broken.join(", ")),
+        _ if !broken.is_empty() => format!("Its claims do not all hold ({broken})"),
         0 => "Its claims hold".into(),
         3 => "Nobody knows whether its claims hold".into(),
         _ => "Something else is wrong with its claims".into(),
     };
-    let warned = if checked.status() == 0 && checked.broken.is_empty() { String::new() } else { format!("{holds}.\n") };
+    let warned = if checked.status() == 0 && broken.is_empty() { String::new() } else { format!("{holds}.\n") };
     Ok((format!("{holds}: {}.\n{findings}", checked.claims), warned))
 }
 

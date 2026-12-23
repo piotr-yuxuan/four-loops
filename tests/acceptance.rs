@@ -368,6 +368,17 @@ fn accept_says_first_whether_the_claims_hold() {
     assert!(project.read(RECORD).contains("\"CONCEPT.als\" = \"sha256:"));
 }
 
+/// Several commands may state one claim, as `docs/reference/claims.md` says: it is one claim that breaks.
+#[test]
+fn accept_names_once_a_claim_that_two_commands_break() {
+    common::alloy();
+    let project = project();
+    let claims = "sig Shelf {}\nassert Few { lone Shelf }\ncheck Few for 3\ncheck Few for 4\n";
+    project.write("src/shelf/CONCEPT.als", claims);
+    let screen = accept(&project, &[], "no").stdout();
+    assert!(screen.contains("\nIts claims do not all hold (Few).\n"), "{screen}");
+}
+
 #[test]
 fn an_open_question_awaits_the_owner_and_passes() {
     let project = accepted();
