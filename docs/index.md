@@ -87,6 +87,8 @@ They are dated. A correction says that it is one.
   rule for an idea that had one, in the owner's real sessions.
 - [What sees a second place](explanation/what-sees-a-second-place.md), 23 December 2026: what a fresh reader finds of what an agent has decided twice, and
   what one sentence does just before the commit.
+- [One sentence before the commit](explanation/one-sentence-before-the-commit.md), 23 December 2026: the same sentence at 33 requests that had not
+  suggested it, what it costs, and where it joins too much.
 - [Deep in long work](explanation/deep-in-long-work.md), 23 December 2026: whether agents still do what their owner said early, after long work on
   other things and several compactions.
 - [The measurements behind running Alloy fast](explanation/alloy-measurements.md), from 26 November 2026.
