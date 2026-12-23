@@ -209,7 +209,8 @@ docs/                tutorials, how-to guides, reference, explanation (Diátaxis
 tests/               integration tests, and as fixtures the claims of a real project and the names that
                      two histories added, each remark on them judged
 trials/              what agents would have been told over a history, `replay.py`, with the entries and the marked
-                     sheets of kb-mcp; and what reached them, `reached.py`
+                     sheets of kb-mcp; what reached them, `reached.py`; and the trials with paid sessions, whose
+                     `README.md` says what each asks, how it is judged and what decides
 scripts/             the build of the optimised native solver, the links to Alloy, a JDK and this
                      solver that `make install` makes beside the binary, and what `make measure` runs
 ```
