@@ -129,3 +129,33 @@ fn breaks(verdict: &Verdict) -> String {
 fn case(verdict: &Verdict) -> Option<Vec<String>> {
     verdict.claim.as_ref()?.counterexample.clone()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::claim::{Claim, Kind};
+
+    /// As `docs/reference/claims.md` says of several commands that state one claim, whatever their order.
+    #[test]
+    fn a_claim_breaks_by_one_of_its_commands_and_holds_by_them_all() {
+        let stated = |outcome| Verdict {
+            kind: Kind::Asserted,
+            subject: "Few".into(),
+            line: None,
+            claim: Some(Claim { check: true, sentence: None, counterexample: None }),
+            outcome,
+            detail: String::new(),
+            conflicts: Vec::new(),
+        };
+        let [breaks, unknown, holds] = [Outcome::Failed, Outcome::Undecided, Outcome::Passed];
+        for (outcomes, expected) in [
+            ([unknown, breaks, holds], breaks),
+            ([holds, unknown, breaks], breaks),
+            ([holds, unknown, holds], unknown),
+            ([holds, holds, holds], holds),
+        ] {
+            let report = Report { verdicts: outcomes.map(stated).into(), ..Report::default() };
+            assert_eq!(verdict(&report, "Few").map(|verdict| verdict.outcome), Some(expected), "{outcomes:?}");
+        }
+    }
+}
