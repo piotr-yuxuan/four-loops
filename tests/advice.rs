@@ -8,6 +8,9 @@ use serde_json::json;
 
 const PAGE: &str = include_str!("../docs/reference/advice.md");
 
+/// The line above the names of the code that hold a word.
+const HOLD: &str = "names that hold it (methods and constants are not read):";
+
 /// The file of the page's examples.
 const SESSION: &str = "src/importing/session.py";
 const BEFORE: &str = "def bring(picture):\n    return picture\n";
@@ -162,13 +165,25 @@ fn asking_reads_the_projects_sources() {
     project.write("src/tests/outcome.py", "class Outcome: pass\n");
     let meaning = PAGE.lines().find(|line| line.starts_with("*Run* (src/run/) owns *outcome*")).unwrap();
     let holders = ["src/report.py:3: outcome_of (function)", "src/run/mod.rs:12: Outcome (struct, in Run)"];
-    let expected = [&[meaning, "names that hold it:"], &holders[..]].concat();
+    let expected = [&[meaning, HOLD], &holders[..]].concat();
     assert_eq!(project.run(&["ask", "outcome"], "").lines(0), expected);
     // A file has a name too, and a phrase needs no quotes.
     project.write("src/importing/late_night.py", "");
-    let night = ["names that hold it:", "src/importing/late_night.py:1: late_night (file, in Importing)"];
+    let night = [HOLD, "src/importing/late_night.py:1: late_night (file, in Importing)"];
     assert_eq!(project.run(&["ask", "late", "night"], "").lines(0), night);
     assert_eq!(project.run(&["ask", "late night"], "").lines(0), night);
+}
+
+/// In a project whose code has not moved yet, `check` and the hook know whose a file is that lies beside a concept's
+/// folder. So does the answer to an agent.
+#[test]
+fn asking_knows_the_code_that_lies_beside_its_folder() {
+    let project = project();
+    project.write("src/run.rs", "pub struct Outcome;\n");
+    let held = project.run(&["ask", "outcome"], "").lines(0);
+    assert_eq!(held[1..], [HOLD, "src/run.rs:1: Outcome (struct, in Run)"]);
+    let listed = project.run(&["ask"], "").lines(0);
+    assert!(listed.contains(&"src/run.rs:1 struct Outcome Run".to_owned()), "{listed:?}");
 }
 
 /// The agent that asks a word learns that a proposal holds it, and that this is not the owner's word yet.
@@ -186,14 +201,29 @@ fn asking_tells_of_a_concept_that_is_only_proposed() {
     // A proposal over an entry that stands says nothing more than the entry.
     let run = project.read("src/run/CONCEPT.md").replace("- job: say run\n", "- task: say run\n");
     project.write("src/run/CONCEPT.proposed.md", &run);
-    assert_eq!(project.run(&["ask", "task"], "").lines(0), ["no concept and no name holds *task*"]);
+    assert_eq!(
+        project.run(&["ask", "task"], "").lines(0),
+        ["no concept and no name holds *task* (methods and constants are not read)"]
+    );
     let job = project.run(&["ask", "job"], "").lines(0);
     assert!(job.len() == 1 && job[0].starts_with("*Run* (src/run/) avoids *job*, says *run*: "), "{job:?}");
-    // One that does not read says nothing, and the hook speaks for none.
+    // One that does not read is named, and the hook speaks for none.
     assert_eq!(written(&project, "src/importing/folder.py", "class Folder: pass\n"), None);
     std::fs::remove_file(project.root().join("src/importing/folder.py")).unwrap();
     project.write("src/album/CONCEPT.proposed.md", "# Album\n");
-    assert_eq!(project.run(&["ask", "folder"], "").lines(0), ["no concept and no name holds *folder*"]);
+    let unread = PAGE.lines().find(|line| line.starts_with("src/album/CONCEPT.proposed.md does not read")).unwrap();
+    // An entry that does not read is the one named, and not the proposal that mends it.
+    let entry = project.read("src/run/CONCEPT.md");
+    project.write("src/run/CONCEPT.md", "<<<<<<< HEAD\n");
+    let broken = "src/run/CONCEPT.md does not read, and nothing of it is said here".to_owned();
+    let said = project.run(&["ask", "folder"], "").lines(0);
+    assert!(
+        said.contains(&broken) && !said.iter().any(|line| line.contains("src/run/CONCEPT.proposed.md")),
+        "{said:?}"
+    );
+    project.write("src/run/CONCEPT.md", &entry);
+    let none = "no concept and no name holds *folder* (methods and constants are not read)";
+    assert_eq!(project.run(&["ask", "folder"], "").lines(0), [none, unread]);
 }
 
 /// A project cut into layers keeps its concepts in one of them, and names of theirs lie in the others.
@@ -216,7 +246,7 @@ fn asking_reads_every_source_that_git_sees() {
     project.write("scripts/tool.rs", "struct AlbumTool;\n");
     let held = project.run(&["ask", "album"], "").lines(0);
     let expected = [
-        "names that hold it:",
+        HOLD,
         "scripts/move.py:1: AlbumRow (class)",
         "scripts/tool.rs:1: AlbumTool (struct)",
         "src/photos/domain/album/__init__.py:1: album (file, in Album)",
@@ -253,7 +283,10 @@ fn asking_without_a_word_lists_every_name() {
 #[test]
 fn asking_gives_status_0_whatever_it_finds_and_2_without_a_project() {
     let project = project();
-    assert_eq!(project.run(&["ask", "zebra"], "").lines(0), ["no concept and no name holds *zebra*"]);
+    assert_eq!(
+        project.run(&["ask", "zebra"], "").lines(0),
+        ["no concept and no name holds *zebra* (methods and constants are not read)"]
+    );
     project.run(&["ask", ""], "").lines(0);
     project.write("four-loops.toml", "concepts = \"src\n");
     let run = project.run(&["ask", "outcome"], "");

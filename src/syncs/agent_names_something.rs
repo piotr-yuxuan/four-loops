@@ -8,6 +8,7 @@ use super::command_line::Stop;
 use super::project::{self, Project, Settings};
 use super::{recorded, terminal};
 use crate::advice::{self, Edited, Holder, Item};
+use crate::concept;
 use crate::journal::{Event, What};
 use crate::shared::path;
 use crate::shared::source::{Language, Name, is_test};
@@ -22,7 +23,7 @@ pub fn ask(project: &Project, phrase: &str) -> Result<u8, Stop> {
     let sources = project.sources(&walls, |file| !is_test(file))?;
     let mut holders = Vec::new();
     for (file, text) in &sources {
-        let item = item(&items, &walls.place(file)).map(|item| item.name.clone());
+        let item = item(&items, &walls.moved(file)).map(|item| item.name.clone());
         let names = Language::of(file).into_iter().flat_map(|language| language.names(text));
         let holder = |name| Holder { file: path::relative(Path::new(""), file), item: item.clone(), name };
         holders.extend(Name::of(file).into_iter().chain(names).map(holder));
@@ -31,7 +32,13 @@ pub fn ask(project: &Project, phrase: &str) -> Result<u8, Stop> {
         terminal::show(&advice::list(&holders));
         return Ok(0);
     }
-    terminal::show(&format!("{}\n", advice::answer(&items, phrase, &holders)));
+    // As `items` leaves them out. Where the entry itself does not read, `file` may name the proposal that mends it.
+    let unread = project.concepts.iter().filter_map(|found| match &found.written {
+        Some(entry) => entry.is_err().then(|| format!("{}/{}", found.folder, concept::FILE)),
+        None => found.entry.is_err().then(|| found.file.clone()),
+    });
+    let unread = unread.map(|file| format!("{file} does not read, and nothing of it is said here\n"));
+    terminal::show(&format!("{}\n{}", advice::answer(&items, phrase, &holders), unread.collect::<String>()));
     recorded::record(&project.root, Event { word: Some(phrase.into()), ..recorded::event(What::WordAsked) });
     Ok(0)
 }

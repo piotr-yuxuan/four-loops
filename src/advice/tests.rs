@@ -356,12 +356,14 @@ fn asking_gives_the_names_that_hold_the_word() {
         ("src/report.py", None, "\n\ndef outcome_of(): pass\ndef other(): pass\n"),
     ];
     let given = answered("outcome", &files);
-    let expected =
-        "names that hold it:\nsrc/run/mod.rs:12: Outcome (struct, in Run)\nsrc/report.py:3: outcome_of (function)";
+    let expected = "names that hold it (methods and constants are not read):\nsrc/run/mod.rs:12: Outcome (struct, in Run)\nsrc/report.py:3: outcome_of (function)";
     assert_eq!(given[1..].join("\n"), expected);
     assert!(PAGE.contains(&format!("```text\n{expected}\nand 14 more\n```")));
     // A name is no meaning: the names alone are given of a word that no concept holds.
-    assert_eq!(answered("other", &files)[..], ["names that hold it:", "src/report.py:4: other (function)"]);
+    assert_eq!(
+        answered("other", &files)[..],
+        ["names that hold it (methods and constants are not read):", "src/report.py:4: other (function)"]
+    );
     // Twenty are shown at most: these, two of them above, are all that there are.
     let twenty: String = (0..18).map(|at| format!("fn outcome_{at}() {{}}\n")).collect();
     files.push(("src/many.rs", None, &twenty));
@@ -383,7 +385,7 @@ fn asking_gives_the_names_that_hold_the_word() {
 fn asking_an_unknown_word_gives_the_nearest_entries() {
     let given = answered("schedule of work", &[]);
     assert!(on_the_page(&given.join("\n")), "{given:?}");
-    assert_eq!(answered("zebra", &[]), ["no concept and no name holds *zebra*"]);
+    assert_eq!(answered("zebra", &[]), ["no concept and no name holds *zebra* (methods and constants are not read)"]);
 }
 
 /// The items of a history of the replay, from its entries.

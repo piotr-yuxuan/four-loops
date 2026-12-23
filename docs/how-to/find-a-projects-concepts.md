@@ -29,7 +29,7 @@ completed: AGENTS.md
 ...
 created: four-loops.toml
 ...
-Next, start Claude Code here and ask for the skill concept-design: it leads you to the project's own concepts.
+Next, once that is committed, start a new session of Claude Code here, since one that runs already has no hook, and ask for the skill concept-design: it leads you to the project's own concepts.
 ```
 
 For a project in Rust, it is `four-loops init rust`. Among [what it gives](../reference/template.md) are the settings, which

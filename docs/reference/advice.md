@@ -62,10 +62,10 @@ First comes one line for each concept that avoids or owns the word:
 ```
 
 Then come the names of the code that hold it, each with its file, its line, what it is, and the concept in
-whose folder it lies, if it lies in one. Twenty are shown at most, and then how many more there are:
+whose folder, or [beside it](walls.md#code-beside-its-folder), it lies, if there is one. Twenty are shown at most, and then how many more there are:
 
 ```text
-names that hold it:
+names that hold it (methods and constants are not read):
 src/run/mod.rs:12: Outcome (struct, in Run)
 src/report.py:3: outcome_of (function)
 and 14 more
@@ -74,11 +74,17 @@ and 14 more
 When no concept and no name holds the word, the entries that are nearest to it follow, three at most:
 
 ```text
-no concept and no name holds *schedule of work*; the concepts nearest to it:
+no concept and no name holds *schedule of work* (methods and constants are not read); the concepts nearest to it:
 *Run* (src/run/): carry out a piece of work and say how it ended, so that nobody has to guess whether it was done
 ```
 
-Where none is near, the line ends after the word.
+Where none is near, the line ends after the parenthesis.
+
+An entry that does not read, with whose words nothing can be answered, is named at the end:
+
+```text
+src/album/CONCEPT.proposed.md does not read, and nothing of it is said here
+```
 
 A concept that is [only proposed](entry.md#a-concept-proposed-for-the-first-time) is answered in the same way, and
 marked: its text is not the owner's word yet, but a name chosen without it may have to change once they accept it. Its
@@ -110,8 +116,8 @@ src/report.py:1 file report -
 src/report.py:3 function outcome_of -
 ```
 
-Each line gives the file and the line of the name, what it is, the name, then the concept in whose folder it lies, or `-` where
-it lies in none. The files come in the order of their paths, and the names of a file in that of its lines, the file's own
+Each line gives the file and the line of the name, what it is, the name, then the concept in whose folder, or beside it, it lies, or `-` where
+there is none. The files come in the order of their paths, and the names of a file in that of its lines, the file's own
 first. All of them are shown, however many there are. A project without sources gets nothing.
 
 ## The meaning that is given

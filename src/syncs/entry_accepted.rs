@@ -12,6 +12,9 @@ use crate::journal::{Event, What};
 use crate::shared::day::today;
 use crate::{claim, concept};
 
+/// What the owner may do beside answering, while another matter waits after this one.
+const STOP: &str = " Ctrl-D stops here, and keeps what you accepted.";
+
 /// Something of which the owner has a word to say.
 #[derive(Clone, Copy)]
 enum Matter<'p> {
@@ -43,7 +46,10 @@ pub fn accept(project: &Project, named: Option<&str>) -> Result<u8, Stop> {
             let Some(matter) = waiting(&project).into_iter().find(|matter| matter.place() == place) else { continue };
             terminal::show(&format!("\n{} ({number} of {})\n\n", matter.title(), places.len()));
             match matter.shown(&project) {
-                Ok(shown) => terminal::show(&format!("{shown}\n{}\n", matter.answers())),
+                Ok((shown, warned)) => {
+                    let stop = if number < places.len() { STOP } else { "" };
+                    terminal::show(&format!("{shown}\n{warned}{}{stop}\n", matter.answers()));
+                }
                 Err(refusal) => {
                     terminal::show(&format!("It cannot be accepted: {refusal}\n"));
                     status = 1;
@@ -169,22 +175,26 @@ impl<'p> Matter<'p> {
 
     /// What the owner is to judge: whether the claims hold, why the concept awaits them, whether a question about it
     /// is open, then its text, or, for a proposal over files that stand as they last accepted them, the lines that it
-    /// changes. An error says why the concept cannot be put to them.
-    fn shown(&self, project: &Project) -> Result<String, String> {
+    /// changes. Then what of this is to be said again where they answer, since the text may fill several screens: that
+    /// not all claims hold, or that a question is open. An error says why the concept cannot be put to them.
+    fn shown(&self, project: &Project) -> Result<(String, String), String> {
         let found = match self {
             Matter::Concept(found) => found,
             Matter::Gone(Gone { accepted: Ok(accepted), .. }) => {
-                return Ok(format!("You accepted it on {}, and its entry is gone since.\n", accepted.on));
+                return Ok((
+                    format!("You accepted it on {}, and its entry is gone since.\n", accepted.on),
+                    String::new(),
+                ));
             }
             Matter::Gone(Gone { file, accepted: Err(reason), .. }) => {
-                return Ok(format!(
-                    "{file} does not read: {reason}.\nNo concept bears its name, and it accepts nothing.\n"
-                ));
+                let shown =
+                    format!("{file} does not read: {reason}.\nNo concept bears its name, and it accepts nothing.\n");
+                return Ok((shown, String::new()));
             }
         };
         acceptable(project, found)?;
         let (standing, item) = (found.standing(), &found.item);
-        let mut shown = claims(project, found)?;
+        let (mut shown, mut warned) = claims(project, found)?;
         shown.push_str(&match &standing {
             Standing::Accepted => "It stands as you last accepted it.\n".into(),
             Standing::Never if found.accepted.is_some() => "The record of your acceptance does not read.\n".into(),
@@ -196,9 +206,11 @@ impl<'p> Matter<'p> {
             }
         });
         if let Some(id) = question_answered::open_about(project, found) {
-            shown.push_str(&format!(
+            let open = format!(
                 "A question about it is open, {id}: answer it first, since your answer may change this text.\n"
-            ));
+            );
+            shown.push_str(&open);
+            warned.push_str(&open);
         }
         let proposed = item.proposal.keys().map(|file| acceptance::proposal_of(file)).collect::<Vec<_>>().join(", ");
         shown.push_str(&match (item.proposal.is_empty(), standing == Standing::Accepted) {
@@ -206,7 +218,7 @@ impl<'p> Matter<'p> {
             (false, true) => format!("A proposal waits, {proposed}: these are the lines that it changes.\n"),
             (false, false) => format!("A proposal waits, {proposed}: this is the whole text with it.\n"),
         });
-        Ok(shown + &text(found))
+        Ok((shown + &text(found), warned))
     }
 }
 
@@ -236,14 +248,17 @@ fn text(found: &Found) -> String {
     };
     // Each line and each text is escaped before an end of line follows it, which would hide a carriage return.
     let shown = |text: &str| terminal::escaped(text).trim_end_matches('\n').to_owned();
-    texts.into_iter().map(|(file, text)| format!("\n---- {file}\n{}\n", shown(&text))).collect()
+    // Where the claims alone change, they are all that the owner has to judge.
+    let entry = texts.iter().any(|(file, _)| file == concept::FILE);
+    let heading = |file: &str| if entry && file == claim::FILE { ", for the solver: you need not read it" } else { "" };
+    texts.into_iter().map(|(file, text)| format!("\n---- {file}{}\n{}\n", heading(&file), shown(&text))).collect()
 }
 
-/// Whether the claims of a concept hold, as they would be accepted, with what the check finds of them. Claims that
-/// do not read are refused, with the reason.
-fn claims(project: &Project, found: &Found) -> Result<String, String> {
+/// Whether the claims of a concept hold, as they would be accepted, with what the check finds of them; then the first
+/// of these lines again, unless they hold. Claims that do not read are refused, with the reason.
+fn claims(project: &Project, found: &Found) -> Result<(String, String), String> {
     if found.claims.is_none() {
-        return Ok("It has no claims.\n".into());
+        return Ok(("It has no claims.\n".into(), String::new()));
     }
     let checked = Checked::of_claims(project, found);
     let findings: String = checked.findings.iter().map(|finding| format!("{finding}\n")).collect();
@@ -254,7 +269,8 @@ fn claims(project: &Project, found: &Found) -> Result<String, String> {
         3 => "Nobody knows whether its claims hold".into(),
         _ => "Something else is wrong with its claims".into(),
     };
-    Ok(format!("{holds}: {}.\n{findings}", checked.claims))
+    let warned = if checked.status() == 0 && checked.broken.is_empty() { String::new() } else { format!("{holds}.\n") };
+    Ok((format!("{holds}: {}.\n{findings}", checked.claims), warned))
 }
 
 impl Changed {
