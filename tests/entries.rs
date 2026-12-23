@@ -108,11 +108,15 @@ fn a_folder_without_settings_is_no_project() {
 #[test]
 fn a_project_leaves_the_repository_of_whoever_runs_the_tests_as_it_is() {
     let theirs = Project::new();
-    let state = || theirs.git(&["log", "--format=%H %s", "--name-only"]) + &theirs.git(&["status", "--porcelain"]);
+    theirs.write("theirs.txt", "No test knows of this file.\n");
+    theirs.commit("Theirs");
+    let asked = ["log --format=%H --name-only", "ls-files --stage", "status --porcelain"];
+    let state = || asked.map(|asked| theirs.git(&asked.split(' ').collect::<Vec<_>>()));
     let before = state();
     let mut tests = std::process::Command::new(std::env::current_exe().unwrap());
-    tests.args(["--exact", "a_folder_without_settings_is_no_project"]).env("GIT_DIR", theirs.root().join(".git"));
-    let run = Run(tests.output().unwrap());
+    let git = theirs.root().join(".git");
+    tests.env("GIT_DIR", &git).env("GIT_INDEX_FILE", git.join("index")).env("GIT_WORK_TREE", theirs.root());
+    let run = Run(tests.args(["--exact", "a_folder_without_settings_is_no_project"]).output().unwrap());
     assert_eq!(state(), before);
     assert!(run.stdout().contains("1 passed"), "{}", run.stdout());
 }
