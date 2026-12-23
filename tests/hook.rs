@@ -343,11 +343,6 @@ fn reading_an_entry_is_silent() {
     );
 }
 
-/// The input of an event that is no call of a tool.
-fn event(project: &Project, name: &str, more: (&str, &str)) -> Value {
-    json!({ "session_id": "5f0c", "cwd": project.root(), "hook_event_name": name, more.0: more.1 })
-}
-
 /// An `AGENTS.md` with a page of these words between the marks, and with text around them.
 fn agents(page: &str) -> String {
     format!(
@@ -361,14 +356,14 @@ fn a_session_starts_in_silence() {
     let project = project();
     project.write("AGENTS.md", &agents("## The words of this project"));
     for source in ["startup", "resume", "compact"] {
-        assert_eq!(project.hook(&event(&project, "SessionStart", ("source", source))), None);
+        assert_eq!(project.hook(&project.event("SessionStart", json!({ "source": source }))), None);
     }
 }
 
 #[test]
 fn explore_and_plan_get_the_page() {
     let project = project();
-    let starts = |kind: &str| event(&project, "SubagentStart", ("agent_type", kind));
+    let starts = |kind: &str| project.event("SubagentStart", json!({ "agent_type": kind }));
     std::fs::remove_file(project.root().join("AGENTS.md")).unwrap();
     assert_eq!(project.hook(&starts("Explore")), None, "no AGENTS.md");
     project.write("AGENTS.md", "# Working here\n\n<!-- four-loops:page: a page without its end -->\n");
@@ -399,7 +394,7 @@ fn explore_and_plan_get_the_page() {
 fn an_unknown_event_or_a_broken_input_never_gives_status_2() {
     let project = project();
     for name in ["PostToolUse", "Stop", "SomethingNew"] {
-        assert_eq!(project.hook(&event(&project, name, ("tool_name", "Edit"))), None, "{name}");
+        assert_eq!(project.hook(&project.event(name, json!({ "tool_name": "Edit" }))), None, "{name}");
     }
     let odd = [
         project.call("Read", json!({ "file_path": project.root().join("src/run/CONCEPT.md") })),

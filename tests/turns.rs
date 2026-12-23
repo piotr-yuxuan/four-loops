@@ -15,13 +15,6 @@ fn project() -> Project {
     common::run_and_importing("")
 }
 
-/// The input of an event in the session `5f0c`, from the project's root, with more keys.
-fn event(project: &Project, name: &str, more: Value) -> Value {
-    let mut input = json!({ "session_id": "5f0c", "cwd": project.root(), "hook_event_name": name });
-    input.as_object_mut().unwrap().extend(more.as_object().unwrap().clone());
-    input
-}
-
 /// An agent writes a file, and is told a remark on it; more keys say which agent.
 #[track_caller]
 fn writes(project: &Project, file: &str, content: &str, more: &Value) {
@@ -41,7 +34,7 @@ fn asked(project: &Project, input: &Value) -> Option<String> {
 
 #[track_caller]
 fn stops(project: &Project) -> Option<String> {
-    asked(project, &event(project, "Stop", json!({ "stop_hook_active": false })))
+    asked(project, &project.event("Stop", json!({ "stop_hook_active": false })))
 }
 
 /// The request that the page gives for `ImportResult`.
@@ -91,7 +84,7 @@ fn a_second_end_is_let_through() {
 fn another_hooks_hold_does_not_count_as_asked() {
     let project = project();
     writes(&project, SESSION, RESULT, &none());
-    let stop = event(&project, "Stop", json!({ "stop_hook_active": true }));
+    let stop = project.event("Stop", json!({ "stop_hook_active": true }));
     assert_eq!(asked(&project, &stop).as_deref(), Some(request()));
     assert_eq!(asked(&project, &stop), None);
 }
@@ -127,9 +120,9 @@ fn a_subagents_name_is_held_at_its_own_end() {
     let subagent = json!({ "agent_id": "a1", "agent_type": "general-purpose" });
     writes(&project, SESSION, RESULT, &subagent);
     assert_eq!(stops(&project), None, "nobody asks the session about it");
-    let other = event(&project, "SubagentStop", json!({ "agent_id": "a2" }));
+    let other = project.event("SubagentStop", json!({ "agent_id": "a2" }));
     assert_eq!(asked(&project, &other), None);
-    let end = event(&project, "SubagentStop", subagent);
+    let end = project.event("SubagentStop", subagent);
     let expected = format!("{}\nThen give your whole report again, in the form that you were asked for.", request());
     assert_eq!(asked(&project, &end), Some(expected));
     assert_eq!(asked(&project, &end), None);
@@ -156,7 +149,7 @@ fn an_agent_that_ends_by_a_call_is_asked_before_it_is_made() {
         assert_eq!(output, refusal, "{tool}");
         // Its second call goes through, and so does its end.
         assert_eq!(project.hook(&ends), None, "{tool}");
-        assert_eq!(asked(&project, &event(&project, "SubagentStop", subagent)), None, "{tool}");
+        assert_eq!(asked(&project, &project.event("SubagentStop", subagent)), None, "{tool}");
         assert_eq!(project.whats(), ["remark given", "remark asked", "remark unanswered"], "{tool}");
     }
 }
@@ -384,7 +377,7 @@ fn a_turn_that_changed_no_name_is_free() {
     assert_eq!(stops(&project), None);
     assert_eq!(project.hook(&project.edited("Write", SESSION, "a = 1\n")), None);
     assert_eq!(stops(&project), None);
-    assert_eq!(asked(&project, &event(&project, "SubagentStop", json!({ "agent_id": "a1" }))), None);
+    assert_eq!(asked(&project, &project.event("SubagentStop", json!({ "agent_id": "a1" }))), None);
     assert!(!project.root().join(".git/four-loops").exists(), "nothing is recorded");
 }
 
