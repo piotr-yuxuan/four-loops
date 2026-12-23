@@ -118,3 +118,6 @@ its folder's file out of step. That is said as awaiting the owner, and fails not
 read [awaits nobody](acceptance.md#how-a-concept-stands) yet. Anything else that is out of step is an error, which
 `four-loops page` mends. For a concept that awaits, a line edited by hand cannot be told from a line that waits, since
 only digests of the accepted text are kept.
+
+While a line of `check` names a link, `four-loops page` writes none of these files, whatever the other lines say, until a
+file or a folder stands in the link's place.
