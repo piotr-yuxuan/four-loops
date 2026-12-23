@@ -250,10 +250,9 @@ impl Question {
 impl Said {
     /// Reads the line that the owner typed: `1`, `2`, `neither` or `not yet`, then their words.
     pub fn read(line: &str) -> Said {
-        let choices = [("1", Choice::First), ("2", Choice::Second), ("neither", Choice::Neither)];
-        let chosen = |(answer, choice)| after(answer, line).map(|words| Said::Chosen(choice, words));
-        let not_yet = after("not yet", line).map(|_| Said::NotYet);
-        choices.into_iter().find_map(chosen).or(not_yet).unwrap_or(Said::Nothing)
+        let mut choices = [Choice::First, Choice::Second, Choice::Neither].into_iter();
+        let chosen = choices.find_map(|choice| Some(Said::Chosen(choice, after(&choice.to_string(), line)?)));
+        chosen.or_else(|| after("not yet", line).map(|_| Said::NotYet)).unwrap_or(Said::Nothing)
     }
 
     /// Reads what the owner replied in a dialog: the title of an option, or `neither` with their words. No reply is
