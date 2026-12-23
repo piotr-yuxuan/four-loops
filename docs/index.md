@@ -85,6 +85,8 @@ They are dated. A correction says that it is one.
   places, and of one in which it has one.
 - [Had it seen the original?](explanation/had-it-seen-the-original.md), 23 December 2026: what stood in an agent's context when it wrote a second type or
   rule for an idea that had one, in the owner's real sessions.
+- [What sees a second place](explanation/what-sees-a-second-place.md), 23 December 2026: what a fresh reader finds of what an agent has decided twice, and
+  what one sentence does just before the commit.
 - [Deep in long work](explanation/deep-in-long-work.md), 23 December 2026: whether agents still do what their owner said early, after long work on
   other things and several compactions.
 - [The measurements behind running Alloy fast](explanation/alloy-measurements.md), from 26 November 2026.
