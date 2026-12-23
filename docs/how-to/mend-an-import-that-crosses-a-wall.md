@@ -197,8 +197,8 @@ Test code counts as any other. Ask what the test needs of the other concept:
   `#[cfg(test)]`;
 - **a value of the other concept, to try this one with**: since the mending above, this concept takes a plain text, a
   number or a list. Write that value in the test;
-- **both concepts at work**: then it tests what ties them. Move it to the foot of that synchronization's file, or to the
-  project's `tests/`.
+- **both concepts at work**: then it tests what ties them. Move it to the project's `tests/` or, in Rust, to the foot of
+  that synchronization's file.
 
 ## A type that most of a concept takes
 

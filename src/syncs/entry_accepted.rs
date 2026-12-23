@@ -248,7 +248,9 @@ fn text(found: &Found) -> String {
     };
     // Each line and each text is escaped before an end of line follows it, which would hide a carriage return.
     let shown = |text: &str| terminal::escaped(text).trim_end_matches('\n').to_owned();
-    let heading = |file: &str| if file == claim::FILE { ", for the solver: you need not read it" } else { "" };
+    // Where the claims alone change, they are all that the owner has to judge.
+    let entry = texts.iter().any(|(file, _)| file == concept::FILE);
+    let heading = |file: &str| if entry && file == claim::FILE { ", for the solver: you need not read it" } else { "" };
     texts.into_iter().map(|(file, text)| format!("\n---- {file}{}\n{}\n", heading(&file), shown(&text))).collect()
 }
 

@@ -243,7 +243,7 @@ impl Walls {
         match (from, to) {
             (_, Place::Root(_)) => format!(
                 "{goes} round the walls{once}, through {other}. What the root only passes on is imported from where it \
-                 lies. What it holds belongs to the concept whose meaning it has; if it is a name or a value without meaning, in {shared}; if it is a reaction, in {syncs}. \
+                 lies, and the walls stand there too. What it holds belongs to the concept whose meaning it has; if it is a name or a value without meaning, in {shared}; if it is a reaction, in {syncs}. \
                  Do not copy the type."
             ),
             (Place::Shared, Place::Concept(concept)) => format!(

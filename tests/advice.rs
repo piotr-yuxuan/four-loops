@@ -212,6 +212,16 @@ fn asking_tells_of_a_concept_that_is_only_proposed() {
     std::fs::remove_file(project.root().join("src/importing/folder.py")).unwrap();
     project.write("src/album/CONCEPT.proposed.md", "# Album\n");
     let unread = PAGE.lines().find(|line| line.starts_with("src/album/CONCEPT.proposed.md does not read")).unwrap();
+    // An entry that does not read is the one named, and not the proposal that mends it.
+    let entry = project.read("src/run/CONCEPT.md");
+    project.write("src/run/CONCEPT.md", "<<<<<<< HEAD\n");
+    let broken = "src/run/CONCEPT.md does not read, and nothing of it is said here".to_owned();
+    let said = project.run(&["ask", "folder"], "").lines(0);
+    assert!(
+        said.contains(&broken) && !said.iter().any(|line| line.contains("src/run/CONCEPT.proposed.md")),
+        "{said:?}"
+    );
+    project.write("src/run/CONCEPT.md", &entry);
     let none = "no concept and no name holds *folder* (methods and constants are not read)";
     assert_eq!(project.run(&["ask", "folder"], "").lines(0), [none, unread]);
 }

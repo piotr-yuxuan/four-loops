@@ -85,7 +85,7 @@ src/importing/session.rs:3: `crate::run::Outcome` crosses the wall between impor
 | from a concept to another | a reaction, in the synchronizations; a name or a value without meaning, in the shared folder; a value with a meaning, where it is, a synchronization handing it over |
 | to the synchronizations | what takes part in a reaction, in the synchronizations, which hand the concept what it needs |
 | from the shared folder to a concept | what needs the concept's meaning, in the concept's folder, or in the synchronizations if it is a reaction |
-| to what the root holds | where it lies, when the root only passes it on; else in the concept whose meaning it has, in the shared folder if it has none, in the synchronizations if it is a reaction |
+| to what the root holds | where it lies, when the root only passes it on, and the walls stand there too; else in the concept whose meaning it has, in the shared folder if it has none, in the synchronizations if it is a reaction |
 
 ## What will cross a wall
 

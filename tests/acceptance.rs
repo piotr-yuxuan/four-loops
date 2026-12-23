@@ -524,7 +524,7 @@ fn a_mark_of_the_claims_that_moves_shows_the_whole_text_after_the_lines() {
         project.write("src/shelf/CONCEPT.proposed.als", &proposed);
         let screen = accept(&project, &[], "").stdout();
         assert_eq!(screen.contains(&proposed), whole, "{screen}");
-        assert!(screen.contains("\n---- CONCEPT.als, for the solver: you need not read it\n"), "{screen}");
+        assert!(screen.contains("\n---- CONCEPT.als\n"), "the claims alone are proposed, and to be read: {screen}");
     }
 }
 
@@ -534,12 +534,14 @@ fn a_changed_line_of_the_claims_stands_under_the_last_one_that_is_not_indented()
     project.without_alloy = true;
     let claims = "sig Shelf {}\nassert Placed {\n  some Shelf\n}\ncheck Placed for 3\n";
     project.write("src/shelf/CONCEPT.als", claims);
-    accept(&project, &[], "yes");
+    // Nobody can check them here, which the owner reads again where they answer; the entry follows them.
+    let screen = accept(&project, &[], "yes").stdout();
+    assert!(screen.contains("\n---- CONCEPT.als, for the solver: you need not read it\n"), "{screen}");
+    assert!(screen.contains("\nNobody knows whether its claims hold.\n`yes` accepts it"), "{screen}");
     project.write("src/shelf/CONCEPT.proposed.als", &claims.replace("some Shelf", "one Shelf"));
     let screen = accept(&project, &[], "").stdout();
-    let heading = "---- CONCEPT.als, for the solver: you need not read it";
-    let shown = format!("\n{heading}\n  assert Placed {{\n-   some Shelf\n+   one Shelf\n\n");
-    assert!(screen.contains(&shown), "{screen}");
+    let shown = "\n---- CONCEPT.als\n  assert Placed {\n-   some Shelf\n+   one Shelf\n\n";
+    assert!(screen.contains(shown), "{screen}");
 }
 
 #[test]

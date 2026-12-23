@@ -87,11 +87,12 @@ For each, it shows in this order:
    come to mean something else when one above it changes. So the whole text of the file follows the lines
    when one of them is the heading of a section or a mark of a fenced block or, in the claims, holds a
    brace or a mark of a comment, `/*` or `*/`. In every other case it is the whole text of each file.
-   The claims stand under a heading that says that they are for the solver, and that the owner need not read them.
+   Above the text of the entry, the claims stand under a heading that says that they are for the solver, and that the
+   owner need not read them. Where a proposal changes the claims alone, the heading does not say so.
    For a concept that is gone, it is only that. For a [record that does not read](#how-a-concept-stands) and whose name no
    concept bears, it is the reason, then `No concept bears its name, and it accepts nothing.`
-5. Once more, right above the line that they type, since the text may fill several screens: that its claims do not all
-   hold, or have no verdict, and the line on the question that is open.
+5. Once more, right above the line that they type, since the text may fill several screens: whatever the
+   second line says but that its claims hold, and the line on the question that is open.
 
 Then it takes one line, whose first word, in any case, decides. A space or one of `,` `.` `:` `;` `!`
 ends that word:
