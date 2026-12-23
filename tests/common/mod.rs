@@ -82,10 +82,15 @@ impl Project {
     }
 
     /// The environment of every process the tests start: a home of the project's own, git
-    /// without any configuration file, the test identity, and the shared cache.
+    /// without any configuration file, the test identity, and the shared cache. What a git or a `make` that runs
+    /// the tests hands down stays out, such as the repository that a hook runs in.
     fn isolate<'a>(&self, command: &'a mut Command) -> &'a mut Command {
         if self.without_alloy {
             command.env_remove("FOUR_LOOPS_ALLOY_JAR");
+        }
+        let outer = |name: &str| name.starts_with("GIT_") || ["MAKELEVEL", "MAKEFLAGS", "MFLAGS"].contains(&name);
+        for (name, _) in std::env::vars_os().filter(|(name, _)| outer(&name.to_string_lossy())) {
+            command.env_remove(name);
         }
         command
             .current_dir(self.root().join(&self.within))

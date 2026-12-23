@@ -101,6 +101,20 @@ fn a_folder_without_settings_is_no_project() {
     assert!(run.stderr().starts_with("error: no four-loops.toml in "), "{}", run.stderr());
 }
 
+/// `tests/CLAUDE.md`: each test works in a scratch folder with a repository of its own. A hook of git, or `git rebase
+/// --exec`, hands down the one in which it runs.
+#[test]
+fn a_project_leaves_the_repository_of_whoever_runs_the_tests_as_it_is() {
+    let theirs = Project::new();
+    let state = || theirs.git(&["log", "--format=%H %s", "--name-only"]) + &theirs.git(&["status", "--porcelain"]);
+    let before = state();
+    let mut tests = std::process::Command::new(std::env::current_exe().unwrap());
+    tests.args(["--exact", "a_folder_without_settings_is_no_project"]).env("GIT_DIR", theirs.root().join(".git"));
+    let run = Run(tests.output().unwrap());
+    assert_eq!(state(), before);
+    assert!(run.stdout().contains("1 passed"), "{}", run.stdout());
+}
+
 /// A worktree, or a repository inside a project, is never taken for the project that holds it.
 #[test]
 fn the_search_for_a_project_stops_at_the_root_of_a_git_repository() {

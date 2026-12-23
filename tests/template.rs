@@ -93,8 +93,7 @@ fn new_project(language: &str, more: &[&str]) -> Project {
 fn passes_its_own_check(project: &Project, tests: &str) {
     common::alloy();
     let folder = "2026 Photos";
-    // Not as a part of the `make` that may run these tests.
-    let check = at(project, folder, "env -u MAKELEVEL -u MAKEFLAGS make check 2>&1");
+    let check = at(project, folder, "make check 2>&1");
     let said = check.stdout();
     assert_eq!(check.code(), 0, "{said}");
     assert!(said.contains(tests), "{said}");
