@@ -5,7 +5,7 @@ use super::check::Level;
 use super::command_line::Stop;
 use super::project::{Found, Project, last};
 use super::{recorded, terminal};
-use crate::claim::{self, Kind, Outcome, Verdict};
+use crate::claim::{self, Outcome, Verdict};
 use crate::journal::{Event, What};
 use crate::question::{Ending, Known, Question};
 
@@ -65,11 +65,7 @@ pub fn known(project: &Project, named: &str) -> Result<Known, Stop> {
     let item = found.claims.as_ref().ok_or_else(none)?;
     let report = claim::check(std::slice::from_ref(item), &project.settings.claims, false).remove(0);
     let report = report.map_err(|failure| Stop::Refused(format!("nothing is known of {named}: {failure}")))?;
-    // Either of these ends the check before any claim is tried.
-    let ends = |verdict: &&Verdict| {
-        matches!(verdict.kind, Kind::Static | Kind::Consistent) && verdict.outcome != Outcome::Passed
-    };
-    if let Some(Verdict { kind, subject, detail, .. }) = report.verdicts.iter().find(ends) {
+    if let Some(Verdict { kind, subject, detail, .. }) = report.ended() {
         let reason = format!("{}: {subject}: {detail}", kind.word());
         return Err(Stop::Refused(format!("nobody knows whether {named} breaks: {reason}")));
     }
