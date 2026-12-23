@@ -2,11 +2,10 @@
 //! `docs/reference/advice.md` says, of items that have words and a folder, and it refuses nothing.
 
 use std::fmt;
-use std::path::Path;
 
 use crate::shared::name::{holds, same, words};
 use crate::shared::sentence;
-use crate::shared::source::{Kind, Name, module};
+use crate::shared::source::{Kind, Name};
 
 /// The remarks that one edit gets at most, and the new types that are shown their nearest items.
 const REMARKS: usize = 3;
@@ -36,13 +35,12 @@ pub struct Item {
     pub proposed: Option<String>,
 }
 
-/// The file in which names are added, and the folders that no item has.
+/// The file in which names are added, and the folder of the synchronizations.
 #[derive(Debug, Clone, Copy)]
 pub struct Edited<'a> {
     /// The paths from the project's root, with `/`.
     pub file: &'a str,
     pub syncs: &'a str,
-    pub shared: &'a str,
     pub place: Place<'a>,
 }
 
@@ -216,14 +214,11 @@ pub fn remarks(items: &[Item], edited: Edited, added: &[Name]) -> Vec<Remark> {
         Place::Synchronizations | Place::Shared => false,
         Place::Elsewhere => true,
     };
-    let folder = module(Path::new(edited.file));
-    let mut declared = items.iter().map(|item| item.folder.as_str()).chain([edited.syncs, edited.shared]);
-    let declared = declared.any(|declared| folder == Path::new(declared));
     let mut told: Vec<Vec<String>> = Vec::new();
     let mut remarks = Vec::new();
     for name in added.iter().filter(|name| name.kind != Kind::Function) {
         let phrase = words(&name.name);
-        if !(declared && name.kind == Kind::File) && !told.iter().any(|earlier| same(earlier, &phrase)) {
+        if !told.iter().any(|earlier| same(earlier, &phrase)) {
             let meanings = items.iter().filter_map(|item| meant(item, &phrase)).filter(speaks);
             remarks.extend(meanings.map(|meaning| meaning.remark(name, edited)));
             told.push(phrase);

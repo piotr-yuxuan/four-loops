@@ -11,7 +11,7 @@ use crate::advice::{self, Edited, Holder, Item};
 use crate::concept;
 use crate::journal::{Event, What};
 use crate::shared::path;
-use crate::shared::source::{Language, Name, is_test};
+use crate::shared::source::{Kind, Language, Name, is_test, module};
 use crate::wall;
 
 /// Answers an agent that asks a word or a phrase before it names something; without a word, lists every name of the
@@ -66,17 +66,18 @@ pub fn edited(file: &Path, before: &str, given: &Event) -> Option<String> {
     // A proposal is not the owner's word yet.
     let items: Vec<Item> = items(&project).into_iter().filter(|item| item.proposed.is_none()).collect();
     // Python loads the file beside a folder only while that is no package.
-    let package = place.with_extension("").join("__init__.py");
-    let sources = [Some(place.to_owned()), root.join(&package).exists().then_some(package)];
-    let Settings { syncs, shared, .. } = &project.settings;
-    let lies = project.walls_with(sources.into_iter().flatten()).moved(place);
+    let package = Some(place.with_extension("").join("__init__.py")).filter(|package| root.join(package).exists());
+    let walls = project.walls_with(package.into_iter().chain([place.to_owned()]));
+    // A file that stands for a declared folder bears that folder's name, and adds none.
+    added.retain(|name| name.kind != Kind::File || !walls.declares(&module(place)));
+    let lies = walls.moved(place);
     let place = match (item(&items, &lies), lies) {
         (Some(item), _) => advice::Place::Item(&item.name),
         (None, wall::Place::Synchronizations) => advice::Place::Synchronizations,
         (None, wall::Place::Shared) => advice::Place::Shared,
         (None, _) => advice::Place::Elsewhere,
     };
-    let advice = advice::advise(&items, Edited { file: &within, syncs, shared, place }, &added);
+    let advice = advice::advise(&items, Edited { file: &within, syncs: &project.settings.syncs, place }, &added);
     let remark = |remark: &advice::Remark| Event {
         file: Some(within.clone()),
         line: added.iter().find(|name| name.name == remark.name).map(|name| name.line),

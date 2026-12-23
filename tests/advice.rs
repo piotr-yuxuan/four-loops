@@ -106,6 +106,22 @@ fn a_folder_whose_entry_does_not_read_is_not_that_of_the_concept_above_it() {
     assert!(PAGE.contains(&format!("```text\n{given}\n```")), "{given}");
 }
 
+/// It bears the name of that folder, whether the entry there reads or not.
+#[test]
+fn a_file_that_stands_for_a_declared_folder_is_told_nothing_of_its_name() {
+    let project = project();
+    project.write("four-loops.toml", "concepts = \"src\"\nsyncs = \"src/job\"\nshared = \"src/result\"\n");
+    project.write("src/run/outcome/CONCEPT.md", "# Outcome\n");
+    project.concept("status", &common::entry("Status"), None);
+    // Each is a word of *Run*, or one that it avoids.
+    for folder in ["src/run/outcome", "src/status", "src/job", "src/result"] {
+        for file in [".rs", "/mod.rs", ".py", "/__init__.py"].map(|end| format!("{folder}{end}")) {
+            assert_eq!(written(&project, &file, ""), None, "{file}");
+        }
+    }
+    assert!(written(&project, "src/importing/status.py", "").is_some(), "it only shares the name of one");
+}
+
 /// Nobody can tell which names an edit added without the text before it, or the one after.
 #[test]
 fn an_edit_whose_texts_are_not_known_is_silent() {
