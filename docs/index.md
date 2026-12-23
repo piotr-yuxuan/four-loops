@@ -78,6 +78,8 @@ They are dated. A correction says that it is one.
 - [How good it is](explanation/how-good-it-is.md), 22 December 2026: what the tests would notice, how long the hook
   and the check take, and how much memory.
 - [The measurements behind running Alloy fast](explanation/alloy-measurements.md), from 26 November 2026.
+- [Does it help?](explanation/does-it-help.md), 23 December 2026: the same tasks given to agents that had four-loops, and to
+  agents that had a page of words alone.
 - [Decisions about the tool](decisions/0001-keep-decisions-about-the-tool-in-madr.md), one page for each
   choice whose reasons will be asked for again:
   [behaviour in a second file of Alloy](decisions/0002-behaviour-in-a-second-alloy-file.md), which is
