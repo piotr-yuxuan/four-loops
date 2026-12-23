@@ -39,7 +39,8 @@ of the files below, and the hook says nothing of it.
 | anything in a folder `.four-loops/` | refused: four-loops alone writes there |
 | anything else: a proposal, a `CONCEPT.md` elsewhere, the code | not refused |
 
-The file's name and its place decide, whether the file exists or not. A link is not followed.
+The file's name and its place decide, whether the file exists or not. A link is not followed; but one that stands
+under either name in the folder `concepts` itself is refused, since it may lead to an entry.
 
 ### Beside the deny rules
 
@@ -92,7 +93,9 @@ bodies of heredocs are left out. A command is refused when it writes one of the 
 | `git checkout`, `git restore`, `git mv`, `git rm` | an argument, or the folder that `-C` or `--work-tree` names; but for `git restore --staged` without `--worktree`, which leaves the file as it is |
 
 A word that is a whole path, from `/`, is one of the owner's files as [an edited file is](#what-an-editing-tool-is-refused),
-by its place in its own project, unless it holds one of `*` `?` `[` `{` `$`, which the shell replaces. Any other names a file from a folder that the hook does not know, as in `cd src/run && echo x >
+by its place in its own project, unless it holds one of `*` `?` `[` `{` `$`, which the shell replaces. So is a `CONCEPT.md` or a
+`CONCEPT.als` in the folder `concepts` itself, which only an editing tool may write: from there `mv` takes it into a
+concept's folder. Any other word names a file from a folder that the hook does not know, as in `cd src/run && echo x >
 CONCEPT.md`. So its place does not count: it is one of the owner's files when its last part is
 `CONCEPT.md` or `CONCEPT.als`, or when one of its parts is `.four-loops`.
 
