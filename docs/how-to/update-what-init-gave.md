@@ -61,7 +61,7 @@ created: .claude/skills/reader-of-meaning/SKILL.md
 completed: AGENTS.md
 left as it is: CLAUDE.md
 ...
-This line keeps in git what is new here:
+This line stages what is new here, for you to commit:
 
 git add ...
 ```
