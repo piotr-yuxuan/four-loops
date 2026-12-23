@@ -83,6 +83,8 @@ They are dated. A correction says that it is one.
   theirs stood already, or that a word was taken, rightly and wrongly.
 - [What a second place costs](explanation/what-a-second-place-costs.md), 22 December 2026: the same change asked of a program in which an idea has two
   places, and of one in which it has one.
+- [Had it seen the original?](explanation/had-it-seen-the-original.md), 23 December 2026: what stood in an agent's context when it wrote a second type or
+  rule for an idea that had one, in the owner's real sessions.
 - [The measurements behind running Alloy fast](explanation/alloy-measurements.md), from 26 November 2026.
 - [Decisions about the tool](decisions/0001-keep-decisions-about-the-tool-in-madr.md), one page for each
   choice whose reasons will be asked for again:
