@@ -174,6 +174,7 @@ $ git commit --quiet -m "Import the pictures of a folder"
 
 ```console
 $ four-loops init rust
+created: .claude/agents/careful-reader.md
 created: .claude/agents/cold-reader.md
 created: .claude/agents/question-reader.md
 created: .claude/settings.json
@@ -600,7 +601,7 @@ Accepted: Importing.
 
 Run, in src/run/ (2 of 2)
 
-As it stands, its claims hold: 9 of 9 checks passed.
+As it stands, its claims hold: no case was found against them. They quote 1 of its sentences.
 You have not accepted it yet.
 This is its whole text.
 ...

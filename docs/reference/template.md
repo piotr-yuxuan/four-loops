@@ -26,7 +26,7 @@ Paths are from the project's root. `<concepts>` is the folder of [the settings](
 | `four-loops.toml` | every project | left, and read: what follows uses its `concepts` |
 | `.claude/settings.json` | every project | [completed](#claudesettingsjson) |
 | `.claude/skills/concept-design/`, `.claude/skills/cold-reader/`, `.claude/skills/open-questions/`, `.claude/skills/reader-of-meaning/` | every project | each file left |
-| `.claude/agents/cold-reader.md`, `.claude/agents/question-reader.md` | every project | each left |
+| `.claude/agents/careful-reader.md`, `.claude/agents/cold-reader.md`, `.claude/agents/question-reader.md` | every project | each left |
 | `AGENTS.md` | every project, with [the page of concepts](page.md); a new one with a few lines above it | completed: the page is written in its place or, where there is none, at the end; in a new project, the lines that call *Run* an example and say what to run before each commit come before it |
 | `CLAUDE.md` | every project: the line `@AGENTS.md` | completed: that line is added at the end, unless it is there |
 | `<concepts>/<concept>/CLAUDE.md` and, in Python, `.four-loops/walls/` | as [`four-loops page`](commands.md#page) writes them | as `four-loops page` does |

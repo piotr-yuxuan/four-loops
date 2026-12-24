@@ -59,6 +59,8 @@ pub struct Checked {
     pub findings: Vec<Finding>,
     /// The line on the claims, without its `claims: `.
     pub claims: String,
+    /// The number of sentences of the entries that a `check` of their claims quotes, whole or in part.
+    pub quoted: usize,
     /// The line on the walls, without its `walls: `.
     pub walls: String,
     /// The number of concepts of which some claim has no verdict.
@@ -334,6 +336,9 @@ impl Checked {
         let claims = report.verdicts.iter().filter(|verdict| verdict.claim.is_some()).map(claim_broken::name);
         let stated = BTreeSet::from_iter(claims).into_iter().filter_map(|name| claim_broken::verdict(report, &name));
         self.claimed.extend(stated.filter_map(|verdict| claim_broken::event(found, verdict)));
+        let checks = report.verdicts.iter().filter_map(|verdict| verdict.claim.as_ref()).filter(|claim| claim.check);
+        let quotations = checks.filter_map(|claim| claim.sentence.as_deref());
+        self.quoted += found.entry.as_ref().map_or(0, |entry| entry.quoted(quotations));
         for claim::Warning { line, column, message } in &report.warned {
             self.found(Level::Note, "claim", format!("{}:{line}:{column}: Alloy warns: {message}", item.path));
         }

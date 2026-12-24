@@ -1,6 +1,10 @@
 //! Concepts: what each idea of a project is for, in the owner's words. The format of an entry, as
 //! `docs/reference/entry.md` gives it, is read here and nowhere else.
 
+use std::collections::BTreeSet;
+
+use crate::shared::sentence;
+
 /// The name of an entry's file, in the folder of its concept.
 pub const FILE: &str = "CONCEPT.md";
 
@@ -117,13 +121,26 @@ impl Entry {
     /// Whether a sentence stands in the entry: its words, whole and one after the other, line
     /// breaks, emphasis and code marks aside.
     pub fn holds(&self, sentence: &str) -> bool {
+        self.place(sentence).is_some()
+    }
+
+    /// How many sentences of the entry these quotations stand in. Each may be a part of one, which ends as
+    /// `sentence::ends` says, or where a bullet or a heading begins.
+    pub fn quoted<'q>(&self, quotations: impl Iterator<Item = &'q str>) -> usize {
+        let last = |word: &&str| sentence::ends(word) || word.trim_matches(['-', '#']).is_empty();
+        let before = |at: usize| self.text[..at].split_whitespace().filter(last).count();
+        BTreeSet::from_iter(quotations.filter_map(|quotation| self.place(quotation)).map(before)).len()
+    }
+
+    /// Where a sentence begins in the words of the entry, if it stands there.
+    fn place(&self, sentence: &str) -> Option<usize> {
         let sentence = plain(sentence);
-        let whole = |at: usize| {
-            let before = self.text[..at].chars().next_back();
+        let whole = |at: &usize| {
+            let before = self.text[..*at].chars().next_back();
             let after = self.text[at + sentence.len()..].chars().next();
             ![before, after].into_iter().flatten().any(char::is_alphanumeric)
         };
-        !sentence.is_empty() && self.text.match_indices(&sentence).any(|(at, _)| whole(at))
+        self.text.match_indices(&sentence).map(|(at, _)| at).find(whole).filter(|_| !sentence.is_empty())
     }
 }
 
@@ -436,6 +453,25 @@ mod tests {
         let entry = Entry::read(&windows).unwrap();
         assert_eq!(entry.avoided, Entry::read(example()).unwrap().avoided);
         assert!(entry.holds("A run ends once."));
+    }
+
+    /// As `docs/reference/acceptance.md` says of the sentences that claims quote.
+    #[test]
+    fn a_sentence_counts_once_however_many_of_its_parts_are_quoted() {
+        let entry = Entry::read(example()).unwrap();
+        let parts = ["After a piece of work is started as a run", "whoever asks later is told how it ended"];
+        for (quotations, sentences) in [
+            (&parts[..], 1),
+            (&["A run ends once", "A `run` ends\nonce."], 1),
+            (&["A run ends once", parts[0]], 2),
+            // A full stop ends none of these: a bullet begins, then a heading.
+            (&["result: say outcome", "job: say run"], 2),
+            (&["say outcome, once the run has ended", "A schedule of the work to come"], 2),
+            (&["A run ends twice.", ""], 0),
+            (&[], 0),
+        ] {
+            assert_eq!(entry.quoted(quotations.iter().copied()), sentences, "{quotations:?}");
+        }
     }
 
     #[test]

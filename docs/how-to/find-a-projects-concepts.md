@@ -22,6 +22,7 @@ four-loops needs, from its root. It replaces none of your files:
 
 ```console
 $ four-loops init python
+created: .claude/agents/careful-reader.md
 created: .claude/agents/cold-reader.md
 created: .claude/agents/question-reader.md
 created: .claude/settings.json
@@ -127,8 +128,9 @@ there.
 
 ## Finish at a terminal
 
-At the end, the agent has each entry read by a stranger, the skill `cold-reader`, and mends what that
-reader took wrongly. Its last message says what your answers changed, which sentences are its own and
+At the end, the agent has each entry read by four others who see nothing else, the skill `cold-reader`. Two say what
+they took it to mean, and two look for sentences that cannot all be true. It mends what the code or your own words
+settle, and asks you the rest. Its last message says what your answers changed, which sentences are its own and
 not yours, and what only you can do. That is the command or commands of
 the last line of the check, in their order:
 
