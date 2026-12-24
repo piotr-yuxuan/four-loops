@@ -20,10 +20,11 @@ pub fn clause(text: &str) -> String {
 }
 
 /// The first sentence of a text and what follows it, each on one line. It ends at the first full stop, question mark or
-/// exclamation mark that a space or the end follows.
+/// exclamation mark that a space or the end follows, but for that of `e.g.` or `i.e.`.
 pub fn cut(text: &str) -> (String, String) {
     let words: Vec<&str> = text.split_whitespace().collect();
-    let last = words.iter().position(|word| word.ends_with(['.', '?', '!']));
+    let ends = |word: &&str| word.ends_with(['.', '?', '!']) && !word.ends_with("e.g.") && !word.ends_with("i.e.");
+    let last = words.iter().position(ends);
     let (first, rest) = words.split_at(last.map_or(words.len(), |last| last + 1));
     (first.join(" "), rest.join(" "))
 }
@@ -57,6 +58,8 @@ mod tests {
             ("It waits.  Ada\nis told. She reads.", "It waits.", "Ada is told. She reads."),
             ("Version 1.2 is\nread", "Version 1.2 is read", ""),
             ("Does it wait? No.", "Does it wait?", "No."),
+            ("It is told (e.g. by a line). It reads.", "It is told (e.g. by a line).", "It reads."),
+            ("It waits, i.e. sleeps. It wakes.", "It waits, i.e. sleeps.", "It wakes."),
             ("", "", ""),
         ] {
             assert_eq!(cut(text), (first.to_owned(), rest.to_owned()), "{text}");
