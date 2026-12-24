@@ -79,7 +79,7 @@ awaiting the owner: acceptance: Loan was never accepted
 error: page: AGENTS.md is out of step with the entries: run `four-loops page`, then commit what it writes
 error: claim: src/shelf/CONCEPT.als:7: not vacuous: put: nothing satisfies it up to scope 5, so that every claim about it holds for nothing; where that is meant, `run put expect 0` says so
 claims: 16 of 17 checks passed in 469 ms, minisat with optimised natives, Alloy 6.2.0.202501090817, ran
-walls: 7 files and 5 imports read, 1 file in no concept's folder
+walls: 7 files and 5 imports read, 1 file in no concept's folder: src/main.rs
 failed: 3 errors; 1 awaits the owner: `cd '/home/me/library' && four-loops accept`
 ```
 
@@ -96,7 +96,8 @@ It prints, in this order:
    `claims: not checked: whether the sentences of each text hold together is not known` when Alloy gave no verdict at all.
 3. One line on the walls, [the counts](walls.md#the-counts) of what was read.
 4. The last line: `passed`, `failed:` with the number of errors, or `undecided:` with the number of
-   concepts of which some claim has no verdict. When something awaits the owner, how much follows, then
+   concepts of which some claim has no verdict. Where nothing awaits the owner, a check that passes says so:
+   `passed; nothing awaits the owner`. When something does, how much follows, then
    the commands that answer it, in the order in which to run them: `accept`, when a concept awaits, and
    `question answer` with the first question, when one does. The first command is whole, and runs from any
    folder. `accept` comes first, unless a question is open about a concept that awaits: the first such

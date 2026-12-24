@@ -73,8 +73,8 @@ completed: AGENTS.md
 ...
 $ four-loops check
 claims: none
-walls: 3 files and 3 imports read, 2 files in no concept's folder
-passed
+walls: 3 files and 3 imports read, 2 files in no concept's folder: src/photos/domain/album.py, src/photos/domain/picture.py
+passed; nothing awaits the owner
 ```
 
 If some entries are there already, move their folders too, `git mv src/photos/picture src/photos/domain/picture`, then
@@ -112,7 +112,7 @@ $ four-loops check
 note: wall: src/photos/domain/album.py: the code of album is not in its folder yet: 1 of its imports will cross a wall once it is src/photos/domain/album/__init__.py
 note: wall: src/photos/domain/picture.py: the code of picture is not in its folder yet: 0 of its imports will cross a wall once it is src/photos/domain/picture/__init__.py
 ...
-passed
+passed; nothing awaits the owner
 ```
 
 Move the one with no import to mend:

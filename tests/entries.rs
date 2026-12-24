@@ -92,7 +92,7 @@ fn an_entry_elsewhere_is_an_ordinary_file() {
         ("src/built/run/CONCEPT.md", "no entry\n"),
         (".gitignore", "built/\n"),
     ]);
-    assert_eq!(lines(&project.run(&["check"], ""), 0), ["claims: none", "passed"]);
+    assert_eq!(lines(&project.run(&["check"], ""), 0), ["claims: none", "passed; nothing awaits the owner"]);
 }
 
 #[test]

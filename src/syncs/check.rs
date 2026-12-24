@@ -374,6 +374,7 @@ impl fmt::Display for Checked {
         let counted = |count: usize, one: &str| format!("{count} {one}{}", if count == 1 { "" } else { "s" });
         let undecided = format!("the claims of {} have no verdict", counted(self.undecided, "concept"));
         match (self.errors(), self.undecided) {
+            (0, 0) if self.commands.is_empty() => write!(f, "passed; nothing awaits the owner"),
             (0, 0) => write!(f, "passed"),
             (0, _) => write!(f, "undecided: {undecided}"),
             (errors, 0) => write!(f, "failed: {}", counted(errors, "error")),

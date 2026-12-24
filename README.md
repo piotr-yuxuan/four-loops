@@ -45,7 +45,7 @@ One command says how things stand. An agent runs it before each commit, and what
 $ four-loops check
 awaiting the owner: acceptance: Importing has a proposal: src/photos/importing/CONCEPT.proposed.md
 claims: 11 of 11 checks passed in 253 ms, minisat with optimised natives, Alloy 6.2.0.202501090817, ran
-walls: 14 files and 6 imports read, 1 file in no concept's folder
+walls: 14 files and 6 imports read, 1 file in no concept's folder: src/photos/__init__.py
 passed; 1 awaits the owner: `cd '/home/me/photos' && four-loops accept`
 ```
 

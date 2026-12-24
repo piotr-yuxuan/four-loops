@@ -101,7 +101,7 @@ four claims, its code and the test of the code. The claims pass, and the owner h
 $ four-loops check
 awaiting the owner: acceptance: Run was never accepted
 claims: 14 of 14 checks passed in 209 ms, minisat with optimised natives, Alloy 6.2.0.202501090817, ran
-walls: 4 files and 0 imports read, 1 file in no concept's folder
+walls: 4 files and 0 imports read, 1 file in no concept's folder: src/main.rs
 passed; 1 awaits the owner: `cd '/home/me/photos' && four-loops accept`
 ```
 

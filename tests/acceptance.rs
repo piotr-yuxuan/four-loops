@@ -10,6 +10,9 @@ const ENTRY: &str = "src/shelf/CONCEPT.md";
 const PROPOSAL: &str = "src/shelf/CONCEPT.proposed.md";
 const RECORD: &str = ".four-loops/accepted/shelf.toml";
 
+/// The last line of a check that found no error, where nothing waits.
+const PASSED: &str = "passed; nothing awaits the owner";
+
 /// A project with one concept, *Shelf*, which nobody accepted yet, committed.
 fn project() -> Project {
     let project = Project::new();
@@ -77,7 +80,7 @@ fn an_entry_never_accepted_awaits_the_owner_and_passes() {
 #[test]
 fn an_entry_changed_since_awaits_the_owner_and_passes() {
     let project = accepted();
-    assert_eq!(project.check(0), ["claims: none", "passed"]);
+    assert_eq!(project.check(0), ["claims: none", PASSED]);
     project.write(ENTRY, &entry("Shelf").replace("A catalogue.", "A catalogue, nor a room."));
     let changed = format!("acceptance: Shelf changed since {}: {ENTRY}", today(&project));
     assert_eq!(awaiting(&project), [changed]);
@@ -203,7 +206,7 @@ fn a_proposal_that_renames_a_concept_takes_one_yes() {
     assert!(run.stdout().contains("- # Shelf\n+ # Book case\n"), "{}", run.stdout());
     assert!(!run.stdout().contains("## Purpose"), "a title heads no section: {}", run.stdout());
     assert_eq!((exists(&project, RECORD), exists(&project, ".four-loops/accepted/book-case.toml")), (false, true));
-    assert_eq!(project.check(0), ["claims: none", "passed"]);
+    assert_eq!(project.check(0), ["claims: none", PASSED]);
 }
 
 /// A second concept under a name in use would share its record.
@@ -233,7 +236,7 @@ fn a_proposal_takes_the_name_of_a_gone_concept_once_the_owner_ended_it() {
     assert_eq!(run.code(), 0, "{}", run.stdout());
     assert!(run.stdout().contains("Ended: the acceptance of Loan."), "{}", run.stdout());
     assert!(run.stdout().contains("Accepted: Loan."), "{}", run.stdout());
-    assert_eq!(project.check(0), ["claims: none", "passed"]);
+    assert_eq!(project.check(0), ["claims: none", PASSED]);
 }
 
 /// The first of two proposals of one name takes it, and the second is then refused, in the same round.
@@ -264,7 +267,7 @@ fn a_name_that_a_concept_leaves_is_free_for_the_next() {
     project.write(PROPOSAL, &entry("Loan"));
     let run = project.at_terminal(&["accept"], "", &["yes", "yes"]);
     assert_eq!(run.code(), 0, "{}", run.stdout());
-    assert_eq!(project.check(0), ["claims: none", "passed"]);
+    assert_eq!(project.check(0), ["claims: none", PASSED]);
     assert_eq!(project.shell(run.stdout().lines().last().unwrap()).code(), 0, "{}", run.stdout());
     assert_eq!(changes(&project), "");
 }
@@ -830,7 +833,7 @@ fn a_copy_of_a_record_is_an_error_that_the_owner_removes() {
         let said = "\nNo concept bears its name, and it accepts nothing.\n\n`yes` removes this file. Anything else \
                     changes nothing.\n> yes\n";
         assert!(screen.contains(&format!("{said}Removed: {file}.\n")), "{screen}");
-        assert_eq!((changes(&project), project.check(0).pop().unwrap()), (String::new(), "passed".into()));
+        assert_eq!((changes(&project), project.check(0).pop().unwrap()), (String::new(), PASSED.into()));
     }
 }
 
@@ -996,7 +999,7 @@ fn the_line_keeps_a_concept_accepted_later_as_accepted() {
         assert_eq!(project.shell(&line).code(), 0, "{line}");
         let kept = project.git(&["show", "-s", "--format=%B", "HEAD"]);
         assert_eq!(kept.trim_end(), "Accept 2 concepts\n\nAccept loan, queue", "staged: {staged}");
-        assert_eq!((changes(&project).as_str(), project.check(0).pop().unwrap()), ("", "passed".into()));
+        assert_eq!((changes(&project).as_str(), project.check(0).pop().unwrap()), ("", PASSED.into()));
     }
 }
 
@@ -1148,7 +1151,7 @@ fn accept_mends_a_record_in_a_merge_under_way() {
         assert_eq!(changes(&project), "");
         assert_eq!(project.git(&["show", "-s", "--format=%s", "HEAD"]).trim_end(), title, "{line}");
         assert!(project.git(&["show", &format!("HEAD:{RECORD}")]).contains("words = \"three\""));
-        assert_eq!(project.check(0), ["claims: none", "passed"]);
+        assert_eq!(project.check(0), ["claims: none", PASSED]);
     }
 }
 
@@ -1181,5 +1184,5 @@ fn two_branches_that_accept_different_concepts_merge() {
         assert_eq!(project.shell(&line).code(), 0, "{line}");
     }
     project.git(&["merge", "-q", "--no-edit", "shelf"]);
-    assert_eq!(project.check(0), ["claims: none", "passed"]);
+    assert_eq!(project.check(0), ["claims: none", PASSED]);
 }

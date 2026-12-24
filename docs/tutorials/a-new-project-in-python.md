@@ -52,7 +52,7 @@ Ran 2 tests in ...
 OK
 awaiting the owner: acceptance: Run was never accepted
 claims: 14 of 14 checks passed in ...
-walls: 4 files and 0 imports read, 1 file in no concept's folder
+walls: 4 files and 0 imports read, 1 file in no concept's folder: src/photos/__init__.py
 passed; 1 awaits the owner: `cd '.../photos' && four-loops accept`
 ```
 
@@ -241,7 +241,7 @@ Check again:
 $ four-loops check
 awaiting the owner: acceptance: Importing was never accepted
 claims: 14 of 14 checks passed in ...
-walls: 4 files and 0 imports read, 1 file in no concept's folder
+walls: 4 files and 0 imports read, 1 file in no concept's folder: src/photos/__init__.py
 passed; 1 awaits the owner: `cd '.../photos' && four-loops accept`
 ```
 
@@ -306,7 +306,7 @@ $ four-loops check
 note: wall: .four-loops/walls/import-linter.ini is out of step with the entries: run `four-loops page`, then commit what it writes
 error: wall: src/photos/importing/__init__.py:9: 3 imports cross the wall between importing and run: `photos.run.Done`, `photos.run.Failed`, `photos.run.Outcome`. A reaction of one to the other belongs in src/photos/syncs/; a name or a value without meaning, in src/photos/shared/. A value with a meaning stays where it is, and a synchronization hands it over. Do not copy the type.
 claims: 14 of 14 checks passed in ...
-walls: 5 files and 3 imports read, 1 file in no concept's folder
+walls: 5 files and 3 imports read, 1 file in no concept's folder: src/photos/__init__.py
 failed: 1 error
 ```
 
@@ -445,8 +445,8 @@ Ran 5 tests in ...
 
 OK
 claims: 14 of 14 checks passed in ...
-walls: 6 files and 4 imports read, 1 file in no concept's folder
-passed
+walls: 6 files and 4 imports read, 1 file in no concept's folder: src/photos/__init__.py
+passed; nothing awaits the owner
 ```
 
 It passes. Nothing awaits you either, since you wrote code and changed no meaning. Each idea now has one
@@ -497,16 +497,16 @@ Then keep your work:
 ```console
 $ make check
 ...
-walls: 7 files and 6 imports read, 2 files in no concept's folder
-passed
+walls: 7 files and 6 imports read, 2 files in no concept's folder: src/photos/__init__.py, src/photos/__main__.py
+passed; nothing awaits the owner
 $ git add -A
 $ git commit -q -m "Import the pictures of a folder"
 $ git status --short
 ```
 
 The two files *in no concept's folder* are the command that you have just written and `src/photos/__init__.py`,
-which came with the project and holds nothing but a few words. That is no error. The check counts such files
-because an idea without an entry could be hiding in one, and none is in these.
+which came with the project and holds nothing but a few words. That is no error. The check names such files, as long as
+they are few, because an idea without an entry could be hiding in one, and none is in these.
 
 ## The next day
 
