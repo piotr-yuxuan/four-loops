@@ -103,8 +103,8 @@ one thing. No type of the code, no sign of the ending that you prefer. In a move
 
 The owner has read neither this page nor the code today, and answers in a minute or asks back. So:
 
-- **Say what is at stake.** The case says what is being chosen and, where that is so, that nobody who uses the program
-  sees a difference. Each ending says what happens in its first sentence, which is the line that they pick; then, in one
+- **Say what is at stake.** The case says, in a sentence more, what is being chosen and, where that is so, that nobody who
+  uses the program sees a difference. Each ending says what happens in its first sentence, which is the line that they pick; then, in one
   or two more, what it brings and what it costs, and whom, in like words for both.
 - **Explain, or leave out, every word that is not theirs**: concept, entry, page, claim, wall, proposal, and each name
   that an agent gave. Asked whether the order in which views are moved "needs a page of its own", an owner could only
