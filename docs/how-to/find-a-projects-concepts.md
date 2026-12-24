@@ -23,6 +23,7 @@ four-loops needs, from its root. It replaces none of your files:
 ```console
 $ four-loops init python
 created: .claude/agents/cold-reader.md
+created: .claude/agents/question-reader.md
 created: .claude/settings.json
 ...
 completed: AGENTS.md
@@ -87,25 +88,24 @@ The agent does not ask what you think of the entries. It asks about the cases th
 at a time, seven at most, in Claude's own dialog of choices:
 
 ```text
-About Importing.
-
-Ada imports the folder Holidays. In August her brother gives her the same pictures on a memory stick, where each file has another name. She imports the stick, then looks for the beach.
+Ada imports the folder Holidays. In August her brother gives her the same pictures on a memory stick, where each file has another name. She imports the stick, then looks for the beach. You choose what makes two files the same picture.
 
 What then? If neither, type: neither, then what is.
 
   Not now
     Nothing changes.
-  The collection shows the beach once.
-    The entry would then say: "A picture that the collection already has is not added again, whatever the name of its file."
-  The collection shows the beach twice, once under each name.
+  The beach is there once: a file that holds the same picture is left out, whatever its name.
+    Nothing is kept twice, but the name that her brother gave the picture is lost.
+  The beach is there twice, once under each name.
+    No name is lost, but whoever tidies the collection has to find the copies.
 ```
 
 Pick the ending that you mean: here, that the beach is shown once. Your answer is kept, and only then do you read what the agent would have
 recommended:
 
 ```text
-four-loops: Your answer is kept: The collection shows the beach once.
-The recommendation was: The collection shows the beach once.
+four-loops: Your answer is kept: The beach is there once: a file that holds the same picture is left out, whatever its name.
+The recommendation was: The beach is there once: a file that holds the same picture is left out, whatever its name.
 Its reason: She has one picture of the beach, and the two files are copies of it.
 To change your answer, say so.
 ```

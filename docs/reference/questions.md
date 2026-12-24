@@ -11,15 +11,19 @@ one, and only then see what the asker recommends. Their answer is kept.
 about = "Run"
 from = "session.py:41 and report.py:17 disagree"
 case = """
-The import of Monday's pictures is interrupted at noon, when the laptop sleeps. The laptop wakes at one, and
-the import, still alive, writes that it is done."""
+The import of Monday's pictures is interrupted at noon, when the laptop sleeps. At one the laptop wakes, and the
+import, still alive, writes that it is done. You choose what the list of imports says from then on."""
 
 [[ending]]
-happens = "The run says interrupted. What was written at one is refused."
+happens = """
+Interrupted: what was written at one is refused. Whoever read it at half past twelve can rely on it, but an import
+that brought every picture has to be run again."""
 says = "A run ends once, and what it says after is refused."
 
 [[ending]]
-happens = "The run says done: its last word counts."
+happens = """
+Done: the last word counts. Nothing has to be run again, but whoever read 'interrupted' at half past twelve, and
+started it anew, now has each picture twice."""
 says = "A run that was interrupted may still say that it is done."
 
 [recommendation]
@@ -32,14 +36,16 @@ because = "Whoever read 'interrupted' at half past twelve may already have start
 | `about` | required | the subject, such as the name of a concept |
 | `from` | required | where the question came from |
 | `case` | required | the case, told by what one sees or types |
-| `[[ending]]` | two of them | `happens`, what then happens; and `says`, the sentence that the entry would hold, which may be left out |
+| `[[ending]]` | two of them | `happens`, what then happens, whose first sentence is the line that the owner picks [in Claude's dialog](#in-claudes-dialog); and `says`, the sentence that the entry would hold, which may be left out |
 | `[recommendation]` | may be left out | `ending`, 1 or 2, and `because`; no command shows it before the answer, but it lies in clear in [the file](#the-file) |
 
 Any other key is refused, `asked` and `answer` included: these are four-loops' to write. A text that says nothing is
 refused too: an ending without a sentence has no `says`.
 
 The **id** is a few words that whoever asks chooses, such as `run-ends-once`: a letter or a digit, then letters,
-digits, `.`, `_` and `-`, all of ASCII. An id that is already in use is refused.
+digits, `.`, `_` and `-`, all of ASCII. An id that is already in use is refused. A question that was asked wrong, and that nobody
+has answered, is [withdrawn](#withdraw) by whoever asked it, and asked anew under the same id: [the journal](journal.md) then counts
+one question.
 
 The command prints where the question is kept, and the whole command by which the owner answers it.
 
@@ -119,9 +125,11 @@ The owner may answer again a question that is already answered, and there too th
 words. That is also how they confirm an answer that an agent relayed: `relayed` then goes.
 
 **In conversation.** An agent to which the owner gave their answer records it with `four-loops question answer <id> --choice
-<choice> --words "<their words>"`, where the choice is `1`, `2`, `neither` or `not yet`. It needs no terminal, prints the
-recommendation then, and marks the answer as relayed. It never replaces an answer that the owner gave themself, at a
-terminal or [in Claude's dialog](#in-claudes-dialog).
+<choice> --words "<their words>"`, where the choice is `1`, `2`, `neither` or `not yet`. It needs no terminal, and marks the
+answer as relayed. It prints what the agent is to tell the owner, in the words of [the notice after a dialog](#in-claudes-dialog):
+the answer by the title of its ending, so that they see which one it was taken for, then the recommendation, where there is one.
+For `not yet` it says only that the question is open. It never replaces an answer that the owner gave themself, at a terminal or in
+Claude's dialog.
 
 What is shown at the terminal is escaped, and what is typed before a prompt thrown away, as
 [`accept`](acceptance.md#accept) says.
@@ -135,11 +143,13 @@ then puts there the words of the question's file, and nothing of what the agent 
 | Part | Holds |
 |---|---|
 | header | `Question` |
-| question | `About <about>.`; the case, each paragraph of it on one line; for a question that has an answer, the one kept until now, by the words of its ending; then `What then? If neither, type: neither, then what is.` |
+| question | the case, each paragraph of it on one line; for a question that has an answer, the one kept until now, by the title of its ending; then `What then? If neither, type: neither, then what is.` |
 | first option | `Not now`, with the text `Nothing changes.` |
-| second and third options | an ending each, in their order: what happens is the title, and the text is `The entry would then say: "..."`, or empty for an ending that says no sentence |
+| second and third options | what happens in an ending each, in their order: its first sentence is the title, and the rest, if any, the text under it. Where both begin with the same sentence, each is a title whole |
 
-Nothing there says that there is a recommendation. What a terminal would obey or not show is escaped, as
+Nothing there says that there is a recommendation, nor what the question is about, where it comes from or which sentence the
+entry would hold: [`show`](#show) prints these, and the owner reads the sentence when they [accept](acceptance.md#accept) the text that
+holds it. What a terminal would obey or not show is escaped, as
 [`accept`](acceptance.md#accept) says. Claude Code adds a row in which the owner types what they like. It offers no such dialog
 to a subagent, nor in a session with nobody to ask, and refuses one whose two endings happen alike.
 
@@ -148,19 +158,20 @@ to a subagent, nor in a session with nobody to ask, and refuses one whose two en
 | the title of an ending | Keeps that ending as the answer. |
 | `neither`, with words after it or not | Keeps `neither`, with these words. |
 | `Not now`, or no reply | Changes nothing: an answer kept until now stays. Nothing is said. |
-| anything else, `1`, `2` and `not yet` included | Changes nothing. The agent is told so: if the owner settled the question in their own words, how to record them as [relayed](#answer), or, if they had answered it themself before, to put it again. |
+| anything else, `1`, `2` and `not yet` included | Changes nothing. The agent is told so: if the owner settled the question in their own words, how to record them as [relayed](#answer), with the title of the ending that is `1` and of the one that is `2`, which stood in the second row and the third; or, if they had answered it themself before, to put it again. |
 
 The answer is kept as at a terminal: it is the owner's own, not a relayed one, so that it confirms or replaces one that an agent
 relayed; the same choice without words keeps the words; and a file that changed meanwhile is not written over. When the
-question of the dialog is no longer, word for word, what the file gives, nothing is kept and nothing is said. The call holds one
+question of the dialog is no longer, word for word, what the file gives, nothing is kept and nothing is said. A sentence that changed
+meanwhile, which the dialog does not show, hinders no answer: the owner reads it when they accept. The call holds one
 question, so that its one reply is the answer, whatever text Claude Code files it under; and a dialog that shows anything else, such as
 a preview beside an ending, is no dialog of four-loops'.
 
 Once an answer is kept, a notice tells the owner which, and only then what was recommended, if anything was:
 
 ```text
-four-loops: Your answer is kept: The run says interrupted. What was written at one is refused.
-The recommendation was: The run says interrupted. What was written at one is refused.
+four-loops: Your answer is kept: Interrupted: what was written at one is refused.
+The recommendation was: Interrupted: what was written at one is refused.
 Its reason: Whoever read 'interrupted' at half past twelve may already have started the work again.
 To change your answer, say so.
 ```
@@ -173,8 +184,8 @@ dialogs in the owner's stead answers this one too, as a script can type at a ter
 
 ## withdraw
 
-`four-loops question withdraw <id>` removes a question that no longer matters. One that holds an answer, or whose file does
-not read, only the owner withdraws, at a terminal.
+`four-loops question withdraw <id>` removes a question that no longer matters, or that is to be asked anew. One that holds an answer,
+or whose file does not read, only the owner withdraws, at a terminal.
 
 ## What follows from an answer
 

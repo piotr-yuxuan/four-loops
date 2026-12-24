@@ -56,12 +56,18 @@ fn bash(project: &Project, command: &str) -> Value {
     project.call("Bash", json!({ "command": command, "description": "Runs a command" }))
 }
 
-/// Asserts that each command is refused as one that writes a file of the owner's or of four-loops.
+/// Asserts that each command is refused as one that writes a file of the owner's or of four-loops, whichever it
+/// names, with what the agent is to do instead there.
 #[track_caller]
 fn refuses_writing(project: &Project, commands: &[&str]) {
+    let entry = ["only the owner changes an entry", "CONCEPT.proposed.md", "four-loops accept"];
+    // A clone holds what git holds: a question that was just asked comes once it is committed.
+    let kept = ["four-loops alone writes .four-loops/", "four-loops question", "commit, then run `git clone`"];
     for command in commands {
         let reason = refused(project, &bash(project, command));
-        assert!(reason.contains("CONCEPT.proposed.md") && reason.contains("four-loops accept"), "{command}: {reason}");
+        let (said, unsaid) = if command.contains(".four-loops") { (kept, entry) } else { (entry, kept) };
+        assert!(said.iter().all(|words| reason.contains(words)), "{command}: {reason}");
+        assert!(!unsaid.iter().any(|words| reason.contains(words)), "{command}: {reason}");
     }
 }
 
@@ -306,6 +312,20 @@ fn a_whole_path_counts_by_its_place() {
             &format!("rm '{root}/src/run/CONCEPT.proposed.md'"),
         ],
     );
+}
+
+/// The case met on 24 December 2026: an agent wanted the questions in a clone, to try something there, and was told of
+/// entries. A clone is a project as another is: what it keeps comes by git, not by hand.
+#[test]
+fn a_question_is_copied_into_a_clone_by_git_alone() {
+    let project = project();
+    project.write(".four-loops/questions/one-shelf.toml", common::QUESTION);
+    project.commit("Ask");
+    let elsewhere = tempfile::tempdir().unwrap();
+    let clone = elsewhere.path().join("clone").display().to_string();
+    project.git(&["clone", "-q", ".", &clone]);
+    refuses_writing(&project, &[&format!("cp .four-loops/questions/one-shelf.toml '{clone}/.four-loops/questions/'")]);
+    assert!(elsewhere.path().join("clone/.four-loops/questions/one-shelf.toml").exists(), "git brought it");
 }
 
 #[test]

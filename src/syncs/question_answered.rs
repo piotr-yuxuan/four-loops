@@ -94,7 +94,10 @@ pub fn ask(project: &Project, id: &str, claim: Option<&str>) -> Result<u8, Stop>
     let file = question::path(id);
     // Alloy and whoever writes the question may take minutes, in which another asker takes the name.
     if project.root.join(&file).exists() {
-        return Err(Stop::Refused(format!("{file} is there already: give this question another name")));
+        return Err(Stop::Refused(format!(
+            "{file} is there already: give this question another name. If the one there is your own, asked wrong and \
+             answered by nobody, run `four-loops question withdraw {id}`, then ask it anew"
+        )));
     }
     project.write(&file, &question.text())?;
     record(project, id, &question, Some(question.from.clone()), recorded::event(What::QuestionAsked));
@@ -201,9 +204,12 @@ pub fn replied(folder: &Path, shown: impl Fn(&Dialog) -> bool, reply: &str, sess
             let record = format!("question answer {id} --choice <1, 2 or neither> --words '<their words>'");
             return ToAgent::Told(format!(
                 "nothing is kept of {id}: this reply picks no ending. If the owner settled it in their own words, record \
-                 these as they are, with `{}`, where 1 and 2 are the endings in their order, without `Not now`. If they \
-                 had answered it themself before, put it to them again instead, to pick an ending",
-                terminal::command(&project.root, &record)
+                 these as they are, with `{}`, where 1 is \"{}\" and 2 is \"{}\": the second and the third row that they \
+                 saw, after `Not now`. If they had answered it themself before, put it to them again instead, to pick an \
+                 ending",
+                terminal::command(&project.root, &record),
+                dialog.options[1].0,
+                dialog.options[2].0
             ));
         }
         Said::Chosen(choice, words) => answered(&project, question, choice, words, false),
@@ -211,13 +217,11 @@ pub fn replied(folder: &Path, shown: impl Fn(&Dialog) -> bool, reply: &str, sess
     if let Err(Stop::Refused(reason) | Stop::Unable(reason)) = keep(&project, id, question, &kept, session) {
         return ToAgent::Told(reason);
     }
-    let owner = terminal::escaped(&kept.after_dialog().unwrap_or_default());
-    let agent = format!("tell the owner this in your last message:\n\n{owner}\n\n{}", follows(id, &kept));
-    ToAgent::Kept(owner, agent)
+    ToAgent::Kept(terminal::escaped(&kept.told().unwrap_or_default()), to_tell(id, &kept))
 }
 
-/// Records what the owner answered in conversation, and then shows the recommendation. An answer that they
-/// gave themself is not replaced so.
+/// Records what the owner answered in conversation, and gives what to tell them of it. An answer that they gave
+/// themself is not replaced so.
 pub fn relay(project: &Project, id: &str, choice: &str, words: Option<String>) -> Result<u8, Stop> {
     let question = known(project, id)?;
     if question.answer.as_ref().is_some_and(|answer| !answer.relayed) {
@@ -232,8 +236,7 @@ pub fn relay(project: &Project, id: &str, choice: &str, words: Option<String>) -
         _ => return Err(Stop::Unable(format!("--choice {choice:?} is none of `1`, `2`, `neither` and `not yet`"))),
     };
     keep(project, id, question, &kept, None)?;
-    let recommendation = question.after().filter(|_| kept.answer.is_some()).unwrap_or_default();
-    terminal::show(&format!("{recommendation}{}", follows(id, &kept)));
+    terminal::show(&to_tell(id, &kept));
     Ok(0)
 }
 
@@ -305,6 +308,14 @@ fn keep(project: &Project, id: &str, read: &Question, kept: &Question, session: 
 fn record(project: &Project, id: &str, question: &Question, said: Option<String>, event: Event) {
     let (name, concept) = (Some(id.to_owned()), Some(question.about.clone()));
     recorded::record(&project.root, Event { name, concept, said, ..event });
+}
+
+/// What an agent is to tell the owner of an answer kept, where there is one, and what follows from it.
+fn to_tell(id: &str, question: &Question) -> String {
+    let told = question.told().map_or_else(String::new, |told| {
+        format!("Tell the owner this in your last message:\n\n{}\n\n", terminal::escaped(&told))
+    });
+    told + &follows(id, question)
 }
 
 /// What follows from an answer, in the words of whoever is to do it.

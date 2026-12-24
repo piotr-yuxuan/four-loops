@@ -95,12 +95,16 @@ They are dated. A correction says that it is one.
   the start, what it leaves for a pause at the commit, and why long sessions are the first doubt.
 - [Once for a branch](explanation/once-for-a-branch.md), 23 December 2026: what a fresh reader finds at the end of whole branches of what
   they decide twice, the words that it was given, and what nobody has tried.
+- [At an ordinary branch](explanation/at-an-ordinary-branch.md), 24 December 2026: how many of such a reader's lines are right, and the
+  branch's own, at the ordinary branches of three projects, and what the word of its judges is worth.
 - [What an author does with a list](explanation/an-author-and-a-list.md), 23 December 2026: what such a reader finds in a single change,
   handed to its author before the commit, what is joined and altered for it, and whether two right things are taken for one.
 - [Where a second thing is right](explanation/where-a-second-is-right.md), 24 December 2026: what the rules, the sentence, the line and the list
   do where joining would be wrong, as far as a trial that was stopped early can tell.
 - [Deep in long work](explanation/deep-in-long-work.md), 23 December 2026: whether agents still do what their owner said early, after long work on
   other things and several compactions.
+- [A question understood at once](explanation/a-question-understood-at-once.md), 24 December 2026: how an agent words the case that it puts to you,
+  what was changed after one that nobody could have answered, and whether that helps.
 - [The measurements behind running Alloy fast](explanation/alloy-measurements.md), from 26 November 2026.
 - [Does it help?](explanation/does-it-help.md), 23 December 2026: the same tasks given to agents that had four-loops, its
   page of words alone, the rules of that page alone, or nothing.
