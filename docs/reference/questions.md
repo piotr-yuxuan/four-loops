@@ -43,7 +43,9 @@ Any other key is refused, `asked` and `answer` included: these are four-loops' t
 refused too: an ending without a sentence has no `says`.
 
 The **id** is a few words that whoever asks chooses, such as `run-ends-once`: a letter or a digit, then letters,
-digits, `.`, `_` and `-`, all of ASCII. An id that is already in use is refused.
+digits, `.`, `_` and `-`, all of ASCII. An id that is already in use is refused. A question that was asked wrong, and that nobody
+has answered, is [withdrawn](#withdraw) by whoever asked it, and asked anew under the same id: [the journal](journal.md) then counts
+one question.
 
 The command prints where the question is kept, and the whole command by which the owner answers it.
 
@@ -123,9 +125,11 @@ The owner may answer again a question that is already answered, and there too th
 words. That is also how they confirm an answer that an agent relayed: `relayed` then goes.
 
 **In conversation.** An agent to which the owner gave their answer records it with `four-loops question answer <id> --choice
-<choice> --words "<their words>"`, where the choice is `1`, `2`, `neither` or `not yet`. It needs no terminal, prints the
-recommendation then, and marks the answer as relayed. It never replaces an answer that the owner gave themself, at a
-terminal or [in Claude's dialog](#in-claudes-dialog).
+<choice> --words "<their words>"`, where the choice is `1`, `2`, `neither` or `not yet`. It needs no terminal, and marks the
+answer as relayed. It prints what the agent is to tell the owner, in the words of [the notice after a dialog](#in-claudes-dialog):
+the answer by the title of its ending, so that they see which one it was taken for, then the recommendation, where there is one.
+For `not yet` it says only that the question is open. It never replaces an answer that the owner gave themself, at a terminal or in
+Claude's dialog.
 
 What is shown at the terminal is escaped, and what is typed before a prompt thrown away, as
 [`accept`](acceptance.md#accept) says.
@@ -154,7 +158,7 @@ to a subagent, nor in a session with nobody to ask, and refuses one whose two en
 | the title of an ending | Keeps that ending as the answer. |
 | `neither`, with words after it or not | Keeps `neither`, with these words. |
 | `Not now`, or no reply | Changes nothing: an answer kept until now stays. Nothing is said. |
-| anything else, `1`, `2` and `not yet` included | Changes nothing. The agent is told so: if the owner settled the question in their own words, how to record them as [relayed](#answer), or, if they had answered it themself before, to put it again. |
+| anything else, `1`, `2` and `not yet` included | Changes nothing. The agent is told so: if the owner settled the question in their own words, how to record them as [relayed](#answer), with the title of the ending that is `1` and of the one that is `2`, which stood in the second row and the third; or, if they had answered it themself before, to put it again. |
 
 The answer is kept as at a terminal: it is the owner's own, not a relayed one, so that it confirms or replaces one that an agent
 relayed; the same choice without words keeps the words; and a file that changed meanwhile is not written over. When the
@@ -180,8 +184,8 @@ dialogs in the owner's stead answers this one too, as a script can type at a ter
 
 ## withdraw
 
-`four-loops question withdraw <id>` removes a question that no longer matters. One that holds an answer, or whose file does
-not read, only the owner withdraws, at a terminal.
+`four-loops question withdraw <id>` removes a question that no longer matters, or that is to be asked anew. One that holds an answer,
+or whose file does not read, only the owner withdraws, at a terminal.
 
 ## What follows from an answer
 

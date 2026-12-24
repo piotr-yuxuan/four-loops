@@ -115,11 +115,22 @@ to the second all the same.
 
 ## Answer in conversation
 
-You may simply tell the agent: "One. She took it out." It records that for you, with your words:
+You may simply tell the agent: "One. She took it out." It records that for you, with your words, and tells you which ending it
+took you to mean, what was recommended and why:
 
 ```console
 $ four-loops question answer cover-taken-out --choice 1 --words "She took it out."
+Tell the owner this in your last message:
+
+Your answer is kept: Holidays is there without a cover, until she chooses another. Your words: "She took it out."
+The recommendation was: Holidays is there without a cover, until she chooses another.
+Its reason: Somebody who takes a picture out of an album expects not to see it there any more.
+To change your answer, say so.
+...
 ```
+
+If it took you wrong, or if the reason changes your mind, say so, then or later. It does not wait for that: it goes on with the next
+question.
 
 Where a sentence follows, there is nothing more to do: you will see it when you accept. Where none
 follows, as after `neither`, nothing else would show you an answer given in your name. So the check

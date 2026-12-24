@@ -288,7 +288,10 @@ fn a_reply_that_chooses_nothing_keeps_nothing() {
             let answer = project.hook(&reply(&project, &shown, Some(other))).expect("the agent is told");
             assert_eq!(answer.get("systemMessage"), None, "{other}");
             let told = answer["hookSpecificOutput"]["additionalContext"].as_str().unwrap();
-            assert!(told.contains(&format!("question answer {ID} --choice")) && told.contains("--words"), "{told}");
+            // Which row they mean is told by its words: they saw neither `1` nor `2` beside an ending.
+            let rows = "1 is \"Bob does not find it.\" and 2 is \"Bob finds a second copy.\"";
+            let said = [&format!("question answer {ID} --choice"), "--words", rows];
+            assert!(said.iter().all(|words| told.contains(words)), "{told}");
             assert!(!told.contains(BECAUSE) && !told.to_lowercase().contains("recommend"), "{told}");
         }
         assert_eq!((project.read(FILE), project.journal().len()), (file, events));
@@ -554,6 +557,22 @@ fn an_open_question_is_withdrawn_by_anyone() {
     assert_eq!(project.run(&["question", "withdraw", ID], "").code(), 2);
 }
 
+/// One that was asked wrong is asked anew under its own name, which the journal counts once.
+#[test]
+fn a_question_asked_wrong_is_withdrawn_and_asked_anew() {
+    let project = project();
+    let again = common::QUESTION.replace("two readers", "three readers");
+    let refused = project.run(&["question", "ask", ID], &again);
+    assert_eq!(refused.code(), 1, "{}", refused.stdout());
+    let command = format!("four-loops question withdraw {ID}");
+    assert!(refused.stderr().contains(&format!("`{command}`")), "{}", refused.stderr());
+    project.shell(&command).lines(0);
+    project.run(&["question", "ask", ID], &again).lines(0);
+    assert!(project.read(FILE).contains("three readers"), "{}", project.read(FILE));
+    let counted = project.ok(&["journal"]);
+    assert!(counted.contains("questions: 1 asked, 0 answered, 0 withdrawn, 1 open"), "{counted}");
+}
+
 #[test]
 fn a_relayed_answer_is_marked_and_shows_the_recommendation_then() {
     let project = project();
@@ -561,6 +580,12 @@ fn a_relayed_answer_is_marked_and_shows_the_recommendation_then() {
     assert_eq!(run.code(), 0, "{}", run.stderr());
     assert!(run.stdout().contains(BECAUSE), "{}", run.stdout());
     assert_eq!(kept(&project).unwrap()["relayed"].as_bool(), Some(true));
+    // The agent took one of two rows for the one that the owner meant: they see which by its words, as after a dialog.
+    let told = relay(&project, "2", "I am unsure, but C.").stdout();
+    let first = "Your answer is kept: Bob finds a second copy. Your words: \"I am unsure, but C.\"";
+    let second = format!("The recommendation was: Bob does not find it.\nIts reason: {BECAUSE}");
+    let last = "To change your answer, say so.";
+    assert!([first, &second, last].iter().all(|words| told.contains(words)), "{told}");
     assert_eq!(relay(&project, "2", "Two then.").code(), 0, "an agent may record that they changed their mind");
     assert_eq!(choice(&project), Some(("2".into(), Some("Two then.".into()))));
     assert!(!relay(&project, "not yet", "Later.").stdout().contains(BECAUSE));

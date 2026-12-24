@@ -242,8 +242,9 @@ impl Question {
         Some(format!("The recommendation was {ending}: {}\n", because.trim()))
     }
 
-    /// The same for an answer given in a dialog, with the answer; none for a question that has none.
-    pub fn after_dialog(&self) -> Option<String> {
+    /// What the owner is told once their answer is kept, where they typed none at a terminal: the answer, then the
+    /// recommendation, each ending by its title. None for a question that has no answer.
+    pub fn told(&self) -> Option<String> {
         let mut told = format!("Your answer is kept: {}\n", self.in_words(self.answer.as_ref()?));
         if let Some(Recommendation { ending, because }) = &self.recommendation {
             let (title, _) = &self.options()[ending - 1];
@@ -504,9 +505,9 @@ mod tests {
         let page = include_str!("../../docs/reference/questions.md");
         let answer =
             Answer { on: day("2026-12-22"), choice: Choice::First, words: None, relayed: false, followed: None };
-        let told = Question { answer: Some(answer.clone()), ..asked() }.after_dialog().unwrap();
+        let told = Question { answer: Some(answer.clone()), ..asked() }.told().unwrap();
         assert!(page.contains(&format!("```text\nfour-loops: {told}\n```")), "{told}");
-        let told = Question { answer: Some(answer), recommendation: None, ..asked() }.after_dialog().unwrap();
+        let told = Question { answer: Some(answer), recommendation: None, ..asked() }.told().unwrap();
         assert_eq!((told.contains("recommend"), told.lines().count()), (false, 2), "{told}");
     }
 
