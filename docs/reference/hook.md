@@ -120,8 +120,12 @@ file](questions.md#in-claudes-dialog): nothing else of what the agent sent is le
 says which of these it is:
 
 - other questions stand beside it: each is put in a dialog of its own;
-- the project, whose folder is named, has no question of that name;
+- the project, whose folder is named, has no question of that name; `four-loops question show` lists those that wait for the
+  owner;
 - the question's file does not read, or the project does not.
+
+Each of the last two also says that one word alone names a question of four-loops, so that an agent writes one of its own as a
+sentence.
 
 Once the owner has replied (`PostToolUse`), [their answer is kept](questions.md#in-claudes-dialog). When they decline
 the dialog, Claude Code sends no `PostToolUse`.
