@@ -658,11 +658,10 @@ $ git commit --quiet -m "Move the code of Run into its folder"
 ```console
 $ git mv src/importing.rs src/importing/mod.rs
 $ four-loops check
-error: wall: src/importing/mod.rs:5: `crate::run::Outcome` crosses the wall between importing and run. If this is a reaction of one to the other, it belongs in src/syncs/; if it is a name or a value without meaning, in src/shared/. A value with a meaning stays where it is, and a synchronization hands it over. Do not copy the type.
-error: wall: src/importing/mod.rs:5: `crate::run::Run` crosses the wall between importing and run. ...
+error: wall: src/importing/mod.rs:5: 2 imports cross the wall between importing and run: `crate::run::Outcome`, `crate::run::Run`. A reaction of one to the other belongs in src/syncs/; a name or a value without meaning, in src/shared/. A value with a meaning stays where it is, and a synchronization hands it over. Do not copy the type.
 claims: 9 of 9 checks passed in ...
 walls: 3 files and 2 imports read, 1 file in no concept's folder
-failed: 2 errors
+failed: 1 error
 ```
 
 These are the two imports that the note had promised. No concept's folder may import another's: that is the *wall*.
