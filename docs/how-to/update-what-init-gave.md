@@ -36,7 +36,7 @@ other, which an agent proposes and you [accept](change-what-a-concept-means.md).
 afterwards.
 
 `init` never writes over any other file that is there, since you may have changed it. So to have the new text of the skills and
-of their agent, remove those that you have, then run `init` with the language that you gave the first time.
+of their agents, remove those that you have, then run `init` with the language that you gave the first time.
 
 First see that git holds every change that you made to these files. What was never committed is lost when they are removed:
 
@@ -49,9 +49,10 @@ remove them. `rm` says of a skill that your project never had, as `open-question
 others:
 
 ```console
-$ rm -r .claude/skills/concept-design .claude/skills/cold-reader .claude/skills/open-questions .claude/skills/reader-of-meaning .claude/agents/cold-reader.md
+$ rm -r .claude/skills/concept-design .claude/skills/cold-reader .claude/skills/open-questions .claude/skills/reader-of-meaning .claude/agents/cold-reader.md .claude/agents/question-reader.md
 $ four-loops init python
 created: .claude/agents/cold-reader.md
+created: .claude/agents/question-reader.md
 completed: .claude/settings.json
 created: .claude/skills/cold-reader/SKILL.md
 created: .claude/skills/concept-design/SKILL.md

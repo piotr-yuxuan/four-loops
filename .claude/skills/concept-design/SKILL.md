@@ -99,9 +99,22 @@ owner's words or from today's names. What else you found waits for its own case,
 
 A question is a case: two to four short sentences about one person and one thing, named from the project's domain,
 told by what one sees or types, and holding nothing on which the endings do not turn; then two endings that differ in
-one thing. No type, no reason, no sign of the ending that you prefer. In a move, the person may be an agent (example.md).
+one thing. No type of the code, no sign of the ending that you prefer. In a move, the person may be an agent (example.md).
 
-1. **File it.** `says`, which may be left out, is the sentence that the entry would hold. For a claim that broke, add
+The owner has read neither this page nor the code today, and answers in a minute or asks back. So:
+
+- **Say what is at stake.** The case says, in a sentence more, what is being chosen and, where that is so, that nobody who
+  uses the program sees a difference. Each ending says what happens in its first sentence, which is the line that they pick; then, in one
+  or two more, what it brings and what it costs, and whom, in like words for both.
+- **Explain, or leave out, every word that is not theirs**: concept, entry, page, claim, wall, proposal, and each name
+  that an agent gave. Asked whether the order in which views are moved "needs a page of its own", an owner could only
+  ask back what a page was, and what was at stake. They answered within minutes when it read: "Each main idea of the program gets one
+  short text that you accept, and one folder for its code. Today the order in which to move things is not one of them."
+
+1. **Have it read** by one agent `question-reader`, whose prompt is a sentence on what the program does, the case, and what
+   happens in each ending, and nothing else. Mend what it took otherwise than you meant, what it was not told, each word that
+   it had to guess, and whatever shows which ending you prefer. Once is enough; where you can start no agent, go on.
+2. **File it.** `says`, which may be left out, is the sentence that the entry would hold. For a claim that broke, add
    `--claim run.EndsOnce` and leave out `about` and `from`. Unless `.claude/settings.json` allows this
    command, the owner may be shown it whole, to approve: then leave out `[recommendation]`, and say yours after they answer.
 
@@ -109,13 +122,15 @@ one thing. No type, no reason, no sign of the ending that you prefer. In a move,
    four-loops question ask run-ends-once <<'EOF'
    about = "Run"
    from = "session.py:41 and report.py:17 disagree"
-   case = """The import of Monday's pictures is interrupted at noon, when the laptop sleeps.
-   At one the laptop wakes, and the import, still alive, writes that it is done."""
+   case = """The import of Monday's pictures is interrupted at noon, when the laptop sleeps. At one the laptop
+   wakes, and the import, still alive, writes that it is done. You choose what the list of imports says from then on."""
    [[ending]]
-   happens = "The run says interrupted. What was written at one is refused."
+   happens = """Interrupted: what was written at one is refused. Whoever read it at half past twelve can rely on it, but
+   an import that brought every picture has to be run again."""
    says = "A run ends once, and what it says after is refused."
    [[ending]]
-   happens = "The run says done: its last word counts."
+   happens = """Done: the last word counts. Nothing has to be run again, but whoever read 'interrupted' at half past
+   twelve, and started it anew, now has each picture twice."""
    says = "A run that was interrupted may still say that it is done."
    [recommendation]
    ending = 1
@@ -123,17 +138,17 @@ one thing. No type, no reason, no sign of the ending that you prefer. In a move,
    EOF
    ```
 
-2. **Put it to them** in Claude's dialog of choices: call `AskUserQuestion` with the id alone, as step 2 of
+3. **Put it to them** in Claude's dialog of choices: call `AskUserQuestion` with the id alone, as step 2 of
    [open-questions](../open-questions/SKILL.md) shows. One case, of which you say nothing beforehand. Where there is no such
    dialog, or the hook of four-loops did not put the question, write in your message the case and its two numbered endings, as
    `four-loops question show run-ends-once` prints them; leave out what it says above the case, what the entry "would then
    say", and the command at its end. Ask for 1, 2, neither, or "it does not matter yet", and why in a few words; end your turn.
-3. **See that it is kept.** Of an ending picked in the dialog, four-loops says so beside the reply, with the recommendation:
+4. **See that it is kept.** Of an ending picked in the dialog, four-loops says so beside the reply, with the recommendation:
    record nothing. Where nothing is said beside an ending that they picked, nothing was kept: put the question again. What they said in their own
    words, you record: `four-loops question answer run-ends-once --choice 1 --words "<their own words>"`, where the choice is
    `1`, `2`, `neither` or `"not yet"`; it then prints the recommendation. Tell them the recommendation. If it is not what they chose, ask whether they keep their answer, and wait; if they change
    it, put the question again.
-4. **Write it down** in the proposals, the entry and its claim together, and run `four-loops check`. Say in a line
+5. **Write it down** in the proposals, the entry and its claim together, and run `four-loops check`. Say in a line
    what changed, then put the next case.
 
 After "neither", their own words are the ending: ask again only if these can be taken in two ways. "I do not

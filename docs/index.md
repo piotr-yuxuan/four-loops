@@ -101,6 +101,8 @@ They are dated. A correction says that it is one.
   handed to its author before the commit, what is joined and altered for it, and whether two right things are taken for one.
 - [Deep in long work](explanation/deep-in-long-work.md), 23 December 2026: whether agents still do what their owner said early, after long work on
   other things and several compactions.
+- [A question understood at once](explanation/a-question-understood-at-once.md), 24 December 2026: how an agent words the case that it puts to you,
+  what was changed after one that nobody could have answered, and whether that helps.
 - [The measurements behind running Alloy fast](explanation/alloy-measurements.md), from 26 November 2026.
 - [Does it help?](explanation/does-it-help.md), 23 December 2026: the same tasks given to agents that had four-loops, its
   page of words alone, the rules of that page alone, or nothing.
