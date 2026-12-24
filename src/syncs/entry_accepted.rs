@@ -266,9 +266,9 @@ fn claims(project: &Project, found: &Found) -> Result<(String, String), String> 
     let broken = broken.filter_map(|event| event.name.as_deref()).collect::<Vec<_>>().join(", ");
     let holds = match checked.status() {
         1 if checked.claims == NOT_CHECKED => return Err(format!("its claims do not read.\n{}", findings.trim_end())),
-        _ if !broken.is_empty() => format!("Its claims do not all hold ({broken})"),
+        _ if !broken.is_empty() => format!("Its sentences do not all hold together ({broken})"),
         0 => "Its claims hold".into(),
-        3 => "Nobody knows whether its claims hold".into(),
+        3 => "Nobody knows whether its sentences hold together".into(),
         _ => "Something else is wrong with its claims".into(),
     };
     let warned = if checked.status() == 0 && broken.is_empty() { String::new() } else { format!("{holds}.\n") };

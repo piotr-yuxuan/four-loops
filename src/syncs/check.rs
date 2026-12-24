@@ -50,6 +50,9 @@ impl fmt::Display for Finding {
 /// What stands in the line on the claims when Alloy gave no verdict at all.
 pub const NOT_CHECKED: &str = "not checked";
 
+/// What follows it in the output of a check, whose reader may take a claim for something that the code is held to.
+const NOT_KNOWN: &str = ": whether the sentences of each text hold together is not known";
+
 /// What a check gives. Shown, it is the findings, the line on the claims, that on the walls, then the verdict.
 #[derive(Debug, Default)]
 pub struct Checked {
@@ -366,7 +369,8 @@ impl fmt::Display for Checked {
         for finding in &self.findings {
             writeln!(f, "{finding}")?;
         }
-        writeln!(f, "claims: {}\nwalls: {}", self.claims, self.walls)?;
+        let unknown = if self.claims == NOT_CHECKED { NOT_KNOWN } else { "" };
+        writeln!(f, "claims: {}{unknown}\nwalls: {}", self.claims, self.walls)?;
         let counted = |count: usize, one: &str| format!("{count} {one}{}", if count == 1 { "" } else { "s" });
         let undecided = format!("the claims of {} have no verdict", counted(self.undecided, "concept"));
         match (self.errors(), self.undecided) {

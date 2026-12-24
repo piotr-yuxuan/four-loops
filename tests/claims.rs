@@ -40,6 +40,9 @@ fn found(claims: &str) -> Vec<String> {
     findings(&project(claims, "").run(&["check"], ""))
 }
 
+/// The line of a check of which Alloy gave no verdict, as `docs/reference/commands.md` gives it.
+const NOT_CHECKED: &str = "claims: not checked: whether the sentences of each text hold together is not known";
+
 /// The line that sums the claims up.
 fn summary(run: &Run) -> String {
     run.stdout().lines().find(|line| line.starts_with("claims: ")).unwrap_or_default().to_owned()
@@ -457,7 +460,7 @@ fn a_message_that_names_the_file_gives_its_path() {
 fn claims_that_hold_a_carriage_return_alone_are_an_error_with_its_place() {
     let run = project("sig A {}\n// a note\rfact { no A }\n", "").run(&["check"], "");
     let output = run.stdout();
-    assert_eq!((run.code(), summary(&run).as_str()), (1, "claims: not checked"), "{output}");
+    assert_eq!((run.code(), summary(&run).as_str()), (1, NOT_CHECKED), "{output}");
     let errors: Vec<&str> = output.lines().filter(|line| line.starts_with("error: ")).collect();
     assert_eq!(errors.len(), 1, "Alloy is not asked: {output}");
     assert!(errors[0].starts_with("error: claim: src/shelf/CONCEPT.als:2:10: "), "{output}");
@@ -725,7 +728,7 @@ fn claims_open_no_file_elsewhere_on_the_disk() {
     let run =
         project(&format!("module {}\nopen {opened}\nsig Shelf {{}}\n", ["up"; 20].join("/")), "").run(&["check"], "");
     let output = run.stdout();
-    assert_eq!((run.code(), summary(&run).as_str()), (1, "claims: not checked"), "{output}");
+    assert_eq!((run.code(), summary(&run).as_str()), (1, NOT_CHECKED), "{output}");
     let refused = format!(
         "error: claim: src/shelf/CONCEPT.als: claims open no file but those of Alloy's own library, and not {}.als",
         thing.display()
@@ -1172,7 +1175,7 @@ fn a_broken_claim_fails_until_its_question_is_open() {
     // The owner is told that the claim breaks all the same.
     project.write("src/run/CONCEPT.proposed.md", &project.read("src/run/CONCEPT.md").replace("record", "note"));
     let screen = project.at_terminal(&["accept"], "", &[""]).stdout();
-    assert!(screen.contains("Its claims do not all hold (EndsOnce): "), "{screen}");
+    assert!(screen.contains("Its sentences do not all hold together (EndsOnce): "), "{screen}");
 }
 
 /// A question names its concept as a command does, by its folder too, which stays when the title changes.

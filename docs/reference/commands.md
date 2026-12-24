@@ -93,7 +93,7 @@ It prints, in this order:
 2. One line on the claims of all the concepts: how many [checks](claims.md#the-checks) passed, the milliseconds that
    Alloy took for them, the solver, the version of Alloy, and `ran`, or `cached` when no claim had to be checked again;
    the milliseconds are then those of the time when they were. It reads `claims: none` when no concept has claims, and
-   `claims: not checked` when Alloy gave no verdict at all.
+   `claims: not checked: whether the sentences of each text hold together is not known` when Alloy gave no verdict at all.
 3. One line on the walls, [the counts](walls.md#the-counts) of what was read.
 4. The last line: `passed`, `failed:` with the number of errors, or `undecided:` with the number of
    concepts of which some claim has no verdict. When something awaits the owner, how much follows, then
