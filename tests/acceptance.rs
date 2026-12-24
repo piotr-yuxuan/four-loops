@@ -383,10 +383,15 @@ fn accept_says_first_whether_the_claims_hold() {
     let project = project();
     let claims = "sig Shelf { beside: lone Shelf }\nassert Placed { no beside }\ncheck Placed for 3\n";
     project.write("src/shelf/CONCEPT.als", claims);
-    // Of the two sentences, a story alone quotes the second: only a check can find a case against one.
-    let proposed = "sig Shelf { beside: lone Shelf }\n-- \"A catalogue.\"\nassert Itself { all s: Shelf | s = s }\n\
-                    check Itself for 3\n-- \"For each shelf: its books.\"\nrun Story { some Shelf } for 3\n";
+    // Two checks quote a part each of one sentence, and a third one that the proposal takes out. A story alone quotes
+    // another: only a check can find a case.
+    let proposed = "sig Shelf { beside: lone Shelf }\n\
+                    -- \"After a book is put on a shelf\"\nassert Itself { all s: Shelf | s = s }\ncheck Itself for 3\n\
+                    -- \"a reader finds it there\"\nassert Found { all s: Shelf | s in Shelf }\ncheck Found for 3\n\
+                    -- \"A catalogue.\"\nassert Gone { all s: Shelf | some s }\ncheck Gone for 3\n\
+                    -- \"For each shelf: its books.\"\nrun Story { some Shelf } for 3\n";
     project.write("src/shelf/CONCEPT.proposed.als", proposed);
+    project.write(PROPOSAL, &entry("Shelf").replace("A catalogue.", "A room."));
     let broken = "As it stands, its sentences may not all hold together (Placed)";
     let holds = "With the proposal, its claims hold: no case was found against them. They quote 1 of its sentences.\n";
     for (line, said) in [("no", holds), ("yes", &format!("{broken}: "))] {

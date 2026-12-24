@@ -77,10 +77,10 @@ For each, it shows in this order:
 
 1. The concept, its folder and how many there are.
 2. Whether the claims hold, as they would be accepted: `With the proposal, its claims hold: no case was found against them.
-   They quote 3 of its sentences.`, or `As it stands, ...` where nothing is proposed. The number is that of the sentences
-   that a `check` quotes, each once: the others were not tried. Where some claims break, it names them, with what the check
-   finds: `its sentences may not all hold together (EndsOnce)`. Claims that break, or that no Alloy could check, do not
-   prevent the owner from accepting.
+   They quote 2 of its sentences.`, or `As it stands, ...` where nothing is proposed. The number is that of the sentences
+   of the text that a `check` quotes, whole or in part, each once: the others were not tried. Where some claims break, it
+   names them, with what the check finds: `its sentences may not all hold together (EndsOnce)`. Claims that break, or that
+   no Alloy could check, do not prevent the owner from accepting.
 3. Why the concept awaits them. While a [question](questions.md) about it is open, a line names the first one, which
    is to be answered first: `A question about it is open, one-shelf: answer it first, since your answer may change this
    text.` The owner may accept all the same.

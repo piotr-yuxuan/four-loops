@@ -138,7 +138,7 @@ $ four-loops accept
 
 Run, in src/photos/run/ (1 of 1)
 
-As it stands, its claims hold: no case was found against them. They quote 3 of its sentences.
+As it stands, its claims hold: no case was found against them. They quote 2 of its sentences.
 You have not accepted it yet.
 This is its whole text.
 
