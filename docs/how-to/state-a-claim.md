@@ -205,6 +205,9 @@ It breaks, as it should: the claim watches over that condition. Go back to the p
 has changed. Had the claim held all the same, it would have told you nothing about `choose`, and you
 would have looked for the sentence that needs the condition, or dropped the condition.
 
+That it breaks at one mistake does not show that it would at another. So choose the mistake that makes the sentence itself
+false: in three projects, at half of the passages that a holding claim quotes, [that one went unnoticed](../explanation/what-the-claims-leave-untested.md).
+
 ## See also
 
 - [The claims of a concept](../reference/claims.md): every form, and what each error says.
