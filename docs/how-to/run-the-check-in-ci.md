@@ -32,8 +32,8 @@ On your machine, `make check` now ends with the verdict on the concepts:
 ```console
 $ make check
 claims: 11 of 11 checks passed in ...
-walls: 6 files and 4 imports read, 1 file in no concept's folder
-passed
+walls: 6 files and 4 imports read, 1 file in no concept's folder: src/photos/__init__.py
+passed; nothing awaits the owner
 ```
 
 On a machine without four-loops, such as that of CI or of somebody who only sends you a patch, it says

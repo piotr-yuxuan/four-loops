@@ -34,7 +34,7 @@ $ four-loops check
 note: wall: src/importing.rs: the code of importing is not in its folder yet: 2 of its imports will cross a wall once it is src/importing/mod.rs
 note: wall: src/run.rs: the code of run is not in its folder yet: 0 of its imports will cross a wall once it is src/run/mod.rs
 ...
-passed
+passed; nothing awaits the owner
 ```
 
 There is one note for each file that waits, with the number of imports that you will have to mend when
@@ -60,8 +60,8 @@ Now check:
 $ four-loops check
 note: wall: src/importing.rs: the code of importing is not in its folder yet: 2 of its imports will cross a wall once it is src/importing/mod.rs
 ...
-walls: 3 files and 2 imports read, 2 files in no concept's folder
-passed
+walls: 3 files and 2 imports read, 2 files in no concept's folder: src/importing.rs, src/main.rs
+passed; nothing awaits the owner
 ```
 
 `src/importing.rs` still imports *Run*, and that is no error yet: it lies in no concept's folder. Run
@@ -102,8 +102,8 @@ src/syncs/mod.rs
 ```console
 $ four-loops check
 ...
-walls: 6 files and 4 imports read, 1 file in no concept's folder
-passed
+walls: 6 files and 4 imports read, 1 file in no concept's folder: src/main.rs
+passed; nothing awaits the owner
 ```
 
 With two crossings, put the move and the mending in one commit, so that each commit passes the check. With more, put the
@@ -130,6 +130,7 @@ The order is the same. `src/photos/run.py` waits beside `src/photos/run/`, and m
 $ git mv src/photos/run.py src/photos/run/__init__.py
 $ four-loops page
 written: .four-loops/walls/import-linter.ini
+...
 ```
 
 `four-loops page` puts the new folder behind its wall in [the file that a server may

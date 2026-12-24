@@ -99,7 +99,7 @@ Run the line for git that `init` printed, check once more, and commit:
 ```console
 $ four-loops check
 ...
-passed
+passed; nothing awaits the owner
 $ git commit -m "Bring the project up to date with four-loops"
 ```
 

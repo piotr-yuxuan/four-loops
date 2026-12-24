@@ -73,8 +73,8 @@ completed: AGENTS.md
 ...
 $ four-loops check
 claims: none
-walls: 3 files and 3 imports read, 2 files in no concept's folder
-passed
+walls: 3 files and 3 imports read, 2 files in no concept's folder: src/photos/domain/album.py, src/photos/domain/picture.py
+passed; nothing awaits the owner
 ```
 
 If some entries are there already, move their folders too, `git mv src/photos/picture src/photos/domain/picture`, then
@@ -112,7 +112,7 @@ $ four-loops check
 note: wall: src/photos/domain/album.py: the code of album is not in its folder yet: 1 of its imports will cross a wall once it is src/photos/domain/album/__init__.py
 note: wall: src/photos/domain/picture.py: the code of picture is not in its folder yet: 0 of its imports will cross a wall once it is src/photos/domain/picture/__init__.py
 ...
-passed
+passed; nothing awaits the owner
 ```
 
 Move the one with no import to mend:
@@ -121,6 +121,7 @@ Move the one with no import to mend:
 $ git mv src/photos/domain/picture.py src/photos/domain/picture/__init__.py
 $ four-loops page
 written: .four-loops/walls/import-linter.ini
+...
 ```
 
 It is still `photos.domain.picture` for whoever imports it, so no import of it changes, and your test of the layers passes.
@@ -134,6 +135,7 @@ The relative imports of the file itself, if it has any, each gain a dot: `from .
 $ git mv src/photos/domain/album.py src/photos/domain/album/__init__.py
 $ four-loops page
 written: .four-loops/walls/import-linter.ini
+...
 $ four-loops check
 error: wall: src/photos/domain/album/__init__.py:1: `photos.domain.picture.Picture` crosses the wall between album and picture. ...
 ...

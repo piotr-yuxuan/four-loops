@@ -13,6 +13,9 @@ use crate::shared::sentence::{cut, on_one_line};
 /// The folder of the questions, from the project's root.
 pub const FOLDER: &str = ".four-loops/questions";
 
+/// What follows an answer that its owner gave in conversation, and may still confirm.
+const RELAYED: &str = ", as an agent wrote it down";
+
 /// A question to the owner, then their answer.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -210,7 +213,7 @@ impl Question {
     pub fn dialog(&self, seen: fn(&str) -> String) -> Dialog {
         let mut parts: Vec<String> = self.case.trim().split("\n\n").map(on_one_line).collect();
         if let Some(answer) = &self.answer {
-            let relayed = if answer.relayed { ", through an agent" } else { "" };
+            let relayed = if answer.relayed { RELAYED } else { "" };
             parts.push(format!("The answer kept until now{relayed}: {}", self.in_words(answer)));
         }
         parts.push("What then? If neither, type: neither, then what is.".into());
@@ -288,7 +291,7 @@ impl fmt::Display for Choice {
 
 impl fmt::Display for Answer {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        let relayed = if self.relayed { ", through an agent" } else { "" };
+        let relayed = if self.relayed { RELAYED } else { "" };
         write!(f, "{}, on {}{relayed}", self.choice, self.on)?;
         self.words.iter().try_for_each(|words| write!(f, ": \"{words}\""))
     }
@@ -455,7 +458,7 @@ mod tests {
             (answer(Choice::First, None, false), "The answer kept until now: Holidays has no cover."),
             (
                 answer(Choice::Neither, Some("Ask her."), true),
-                "The answer kept until now, through an agent: neither. Your words: \"Ask her.\"",
+                "The answer kept until now, as an agent wrote it down: neither. Your words: \"Ask her.\"",
             ),
         ] {
             let text = format!("{case}{kept}\n\n{then}");

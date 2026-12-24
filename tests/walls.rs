@@ -44,8 +44,8 @@ fn said(project: &Project, status: i32) -> Vec<String> {
 }
 
 /// What a check says of a configuration that is not what the walls give.
-const STALE: &str = "note: wall: .four-loops/walls/import-linter.ini is out of step with the entries: `four-loops page` \
-                     writes it again";
+const STALE: &str = "note: wall: .four-loops/walls/import-linter.ini is out of step with the entries: run \
+                     `four-loops page`, then commit what it writes";
 
 /// A package whose *run* and *importing* import nothing.
 fn python() -> Project {
@@ -62,7 +62,7 @@ fn check_fails_on_an_import_that_crosses_and_says_where_it_belongs() {
             "error: wall: src/importing/mod.rs:3: `crate::run::Outcome` crosses the wall between importing and run. \
              A reaction of one to the other belongs in src/syncs/; a name or a value without meaning, in src/shared/. A \
              value with a meaning stays where it is, and a synchronization hands it over. Do not copy the type.",
-            "walls: 5 files and 3 imports read, 1 file in no concept's folder",
+            "walls: 5 files and 3 imports read, 1 file in no concept's folder: src/main.rs",
         ]
     );
 }
@@ -73,7 +73,7 @@ fn what_lies_in_no_folder_of_the_settings_is_not_read() {
     project.write("tests/importing.rs", "use crate::run::Outcome;\n");
     project.write("src/built/mod.rs", "use crate::run::Outcome;\n");
     project.write(".gitignore", "built/\n");
-    assert_eq!(said(&project, 0), ["walls: 5 files and 3 imports read, 1 file in no concept's folder"]);
+    assert_eq!(said(&project, 0), ["walls: 5 files and 3 imports read, 1 file in no concept's folder: src/main.rs"]);
 }
 
 #[test]
@@ -102,7 +102,7 @@ fn code_beside_its_folder_is_noted_and_does_not_fail() {
              a wall once it is src/importing/mod.rs",
             "note: wall: src/run.rs: the code of run is not in its folder yet: 1 of its imports will cross a wall once \
              it is src/run/mod.rs",
-            "walls: 3 files and 2 imports read, 3 files in no concept's folder",
+            "walls: 3 files and 2 imports read, 3 files in no concept's folder: src/importing.rs, src/main.rs, src/run.rs",
         ]
     );
 }
@@ -146,7 +146,7 @@ fn code_beside_a_folder_of_the_settings_is_noted_wherever_that_lies() {
              cross a wall once it is src/shared/mod.rs",
             "note: wall: src/syncs.rs: the code of the synchronizations is not in its folder yet: 0 of its imports will \
              cross a wall once it is src/syncs/mod.rs",
-            "walls: 4 files and 2 imports read, 3 files in no concept's folder",
+            "walls: 4 files and 2 imports read, 3 files in no concept's folder: src/ideas.rs, src/shared.rs, src/syncs.rs",
         ]
     );
 }
@@ -254,7 +254,7 @@ fn a_configuration_out_of_step_is_a_note_and_fails_nothing() {
     let place = project.root().join(CONTRACTS);
     let mended = || {
         assert_eq!(said(&project, 0)[0], STALE);
-        assert!(project.ok(&["page"]).ends_with(&format!("written: {CONTRACTS}\n")));
+        assert!(project.ok(&["page"]).contains(&format!("written: {CONTRACTS}\n")));
         assert_eq!(said(&project, 0).len(), 1, "the counts alone");
         project.read(CONTRACTS)
     };
@@ -277,7 +277,7 @@ fn a_configuration_out_of_step_is_a_note_and_fails_nothing() {
     let whole = project.read(CONTRACTS);
     std::fs::remove_dir_all(project.root().join("src/gallery")).unwrap();
     assert_eq!(said(&project, 0).len(), 1, "the counts alone");
-    assert_eq!(project.ok(&["page"]), "written: AGENTS.md\n");
+    assert!(!project.ok(&["page"]).contains(CONTRACTS), "nothing is written there");
     assert_eq!(project.read(CONTRACTS), whole);
 }
 

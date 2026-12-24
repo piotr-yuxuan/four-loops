@@ -50,6 +50,9 @@ impl fmt::Display for Finding {
 /// What stands in the line on the claims when Alloy gave no verdict at all.
 pub const NOT_CHECKED: &str = "not checked";
 
+/// What follows it in the output of a check, whose reader may take a claim for something that the code is held to.
+const NOT_KNOWN: &str = ": whether the sentences of each text hold together is not known";
+
 /// What a check gives. Shown, it is the findings, the line on the claims, that on the walls, then the verdict.
 #[derive(Debug, Default)]
 pub struct Checked {
@@ -170,16 +173,19 @@ impl Checked {
             Ok(files) => files,
             Err(Stop::Refused(reason) | Stop::Unable(reason)) => return self.found(Level::Error, "page", reason),
         };
-        for OutOfStep { file, awaits, .. } in files {
-            let (level, by) = if awaits {
-                (
-                    Level::Awaiting,
-                    "an entry that awaits them: their `accept` writes it again, as `four-loops page` does",
-                )
-            } else {
-                (Level::Error, "the entries: `four-loops page` writes it again")
-            };
-            self.found(level, "page", format!("{file} is out of step with {by}"));
+        let (waiting, stale): (Vec<_>, Vec<_>) = files.into_iter().partition(|file| file.awaits);
+        // The owner's `accept` writes them all, and so does `four-loops page`: it is said once.
+        if let Some(OutOfStep { file, .. }) = waiting.first() {
+            let message = format!(
+                "{file} is out of step with an entry that awaits the owner, whose `accept` writes it again. For a new \
+                 concept, run `four-loops page` now and commit what it writes, so that other agents find it"
+            );
+            self.found(Level::Note, "page", message);
+        }
+        for OutOfStep { file, .. } in stale {
+            let message =
+                format!("{file} is out of step with the entries: run `four-loops page`, then commit what it writes");
+            self.found(Level::Error, "page", message);
         }
     }
 
@@ -202,7 +208,8 @@ impl Checked {
         if configuration.is_some() {
             // Another tool reads it, on a server: this check applies the walls by itself.
             let file = crate::wall::CONFIGURATION;
-            let stale = || format!("{file} is out of step with the entries: `four-loops page` writes it again");
+            let stale =
+                || format!("{file} is out of step with the entries: run `four-loops page`, then commit what it writes");
             let message = file::unlinked(&project.root, file).err().unwrap_or_else(stale);
             self.found(Level::Note, "wall", message);
         }
@@ -298,9 +305,11 @@ impl Checked {
                 }
             }
         }
-        let source = if ran { "ran" } else { "cached" };
-        self.claims = match solver {
-            Some(solver) => format!("{passed} of {checks} checks passed in {milliseconds} ms, {solver}, {source}"),
+        self.claims = match solver.map(|solver| (solver, fresh, ran)) {
+            // What Alloy ran with, for whoever asks it again to measure it.
+            Some((solver, true, _)) => format!("{passed} of {checks} checks passed in {milliseconds} ms, {solver}"),
+            Some((_, _, true)) => format!("{passed} of {checks} checks passed in {milliseconds} ms"),
+            Some(_) => format!("{passed} of {checks} checks passed"),
             None => NOT_CHECKED.into(),
         };
     }
@@ -365,20 +374,20 @@ impl fmt::Display for Checked {
         for finding in &self.findings {
             writeln!(f, "{finding}")?;
         }
-        writeln!(f, "claims: {}\nwalls: {}", self.claims, self.walls)?;
+        let unknown = if self.claims == NOT_CHECKED { NOT_KNOWN } else { "" };
+        writeln!(f, "claims: {}{unknown}\nwalls: {}", self.claims, self.walls)?;
         let counted = |count: usize, one: &str| format!("{count} {one}{}", if count == 1 { "" } else { "s" });
         let undecided = format!("the claims of {} have no verdict", counted(self.undecided, "concept"));
         match (self.errors(), self.undecided) {
+            (0, 0) if self.commands.is_empty() => write!(f, "passed; nothing awaits the owner"),
             (0, 0) => write!(f, "passed"),
             (0, _) => write!(f, "undecided: {undecided}"),
             (errors, 0) => write!(f, "failed: {}", counted(errors, "error")),
             (errors, _) => write!(f, "failed: {}; {undecided}", counted(errors, "error")),
         }?;
         if !self.commands.is_empty() {
-            // What is only out of step until the owner accepts an entry asks nothing more of them, and a claim that
-            // breaks awaits them by its question.
-            let asks =
-                |finding: &&Finding| finding.level == Level::Awaiting && !["page", "claim"].contains(&finding.area);
+            // A claim that breaks awaits the owner by its question.
+            let asks = |finding: &&Finding| finding.level == Level::Awaiting && finding.area != "claim";
             let count = self.findings.iter().filter(asks).count();
             let s = if count == 1 { "s" } else { "" };
             write!(f, "; {count} await{s} the owner: `{}`", self.commands.join("`, then `"))?;

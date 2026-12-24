@@ -135,13 +135,14 @@ So a flat project comes under its walls one concept at a time.
 ## The counts
 
 ```text
-14 files and 31 imports read, 9 files in no concept's folder
+14 files and 31 imports read, 2 files in no concept's folder: src/cli.rs, src/main.rs
 ```
 
 The files are the sources in Rust and in Python that git sees below the folders of the settings,
 `concepts`, `syncs` and `shared`, or [beside one of them](#code-beside-its-folder), as `src/syncs.rs` is. The imports
 are those that lead inside the project. The last number is that of the files that lie elsewhere: neither in a concept's
-folder, nor in the synchronizations' or the shared one.
+folder, nor in the synchronizations' or the shared one. Three of them at most are named; of more, whose code waits to be moved,
+the number alone is given.
 
 ## The walls on a server without four-loops
 

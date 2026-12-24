@@ -74,7 +74,7 @@ and 14 more
 When no concept and no name holds the word, the entries that are nearest to it follow, three at most:
 
 ```text
-no concept and no name holds *schedule of work* (methods and constants are not read); the concepts nearest to it:
+no concept and no name holds *schedule of work* (methods and constants are not read), so the words are free, unless your idea is one of the concepts nearest to it:
 *Run* (src/run/): carry out a piece of work and say how it ended, so that nobody has to guess whether it was done
 ```
 
