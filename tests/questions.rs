@@ -112,12 +112,12 @@ fn notice(answer: Option<Value>) -> [String; 2] {
 fn a_question_named_in_a_dialog_is_put_in_its_own_words() {
     let project = project();
     let expected = json!({
-        "question": "About Shelf.\n\nAnn puts a book on the shelf of the hall. Bob, who has not seen it, looks for it in the \
+        "question": "Ann puts a book on the shelf of the hall. Bob, who has not seen it, looks for it in the \
                      study.\n\nWhat then? If neither, type: neither, then what is.",
         "header": "Question",
         "options": [
             { "label": "Not now", "description": "Nothing changes." },
-            { "label": "Bob does not find it.", "description": format!("The entry would then say: \"{SENTENCE}\"") },
+            { "label": "Bob does not find it.", "description": "" },
             { "label": "Bob finds a second copy.", "description": "" },
         ],
         "multiSelect": false,
@@ -300,7 +300,7 @@ fn a_reply_that_chooses_nothing_keeps_nothing() {
 fn a_question_changed_behind_its_dialog_is_not_answered() {
     let project = project();
     let (file, shown) = (project.read(FILE), put(&project, ID));
-    for (from, to) in [("the hall", "the attic"), (SENTENCE, "A book may stand on two shelves.")] {
+    for (from, to) in [("the hall", "the attic"), ("finds a second copy", "finds a third copy")] {
         let changed = file.replace(from, to);
         assert_ne!(changed, file);
         project.write(FILE, &changed);

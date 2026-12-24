@@ -32,22 +32,20 @@ Or ask Claude what waits for you. It opens a dialog for each question, one after
 file, whatever Claude makes of them:
 
 ```text
-About Album.
-
-Ada puts ten pictures in the album Holidays, and chooses the one of the beach as its cover. In May she takes the beach out of the album. She opens the list of albums.
+Ada puts ten pictures in the album Holidays, and chooses the one of the beach as its cover. In May she takes the beach out of the album. She opens the list of albums. You choose what becomes of a cover whose picture has been taken out.
 
 What then? If neither, type: neither, then what is.
 
   Not now
     Nothing changes.
   Holidays is there without a cover, until she chooses another.
-    The entry would then say: "An album whose cover is taken out has no cover, until another is chosen."
+    Nothing is shown that she took out, but she has one more thing to do.
   Holidays still shows the beach.
-    The entry would then say: "The cover of an album stays when its picture is taken out."
+    The list looks as before and she has nothing to do, but a picture that she took out is still to be seen.
 ```
 
-Judge the story first, and the sentences after. What would you want to see on the screen, if you were
-Ada? The sentence under each ending is what the entry of *Album* would say from then on.
+What would you want to see on the screen, if you were Ada? Your choice also gives the entry of *Album* a sentence. The dialog does
+not show it: you read it when [you accept the entry](../reference/acceptance.md#accept).
 
 **Pick the ending that you mean.** `Not now` comes first because the desktop app opens the dialog with its first row selected:
 nothing is kept until you pick an ending, or type `neither`. Once you have, a notice says so, and only then tells you what the agent
@@ -87,12 +85,15 @@ $ cd '/home/me/photos' && four-loops question answer cover-taken-out
 About Album, from claim CoverIsItsOwn, asked on 2026-12-22.
 
 Ada puts ten pictures in the album Holidays, and chooses the one of the beach as its cover. In May she takes the
-beach out of the album. She opens the list of albums.
+beach out of the album. She opens the list of albums. You choose what becomes of a cover whose picture has been
+taken out.
 
-1. Holidays is there without a cover, until she chooses another.
+1. Holidays is there without a cover, until she chooses another. Nothing is shown that she took out, but she has
+one more thing to do.
    The entry would then say: "An album whose cover is taken out has no cover, until another is chosen."
 
-2. Holidays still shows the beach.
+2. Holidays still shows the beach. The list looks as before and she has nothing to do, but a picture that she took
+out is still to be seen.
    The entry would then say: "The cover of an album stays when its picture is taken out."
 
 Answer `1`, `2` or `neither`, with words after it if you like, or `not yet`. Anything else changes nothing.
@@ -104,7 +105,8 @@ Enter keeps your answer; another one replaces it, and `not yet` opens the questi
 >
 ```
 
-Here the endings have numbers, and your words go after the number. If the reason changes your mind, type another answer.
+Here the endings have numbers, and your words go after the number. The sentence under each is what the entry of *Album* would say from
+then on. If the reason changes your mind, type another answer.
 Otherwise press Enter. `not yet` leaves the question open, and Enter alone, at the first prompt, changes nothing.
 
 When an entry waits too, the last line of the check gives two commands, to run in their order. A question about that entry comes
