@@ -1,4 +1,4 @@
--- What the three books, the documentation and the two of the research record, add to their pages, whose Markdown
+-- What the four books, the documentation and the three of the research record, add to their pages, whose Markdown
 -- stays as it is: sources in notes, figures drawn inline, the time that a chapter takes, and
 -- links that hold from `_book/`.
 
@@ -139,7 +139,8 @@ end
 -- The books, which lead to each other, and the pages of each, as its settings list them.
 local docs = quarto.project.directory:gsub("/research/[%w-]+$", "")
 local books = {}
-for _, folder in ipairs({ docs, docs .. "/research/monograph", docs .. "/research/making-it-yours" }) do
+for _, folder in ipairs({ docs, docs .. "/research/monograph", docs .. "/research/making-it-yours",
+  docs .. "/research/where-it-stands" }) do
   local settings = assert(io.open(folder .. "/_quarto.yml"))
   books[folder] = {}
   for page in settings:read("a"):gmatch("%- ([%w/-]+)%.md\n") do books[folder][page .. ".md"] = true end
