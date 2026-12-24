@@ -383,9 +383,18 @@ fn accept_says_first_whether_the_claims_hold() {
     let project = project();
     let claims = "sig Shelf { beside: lone Shelf }\nassert Placed { no beside }\ncheck Placed for 3\n";
     project.write("src/shelf/CONCEPT.als", claims);
-    project.write("src/shelf/CONCEPT.proposed.als", "sig Shelf { beside: lone Shelf }\n");
+    // Two checks quote a part each of one sentence, and a third one that the proposal takes out. A story alone quotes
+    // another: only a check can find a case.
+    let proposed = "sig Shelf { beside: lone Shelf }\n\
+                    -- \"After a book is put on a shelf\"\nassert Itself { all s: Shelf | s = s }\ncheck Itself for 3\n\
+                    -- \"a reader finds it there\"\nassert Found { all s: Shelf | s in Shelf }\ncheck Found for 3\n\
+                    -- \"A catalogue.\"\nassert Gone { all s: Shelf | some s }\ncheck Gone for 3\n\
+                    -- \"For each shelf: its books.\"\nrun Story { some Shelf } for 3\n";
+    project.write("src/shelf/CONCEPT.proposed.als", proposed);
+    project.write(PROPOSAL, &entry("Shelf").replace("A catalogue.", "A room."));
     let broken = "As it stands, its sentences may not all hold together (Placed)";
-    for (line, said) in [("no", "With the proposal, its claims hold: "), ("yes", &format!("{broken}: "))] {
+    let holds = "With the proposal, its claims hold: no case was found against them. They quote 1 of its sentences.\n";
+    for (line, said) in [("no", holds), ("yes", &format!("{broken}: "))] {
         let screen = accept(&project, &[], line).stdout();
         let (claims, text) = (screen.find(said), screen.find("## Purpose"));
         assert!(claims.is_some() && claims < text, "{said}\n{screen}");

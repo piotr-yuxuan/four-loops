@@ -22,7 +22,8 @@ static TEMPLATE: Dir = include_dir!("$CARGO_MANIFEST_DIR/template");
 
 /// This repository's own skills, and the agents that two of them start.
 static SKILLS: Dir = include_dir!("$CARGO_MANIFEST_DIR/.claude/skills");
-const READERS: [(&str, &str); 2] = [
+const READERS: [(&str, &str); 3] = [
+    ("careful-reader.md", include_str!("../../.claude/agents/careful-reader.md")),
     ("cold-reader.md", include_str!("../../.claude/agents/cold-reader.md")),
     ("question-reader.md", include_str!("../../.claude/agents/question-reader.md")),
 ];

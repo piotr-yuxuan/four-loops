@@ -258,8 +258,9 @@ fn text(found: &Found) -> String {
     texts.into_iter().map(|(file, text)| format!("\n---- {file}{}\n{}\n", heading(&file), shown(&text))).collect()
 }
 
-/// Whether the claims of a concept hold, as they would be accepted, with what the check finds of them; then the first
-/// of these lines again, unless they hold. Claims that do not read are refused, with the reason.
+/// Whether the claims of a concept hold, as they would be accepted, and how many of its sentences they quote, or what the
+/// check finds of them; then the first of these lines again, unless they hold. Claims that do not read are refused, with
+/// the reason.
 fn claims(project: &Project, found: &Found) -> Result<(String, String), String> {
     if found.claims.is_none() {
         return Ok(("It has no claims.\n".into(), String::new()));
@@ -278,12 +279,15 @@ fn claims(project: &Project, found: &Found) -> Result<(String, String), String> 
     };
     let holds =
         format!("{}, {holds}", if found.item.proposal.is_empty() { "As it stands" } else { "With the proposal" });
-    let warned = match (checked.status(), broken.is_empty()) {
-        (0, true) => String::new(),
-        (_, true) => format!("{holds}.\n"),
-        (_, false) => format!("{holds}. The lines above the text say more.\n"),
+    let (warned, more) = match (checked.status(), broken.is_empty()) {
+        // Not how many checks passed, which would sound as if the whole text had been tried.
+        (0, true) => {
+            (String::new(), format!("no case was found against them. They quote {} of its sentences", checked.quoted))
+        }
+        (_, true) => (format!("{holds}.\n"), checked.claims),
+        (_, false) => (format!("{holds}. The lines above the text say more.\n"), checked.claims),
     };
-    Ok((format!("{holds}: {}.\n{findings}", checked.claims), warned))
+    Ok((format!("{holds}: {more}.\n{findings}"), warned))
 }
 
 impl Changed {
