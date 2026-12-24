@@ -273,7 +273,11 @@ fn claims(project: &Project, found: &Found) -> Result<(String, String), String> 
     };
     let holds =
         format!("{}, {holds}", if found.item.proposal.is_empty() { "As it stands" } else { "With the proposal" });
-    let warned = if checked.status() == 0 && broken.is_empty() { String::new() } else { format!("{holds}.\n") };
+    let warned = match (checked.status(), broken.is_empty()) {
+        (0, true) => String::new(),
+        (_, true) => format!("{holds}.\n"),
+        (_, false) => format!("{holds}. What breaks them stands above the text.\n"),
+    };
     Ok((format!("{holds}: {}.\n{findings}", checked.claims), warned))
 }
 

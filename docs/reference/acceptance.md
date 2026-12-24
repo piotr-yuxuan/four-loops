@@ -93,7 +93,7 @@ For each, it shows in this order:
    For a concept that is gone, it is only that. For a [record that does not read](#how-a-concept-stands) and whose name no
    concept bears, it is the reason, then `No concept bears its name, and it accepts nothing.`
 5. Once more, right above the line that they type, since the text may fill several screens: whatever the
-   second line says but that its claims hold, and the line on the question that is open.
+   second line says but that its claims hold, with a word on where it stands, and the line on the question that is open.
 
 Then it takes one line, whose first word, in any case, decides. A space or one of `,` `.` `:` `;` `!`
 ends that word:
