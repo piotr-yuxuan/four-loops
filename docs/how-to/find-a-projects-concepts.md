@@ -82,6 +82,10 @@ Ask one thing of each line: would you miss this, if the program stopped doing it
 is no concept. If you cannot say what a line means in your own words, say so: the agent has to find
 better ones.
 
+The agent writes its proposals in the folders of the table, among your sources, and then runs the project's own checks.
+A test of yours that lists or measures the sources may refuse files that are no code. The agent then has it pass over
+these files by name, over nothing else, and tells you.
+
 ## Judge one case at a time
 
 The agent does not ask what you think of the entries. It asks about the cases that they leave open, one
