@@ -305,9 +305,11 @@ impl Checked {
                 }
             }
         }
-        let source = if ran { "ran" } else { "cached" };
-        self.claims = match solver {
-            Some(solver) => format!("{passed} of {checks} checks passed in {milliseconds} ms, {solver}, {source}"),
+        self.claims = match solver.map(|solver| (solver, fresh, ran)) {
+            // What Alloy ran with, for whoever asks it again to measure it.
+            Some((solver, true, _)) => format!("{passed} of {checks} checks passed in {milliseconds} ms, {solver}"),
+            Some((_, _, true)) => format!("{passed} of {checks} checks passed in {milliseconds} ms"),
+            Some(_) => format!("{passed} of {checks} checks passed"),
             None => NOT_CHECKED.into(),
         };
     }

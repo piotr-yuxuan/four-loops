@@ -78,7 +78,7 @@ error: entry: src/run/CONCEPT.md:29: "job:" says nothing after its colon or its 
 awaiting the owner: acceptance: Loan was never accepted
 error: page: AGENTS.md is out of step with the entries: run `four-loops page`, then commit what it writes
 error: claim: src/shelf/CONCEPT.als:7: not vacuous: put: nothing satisfies it up to scope 5, so that every claim about it holds for nothing; where that is meant, `run put expect 0` says so
-claims: 16 of 17 checks passed in 469 ms, minisat with optimised natives, Alloy 6.2.0.202501090817, ran
+claims: 16 of 17 checks passed in 469 ms
 walls: 7 files and 5 imports read, 1 file in no concept's folder: src/main.rs
 failed: 3 errors; 1 awaits the owner: `cd '/home/me/library' && four-loops accept`
 ```
@@ -90,9 +90,10 @@ It prints, in this order:
    `wall`, `claim` or `question`. A message on a file names it by its path from the project's root, with its line
    when it has one. The case of [a claim that breaks](claims.md#a-claim-that-breaks) follows its line, on
    lines that begin with two spaces. A character that could hide a text is [shown escaped](acceptance.md#accept).
-2. One line on the claims of all the concepts: how many [checks](claims.md#the-checks) passed, the milliseconds that
-   Alloy took for them, the solver, the version of Alloy, and `ran`, or `cached` when no claim had to be checked again;
-   the milliseconds are then those of the time when they were. It reads `claims: none` when no concept has claims, and
+2. One line on the claims of all the concepts: how many [checks](claims.md#the-checks) passed, and the milliseconds that
+   Alloy took for them, but for claims [checked before](claims.md#the-cache) and unchanged since. With `--fresh` the solver
+   and the version of Alloy follow, on which that time rests: `minisat with optimised natives, Alloy 6.2.0.202501090817`.
+   It reads `claims: none` when no concept has claims, and
    `claims: not checked: whether the sentences of each text hold together is not known` when Alloy gave no verdict at all.
 3. One line on the walls, [the counts](walls.md#the-counts) of what was read.
 4. The last line: `passed`, `failed:` with the number of errors, or `undecided:` with the number of
