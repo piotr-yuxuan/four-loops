@@ -76,9 +76,10 @@ before the last part of a folder. A name that several concepts bear is refused, 
 For each, it shows in this order:
 
 1. The concept, its folder and how many there are.
-2. Whether the claims hold, as they would be accepted, or which break, with what the check finds of them: `With the
-   proposal, its claims hold`, or `As it stands, its claims hold` where nothing is proposed. Claims
-   that break, or that no Alloy could check, do not prevent the owner from accepting.
+2. Whether the claims hold, as they would be accepted, with what the check finds of them: `With the proposal, its claims
+   hold`, or `As it stands, its claims hold` where nothing is proposed. Where some break, it names them: `its sentences may
+   not all hold together (EndsOnce)`. Claims that break, or that no Alloy could check, do not prevent the owner from
+   accepting.
 3. Why the concept awaits them. While a [question](questions.md) about it is open, a line names the first one, which
    is to be answered first: `A question about it is open, one-shelf: answer it first, since your answer may change this
    text.` The owner may accept all the same.
@@ -93,7 +94,8 @@ For each, it shows in this order:
    For a concept that is gone, it is only that. For a [record that does not read](#how-a-concept-stands) and whose name no
    concept bears, it is the reason, then `No concept bears its name, and it accepts nothing.`
 5. Once more, right above the line that they type, since the text may fill several screens: whatever the
-   second line says but that its claims hold, with a word on where it stands, and the line on the question that is open.
+   second line says but that its claims hold, then `The lines above the text say more.`, and the line on the question that
+   is open.
 
 Then it takes one line, whose first word, in any case, decides. A space or one of `,` `.` `:` `;` `!`
 ends that word:

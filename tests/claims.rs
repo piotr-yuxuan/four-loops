@@ -1180,7 +1180,7 @@ fn a_broken_claim_fails_until_its_question_is_open() {
     // The owner is told that the claim breaks all the same.
     project.write("src/run/CONCEPT.proposed.md", &project.read("src/run/CONCEPT.md").replace("record", "note"));
     let screen = project.at_terminal(&["accept"], "", &[""]).stdout();
-    let broken = "With the proposal, its sentences do not all hold together (EndsOnce): ";
+    let broken = "With the proposal, its sentences may not all hold together (EndsOnce): ";
     assert!(screen.contains(broken), "{screen}");
 }
 

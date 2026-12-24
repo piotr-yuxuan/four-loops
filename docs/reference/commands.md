@@ -122,7 +122,7 @@ changed, then what to do with them:
 ```console
 $ four-loops page
 written: AGENTS.md
-This is made from the entries, and what you wrote around it stays: commit it.
+This is made from the entries: commit it. What you wrote around it in `AGENTS.md` or in a `CLAUDE.md` stays.
 ```
 
 A file that is in step is left alone; when all are, it says so. `four-loops accept` does the same after each

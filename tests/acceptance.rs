@@ -384,7 +384,7 @@ fn accept_says_first_whether_the_claims_hold() {
     let claims = "sig Shelf { beside: lone Shelf }\nassert Placed { no beside }\ncheck Placed for 3\n";
     project.write("src/shelf/CONCEPT.als", claims);
     project.write("src/shelf/CONCEPT.proposed.als", "sig Shelf { beside: lone Shelf }\n");
-    let broken = "As it stands, its sentences do not all hold together (Placed)";
+    let broken = "As it stands, its sentences may not all hold together (Placed)";
     for (line, said) in [("no", "With the proposal, its claims hold: "), ("yes", &format!("{broken}: "))] {
         let screen = accept(&project, &[], line).stdout();
         let (claims, text) = (screen.find(said), screen.find("## Purpose"));
@@ -392,7 +392,7 @@ fn accept_says_first_whether_the_claims_hold() {
         assert_eq!(screen.contains(": Placed breaks"), line == "yes", "{screen}");
         // The text may fill several screens: what speaks against a `yes` stands again above the line that they type.
         let last = screen.rsplit_once("## What it is not").expect("the whole entry").1;
-        let again = format!("\n{broken}. What breaks them stands above the text.\n`yes` accepts it");
+        let again = format!("\n{broken}. The lines above the text say more.\n`yes` accepts it");
         assert_eq!(last.contains(&again), line == "yes", "{screen}");
         assert!(!last.contains("its claims hold"), "{screen}");
     }
@@ -408,7 +408,7 @@ fn accept_names_once_a_claim_that_two_commands_break() {
     let claims = "sig Shelf {}\nassert Few { lone Shelf }\ncheck Few for 3\ncheck Few for 4\n";
     project.write("src/shelf/CONCEPT.als", claims);
     let screen = accept(&project, &[], "no").stdout();
-    assert!(screen.contains("\nAs it stands, its sentences do not all hold together (Few). What breaks "), "{screen}");
+    assert!(screen.contains("\nAs it stands, its sentences may not all hold together (Few). The lines "), "{screen}");
 }
 
 #[test]

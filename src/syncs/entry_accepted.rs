@@ -270,7 +270,8 @@ fn claims(project: &Project, found: &Found) -> Result<(String, String), String> 
     let broken = broken.filter_map(|event| event.name.as_deref()).collect::<Vec<_>>().join(", ");
     let holds = match checked.status() {
         1 if checked.claims == NOT_CHECKED => return Err(format!("its claims do not read.\n{}", findings.trim_end())),
-        _ if !broken.is_empty() => format!("its sentences do not all hold together ({broken})"),
+        // A claim that finds nothing may lack scope alone, so that this is no more than likely.
+        _ if !broken.is_empty() => format!("its sentences may not all hold together ({broken})"),
         0 => "its claims hold".into(),
         3 => "nobody knows whether its sentences hold together".into(),
         _ => "something else is wrong with its claims".into(),
@@ -280,7 +281,7 @@ fn claims(project: &Project, found: &Found) -> Result<(String, String), String> 
     let warned = match (checked.status(), broken.is_empty()) {
         (0, true) => String::new(),
         (_, true) => format!("{holds}.\n"),
-        (_, false) => format!("{holds}. What breaks them stands above the text.\n"),
+        (_, false) => format!("{holds}. The lines above the text say more.\n"),
     };
     Ok((format!("{holds}: {}.\n{findings}", checked.claims), warned))
 }

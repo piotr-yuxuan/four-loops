@@ -228,7 +228,7 @@ beside the entry that brings the whole of it to any agent who opens that folder.
 $ four-loops page
 written: AGENTS.md
 written: src/photos/importing/CLAUDE.md
-This is made from the entries, and what you wrote around it stays: commit it.
+This is made from the entries: commit it. What you wrote around it in `AGENTS.md` or in a `CLAUDE.md` stays.
 $ grep "Importing" AGENTS.md
 - **Importing** (`src/photos/importing/`): bring the pictures of a folder into the collection, each of them once. Avoid: scan (say import), library (say collection), skipped (say left out). Done only there: deciding whether a file is a picture, and whether the collection holds it already.
 ```
@@ -438,7 +438,7 @@ Write again what four-loops makes from the folders, and let the project check it
 ```console
 $ four-loops page
 written: .four-loops/walls/import-linter.ini
-This is made from the entries, and what you wrote around it stays: commit it.
+This is made from the entries: commit it. What you wrote around it in `AGENTS.md` or in a `CLAUDE.md` stays.
 $ make check
 ...
 Ran 5 tests in ...

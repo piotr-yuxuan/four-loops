@@ -30,7 +30,9 @@ pub fn page(project: &Project) -> Result<u8, Stop> {
     for file in mended {
         terminal::show(&format!("written: {file}\n"));
     }
-    terminal::show("This is made from the entries, and what you wrote around it stays: commit it.\n");
+    terminal::show(
+        "This is made from the entries: commit it. What you wrote around it in `AGENTS.md` or in a `CLAUDE.md` stays.\n",
+    );
     Ok(0)
 }
 

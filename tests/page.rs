@@ -87,7 +87,8 @@ fn a_line_edited_by_hand_puts_the_page_out_of_step() {
 /// What `page` prints when it wrote these files, as `docs/reference/commands.md` shows it.
 fn written(files: &[&str]) -> String {
     let lines: String = files.iter().map(|file| format!("written: {file}\n")).collect();
-    lines + "This is made from the entries, and what you wrote around it stays: commit it.\n"
+    lines
+        + "This is made from the entries: commit it. What you wrote around it in `AGENTS.md` or in a `CLAUDE.md` stays.\n"
 }
 
 #[test]
