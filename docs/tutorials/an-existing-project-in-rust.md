@@ -175,6 +175,7 @@ $ git commit --quiet -m "Import the pictures of a folder"
 ```console
 $ four-loops init rust
 created: .claude/agents/cold-reader.md
+created: .claude/agents/question-reader.md
 created: .claude/settings.json
 ...
 created: AGENTS.md

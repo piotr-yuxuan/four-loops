@@ -203,7 +203,7 @@ template/            what `four-loops init` gives a project, embedded in the bin
                      `src/syncs/template.rs`: `common/` to each; `new/`, and `rust/` or `python/`, to
                      one without sources. A name ends in `.tmpl`, and `dot-` begins one that begins
                      with a dot, so that no tool here takes the file for its own. The skills and
-                     their agent are those of `.claude/`, embedded too
+                     their agents are those of `.claude/`, embedded too
 docs/                tutorials, how-to guides, reference, explanation (Diátaxis), and the
                      decisions about the tool; `book/` is the design of the three books
 tests/               integration tests, and as fixtures the claims of a real project and the names that

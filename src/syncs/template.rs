@@ -20,9 +20,12 @@ use crate::shared::{file, path};
 /// The files of a project: `common/` for each, `new/` and the folder of its language for one without sources.
 static TEMPLATE: Dir = include_dir!("$CARGO_MANIFEST_DIR/template");
 
-/// This repository's own skills, and the agent that one of them starts.
+/// This repository's own skills, and the agents that two of them start.
 static SKILLS: Dir = include_dir!("$CARGO_MANIFEST_DIR/.claude/skills");
-const READER: &str = include_str!("../../.claude/agents/cold-reader.md");
+const READERS: [(&str, &str); 2] = [
+    ("cold-reader.md", include_str!("../../.claude/agents/cold-reader.md")),
+    ("question-reader.md", include_str!("../../.claude/agents/question-reader.md")),
+];
 
 const CLAUDE_SETTINGS: &str = ".claude/settings.json";
 
@@ -227,14 +230,16 @@ impl Given {
         }
     }
 
-    /// Gives an agent the skills and the agent that one of them starts; the page and the folders' files, made from the
+    /// Gives an agent the skills and the agents that two of them start; the page and the folders' files, made from the
     /// entries that are there; and `CLAUDE.md`, through which Claude Code reads the page.
     fn instructions(&mut self) {
         for skill in embedded(&SKILLS) {
             let place = format!(".claude/skills/{}", path::relative(Path::new(""), skill.path()));
             self.give(&place, skill.contents_utf8().expect("a skill is text"), None);
         }
-        self.give(".claude/agents/cold-reader.md", READER, None);
+        for (file, reader) in READERS {
+            self.give(&format!(".claude/agents/{file}"), reader, None);
+        }
         if let Err(Stop::Refused(reason) | Stop::Unable(reason)) = self.page() {
             self.problems.push(reason);
         }

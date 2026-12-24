@@ -53,7 +53,7 @@ After the opening comes one line for each concept that has a `CONCEPT.md`, sorte
 |---|---|
 | The name | the entry's title |
 | The folder | where the entry lies, from the project's root |
-| What it is for | the first sentence of *Purpose*, which ends at the first full stop, question mark or exclamation mark that a space or the end follows |
+| What it is for | the first sentence of *Purpose*, which ends at the first full stop, question mark or exclamation mark that a space or the end follows, but for that of `e.g.` or `i.e.` |
 | `Avoid:` | *Words to avoid*, in their order; left out when there is none |
 | `Done only there:` | *Done here and nowhere else*, whole |
 
