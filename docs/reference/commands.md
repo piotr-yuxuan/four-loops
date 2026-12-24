@@ -91,8 +91,9 @@ It prints, in this order:
    when it has one. The case of [a claim that breaks](claims.md#a-claim-that-breaks) follows its line, on
    lines that begin with two spaces. A character that could hide a text is [shown escaped](acceptance.md#accept).
 2. One line on the claims of all the concepts: how many [checks](claims.md#the-checks) passed, and the milliseconds that
-   Alloy took for them, but for claims [checked before](claims.md#the-cache) and unchanged since. With `--fresh` the solver
-   and the version of Alloy follow, on which that time rests: `minisat with optimised natives, Alloy 6.2.0.202501090817`.
+   Alloy took for them, those of an [earlier check](claims.md#the-cache) included. Where Alloy had nothing to check again, no
+   time is given. With `--fresh` the solver and the version of Alloy follow, on which that time rests: `minisat with
+   optimised natives, Alloy 6.2.0.202501090817`.
    It reads `claims: none` when no concept has claims, and
    `claims: not checked: whether the sentences of each text hold together is not known` when Alloy gave no verdict at all.
 3. One line on the walls, [the counts](walls.md#the-counts) of what was read.

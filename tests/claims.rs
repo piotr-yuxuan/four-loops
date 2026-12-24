@@ -387,6 +387,8 @@ fn unchanged_claims_come_from_the_cache_and_a_changed_scope_misses_it() {
     assert!(fresh.contains(" ms, minisat with ") && fresh.contains(", Alloy 6.2"), "what a measure rests on: {fresh}");
     project.configure("\n[claims]\nscope = 4\n");
     assert!(ran(check()), "another scope is another question");
+    project.concept("chest", &common::entry("Chest"), Some("sig B {}\n"));
+    assert!(ran(check()), "Alloy ran for one of the two, whichever comes last");
 }
 
 /// `docs/reference/environment.md`: a solver that does not load today may load tomorrow, with nothing changed that the
