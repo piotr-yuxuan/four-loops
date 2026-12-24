@@ -158,7 +158,8 @@ to a subagent, nor in a session with nobody to ask, and refuses one whose two en
 
 The answer is kept as at a terminal: it is the owner's own, not a relayed one, so that it confirms or replaces one that an agent
 relayed; the same choice without words keeps the words; and a file that changed meanwhile is not written over. When the
-question of the dialog is no longer, word for word, what the file gives, nothing is kept and nothing is said. The call holds one
+question of the dialog is no longer, word for word, what the file gives, nothing is kept and nothing is said. A sentence that changed
+meanwhile, which the dialog does not show, hinders no answer: the owner reads it when they accept. The call holds one
 question, so that its one reply is the answer, whatever text Claude Code files it under; and a dialog that shows anything else, such as
 a preview beside an ending, is no dialog of four-loops'.
 

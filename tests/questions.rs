@@ -307,6 +307,10 @@ fn a_question_changed_behind_its_dialog_is_not_answered() {
         assert_eq!(project.hook(&reply(&project, &shown, Some("Bob does not find it."))), None);
         assert_eq!(project.read(FILE), changed);
     }
+    // The sentence of an ending is not shown: it hinders no answer, and the agent is told it as it stands now.
+    project.write(FILE, &file.replace(SENTENCE, "A book may stand on two shelves."));
+    let [_, agent] = notice(project.hook(&reply(&project, &shown, Some("Bob does not find it."))));
+    assert!(agent.contains("A book may stand on two shelves.") && !agent.contains(SENTENCE), "{agent}");
 }
 
 #[test]
