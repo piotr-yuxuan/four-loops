@@ -36,7 +36,7 @@ of the files below, and the hook says nothing of it.
 | File | Decision |
 |---|---|
 | a `CONCEPT.md` or a `CONCEPT.als` in any folder below the folder `concepts` of [the settings](settings.md#which-folders-are-concepts), but not in that one itself | refused: the reason names the proposal to write in its place, such as `src/run/CONCEPT.proposed.md`, and the command by which the owner accepts it |
-| anything in a folder `.four-loops/` | refused: four-loops alone writes there |
+| anything in a folder `.four-loops/` | refused: four-loops alone writes there; the reason names `four-loops question`, which asks a question, and withdraws one to be asked anew |
 | anything else: a proposal, a `CONCEPT.md` elsewhere, the code | not refused |
 
 The file's name and its place decide, whether the file exists or not. A link is not followed; but one that stands
@@ -98,6 +98,10 @@ by its place in its own project, unless it holds one of `*` `?` `[` `{` `$`, whi
 concept's folder. Any other word names a file from a folder that the hook does not know, as in `cd src/run && echo x >
 CONCEPT.md`. So its place does not count: it is one of the owner's files when its last part is
 `CONCEPT.md` or `CONCEPT.als`, or when one of its parts is `.four-loops`.
+
+The reason says what to do instead. For an entry or its claims, it names the proposals to write beside them, and `four-loops
+accept`, which the owner runs. For what lies in `.four-loops/`, it names `four-loops question`, as above, and says how to get a copy
+of the project to try something in: commit, then `git clone`, which brings all that git holds of that folder.
 
 `four-loops accept`, `four-loops decline` and `four-loops journal mark` are refused too: they are the owner's. Every command that
 only reads is silent.
