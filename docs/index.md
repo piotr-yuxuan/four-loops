@@ -76,6 +76,8 @@ They are dated. A correction says that it is one.
 
 - [What each part is worth](explanation/what-each-part-is-worth.md), 24 December 2026: what is known of each part of four-loops, from all the pages
   below. What it brings, what it costs, how often it is right, and what nobody knows yet.
+- [What the claims leave untested](explanation/what-the-claims-leave-untested.md), 24 December 2026: how often a claim that holds asks what its
+  sentence says, what came of making the claims ask more, and what two careful readers find that no claim did, and the other way round.
 - [What the first exercise showed](explanation/first-exercise.md), 20 December 2026.
 - [How good it is](explanation/how-good-it-is.md), 22 December 2026: what the tests would notice, how long the hook
   and the check take, and how much memory.
