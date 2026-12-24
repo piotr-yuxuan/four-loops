@@ -323,7 +323,7 @@ is all that you have. [Concepts first](../explanation/concepts-first.md) tells w
 
 ## Let the two ideas meet
 
-The message asks a question: is this a reaction of one idea to the other? It is, and it fits in a sentence:
+The message leaves one question: is this a reaction of one idea to the other? It is, and it fits in a sentence:
 *an import is a piece of work, so it is carried out as a run*. That sentence belongs neither to *Importing*
 nor to *Run*. It is a **synchronization**, and it lives in the folder that `four-loops.toml` names `syncs`.
 

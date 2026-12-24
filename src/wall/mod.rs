@@ -191,16 +191,15 @@ impl Walls {
                 ));
             }
         }
-        let mut advised = BTreeSet::new();
-        verified.said = self.lines(&verified.crossings, &mut advised);
-        verified.notes.splice(..0, self.lines(&ahead, &mut advised));
+        verified.said = self.lines(&verified.crossings);
+        verified.notes.splice(..0, self.lines(&ahead));
         verified
     }
 
     /// A line for all the imports that lead from one place to another: where the first of them stands, then each, its
-    /// place told where it is not that of the one before. Where such a thing belongs is said once: `advised` holds what
-    /// is said already.
-    fn lines(&self, crossings: &[Crossing], advised: &mut BTreeSet<String>) -> Vec<String> {
+    /// file and line told where they are not those of the one before. The lines that share an advice on where such a thing
+    /// belongs stand together, and the first of them bears it.
+    fn lines(&self, crossings: &[Crossing]) -> Vec<String> {
         let mut pairs: Vec<Vec<&Crossing>> = Vec::new();
         for crossing in crossings {
             match pairs.iter_mut().find(|pair| (&pair[0].from, &pair[0].to) == (&crossing.from, &crossing.to)) {
@@ -209,7 +208,8 @@ impl Walls {
                 None => pairs.push(vec![crossing]),
             }
         }
-        let line = |pair: Vec<&Crossing>| {
+        let mut advised: Vec<(String, Vec<String>)> = Vec::new();
+        for pair in pairs {
             let Crossing { file, line, path, from, to } = pair[0];
             let (crosses, belongs) = self.says(from, to, pair.len() > 1);
             let mut said = match pair.len() {
@@ -224,10 +224,12 @@ impl Walls {
                 };
                 said += &format!(", {place}`{}`", two[1].path);
             }
-            let advice = if advised.insert(belongs.clone()) { format!(" {belongs}") } else { String::new() };
-            format!("{said}.{advice}")
-        };
-        pairs.into_iter().map(line).collect()
+            match advised.iter_mut().find(|(advice, _)| *advice == belongs) {
+                Some((_, lines)) => lines.push(format!("{said}.")),
+                None => advised.push((belongs.clone(), vec![format!("{said}. {belongs}")])),
+            }
+        }
+        advised.into_iter().flat_map(|(_, lines)| lines).collect()
     }
 
     /// Where an import leads; once `moved`, as if all code beside its folder already lay in it.

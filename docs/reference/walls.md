@@ -80,15 +80,17 @@ One line for all the imports that lead from one place to another across a wall, 
 src/importing/session.rs:3: `crate::run::Outcome` crosses the wall between importing and run. A reaction of one to the other belongs in src/syncs/; a name or a value without meaning, in src/shared/. A value with a meaning stays where it is, and a synchronization hands it over. Do not copy the type.
 ```
 
-Where several lead from the one place to the other, the line gives their number, then each of them. A place stands
-before an import where it is not that of the one before: a line alone, `:7`, in the same file, else the file and the line:
+Where several lead from the one place to the other, the line gives their number, then each of them; one that stands
+twice on a line of a file is named once. The file and the line stand before an import where they are not those of the one
+before, and the line alone, `:7`, where the file is the same:
 
 ```text
 src/importing/session.rs:3: 3 imports cross the wall between importing and run: `crate::run::Outcome`, :7 `crate::run::Run`, src/importing/told.rs:2 `crate::run::Outcome`.
 ```
 
-The lines come in the order of their first import. Where such a thing belongs is said once in a run: a line whose advice
-stands in an earlier one ends before it, as this one does. The advice goes by where the import leads:
+The lines that share an advice on where such a thing belongs stand together, and the first of them bears it: a line
+without one, as this one, takes that of the nearest line above it that has one. Otherwise the lines come in the order of
+their first import. The advice goes by where the import leads:
 
 | The import leads | Where the thing belongs |
 |---|---|
@@ -107,8 +109,8 @@ concept to be accepted, or says `both` where neither of the two is yet:
 src/queue/mod.rs:3: `crate::loan::Loans` will cross the wall between queue and loan once the owner accepts both. A reaction of one to the other belongs in src/syncs/; a name or a value without meaning, in src/shared/. A value with a meaning stays where it is, and a synchronization hands it over. Do not copy the type.
 ```
 
-The rest of the note is that of a crossing, with one line for several imports too, and without the advice where an error
-or an earlier note has given it. It is time to move the code before the acceptance, which would
+The rest of the note is that of a crossing, with one line for several imports too, and the advice once for the notes as it
+is for the errors. It is time to move the code before the acceptance, which would
 otherwise make the check fail.
 
 ## Code beside its folder

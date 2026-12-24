@@ -335,28 +335,58 @@ fn imports_from_one_place_to_another_make_one_line() {
         ("src/main.rs", ""),
         ("src/importing/mod.rs", "use crate::run::{Outcome, Run};\nuse crate::photos::Album;\nuse crate::run::Step;\n"),
         ("src/importing/session.rs", "use crate::run::Outcome;\n\nfn a(_: crate::run::Run, _: crate::run::Run) {}\n"),
+        ("src/importing/told.rs", "\n\nuse crate::run::Outcome;\n"),
         ("src/photos/mod.rs", ""),
-        ("src/run/mod.rs", "use crate::importing::Session;\nuse crate::Limit;\nuse crate::Outcome;\n"),
+        ("src/run/mod.rs", "use crate::importing::Session;\n"),
     ];
     let verified = verify("src", &sources);
     assert_eq!(
         verified.said,
         [
-            "src/importing/mod.rs:1: 5 imports cross the wall between importing and run: `crate::run::Outcome`, \
+            "src/importing/mod.rs:1: 6 imports cross the wall between importing and run: `crate::run::Outcome`, \
              `crate::run::Run`, :3 `crate::run::Step`, src/importing/session.rs:1 `crate::run::Outcome`, :3 \
-             `crate::run::Run`. A reaction of one to the other belongs in src/syncs/; a name or a value without \
-             meaning, in src/shared/. A value with a meaning stays where it is, and a synchronization hands it over. \
-             Do not copy the type.",
-            // Where such a thing belongs is said once.
+             `crate::run::Run`, src/importing/told.rs:3 `crate::run::Outcome`. A reaction of one to the other belongs in \
+             src/syncs/; a name or a value without meaning, in src/shared/. A value with a meaning stays where it is, \
+             and a synchronization hands it over. Do not copy the type.",
             "src/importing/mod.rs:2: `crate::photos::Album` crosses the wall between importing and photos.",
             "src/run/mod.rs:1: `crate::importing::Session` crosses the wall between run and importing.",
-            "src/run/mod.rs:2: 2 imports go round the walls, through the root, src/main.rs: `crate::Limit`, :3 \
-             `crate::Outcome`. What the root only passes on is imported from where it lies, and the walls stand there \
-             too. What it holds belongs to the concept whose meaning it has; if it is a name or a value without \
-             meaning, in src/shared/; if it is a reaction, in src/syncs/. Do not copy the type.",
         ]
     );
     assert_eq!(verified.notes, [""; 0]);
+}
+
+#[test]
+fn the_lines_that_share_an_advice_stand_together_and_the_first_bears_it() {
+    let sources = [
+        ("src/main.rs", ""),
+        (
+            "src/importing/mod.rs",
+            "use crate::run::Run;\nuse crate::Limit;\nuse crate::Outcome;\nuse crate::photos::Album;\n",
+        ),
+        ("src/photos/mod.rs", "use crate::syncs::hook;\n"),
+        ("src/run/mod.rs", "use crate::syncs::hook;\n"),
+        ("src/shared/mod.rs", "use crate::run::Run;\nuse crate::photos::Album;\n"),
+        ("src/syncs/mod.rs", ""),
+    ];
+    let said = verify("src", &sources).said;
+    let starts = [
+        "src/importing/mod.rs:1: `crate::run::Run` crosses the wall between importing and run. A reaction of one to",
+        "src/importing/mod.rs:4: `crate::photos::Album` crosses the wall between importing and photos.",
+        "src/importing/mod.rs:2: 2 imports go round the walls, through the root, src/main.rs: `crate::Limit`, :3 \
+         `crate::Outcome`. What the root only passes on is imported from where it lies, and the walls stand there too. ",
+        // What is said of one concept is said of each.
+        "src/photos/mod.rs:1: `crate::syncs::hook` crosses the wall between photos and the synchronizations. What takes \
+         part in a reaction belongs in src/syncs/, which hands photos what it needs. Do not copy the type.",
+        "src/run/mod.rs:1: `crate::syncs::hook` crosses the wall between run and the synchronizations. What takes part \
+         in a reaction belongs in src/syncs/, which hands run what it needs. Do not copy the type.",
+        "src/shared/mod.rs:1: `crate::run::Run` crosses the wall between the shared folder and run. The shared folder \
+         knows no concept: what needs the meaning of run belongs in src/run/, or",
+        "src/shared/mod.rs:2: `crate::photos::Album` crosses the wall between the shared folder and photos. The shared \
+         folder knows no concept: what needs the meaning of photos belongs in src/photos/, or",
+    ];
+    assert_eq!(said.len(), starts.len(), "{said:#?}");
+    assert!(said.iter().zip(starts).all(|(line, start)| line.starts_with(start)), "{said:#?}");
+    assert!(said[1].ends_with(" photos."), "{said:#?}");
 }
 
 #[test]
@@ -370,17 +400,16 @@ fn what_crosses_now_and_what_will_make_two_lines() {
     ];
     let walls = walls("src", &sources).proposing(["src/queue", "src/late"].map(PathBuf::from));
     let verified = walls.verify(sources.iter().map(|(file, text)| (Path::new(*file), *text)));
-    assert_eq!(verified.said.len(), 1);
-    assert!(verified.said[0].ends_with(" Do not copy the type."), "{:?}", verified.said);
-    assert_eq!(
-        verified.notes,
-        [
-            "src/run/mod.rs:2: 2 imports will cross the wall between run and queue once the owner accepts queue: \
-             `crate::queue::Queue`, :3 `crate::queue::Turn`.",
-            "src/queue/mod.rs:1: 2 imports will cross the wall between queue and late once the owner accepts both: \
-             `crate::late::Late`, :2 `crate::late::Later`.",
-        ]
-    );
+    let advice = "A reaction of one to the other belongs in src/syncs/; a name or a value without meaning, in \
+                  src/shared/. A value with a meaning stays where it is, and a synchronization hands it over. Do not copy \
+                  the type.";
+    let crosses = "src/run/mod.rs:1: `crate::photos::Album` crosses the wall between run and photos.";
+    assert_eq!(verified.said, [format!("{crosses} {advice}")]);
+    let ahead = "src/run/mod.rs:2: 2 imports will cross the wall between run and queue once the owner accepts queue: \
+                 `crate::queue::Queue`, :3 `crate::queue::Turn`.";
+    let last = "src/queue/mod.rs:1: 2 imports will cross the wall between queue and late once the owner accepts both: \
+                `crate::late::Late`, :2 `crate::late::Later`.";
+    assert_eq!(verified.notes, [format!("{ahead} {advice}"), last.to_owned()]);
 }
 
 #[test]
