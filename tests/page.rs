@@ -44,8 +44,8 @@ fn stale(file: &str) -> String {
 
 fn awaiting(file: &str) -> String {
     format!(
-        "awaiting the owner: page: {file} is out of step with an entry that awaits them: their `accept` writes it \
-         again, as `four-loops page` does"
+        "note: page: {file} is out of step with an entry that awaits the owner, whose `accept` writes it again. For a \
+         new concept, run `four-loops page` now and commit what it writes, so that other agents find it"
     )
 }
 
@@ -188,7 +188,7 @@ fn what_an_entry_that_does_not_read_puts_out_of_step_awaits_nobody() {
     project.write("src/photo/CONCEPT.md", "# Photo\n");
     assert_eq!(said(&project, 1), Vec::<String>::new(), "neither `accept` nor `page` would mend it");
     project.write("src/photo/CONCEPT.md", &entry("Photo"));
-    assert_eq!(said(&project, 0), [awaiting(HOST), awaiting("src/photo/CLAUDE.md")]);
+    assert_eq!(said(&project, 0), [awaiting(HOST)], "once for all that waits");
     // Where the proposal alone does not read, `page` goes by the entry that it is to replace.
     project.write("src/photo/CONCEPT.proposed.md", "# Photo\n");
     assert_eq!(said(&project, 1), [stale(HOST), stale("src/photo/CLAUDE.md")]);
@@ -299,7 +299,7 @@ fn a_page_out_of_step_by_what_awaits_the_owner_does_not_fail() {
     project.write(HOST, &page);
     // New.
     project.concept("late", &entry("Late loan"), None);
-    assert_eq!(said(&project, 0), [awaiting(HOST), awaiting("src/late/CLAUDE.md")]);
+    assert_eq!(said(&project, 0), [awaiting(HOST)], "once, though the file of its folder lacks too");
     // Gone.
     std::fs::remove_dir_all(project.root().join("src/late")).unwrap();
     std::fs::remove_dir_all(project.root().join("src/shelf")).unwrap();

@@ -269,7 +269,8 @@ fn a_relayed_answer_is_confirmed_in_a_dialog() {
     let project = project();
     relay(&project, "2", "Two copies.");
     let shown = put(&project, ID);
-    let until_now = "The answer kept until now, through an agent: Bob finds a second copy. Your words: \"Two copies.\"";
+    let until_now =
+        "The answer kept until now, as an agent wrote it down: Bob finds a second copy. Your words: \"Two copies.\"";
     assert!(shown["question"].as_str().unwrap().contains(until_now), "{shown}");
     notice(project.hook(&reply(&project, &shown, Some("Bob finds a second copy."))));
     assert!(!kept(&project).unwrap().contains_key("relayed"));
@@ -372,6 +373,22 @@ fn a_question_is_shown_with_the_command_that_answers_it() {
     assert!(project.ok(&["question", "show", ID]).contains(&command(ID)));
     answer(&project, &["2"]);
     assert!(!project.ok(&["question", "show", ID]).contains("The owner answers with"), "nothing is left to answer");
+}
+
+/// Two strangers who read an older screen took `not yet` for the way to leave an answer as it is while they think.
+#[test]
+fn an_answer_that_an_agent_wrote_down_is_shown_again_to_be_confirmed() {
+    let project = project();
+    relay(&project, "2", "Two copies.");
+    let before = kept(&project);
+    let screen = answer(&project, &[""]).stdout();
+    let shown = [
+        ", as an agent wrote it down: \"Two copies.\"\n",
+        "if you like: the same one confirms that answer, another replaces it. `not yet` opens the question again, and \
+         anything else changes nothing.\n",
+    ];
+    assert!(shown.iter().all(|line| screen.contains(line)), "{screen}");
+    assert_eq!(kept(&project), before);
 }
 
 #[test]

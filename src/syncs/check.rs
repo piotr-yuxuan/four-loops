@@ -173,16 +173,19 @@ impl Checked {
             Ok(files) => files,
             Err(Stop::Refused(reason) | Stop::Unable(reason)) => return self.found(Level::Error, "page", reason),
         };
-        for OutOfStep { file, awaits, .. } in files {
-            let (level, by) = if awaits {
-                (
-                    Level::Awaiting,
-                    "an entry that awaits them: their `accept` writes it again, as `four-loops page` does",
-                )
-            } else {
-                (Level::Error, "the entries: run `four-loops page`, then commit what it writes")
-            };
-            self.found(level, "page", format!("{file} is out of step with {by}"));
+        let (waiting, stale): (Vec<_>, Vec<_>) = files.into_iter().partition(|file| file.awaits);
+        // The owner's `accept` writes them all, and so does `four-loops page`: it is said once.
+        if let Some(OutOfStep { file, .. }) = waiting.first() {
+            let message = format!(
+                "{file} is out of step with an entry that awaits the owner, whose `accept` writes it again. For a new \
+                 concept, run `four-loops page` now and commit what it writes, so that other agents find it"
+            );
+            self.found(Level::Note, "page", message);
+        }
+        for OutOfStep { file, .. } in stale {
+            let message =
+                format!("{file} is out of step with the entries: run `four-loops page`, then commit what it writes");
+            self.found(Level::Error, "page", message);
         }
     }
 
@@ -381,10 +384,8 @@ impl fmt::Display for Checked {
             (errors, _) => write!(f, "failed: {}; {undecided}", counted(errors, "error")),
         }?;
         if !self.commands.is_empty() {
-            // What is only out of step until the owner accepts an entry asks nothing more of them, and a claim that
-            // breaks awaits them by its question.
-            let asks =
-                |finding: &&Finding| finding.level == Level::Awaiting && !["page", "claim"].contains(&finding.area);
+            // A claim that breaks awaits the owner by its question.
+            let asks = |finding: &&Finding| finding.level == Level::Awaiting && finding.area != "claim";
             let count = self.findings.iter().filter(asks).count();
             let s = if count == 1 { "s" } else { "" };
             write!(f, "; {count} await{s} the owner: `{}`", self.commands.join("`, then `"))?;

@@ -1175,7 +1175,8 @@ fn a_broken_claim_fails_until_its_question_is_open() {
     // The owner is told that the claim breaks all the same.
     project.write("src/run/CONCEPT.proposed.md", &project.read("src/run/CONCEPT.md").replace("record", "note"));
     let screen = project.at_terminal(&["accept"], "", &[""]).stdout();
-    assert!(screen.contains("Its sentences do not all hold together (EndsOnce): "), "{screen}");
+    let broken = "With the proposal, its sentences do not all hold together (EndsOnce): ";
+    assert!(screen.contains(broken), "{screen}");
 }
 
 /// A question names its concept as a command does, by its folder too, which stays when the title changes.

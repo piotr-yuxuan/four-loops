@@ -110,7 +110,7 @@ it asks:
 ```console
 $ four-loops check
 awaiting the owner: acceptance: Run changed since 2026-12-22: src/photos/run/CONCEPT.md
-awaiting the owner: page: AGENTS.md is out of step with an entry that awaits them: their `accept` writes it again, as `four-loops page` does
+note: page: AGENTS.md is out of step with an entry that awaits the owner, whose `accept` writes it again. For a new concept, run `four-loops page` now and commit what it writes, so that other agents find it
 ...
 passed; 1 awaits the owner: `cd '/home/me/photos' && four-loops accept`
 ```

@@ -102,9 +102,8 @@ It prints, in this order:
    `question answer` with the first question, when one does. The first command is whole, and runs from any
    folder. `accept` comes first, unless a question is open about a concept that awaits: the first such
    question then comes before it, since the answer may change the text to accept. A question is about a
-   concept when its subject names it [as `accept` does](acceptance.md#accept). A file that is only out of
-   step until the owner accepts an entry is not counted: it asks nothing more of them. Nor is a claim that
-   breaks, which its question counts.
+   concept when its subject names it [as `accept` does](acceptance.md#accept). A claim that breaks is not
+   counted: its question is.
 
 With a concept that awaits and an open question about it, the last line is:
 

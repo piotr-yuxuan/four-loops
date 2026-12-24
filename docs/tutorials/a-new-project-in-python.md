@@ -138,7 +138,7 @@ $ four-loops accept
 
 Run, in src/photos/run/ (1 of 1)
 
-Its claims hold: 14 of 14 checks passed in ...
+As it stands, its claims hold: 14 of 14 checks passed in ...
 You have not accepted it yet.
 This is its whole text.
 

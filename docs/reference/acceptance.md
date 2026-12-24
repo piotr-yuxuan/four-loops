@@ -76,7 +76,8 @@ before the last part of a folder. A name that several concepts bear is refused, 
 For each, it shows in this order:
 
 1. The concept, its folder and how many there are.
-2. Whether the claims hold, as they would be accepted, or which break, with what the check finds of them. Claims
+2. Whether the claims hold, as they would be accepted, or which break, with what the check finds of them: `With the
+   proposal, its claims hold`, or `As it stands, its claims hold` where nothing is proposed. Claims
    that break, or that no Alloy could check, do not prevent the owner from accepting.
 3. Why the concept awaits them. While a [question](questions.md) about it is open, a line names the first one, which
    is to be answered first: `A question about it is open, one-shelf: answer it first, since your answer may change this

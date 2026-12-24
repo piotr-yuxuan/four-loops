@@ -147,13 +147,15 @@ pub fn answer(project: &Project, id: &str) -> Result<u8, Stop> {
          `--words`",
     )?;
     terminal::show(&question.before());
-    if let Some(answer) = &question.answer {
-        terminal::show(&format!("\nThe answer kept until now: {answer}\n"));
-    }
-    terminal::show(
-        "\nAnswer `1`, `2` or `neither`, with words after it if you like, or `not yet`. Anything else changes \
-         nothing.\n",
-    );
+    let (until_now, answers) = match &question.answer {
+        Some(answer) => (
+            format!("\nThe answer kept until now: {answer}\n"),
+            ": the same one confirms that answer, another replaces it. `not yet` opens the question again, and \
+             anything else changes nothing.",
+        ),
+        None => (String::new(), ", or `not yet`. Anything else changes nothing."),
+    };
+    terminal::show(&format!("{until_now}\nAnswer `1`, `2` or `neither`, with words after it if you like{answers}\n"));
     let typed = |question: &Question| -> Result<Option<Question>, Stop> {
         Ok(match Said::read(&terminal::ask()?.unwrap_or_default()) {
             Said::Nothing => None,

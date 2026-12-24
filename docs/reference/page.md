@@ -110,11 +110,11 @@ error: page: src/run/CLAUDE.md is a link, and it lacks what four-loops needs the
 
 ```text
 error: page: AGENTS.md is out of step with the entries: run `four-loops page`, then commit what it writes
-awaiting the owner: page: AGENTS.md is out of step with an entry that awaits them: their `accept` writes it again, as `four-loops page` does
+note: page: AGENTS.md is out of step with an entry that awaits the owner, whose `accept` writes it again. For a new concept, run `four-loops page` now and commit what it writes, so that other agents find it
 ```
 
 A concept whose entry awaits the owner, because it is new, only proposed, was edited in place or is gone, may put its own line and
-its folder's file out of step. That is said as awaiting the owner, and fails nothing; but one whose proposal does not
+its folder's file out of step. That is one note for all such files, and fails nothing; but one whose proposal does not
 read [awaits nobody](acceptance.md#how-a-concept-stands) yet. Anything else that is out of step is an error, which
 `four-loops page` mends. For a concept that awaits, a line edited by hand cannot be told from a line that waits, since
 only digests of the accepted text are kept.

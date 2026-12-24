@@ -330,7 +330,7 @@ fn claims_that_nobody_can_check_do_not_prevent_accepting() {
     project.without_alloy = true;
     project.write("src/shelf/CONCEPT.als", "sig Shelf {}\n");
     let run = accept(&project, &[], "yes");
-    assert!(run.stdout().contains("Nobody knows whether its sentences hold together"), "{}", run.stdout());
+    assert!(run.stdout().contains("nobody knows whether its sentences hold together"), "{}", run.stdout());
     assert!(project.read(RECORD).contains("CONCEPT.als"));
 }
 
@@ -353,19 +353,16 @@ fn accept_says_first_whether_the_claims_hold() {
     let claims = "sig Shelf { beside: lone Shelf }\nassert Placed { no beside }\ncheck Placed for 3\n";
     project.write("src/shelf/CONCEPT.als", claims);
     project.write("src/shelf/CONCEPT.proposed.als", "sig Shelf { beside: lone Shelf }\n");
-    for (line, said) in [("no", "Its claims hold: "), ("yes", "Its sentences do not all hold together (Placed): ")] {
+    let broken = "As it stands, its sentences do not all hold together (Placed)";
+    for (line, said) in [("no", "With the proposal, its claims hold: "), ("yes", &format!("{broken}: "))] {
         let screen = accept(&project, &[], line).stdout();
         let (claims, text) = (screen.find(said), screen.find("## Purpose"));
         assert!(claims.is_some() && claims < text, "{said}\n{screen}");
         assert_eq!(screen.contains(": Placed breaks"), line == "yes", "{screen}");
         // The text may fill several screens: what speaks against a `yes` stands again above the line that they type.
         let last = screen.rsplit_once("## What it is not").expect("the whole entry").1;
-        assert_eq!(
-            last.contains("\nIts sentences do not all hold together (Placed).\n`yes` accepts it"),
-            line == "yes",
-            "{screen}"
-        );
-        assert!(!last.contains("Its claims hold"), "{screen}");
+        assert_eq!(last.contains(&format!("\n{broken}.\n`yes` accepts it")), line == "yes", "{screen}");
+        assert!(!last.contains("its claims hold"), "{screen}");
     }
     assert_eq!(project.read("src/shelf/CONCEPT.als"), claims, "accepted, though a claim breaks");
     assert!(project.read(RECORD).contains("\"CONCEPT.als\" = \"sha256:"));
@@ -379,7 +376,7 @@ fn accept_names_once_a_claim_that_two_commands_break() {
     let claims = "sig Shelf {}\nassert Few { lone Shelf }\ncheck Few for 3\ncheck Few for 4\n";
     project.write("src/shelf/CONCEPT.als", claims);
     let screen = accept(&project, &[], "no").stdout();
-    assert!(screen.contains("\nIts sentences do not all hold together (Few).\n"), "{screen}");
+    assert!(screen.contains("\nAs it stands, its sentences do not all hold together (Few).\n"), "{screen}");
 }
 
 #[test]
@@ -563,7 +560,8 @@ fn a_changed_line_of_the_claims_stands_under_the_last_one_that_is_not_indented()
     // Nobody can check them here, which the owner reads again where they answer; the entry follows them.
     let screen = accept(&project, &[], "yes").stdout();
     assert!(screen.contains("\n---- CONCEPT.als, for the solver: you need not read it\n"), "{screen}");
-    assert!(screen.contains("\nNobody knows whether its sentences hold together.\n`yes` accepts it"), "{screen}");
+    let unknown = "\nAs it stands, nobody knows whether its sentences hold together.\n`yes` accepts it";
+    assert!(screen.contains(unknown), "{screen}");
     project.write("src/shelf/CONCEPT.proposed.als", &claims.replace("some Shelf", "one Shelf"));
     let screen = accept(&project, &[], "").stdout();
     let shown = "\n---- CONCEPT.als\n  assert Placed {\n-   some Shelf\n+   one Shelf\n\n";
