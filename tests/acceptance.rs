@@ -383,9 +383,13 @@ fn accept_says_first_whether_the_claims_hold() {
     let project = project();
     let claims = "sig Shelf { beside: lone Shelf }\nassert Placed { no beside }\ncheck Placed for 3\n";
     project.write("src/shelf/CONCEPT.als", claims);
-    project.write("src/shelf/CONCEPT.proposed.als", "sig Shelf { beside: lone Shelf }\n");
+    // Of the two sentences, a story alone quotes the second: only a check can find a case against one.
+    let proposed = "sig Shelf { beside: lone Shelf }\n-- \"A catalogue.\"\nassert Itself { all s: Shelf | s = s }\n\
+                    check Itself for 3\n-- \"For each shelf: its books.\"\nrun Story { some Shelf } for 3\n";
+    project.write("src/shelf/CONCEPT.proposed.als", proposed);
     let broken = "As it stands, its sentences may not all hold together (Placed)";
-    for (line, said) in [("no", "With the proposal, its claims hold: "), ("yes", &format!("{broken}: "))] {
+    let holds = "With the proposal, its claims hold: no case was found against them. They quote 1 of its sentences.\n";
+    for (line, said) in [("no", holds), ("yes", &format!("{broken}: "))] {
         let screen = accept(&project, &[], line).stdout();
         let (claims, text) = (screen.find(said), screen.find("## Purpose"));
         assert!(claims.is_some() && claims < text, "{said}\n{screen}");

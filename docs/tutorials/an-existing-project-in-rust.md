@@ -601,7 +601,7 @@ Accepted: Importing.
 
 Run, in src/run/ (2 of 2)
 
-As it stands, its claims hold: 9 of 9 checks passed.
+As it stands, its claims hold: no case was found against them. They quote 1 of its sentences.
 You have not accepted it yet.
 This is its whole text.
 ...

@@ -127,8 +127,8 @@ will want to know how it ended. So take it as your own, with `four-loops accept`
 That command fills the screen, and what comes first is not what you have just read. It shows two files. The
 first, `CONCEPT.als`, holds the claims: sentences of the entry, each written once more in a language in which a
 program, Alloy, can look for a case that makes it false. The second is the entry itself. You need not read the
-first one today. What the program found stands above it, *its claims hold*, and each claim comes under the
-sentence of the entry that it restates.
+first one today. What the program found stands above it, *its claims hold*, with the number of sentences that
+they quote. The others nobody has tried: they are yours to judge.
 
 Then the command waits at a `>`. By typing `yes` you say that the sentences of the entry are what you mean.
 The claims are recorded with them, so that nobody can change either file later without your being asked:
@@ -138,7 +138,7 @@ $ four-loops accept
 
 Run, in src/photos/run/ (1 of 1)
 
-As it stands, its claims hold: 14 of 14 checks passed.
+As it stands, its claims hold: no case was found against them. They quote 3 of its sentences.
 You have not accepted it yet.
 This is its whole text.
 
