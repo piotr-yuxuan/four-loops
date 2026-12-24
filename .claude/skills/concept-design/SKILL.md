@@ -78,6 +78,9 @@ Run it again when a proposal comes, goes or changes its name. Whoever commits th
 names with it, or the check fails in every other clone. The walls hold between proposed concepts too: the check
 notes each import from one to another that the owner's yes would turn into an error, and what to do with it.
 
+Then run the project's own checks: a test that lists or measures its sources may refuse files that are no code. Have it
+pass over `CONCEPT.*` and `CLAUDE.md` by name, and over nothing else, and tell the owner, whose test it is.
+
 ## 4. Check it against the criteria
 
 Judge each entry, then the set. Mend your own slips. Of the rest, note in a line what fails, and which move mends it
