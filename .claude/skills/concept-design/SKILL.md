@@ -143,11 +143,11 @@ The owner has read neither this page nor the code today, and answers in a minute
    dialog, or the hook of four-loops did not put the question, write in your message the case and its two numbered endings, as
    `four-loops question show run-ends-once` prints them; leave out what it says above the case, what the entry "would then
    say", and the command at its end. Ask for 1, 2, neither, or "it does not matter yet", and why in a few words; end your turn.
-4. **See that it is kept.** Of an ending picked in the dialog, four-loops says so beside the reply, with the recommendation:
-   record nothing. Where nothing is said beside an ending that they picked, nothing was kept: put the question again. What they said in their own
+4. **See that it is kept.** Of an ending picked in the dialog, four-loops says so beside the reply: record nothing. Where
+   nothing is said beside an ending that they picked, nothing was kept: put the question again. What they said in their own
    words, you record: `four-loops question answer run-ends-once --choice 1 --words "<their own words>"`, where the choice is
-   `1`, `2`, `neither` or `"not yet"`; it then prints the recommendation. Tell them the recommendation. If it is not what they chose, ask whether they keep their answer, and wait; if they change
-   it, put the question again.
+   `1`, `2`, `neither` or `"not yet"`. Either way tell them what four-loops then gives: their answer, the recommendation
+   and its reason. Do not ask whether they keep their answer, nor wait. If they come back to it, put the question again.
 5. **Write it down** in the proposals, the entry and its claim together, and run `four-loops check`. Say in a line
    what changed, then put the next case.
 
