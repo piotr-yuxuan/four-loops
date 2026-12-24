@@ -99,6 +99,8 @@ They are dated. A correction says that it is one.
   branch's own, at the ordinary branches of three projects, and what the word of its judges is worth.
 - [What an author does with a list](explanation/an-author-and-a-list.md), 23 December 2026: what such a reader finds in a single change,
   handed to its author before the commit, what is joined and altered for it, and whether two right things are taken for one.
+- [Where a second thing is right](explanation/where-a-second-is-right.md), 24 December 2026: what the rules, the sentence, the line and the list
+  do where joining would be wrong, as far as a trial that was stopped early can tell.
 - [Deep in long work](explanation/deep-in-long-work.md), 23 December 2026: whether agents still do what their owner said early, after long work on
   other things and several compactions.
 - [A question understood at once](explanation/a-question-understood-at-once.md), 24 December 2026: how an agent words the case that it puts to you,
