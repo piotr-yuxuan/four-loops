@@ -137,13 +137,17 @@ fn a_question_named_in_a_dialog_is_put_in_its_own_words() {
 fn a_question_beside_another_or_of_no_such_name_is_refused() {
     let project = project();
     project.write(".four-loops/questions/broken.toml", "<<<<<<< HEAD\n");
-    let root = project.root().display().to_string();
+    let unknown = format!(
+        "in {}: no question is named \"no-such\": `four-loops question show` lists those that wait for the owner. One \
+         word alone names a question of four-loops: write one of your own as a sentence",
+        project.root().display()
+    );
     let own = "Which color?";
     for (texts, said) in [
         ([ID, own].as_slice(), ID),
         (&[own, ID], ID),
         (&[ID, "again"], ID),
-        (&["no-such"], &root),
+        (&["no-such"], &unknown),
         (&["broken"], ".four-loops/questions/broken.toml does not read"),
     ] {
         let questions: Vec<Value> = texts.iter().map(|text| written(text)).collect();
@@ -265,7 +269,8 @@ fn a_relayed_answer_is_confirmed_in_a_dialog() {
     let project = project();
     relay(&project, "2", "Two copies.");
     let shown = put(&project, ID);
-    let until_now = "The answer kept until now, through an agent: Bob finds a second copy. Your words: \"Two copies.\"";
+    let until_now =
+        "The answer kept until now, as an agent wrote it down: Bob finds a second copy. Your words: \"Two copies.\"";
     assert!(shown["question"].as_str().unwrap().contains(until_now), "{shown}");
     notice(project.hook(&reply(&project, &shown, Some("Bob finds a second copy."))));
     assert!(!kept(&project).unwrap().contains_key("relayed"));
@@ -370,6 +375,22 @@ fn a_question_is_shown_with_the_command_that_answers_it() {
     assert!(!project.ok(&["question", "show", ID]).contains("The owner answers with"), "nothing is left to answer");
 }
 
+/// Two strangers who read an older screen took `not yet` for the way to leave an answer as it is while they think.
+#[test]
+fn an_answer_that_an_agent_wrote_down_is_shown_again_to_be_confirmed() {
+    let project = project();
+    relay(&project, "2", "Two copies.");
+    let before = kept(&project);
+    let screen = answer(&project, &[""]).stdout();
+    let shown = [
+        ", as an agent wrote it down: \"Two copies.\"\n",
+        "if you like: the same one confirms that answer, another replaces it. `not yet` opens the question again, and \
+         anything else changes nothing.\n",
+    ];
+    assert!(shown.iter().all(|line| screen.contains(line)), "{screen}");
+    assert_eq!(kept(&project), before);
+}
+
 #[test]
 fn the_recommendation_appears_after_the_answer() {
     for lines in [["2, Bob buys his own", ""].as_slice(), &["2, Bob buys his own"], &["2, Bob buys his own", "I see"]] {
@@ -443,8 +464,22 @@ fn an_answer_without_a_terminal_or_a_choice_is_refused() {
     for choice in ["3", "1, or 2", "yes"] {
         assert_eq!(relay(&project, choice, "words").code(), 2, "{choice}");
     }
-    assert_eq!(project.run(&["question", "answer", "no-such"], "").code(), 2);
+    let unknown = project.run(&["question", "answer", "no-such"], "");
+    assert_eq!(unknown.code(), 2);
+    assert!(unknown.stderr().contains("`four-loops question show` lists"), "{}", unknown.stderr());
     assert_eq!(choice(&project), None);
+}
+
+/// The case met on 24 December 2026: whoever read that `yes` was no answer was not told what one is.
+#[test]
+fn a_line_that_is_no_answer_is_told_what_one_is() {
+    let project = project();
+    for line in ["yes", "3", ""] {
+        let screen = answer(&project, &[line]).stdout();
+        let told = "That is none of `1`, `2`, `neither` and `not yet`: nothing changed. To answer, run the same command again.";
+        assert!(screen.contains(told) && !screen.contains(BECAUSE), "{line:?}: {screen}");
+        assert_eq!(kept(&project), None, "{line:?}");
+    }
 }
 
 #[test]

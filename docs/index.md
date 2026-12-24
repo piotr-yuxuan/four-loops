@@ -107,6 +107,8 @@ They are dated. A correction says that it is one.
   other things and several compactions.
 - [A question understood at once](explanation/a-question-understood-at-once.md), 24 December 2026: how an agent words the case that it puts to you,
   what was changed after one that nobody could have answered, and whether that helps.
+- [Each line, read by a stranger](explanation/each-line-read-by-a-stranger.md), 24 December 2026: which of its messages were not understood at
+  once, three that misled nearly everybody, and what they say now.
 - [The measurements behind running Alloy fast](explanation/alloy-measurements.md), from 26 November 2026.
 - [Does it help?](explanation/does-it-help.md), 23 December 2026: the same tasks given to agents that had four-loops, its
   page of words alone, the rules of that page alone, or nothing.

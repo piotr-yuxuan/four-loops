@@ -40,6 +40,14 @@ fn found(claims: &str) -> Vec<String> {
     findings(&project(claims, "").run(&["check"], ""))
 }
 
+/// The line of a check of which Alloy gave no verdict, as `docs/reference/commands.md` gives it.
+const NOT_CHECKED: &str = "claims: not checked: whether the sentences of each text hold together is not known";
+
+/// Whether the verdicts are those of an earlier check: Alloy did not run, and took no time.
+fn earlier(run: &Run) -> bool {
+    summary(run).ends_with(" checks passed")
+}
+
 /// The line that sums the claims up.
 fn summary(run: &Run) -> String {
     run.stdout().lines().find(|line| line.starts_with("claims: ")).unwrap_or_default().to_owned()
@@ -137,7 +145,7 @@ fn a_contradiction_stays_one_when_its_facts_are_not_found_in_time() {
     for _ in 0..2 {
         let run = project.run(&["check"], "");
         assert_eq!(findings(&run), [said]);
-        assert!(summary(&run).ends_with(", ran"), "a longer search may find them: {}", run.stdout());
+        assert!(!earlier(&run), "a longer search may find them: {}", run.stdout());
     }
 }
 
@@ -338,7 +346,7 @@ fn a_command_past_its_deadline_is_undecided_and_never_cached() {
         // `Heavy` passes the deadline; on a loaded machine the first command, which warms the
         // JVM up, may pass it first, and a consistency check that does stops the others.
         assert!(output.contains("undecided: a command passed its deadline of 1 s"), "{output}");
-        assert!(summary(&run).ends_with(", ran"), "not from the cache:\n{output}");
+        assert!(!earlier(&run), "not from the cache:\n{output}");
     }
 }
 
@@ -371,15 +379,16 @@ fn a_consistency_check_whose_confirming_run_passes_its_deadline_is_undecided() {
 #[test]
 fn unchanged_claims_come_from_the_cache_and_a_changed_scope_misses_it() {
     let project = project("sig A { f: set A }\n", "");
-    let ending = |args: &[&str]| {
-        let line = summary(&project.run(args, ""));
-        line.rsplit(", ").next().unwrap_or_default().to_owned()
-    };
-    assert_eq!(ending(&["check"]), "ran");
-    assert_eq!(ending(&["check"]), "cached", "an unchanged file starts no JVM");
-    assert_eq!(ending(&["check", "--fresh"]), "ran");
+    let check = || project.run(&["check"], "");
+    let ran = |run: Run| summary(&run).contains(" checks passed in ") && summary(&run).ends_with(" ms");
+    assert!(ran(check()));
+    assert!(earlier(&check()), "an unchanged file starts no JVM");
+    let fresh = summary(&project.run(&["check", "--fresh"], ""));
+    assert!(fresh.contains(" ms, minisat with ") && fresh.contains(", Alloy 6.2"), "what a measure rests on: {fresh}");
     project.configure("\n[claims]\nscope = 4\n");
-    assert_eq!(ending(&["check"]), "ran");
+    assert!(ran(check()), "another scope is another question");
+    project.concept("chest", &common::entry("Chest"), Some("sig B {}\n"));
+    assert!(ran(check()), "Alloy ran for one of the two, whichever comes last");
 }
 
 /// `docs/reference/environment.md`: a solver that does not load today may load tomorrow, with nothing changed that the
@@ -391,13 +400,12 @@ fn the_verdicts_of_a_solver_in_place_of_another_are_not_kept() {
     for _ in 0..2 {
         let run = project.run(&["check"], "");
         assert!(run.stdout().lines().any(|line| line == note), "{}", run.stdout());
-        let summary = summary(&run);
-        assert!(summary.contains(", sat4j, ") && summary.ends_with(", ran"), "{summary}");
+        assert!(!earlier(&run), "{}", run.stdout());
     }
     project.configure("\n[claims]\nsolver = \"sat4j\"\n");
     project.run(&["check"], "");
     let asked = project.run(&["check"], "");
-    assert!(!asked.stdout().contains("does not load") && summary(&asked).ends_with(", cached"), "{}", asked.stdout());
+    assert!(!asked.stdout().contains("does not load") && earlier(&asked), "{}", asked.stdout());
 }
 
 /// Java makes an empty file in the user's temporary folder, whatever folder it is given for its own, and removes it when
@@ -457,7 +465,7 @@ fn a_message_that_names_the_file_gives_its_path() {
 fn claims_that_hold_a_carriage_return_alone_are_an_error_with_its_place() {
     let run = project("sig A {}\n// a note\rfact { no A }\n", "").run(&["check"], "");
     let output = run.stdout();
-    assert_eq!((run.code(), summary(&run).as_str()), (1, "claims: not checked"), "{output}");
+    assert_eq!((run.code(), summary(&run).as_str()), (1, NOT_CHECKED), "{output}");
     let errors: Vec<&str> = output.lines().filter(|line| line.starts_with("error: ")).collect();
     assert_eq!(errors.len(), 1, "Alloy is not asked: {output}");
     assert!(errors[0].starts_with("error: claim: src/shelf/CONCEPT.als:2:10: "), "{output}");
@@ -682,9 +690,9 @@ fn another_alloy_behind_the_link_misses_the_cache() {
     let check = |copy: &str| {
         let link = format!("ln -sfn \"$PWD/{copy}\" data/four-loops/alloy && unset FOUR_LOOPS_ALLOY_JAR");
         let run = project.shell(&format!("{link} && XDG_DATA_HOME=\"$PWD/data\" four-loops check"));
-        summary(&run).rsplit(", ").next().unwrap_or_default().to_owned()
+        earlier(&run)
     };
-    assert_eq!([check("one"), check("one"), check("two")], ["ran", "cached", "ran"]);
+    assert_eq!([check("one"), check("one"), check("two")], [false, true, false]);
 }
 
 /// What is kept of a check is shared by every project and worktree, and names no place of the one that
@@ -693,9 +701,9 @@ fn another_alloy_behind_the_link_misses_the_cache() {
 fn a_second_worktree_reuses_the_verdicts_of_the_first() {
     let claims = "sig Shelf { holds: set Book }\nsig Book {}\nfact { no Shelf }\n";
     let (first, second) = (project(claims, ""), project(claims, ""));
-    let (ran, cached) = (first.run(&["check"], ""), second.run(&["check"], ""));
-    assert!(summary(&cached).ends_with(", cached"), "{}", cached.stdout());
-    assert_eq!(findings(&ran), findings(&cached));
+    let (ran, kept) = (first.run(&["check"], ""), second.run(&["check"], ""));
+    assert!(!earlier(&ran) && earlier(&kept), "{}", kept.stdout());
+    assert_eq!(findings(&ran), findings(&kept));
 }
 
 #[test]
@@ -725,7 +733,7 @@ fn claims_open_no_file_elsewhere_on_the_disk() {
     let run =
         project(&format!("module {}\nopen {opened}\nsig Shelf {{}}\n", ["up"; 20].join("/")), "").run(&["check"], "");
     let output = run.stdout();
-    assert_eq!((run.code(), summary(&run).as_str()), (1, "claims: not checked"), "{output}");
+    assert_eq!((run.code(), summary(&run).as_str()), (1, NOT_CHECKED), "{output}");
     let refused = format!(
         "error: claim: src/shelf/CONCEPT.als: claims open no file but those of Alloy's own library, and not {}.als",
         thing.display()
@@ -769,7 +777,7 @@ fn an_unchanged_project_starts_none() {
     java.check(&project);
     let again = java.check(&project);
     assert_eq!((again.code(), java.starts()), (0, 1), "{}\n{}", again.stdout(), again.stderr());
-    assert!(summary(&again).ends_with(", cached"), "{}", again.stdout());
+    assert!(earlier(&again), "{}", again.stdout());
 }
 
 /// The concepts are checked in the order of their folders: the first ends its JVM by four commands past
@@ -1172,7 +1180,8 @@ fn a_broken_claim_fails_until_its_question_is_open() {
     // The owner is told that the claim breaks all the same.
     project.write("src/run/CONCEPT.proposed.md", &project.read("src/run/CONCEPT.md").replace("record", "note"));
     let screen = project.at_terminal(&["accept"], "", &[""]).stdout();
-    assert!(screen.contains("Its claims do not all hold (EndsOnce): "), "{screen}");
+    let broken = "With the proposal, its sentences may not all hold together (EndsOnce): ";
+    assert!(screen.contains(broken), "{screen}");
 }
 
 /// A question names its concept as a command does, by its folder too, which stays when the title changes.

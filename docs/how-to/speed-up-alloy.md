@@ -16,11 +16,11 @@ Run Alloy again, past the cache:
 ```console
 $ four-loops check --fresh
 ...
-claims: ... checks passed in ... ms, minisat with the jar's natives, ..., ran
+claims: ... checks passed in ... ms, minisat with the jar's natives, ...
 ...
 ```
 
-The line `claims:` gives the milliseconds that Alloy took and the solver that ran. `sat4j` there
+With `--fresh` the line `claims:` gives the solver that ran beside the milliseconds that Alloy took. `sat4j` there
 means that the native solver did not load and Alloy fell back to SAT4J, its solver written in
 Java: see the last step of the next section.
 [The measurements](../explanation/alloy-measurements.md#the-example-store-26-november-2026)

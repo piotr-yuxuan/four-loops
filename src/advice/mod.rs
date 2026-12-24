@@ -310,7 +310,10 @@ pub fn answer(items: &[Item], phrase: &str, names: &[Holder]) -> String {
     }
     if lines.is_empty() {
         let near = near(items, &given, 1);
-        let end = if near.is_empty() { "" } else { "; the concepts nearest to it:" };
+        let end = match near.is_empty() {
+            true => "",
+            false => ", so the words are free, unless your idea is one of the concepts nearest to it:",
+        };
         lines.push(format!("no concept and no name holds *{phrase}* {NOT_READ}{end}"));
         lines.extend(near.into_iter().take(NEAREST).map(near_line));
     }

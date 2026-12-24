@@ -117,7 +117,11 @@ fn acceptable(project: &Project, found: &Found) -> Result<(), String> {
             entry.name
         ));
     }
-    let others = project.concepts.iter().filter(|other| other.folder != found.folder);
+    // One that is only proposed has no name yet that another may not take, unless an acceptance of that name may be its
+    // own: its `CONCEPT.md` is then gone.
+    let own = found.written.is_some() && acceptance::key(&found.name) == key;
+    let named = |other: &&Found| other.written.is_some() || (other.accepted.is_some() && !own);
+    let others = project.concepts.iter().filter(|other| other.folder != found.folder).filter(named);
     let mut bearers = others.filter(|other| acceptance::key(&other.name) == key);
     bearers
         .next()
@@ -266,12 +270,19 @@ fn claims(project: &Project, found: &Found) -> Result<(String, String), String> 
     let broken = broken.filter_map(|event| event.name.as_deref()).collect::<Vec<_>>().join(", ");
     let holds = match checked.status() {
         1 if checked.claims == NOT_CHECKED => return Err(format!("its claims do not read.\n{}", findings.trim_end())),
-        _ if !broken.is_empty() => format!("Its claims do not all hold ({broken})"),
-        0 => "Its claims hold".into(),
-        3 => "Nobody knows whether its claims hold".into(),
-        _ => "Something else is wrong with its claims".into(),
+        // A claim that finds nothing may lack scope alone, so that this is no more than likely.
+        _ if !broken.is_empty() => format!("its sentences may not all hold together ({broken})"),
+        0 => "its claims hold".into(),
+        3 => "nobody knows whether its sentences hold together".into(),
+        _ => "something else is wrong with its claims".into(),
     };
-    let warned = if checked.status() == 0 && broken.is_empty() { String::new() } else { format!("{holds}.\n") };
+    let holds =
+        format!("{}, {holds}", if found.item.proposal.is_empty() { "As it stands" } else { "With the proposal" });
+    let warned = match (checked.status(), broken.is_empty()) {
+        (0, true) => String::new(),
+        (_, true) => format!("{holds}.\n"),
+        (_, false) => format!("{holds}. The lines above the text say more.\n"),
+    };
     Ok((format!("{holds}: {}.\n{findings}", checked.claims), warned))
 }
 

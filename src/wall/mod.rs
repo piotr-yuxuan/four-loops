@@ -89,8 +89,11 @@ pub struct Verified {
     files: usize,
     imports: usize,
     /// Those of the files that lie in none of the folders.
-    elsewhere: usize,
+    elsewhere: Vec<String>,
 }
+
+/// How many files in no concept's folder are named. Beyond, code waits to be moved, and their number tells how much.
+const NAMED: usize = 3;
 
 impl fmt::Display for Verified {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
@@ -100,8 +103,12 @@ impl fmt::Display for Verified {
             "{} and {} read, {} in no concept's folder",
             counted(self.files, "file"),
             counted(self.imports, "import"),
-            counted(self.elsewhere, "file")
-        )
+            counted(self.elsewhere.len(), "file")
+        )?;
+        match self.elsewhere.len() {
+            1..=NAMED => write!(f, ": {}", self.elsewhere.join(", ")),
+            _ => Ok(()),
+        }
     }
 }
 
@@ -166,7 +173,7 @@ impl Walls {
             let from = self.place(file);
             verified.files += 1;
             verified.imports += imports.len();
-            verified.elsewhere += usize::from(from == Place::Elsewhere);
+            verified.elsewhere.extend((from == Place::Elsewhere).then(|| slashed(file)));
             for import in &imports {
                 let to = self.target(import, false);
                 let (later, there) = (accepted.place(file), accepted.target(import, false));

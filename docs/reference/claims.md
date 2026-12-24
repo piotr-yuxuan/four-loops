@@ -292,8 +292,8 @@ status](commands.md#exit-statuses) is 3 when it finds no error.
 ## The solver
 
 - Alloy runs in one JVM for all the files that must be checked, one after another; only a command
-  past its deadline, or a full memory, makes four-loops start it again. The line `claims:` of the
-  check names the solver that ran, and whether its native library was optimised ([speed up
+  past its deadline, or a full memory, makes four-loops start it again. The line `claims:` of
+  `check --fresh` names the solver that ran, and whether its native library was optimised ([speed up
   Alloy](../how-to/speed-up-alloy.md)). When the solver of the settings does not load, SAT4J,
   slower, runs in its place, and a note says so.
 - Pardinus's symbolic bounds, which Alloy 6.2 adds to every field and which make it quadratic in the

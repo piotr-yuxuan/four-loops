@@ -224,10 +224,11 @@ and the check notes it until `four-loops page` writes it again:
 ```console
 $ four-loops page
 written: .four-loops/walls/import-linter.ini
+...
 $ four-loops check
 ...
-walls: 14 files and 6 imports read, 1 file in no concept's folder
-passed
+walls: 14 files and 6 imports read, 1 file in no concept's folder: src/photos/__init__.py
+passed; nothing awaits the owner
 ```
 
 Commit that file with the code.

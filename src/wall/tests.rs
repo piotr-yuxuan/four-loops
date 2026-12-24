@@ -107,7 +107,10 @@ fn a_path_in_a_macros_argument_is_found() {
     assert_eq!(rust(text), ["2 crate::run::name", "4 crate::run::Outcome::Done"]);
     assert_eq!(rust("m!(crate::run::of::<u8>(1));\n"), ["1 crate::run::of"]);
     let once = [("src/main.rs", ""), ("src/run/mod.rs", "m!(super::super::x, self.y, crate);\n")];
-    assert_eq!(verify("src", &once).to_string(), "2 files and 1 import read, 1 file in no concept's folder");
+    assert_eq!(
+        verify("src", &once).to_string(),
+        "2 files and 1 import read, 1 file in no concept's folder: src/main.rs"
+    );
     let written =
         "macro_rules! ended {\n    ($($run:expr),*) => {\n        $(\n$crate::run::finish($run));*\n    };\n}\n";
     assert_eq!(rust(written), ["4 crate::run::finish"]);
@@ -473,8 +476,18 @@ fn the_counts_leave_other_libraries_out() {
         ("src/shared/mod.rs", ""),
         ("src/run/CONCEPT.md", "use crate::importing;\n"),
     ];
-    assert_eq!(verify("src", &sources).to_string(), "4 files and 2 imports read, 1 file in no concept's folder");
-    assert_eq!(verify("src", &sources[..1]).to_string(), "1 file and 0 imports read, 1 file in no concept's folder");
+    let elsewhere = "1 file in no concept's folder: src/main.rs";
+    assert_eq!(verify("src", &sources).to_string(), format!("4 files and 2 imports read, {elsewhere}"));
+    assert_eq!(verify("src", &sources[..1]).to_string(), format!("1 file and 0 imports read, {elsewhere}"));
+}
+
+/// Of more, which wait to be moved, the number alone is given.
+#[test]
+fn three_files_in_no_concepts_folder_are_named_at_most() {
+    let sources = ["src/a.rs", "src/b.rs", "src/c.rs", "src/d.rs"].map(|file| (file, ""));
+    let three = "3 files and 0 imports read, 3 files in no concept's folder: src/a.rs, src/b.rs, src/c.rs";
+    assert_eq!(verify("src", &sources[..3]).to_string(), three);
+    assert_eq!(verify("src", &sources).to_string(), "4 files and 0 imports read, 4 files in no concept's folder");
 }
 
 /// Writes a project of these sources in a scratch folder, with the walls' configuration.

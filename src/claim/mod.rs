@@ -174,7 +174,7 @@ mod tests {
         }
     }
 
-    /// The line `claims:` says `with optimised natives`, without which no measure of Alloy counts.
+    /// The line `claims:` of `check --fresh` says `with optimised natives`, without which no measure of Alloy counts.
     #[test]
     fn the_native_solver_is_optimised_once_it_is_there() {
         let folder = tempfile::tempdir().unwrap();

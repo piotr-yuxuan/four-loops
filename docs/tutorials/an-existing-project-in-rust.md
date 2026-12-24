@@ -198,8 +198,8 @@ $ git add .
 $ git commit --quiet -m "Give the project four-loops"
 $ four-loops check
 claims: none
-walls: 3 files and 2 imports read, 3 files in no concept's folder
-passed
+walls: 3 files and 2 imports read, 3 files in no concept's folder: src/importing.rs, src/main.rs, src/run.rs
+passed; nothing awaits the owner
 ```
 
 The first line counts the *claims*, the sentences that a solver has tried to break. You will write one below. The second
@@ -319,7 +319,7 @@ awaiting the owner: acceptance: Run was never accepted
 note: wall: src/importing.rs: the code of importing is not in its folder yet: 2 of its imports will cross a wall once it is src/importing/mod.rs
 note: wall: src/run.rs: the code of run is not in its folder yet: 0 of its imports will cross a wall once it is src/run/mod.rs
 claims: none
-walls: 3 files and 2 imports read, 3 files in no concept's folder
+walls: 3 files and 2 imports read, 3 files in no concept's folder: src/importing.rs, src/main.rs, src/run.rs
 passed; 2 await the owner: `cd '.../photos' && four-loops accept`
 ```
 
@@ -391,7 +391,7 @@ error: claim: src/run/CONCEPT.als:27: EndsOnce breaks: "A run ends once."
   Run$0, Done$0, Failed$0
   four-loops question ask <id> --claim run.EndsOnce
 claims: 8 of 9 checks passed in ...
-walls: 3 files and 2 imports read, 3 files in no concept's folder
+walls: 3 files and 2 imports read, 3 files in no concept's folder: src/importing.rs, src/main.rs, src/run.rs
 failed: 1 error; 2 await the owner: `cd '.../photos' && four-loops accept`
 ```
 
@@ -572,7 +572,7 @@ check EndsOnce for 2
 $ four-loops check
 ...
 claims: 9 of 9 checks passed in ...
-walls: 3 files and 2 imports read, 3 files in no concept's folder
+walls: 3 files and 2 imports read, 3 files in no concept's folder: src/importing.rs, src/main.rs, src/run.rs
 passed; 2 await the owner: `cd '.../photos' && four-loops accept`
 ```
 
@@ -600,7 +600,7 @@ Accepted: Importing.
 
 Run, in src/run/ (2 of 2)
 
-Its claims hold: 9 of 9 checks passed in ...
+As it stands, its claims hold: 9 of 9 checks passed.
 You have not accepted it yet.
 This is its whole text.
 ...
@@ -645,9 +645,9 @@ The import of holidays: done
 Errors of import holidays: beach.jpg: empty
 $ four-loops check
 note: wall: src/importing.rs: the code of importing is not in its folder yet: 2 of its imports will cross a wall once it is src/importing/mod.rs
-claims: 9 of 9 checks passed in ...
-walls: 3 files and 2 imports read, 2 files in no concept's folder
-passed
+claims: 9 of 9 checks passed
+walls: 3 files and 2 imports read, 2 files in no concept's folder: src/importing.rs, src/main.rs
+passed; nothing awaits the owner
 $ git add .
 $ git commit --quiet -m "Move the code of Run into its folder"
 ```
@@ -660,8 +660,8 @@ $ git commit --quiet -m "Move the code of Run into its folder"
 $ git mv src/importing.rs src/importing/mod.rs
 $ four-loops check
 error: wall: src/importing/mod.rs:5: 2 imports cross the wall between importing and run: `crate::run::Outcome`, `crate::run::Run`. A reaction of one to the other belongs in src/syncs/; a name or a value without meaning, in src/shared/. A value with a meaning stays where it is, and a synchronization hands it over. Do not copy the type.
-claims: 9 of 9 checks passed in ...
-walls: 3 files and 2 imports read, 1 file in no concept's folder
+claims: 9 of 9 checks passed
+walls: 3 files and 2 imports read, 1 file in no concept's folder: src/main.rs
 failed: 1 error
 ```
 
@@ -845,9 +845,9 @@ $ cargo test --quiet
 test result: ok. 2 passed; 0 failed; ...
 ...
 $ four-loops check
-claims: 9 of 9 checks passed in ...
-walls: 6 files and 4 imports read, 1 file in no concept's folder
-passed
+claims: 9 of 9 checks passed
+walls: 6 files and 4 imports read, 1 file in no concept's folder: src/main.rs
+passed; nothing awaits the owner
 ```
 
 One line, and it is true. The file in no concept's folder is `main.rs`, which belongs to none.

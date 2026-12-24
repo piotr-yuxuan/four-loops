@@ -10,6 +10,9 @@ const ENTRY: &str = "src/shelf/CONCEPT.md";
 const PROPOSAL: &str = "src/shelf/CONCEPT.proposed.md";
 const RECORD: &str = ".four-loops/accepted/shelf.toml";
 
+/// The last line of a check that found no error, where nothing waits.
+const PASSED: &str = "passed; nothing awaits the owner";
+
 /// A project with one concept, *Shelf*, which nobody accepted yet, committed.
 fn project() -> Project {
     let project = Project::new();
@@ -77,7 +80,7 @@ fn an_entry_never_accepted_awaits_the_owner_and_passes() {
 #[test]
 fn an_entry_changed_since_awaits_the_owner_and_passes() {
     let project = accepted();
-    assert_eq!(project.check(0), ["claims: none", "passed"]);
+    assert_eq!(project.check(0), ["claims: none", PASSED]);
     project.write(ENTRY, &entry("Shelf").replace("A catalogue.", "A catalogue, nor a room."));
     let changed = format!("acceptance: Shelf changed since {}: {ENTRY}", today(&project));
     assert_eq!(awaiting(&project), [changed]);
@@ -203,7 +206,7 @@ fn a_proposal_that_renames_a_concept_takes_one_yes() {
     assert!(run.stdout().contains("- # Shelf\n+ # Book case\n"), "{}", run.stdout());
     assert!(!run.stdout().contains("## Purpose"), "a title heads no section: {}", run.stdout());
     assert_eq!((exists(&project, RECORD), exists(&project, ".four-loops/accepted/book-case.toml")), (false, true));
-    assert_eq!(project.check(0), ["claims: none", "passed"]);
+    assert_eq!(project.check(0), ["claims: none", PASSED]);
 }
 
 /// A second concept under a name in use would share its record.
@@ -233,7 +236,7 @@ fn a_proposal_takes_the_name_of_a_gone_concept_once_the_owner_ended_it() {
     assert_eq!(run.code(), 0, "{}", run.stdout());
     assert!(run.stdout().contains("Ended: the acceptance of Loan."), "{}", run.stdout());
     assert!(run.stdout().contains("Accepted: Loan."), "{}", run.stdout());
-    assert_eq!(project.check(0), ["claims: none", "passed"]);
+    assert_eq!(project.check(0), ["claims: none", PASSED]);
 }
 
 /// The first of two proposals of one name takes it, and the second is then refused, in the same round.
@@ -253,6 +256,37 @@ fn two_proposals_of_one_name_lose_no_acceptance() {
     assert_eq!(project.read(ENTRY), entry("Shelf"));
 }
 
+/// The same of two concepts that are only proposed, such as by two agents on two branches: neither has the name yet.
+#[test]
+fn the_first_of_two_new_concepts_of_one_name_takes_it() {
+    let project = accepted();
+    for folder in ["box", "chest"] {
+        project.write(&format!("src/{folder}/CONCEPT.proposed.md"), &entry("Box"));
+    }
+    let run = project.at_terminal(&["accept"], "", &["yes", "yes"]);
+    assert_eq!(run.code(), 1, "{}", run.stdout());
+    assert!(run.stdout().contains("Accepted: Box."), "{}", run.stdout());
+    assert!(run.stdout().contains("Box is already the name of the concept in src/box/"), "{}", run.stdout());
+    assert!(exists(&project, "src/box/CONCEPT.md") && exists(&project, "src/chest/CONCEPT.proposed.md"));
+}
+
+/// An acceptance is told by its name alone: once `CONCEPT.md` is gone, nobody knows whose it is, and a new concept of
+/// that name would write its own over it.
+#[test]
+fn a_new_concept_does_not_take_an_acceptance_whose_entry_is_gone() {
+    let project = accepted();
+    project.write("src/rack/CONCEPT.proposed.md", &entry("Shelf"));
+    let changed = entry("Shelf").replace("## Actions\n", "## Actions\n\n- dust.\n");
+    project.write(PROPOSAL, &changed);
+    accept(&project, &["src/shelf"], "yes");
+    assert_eq!(project.read(ENTRY), changed, "the name is its own, whatever else is proposed");
+    project.shell("mv src/shelf/CONCEPT.md src/shelf/CONCEPT.proposed.md");
+    let before = project.read(RECORD);
+    let run = project.at_terminal(&["accept", "src/rack"], "", &["yes"]);
+    assert_eq!((run.code(), project.read(RECORD)), (1, before), "{}", run.stdout());
+    assert!(run.stdout().contains("Shelf is already the name of the concept in src/shelf/"), "{}", run.stdout());
+}
+
 /// Shelf takes the name that Loan leaves, in the same round.
 #[test]
 fn a_name_that_a_concept_leaves_is_free_for_the_next() {
@@ -264,7 +298,7 @@ fn a_name_that_a_concept_leaves_is_free_for_the_next() {
     project.write(PROPOSAL, &entry("Loan"));
     let run = project.at_terminal(&["accept"], "", &["yes", "yes"]);
     assert_eq!(run.code(), 0, "{}", run.stdout());
-    assert_eq!(project.check(0), ["claims: none", "passed"]);
+    assert_eq!(project.check(0), ["claims: none", PASSED]);
     assert_eq!(project.shell(run.stdout().lines().last().unwrap()).code(), 0, "{}", run.stdout());
     assert_eq!(changes(&project), "");
 }
@@ -327,7 +361,7 @@ fn claims_that_nobody_can_check_do_not_prevent_accepting() {
     project.without_alloy = true;
     project.write("src/shelf/CONCEPT.als", "sig Shelf {}\n");
     let run = accept(&project, &[], "yes");
-    assert!(run.stdout().contains("Nobody knows whether its claims hold"), "{}", run.stdout());
+    assert!(run.stdout().contains("nobody knows whether its sentences hold together"), "{}", run.stdout());
     assert!(project.read(RECORD).contains("CONCEPT.als"));
 }
 
@@ -350,19 +384,17 @@ fn accept_says_first_whether_the_claims_hold() {
     let claims = "sig Shelf { beside: lone Shelf }\nassert Placed { no beside }\ncheck Placed for 3\n";
     project.write("src/shelf/CONCEPT.als", claims);
     project.write("src/shelf/CONCEPT.proposed.als", "sig Shelf { beside: lone Shelf }\n");
-    for (line, said) in [("no", "Its claims hold: "), ("yes", "Its claims do not all hold (Placed): ")] {
+    let broken = "As it stands, its sentences may not all hold together (Placed)";
+    for (line, said) in [("no", "With the proposal, its claims hold: "), ("yes", &format!("{broken}: "))] {
         let screen = accept(&project, &[], line).stdout();
         let (claims, text) = (screen.find(said), screen.find("## Purpose"));
         assert!(claims.is_some() && claims < text, "{said}\n{screen}");
         assert_eq!(screen.contains(": Placed breaks"), line == "yes", "{screen}");
         // The text may fill several screens: what speaks against a `yes` stands again above the line that they type.
         let last = screen.rsplit_once("## What it is not").expect("the whole entry").1;
-        assert_eq!(
-            last.contains("\nIts claims do not all hold (Placed).\n`yes` accepts it"),
-            line == "yes",
-            "{screen}"
-        );
-        assert!(!last.contains("Its claims hold"), "{screen}");
+        let again = format!("\n{broken}. The lines above the text say more.\n`yes` accepts it");
+        assert_eq!(last.contains(&again), line == "yes", "{screen}");
+        assert!(!last.contains("its claims hold"), "{screen}");
     }
     assert_eq!(project.read("src/shelf/CONCEPT.als"), claims, "accepted, though a claim breaks");
     assert!(project.read(RECORD).contains("\"CONCEPT.als\" = \"sha256:"));
@@ -376,7 +408,7 @@ fn accept_names_once_a_claim_that_two_commands_break() {
     let claims = "sig Shelf {}\nassert Few { lone Shelf }\ncheck Few for 3\ncheck Few for 4\n";
     project.write("src/shelf/CONCEPT.als", claims);
     let screen = accept(&project, &[], "no").stdout();
-    assert!(screen.contains("\nIts claims do not all hold (Few).\n"), "{screen}");
+    assert!(screen.contains("\nAs it stands, its sentences may not all hold together (Few). The lines "), "{screen}");
 }
 
 #[test]
@@ -560,7 +592,8 @@ fn a_changed_line_of_the_claims_stands_under_the_last_one_that_is_not_indented()
     // Nobody can check them here, which the owner reads again where they answer; the entry follows them.
     let screen = accept(&project, &[], "yes").stdout();
     assert!(screen.contains("\n---- CONCEPT.als, for the solver: you need not read it\n"), "{screen}");
-    assert!(screen.contains("\nNobody knows whether its claims hold.\n`yes` accepts it"), "{screen}");
+    let unknown = "\nAs it stands, nobody knows whether its sentences hold together.\n`yes` accepts it";
+    assert!(screen.contains(unknown), "{screen}");
     project.write("src/shelf/CONCEPT.proposed.als", &claims.replace("some Shelf", "one Shelf"));
     let screen = accept(&project, &[], "").stdout();
     let shown = "\n---- CONCEPT.als\n  assert Placed {\n-   some Shelf\n+   one Shelf\n\n";
@@ -830,7 +863,7 @@ fn a_copy_of_a_record_is_an_error_that_the_owner_removes() {
         let said = "\nNo concept bears its name, and it accepts nothing.\n\n`yes` removes this file. Anything else \
                     changes nothing.\n> yes\n";
         assert!(screen.contains(&format!("{said}Removed: {file}.\n")), "{screen}");
-        assert_eq!((changes(&project), project.check(0).pop().unwrap()), (String::new(), "passed".into()));
+        assert_eq!((changes(&project), project.check(0).pop().unwrap()), (String::new(), PASSED.into()));
     }
 }
 
@@ -996,7 +1029,7 @@ fn the_line_keeps_a_concept_accepted_later_as_accepted() {
         assert_eq!(project.shell(&line).code(), 0, "{line}");
         let kept = project.git(&["show", "-s", "--format=%B", "HEAD"]);
         assert_eq!(kept.trim_end(), "Accept 2 concepts\n\nAccept loan, queue", "staged: {staged}");
-        assert_eq!((changes(&project).as_str(), project.check(0).pop().unwrap()), ("", "passed".into()));
+        assert_eq!((changes(&project).as_str(), project.check(0).pop().unwrap()), ("", PASSED.into()));
     }
 }
 
@@ -1148,7 +1181,7 @@ fn accept_mends_a_record_in_a_merge_under_way() {
         assert_eq!(changes(&project), "");
         assert_eq!(project.git(&["show", "-s", "--format=%s", "HEAD"]).trim_end(), title, "{line}");
         assert!(project.git(&["show", &format!("HEAD:{RECORD}")]).contains("words = \"three\""));
-        assert_eq!(project.check(0), ["claims: none", "passed"]);
+        assert_eq!(project.check(0), ["claims: none", PASSED]);
     }
 }
 
@@ -1181,5 +1214,5 @@ fn two_branches_that_accept_different_concepts_merge() {
         assert_eq!(project.shell(&line).code(), 0, "{line}");
     }
     project.git(&["merge", "-q", "--no-edit", "shelf"]);
-    assert_eq!(project.check(0), ["claims: none", "passed"]);
+    assert_eq!(project.check(0), ["claims: none", PASSED]);
 }

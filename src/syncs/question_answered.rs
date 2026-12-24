@@ -147,13 +147,15 @@ pub fn answer(project: &Project, id: &str) -> Result<u8, Stop> {
          `--words`",
     )?;
     terminal::show(&question.before());
-    if let Some(answer) = &question.answer {
-        terminal::show(&format!("\nThe answer kept until now: {answer}\n"));
-    }
-    terminal::show(
-        "\nAnswer `1`, `2` or `neither`, with words after it if you like, or `not yet`. Anything else changes \
-         nothing.\n",
-    );
+    let (until_now, answers) = match &question.answer {
+        Some(answer) => (
+            format!("\nThe answer kept until now: {answer}\n"),
+            ": the same one confirms that answer, another replaces it. `not yet` opens the question again, and \
+             anything else changes nothing.",
+        ),
+        None => (String::new(), ", or `not yet`. Anything else changes nothing."),
+    };
+    terminal::show(&format!("{until_now}\nAnswer `1`, `2` or `neither`, with words after it if you like{answers}\n"));
     let typed = |question: &Question| -> Result<Option<Question>, Stop> {
         Ok(match Said::read(&terminal::ask()?.unwrap_or_default()) {
             Said::Nothing => None,
@@ -162,7 +164,10 @@ pub fn answer(project: &Project, id: &str) -> Result<u8, Stop> {
         })
     };
     let Some(mut kept) = typed(question)? else {
-        terminal::show("That is no answer: nothing changed.\n");
+        terminal::show(
+            "That is none of `1`, `2`, `neither` and `not yet`: nothing changed. To answer, run the same command \
+             again.\n",
+        );
         return Ok(0);
     };
     keep(project, id, question, &kept, None)?;
@@ -187,7 +192,10 @@ pub fn put(folder: &Path, texts: &[&str]) -> ToAgent {
     match Project::read(&root).map_err(Stop::from).and_then(dialog) {
         _ if texts.len() > 1 => ToAgent::Refused(format!("{id} is put alone: open one dialog for each question")),
         Ok(dialog) => ToAgent::Put(dialog),
-        Err(Stop::Refused(why) | Stop::Unable(why)) => ToAgent::Refused(format!("{why}, in {}", root.display())),
+        Err(Stop::Refused(why) | Stop::Unable(why)) => ToAgent::Refused(format!(
+            "in {}: {why}. One word alone names a question of four-loops: write one of your own as a sentence",
+            root.display()
+        )),
     }
 }
 
@@ -257,7 +265,9 @@ pub fn withdraw(project: &Project, id: &str) -> Result<u8, Stop> {
 
 /// The question of this id, or why it cannot be put to anybody.
 fn known<'p>(project: &'p Project, id: &str) -> Result<&'p Question, Stop> {
-    let question = project.questions.get(id).ok_or_else(|| Stop::Unable(format!("no question is named {id:?}")))?;
+    let unknown =
+        || format!("no question is named {id:?}: `four-loops question show` lists those that wait for the owner");
+    let question = project.questions.get(id).ok_or_else(|| Stop::Unable(unknown()))?;
     question.as_ref().map_err(|reason| Stop::Refused(format!("{} does not read: {reason}", question::path(id))))
 }
 

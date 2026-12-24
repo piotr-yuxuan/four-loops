@@ -76,10 +76,10 @@ stand without it.
 $ four-loops check
 error: entry: src/run/CONCEPT.md:29: "job:" says nothing after its colon or its comma: write "job: say <replacement>", "job: <why>" or "job" alone
 awaiting the owner: acceptance: Loan was never accepted
-error: page: AGENTS.md is out of step with the entries: `four-loops page` writes it again
+error: page: AGENTS.md is out of step with the entries: run `four-loops page`, then commit what it writes
 error: claim: src/shelf/CONCEPT.als:7: not vacuous: put: nothing satisfies it up to scope 5, so that every claim about it holds for nothing; where that is meant, `run put expect 0` says so
-claims: 16 of 17 checks passed in 469 ms, minisat with optimised natives, Alloy 6.2.0.202501090817, ran
-walls: 7 files and 5 imports read, 1 file in no concept's folder
+claims: 16 of 17 checks passed in 469 ms
+walls: 7 files and 5 imports read, 1 file in no concept's folder: src/main.rs
 failed: 3 errors; 1 awaits the owner: `cd '/home/me/library' && four-loops accept`
 ```
 
@@ -90,20 +90,22 @@ It prints, in this order:
    `wall`, `claim` or `question`. A message on a file names it by its path from the project's root, with its line
    when it has one. The case of [a claim that breaks](claims.md#a-claim-that-breaks) follows its line, on
    lines that begin with two spaces. A character that could hide a text is [shown escaped](acceptance.md#accept).
-2. One line on the claims of all the concepts: how many [checks](claims.md#the-checks) passed, the milliseconds that
-   Alloy took for them, the solver, the version of Alloy, and `ran`, or `cached` when no claim had to be checked again;
-   the milliseconds are then those of the time when they were. It reads `claims: none` when no concept has claims, and
-   `claims: not checked` when Alloy gave no verdict at all.
+2. One line on the claims of all the concepts: how many [checks](claims.md#the-checks) passed, and the milliseconds that
+   Alloy took for them, those of an [earlier check](claims.md#the-cache) included. Where Alloy had nothing to check again, no
+   time is given. With `--fresh` the solver and the version of Alloy follow, on which that time rests: `minisat with
+   optimised natives, Alloy 6.2.0.202501090817`.
+   It reads `claims: none` when no concept has claims, and
+   `claims: not checked: whether the sentences of each text hold together is not known` when Alloy gave no verdict at all.
 3. One line on the walls, [the counts](walls.md#the-counts) of what was read.
 4. The last line: `passed`, `failed:` with the number of errors, or `undecided:` with the number of
-   concepts of which some claim has no verdict. When something awaits the owner, how much follows, then
+   concepts of which some claim has no verdict. Where nothing awaits the owner, a check that passes says so:
+   `passed; nothing awaits the owner`. When something does, how much follows, then
    the commands that answer it, in the order in which to run them: `accept`, when a concept awaits, and
    `question answer` with the first question, when one does. The first command is whole, and runs from any
    folder. `accept` comes first, unless a question is open about a concept that awaits: the first such
    question then comes before it, since the answer may change the text to accept. A question is about a
-   concept when its subject names it [as `accept` does](acceptance.md#accept). A file that is only out of
-   step until the owner accepts an entry is not counted: it asks nothing more of them. Nor is a claim that
-   breaks, which its question counts.
+   concept when its subject names it [as `accept` does](acceptance.md#accept). A claim that breaks is not
+   counted: its question is.
 
 With a concept that awaits and an open question about it, the last line is:
 
@@ -115,11 +117,12 @@ passed; 2 await the owner: `cd '/home/me/library' && four-loops question answer 
 
 `four-loops page` writes [the page](page.md), the `CLAUDE.md` of each concept's folder and [the walls'
 configuration](walls.md#the-walls-on-a-server-without-four-loops), and prints one line for each file that it
-changed:
+changed, then what to do with them:
 
 ```console
 $ four-loops page
 written: AGENTS.md
+This is made from the entries: commit it. What you wrote around it in `AGENTS.md` or in a `CLAUDE.md` stays.
 ```
 
 A file that is in step is left alone; when all are, it says so. `four-loops accept` does the same after each
