@@ -45,12 +45,13 @@ $ git status --short --ignored .claude
 ```
 
 If that prints anything, commit it. A line that begins with `!!` is a file that git ignores: keep a copy of it yourself. Then
-remove them. `rm` says of a skill that your project never had, as `open-questions` may be, that there is no such folder, and removes the
-others:
+remove them. `rm` says of what your project never had, as `open-questions` or `careful-reader.md` may be, that there is no such file, and
+removes the others:
 
 ```console
-$ rm -r .claude/skills/concept-design .claude/skills/cold-reader .claude/skills/open-questions .claude/skills/reader-of-meaning .claude/agents/cold-reader.md .claude/agents/question-reader.md
+$ rm -r .claude/skills/concept-design .claude/skills/cold-reader .claude/skills/open-questions .claude/skills/reader-of-meaning .claude/agents/careful-reader.md .claude/agents/cold-reader.md .claude/agents/question-reader.md
 $ four-loops init python
+created: .claude/agents/careful-reader.md
 created: .claude/agents/cold-reader.md
 created: .claude/agents/question-reader.md
 completed: .claude/settings.json

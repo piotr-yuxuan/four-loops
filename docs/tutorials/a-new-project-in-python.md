@@ -21,7 +21,7 @@ Make a folder with a git repository in it, go there, and ask four-loops for a pr
 $ git init -q photos
 $ cd photos
 $ four-loops init python
-created: .claude/agents/cold-reader.md
+created: .claude/agents/careful-reader.md
 ...
 created: tests/test_run.py
 ...
