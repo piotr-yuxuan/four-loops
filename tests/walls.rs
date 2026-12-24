@@ -44,8 +44,8 @@ fn said(project: &Project, status: i32) -> Vec<String> {
 }
 
 /// What a check says of a configuration that is not what the walls give.
-const STALE: &str = "note: wall: .four-loops/walls/import-linter.ini is out of step with the entries: `four-loops page` \
-                     writes it again";
+const STALE: &str = "note: wall: .four-loops/walls/import-linter.ini is out of step with the entries: run \
+                     `four-loops page`, then commit what it writes";
 
 /// A package whose *run* and *importing* import nothing.
 fn python() -> Project {
@@ -254,7 +254,7 @@ fn a_configuration_out_of_step_is_a_note_and_fails_nothing() {
     let place = project.root().join(CONTRACTS);
     let mended = || {
         assert_eq!(said(&project, 0)[0], STALE);
-        assert!(project.ok(&["page"]).ends_with(&format!("written: {CONTRACTS}\n")));
+        assert!(project.ok(&["page"]).contains(&format!("written: {CONTRACTS}\n")));
         assert_eq!(said(&project, 0).len(), 1, "the counts alone");
         project.read(CONTRACTS)
     };
@@ -277,7 +277,7 @@ fn a_configuration_out_of_step_is_a_note_and_fails_nothing() {
     let whole = project.read(CONTRACTS);
     std::fs::remove_dir_all(project.root().join("src/gallery")).unwrap();
     assert_eq!(said(&project, 0).len(), 1, "the counts alone");
-    assert_eq!(project.ok(&["page"]), "written: AGENTS.md\n");
+    assert!(!project.ok(&["page"]).contains(CONTRACTS), "nothing is written there");
     assert_eq!(project.read(CONTRACTS), whole);
 }
 

@@ -228,6 +228,7 @@ beside the entry that brings the whole of it to any agent who opens that folder.
 $ four-loops page
 written: AGENTS.md
 written: src/photos/importing/CLAUDE.md
+This is made from the entries, and what you wrote around it stays: commit it.
 $ grep "Importing" AGENTS.md
 - **Importing** (`src/photos/importing/`): bring the pictures of a folder into the collection, each of them once. Avoid: scan (say import), library (say collection), skipped (say left out). Done only there: deciding whether a file is a picture, and whether the collection holds it already.
 ```
@@ -302,7 +303,7 @@ It is tidy, and it would work. See what the project says of it:
 
 ```console
 $ four-loops check
-note: wall: .four-loops/walls/import-linter.ini is out of step with the entries: `four-loops page` writes it again
+note: wall: .four-loops/walls/import-linter.ini is out of step with the entries: run `four-loops page`, then commit what it writes
 error: wall: src/photos/importing/__init__.py:9: 3 imports cross the wall between importing and run: `photos.run.Done`, `photos.run.Failed`, `photos.run.Outcome`. A reaction of one to the other belongs in src/photos/syncs/; a name or a value without meaning, in src/photos/shared/. A value with a meaning stays where it is, and a synchronization hands it over. Do not copy the type.
 claims: 14 of 14 checks passed in ...
 walls: 5 files and 3 imports read, 1 file in no concept's folder
@@ -437,6 +438,7 @@ Write again what four-loops makes from the folders, and let the project check it
 ```console
 $ four-loops page
 written: .four-loops/walls/import-linter.ini
+This is made from the entries, and what you wrote around it stays: commit it.
 $ make check
 ...
 Ran 5 tests in ...

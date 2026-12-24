@@ -25,10 +25,12 @@ pub fn page(project: &Project) -> Result<u8, Stop> {
     let mended = write(project)?;
     if mended.is_empty() {
         terminal::show("Everything is in step with the entries: nothing is written.\n");
+        return Ok(0);
     }
     for file in mended {
         terminal::show(&format!("written: {file}\n"));
     }
+    terminal::show("This is made from the entries, and what you wrote around it stays: commit it.\n");
     Ok(0)
 }
 

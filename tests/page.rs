@@ -39,7 +39,7 @@ fn said(project: &Project, status: i32) -> Vec<String> {
 }
 
 fn stale(file: &str) -> String {
-    format!("error: page: {file} is out of step with the entries: `four-loops page` writes it again")
+    format!("error: page: {file} is out of step with the entries: run `four-loops page`, then commit what it writes")
 }
 
 fn awaiting(file: &str) -> String {
@@ -84,6 +84,12 @@ fn a_line_edited_by_hand_puts_the_page_out_of_step() {
     assert_eq!(said(&project, 1), [stale(HOST)]);
 }
 
+/// What `page` prints when it wrote these files, as `docs/reference/commands.md` shows it.
+fn written(files: &[&str]) -> String {
+    let lines: String = files.iter().map(|file| format!("written: {file}\n")).collect();
+    lines + "This is made from the entries, and what you wrote around it stays: commit it.\n"
+}
+
 #[test]
 fn page_mends_what_is_out_of_step() {
     let project = accepted();
@@ -91,7 +97,7 @@ fn page_mends_what_is_out_of_step() {
     assert!(whole.contains(&format!("\n\n{LOAN}\n{SHELF}\n<!-- /four-loops:page -->\n")), "by folder: {whole}");
     edit(&project, HOST, "keep books", "keep papers");
     project.write(FOLDER_FILE, "Mind the books.\n");
-    assert_eq!(project.ok(&["page"]), format!("written: {HOST}\nwritten: {FOLDER_FILE}\n"));
+    assert_eq!(project.ok(&["page"]), written(&[HOST, FOLDER_FILE]));
     assert_eq!(project.read(FOLDER_FILE), "Mind the books.\n\n@CONCEPT.md\n", "what somebody wrote is kept");
     assert_eq!((project.read(HOST), said(&project, 0)), (whole, vec![]));
     assert!(!project.ok(&["page"]).contains("written: "), "nothing is left to write");
@@ -127,7 +133,7 @@ fn a_host_that_does_not_exist_is_created() {
     let project = accepted();
     let page = project.read(HOST);
     remove(&project, HOST);
-    assert_eq!(project.ok(&["page"]), format!("written: {HOST}\n"));
+    assert_eq!(project.ok(&["page"]), written(&[HOST]));
     assert_eq!(project.read(HOST), page);
 }
 
@@ -139,7 +145,7 @@ fn a_host_that_is_a_link_stays_one() {
     project.write("CLAUDE.md", "# A library\n");
     project.shell("ln -s CLAUDE.md AGENTS.md").lines(0);
     assert_eq!(said(&project, 1), [stale("CLAUDE.md")]);
-    assert_eq!(project.ok(&["page"]), "written: CLAUDE.md\n");
+    assert_eq!(project.ok(&["page"]), written(&["CLAUDE.md"]));
     assert!(project.root().join(HOST).is_symlink());
     assert_eq!(project.read("CLAUDE.md"), format!("# A library\n\n{page}"));
 }
@@ -308,7 +314,7 @@ fn a_page_out_of_step_by_what_awaits_the_owner_does_not_fail() {
 fn the_page_names_a_concept_that_is_only_proposed() {
     let project = accepted();
     project.write("src/late/CONCEPT.proposed.md", &entry("Late loan").replace("Keep books", "Hide books"));
-    assert_eq!(project.ok(&["page"]), format!("written: {HOST}\n"), "and no file in its folder");
+    assert_eq!(project.ok(&["page"]), written(&[HOST]), "and no file in its folder");
     let page = project.read(HOST);
     let late = "- **Late loan** (`src/late/`): only proposed. Its text waits for the owner in `CONCEPT.proposed.md`.";
     assert!(page.contains(&format!("\n\n{LOAN}\n{SHELF}\n{late}\n<!-- /four-loops:page -->\n")), "{page}");

@@ -121,6 +121,7 @@ Move the one with no import to mend:
 $ git mv src/photos/domain/picture.py src/photos/domain/picture/__init__.py
 $ four-loops page
 written: .four-loops/walls/import-linter.ini
+...
 ```
 
 It is still `photos.domain.picture` for whoever imports it, so no import of it changes, and your test of the layers passes.
@@ -134,6 +135,7 @@ The relative imports of the file itself, if it has any, each gain a dot: `from .
 $ git mv src/photos/domain/album.py src/photos/domain/album/__init__.py
 $ four-loops page
 written: .four-loops/walls/import-linter.ini
+...
 $ four-loops check
 error: wall: src/photos/domain/album/__init__.py:1: `photos.domain.picture.Picture` crosses the wall between album and picture. ...
 ...

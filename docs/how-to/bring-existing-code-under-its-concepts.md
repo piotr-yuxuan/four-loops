@@ -130,6 +130,7 @@ The order is the same. `src/photos/run.py` waits beside `src/photos/run/`, and m
 $ git mv src/photos/run.py src/photos/run/__init__.py
 $ four-loops page
 written: .four-loops/walls/import-linter.ini
+...
 ```
 
 `four-loops page` puts the new folder behind its wall in [the file that a server may

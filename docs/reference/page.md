@@ -109,7 +109,7 @@ error: page: src/run/CLAUDE.md is a link, and it lacks what four-loops needs the
   left over from a concept that is gone.
 
 ```text
-error: page: AGENTS.md is out of step with the entries: `four-loops page` writes it again
+error: page: AGENTS.md is out of step with the entries: run `four-loops page`, then commit what it writes
 awaiting the owner: page: AGENTS.md is out of step with an entry that awaits them: their `accept` writes it again, as `four-loops page` does
 ```
 

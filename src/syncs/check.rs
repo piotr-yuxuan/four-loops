@@ -177,7 +177,7 @@ impl Checked {
                     "an entry that awaits them: their `accept` writes it again, as `four-loops page` does",
                 )
             } else {
-                (Level::Error, "the entries: `four-loops page` writes it again")
+                (Level::Error, "the entries: run `four-loops page`, then commit what it writes")
             };
             self.found(level, "page", format!("{file} is out of step with {by}"));
         }
@@ -202,7 +202,8 @@ impl Checked {
         if configuration.is_some() {
             // Another tool reads it, on a server: this check applies the walls by itself.
             let file = crate::wall::CONFIGURATION;
-            let stale = || format!("{file} is out of step with the entries: `four-loops page` writes it again");
+            let stale =
+                || format!("{file} is out of step with the entries: run `four-loops page`, then commit what it writes");
             let message = file::unlinked(&project.root, file).err().unwrap_or_else(stale);
             self.found(Level::Note, "wall", message);
         }

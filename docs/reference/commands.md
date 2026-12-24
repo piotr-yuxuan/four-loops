@@ -76,7 +76,7 @@ stand without it.
 $ four-loops check
 error: entry: src/run/CONCEPT.md:29: "job:" says nothing after its colon or its comma: write "job: say <replacement>", "job: <why>" or "job" alone
 awaiting the owner: acceptance: Loan was never accepted
-error: page: AGENTS.md is out of step with the entries: `four-loops page` writes it again
+error: page: AGENTS.md is out of step with the entries: run `four-loops page`, then commit what it writes
 error: claim: src/shelf/CONCEPT.als:7: not vacuous: put: nothing satisfies it up to scope 5, so that every claim about it holds for nothing; where that is meant, `run put expect 0` says so
 claims: 16 of 17 checks passed in 469 ms, minisat with optimised natives, Alloy 6.2.0.202501090817, ran
 walls: 7 files and 5 imports read, 1 file in no concept's folder
@@ -115,11 +115,12 @@ passed; 2 await the owner: `cd '/home/me/library' && four-loops question answer 
 
 `four-loops page` writes [the page](page.md), the `CLAUDE.md` of each concept's folder and [the walls'
 configuration](walls.md#the-walls-on-a-server-without-four-loops), and prints one line for each file that it
-changed:
+changed, then what to do with them:
 
 ```console
 $ four-loops page
 written: AGENTS.md
+This is made from the entries, and what you wrote around it stays: commit it.
 ```
 
 A file that is in step is left alone; when all are, it says so. `four-loops accept` does the same after each
