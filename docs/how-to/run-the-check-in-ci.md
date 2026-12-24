@@ -99,7 +99,7 @@ you have. An import that crosses a wall no longer gets into a commit:
 
 ```console
 $ git commit -am "Bring Run to Importing"
-error: wall: src/importing/mod.rs:5: `crate::run::Run` crosses the wall between importing and run. If this is a reaction of one to the other, it belongs in src/syncs/; if it is a name or a value without meaning, in src/shared/. A value with a meaning stays where it is, and a synchronization hands it over. Do not copy the type.
+error: wall: src/importing/mod.rs:5: `crate::run::Run` crosses the wall between importing and run. A reaction of one to the other belongs in src/syncs/; a name or a value without meaning, in src/shared/. A value with a meaning stays where it is, and a synchronization hands it over. Do not copy the type.
 ...
 failed: 1 error
 ```

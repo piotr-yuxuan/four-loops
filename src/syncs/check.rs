@@ -206,16 +206,18 @@ impl Checked {
             let message = file::unlinked(&project.root, file).err().unwrap_or_else(stale);
             self.found(Level::Note, "wall", message);
         }
+        self.walls = verified.to_string();
+        for line in verified.said {
+            self.found(Level::Error, "wall", line);
+        }
         for crossing in &verified.crossings {
-            self.found(Level::Error, "wall", crossing.to_string());
             let (file, line, name) = (Some(crossing.file.clone()), Some(crossing.line), Some(crossing.path.clone()));
-            let of = |found: &&Found| crossing.concept.as_deref() == Some(Path::new(&found.folder));
+            let of = |found: &&Found| crossing.concept() == Some(Path::new(&found.folder));
             let concept = project.concepts.iter().find(of).map(|found| found.name.clone());
             let crossed = Event { file, line, name, concept, ..recorded::event(What::WallCrossed) };
             self.crossings.get_or_insert_default().push(crossed);
         }
         self.crossings.get_or_insert_default();
-        self.walls = verified.to_string();
         for note in verified.notes {
             self.found(Level::Note, "wall", note);
         }
