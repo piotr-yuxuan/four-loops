@@ -256,6 +256,20 @@ fn two_proposals_of_one_name_lose_no_acceptance() {
     assert_eq!(project.read(ENTRY), entry("Shelf"));
 }
 
+/// The same of two concepts that are only proposed, such as by two agents on two branches: neither has the name yet.
+#[test]
+fn the_first_of_two_new_concepts_of_one_name_takes_it() {
+    let project = accepted();
+    for folder in ["box", "chest"] {
+        project.write(&format!("src/{folder}/CONCEPT.proposed.md"), &entry("Box"));
+    }
+    let run = project.at_terminal(&["accept"], "", &["yes", "yes"]);
+    assert_eq!(run.code(), 1, "{}", run.stdout());
+    assert!(run.stdout().contains("Accepted: Box."), "{}", run.stdout());
+    assert!(run.stdout().contains("Box is already the name of the concept in src/box/"), "{}", run.stdout());
+    assert!(exists(&project, "src/box/CONCEPT.md") && exists(&project, "src/chest/CONCEPT.proposed.md"));
+}
+
 /// Shelf takes the name that Loan leaves, in the same round.
 #[test]
 fn a_name_that_a_concept_leaves_is_free_for_the_next() {

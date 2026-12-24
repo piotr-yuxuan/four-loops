@@ -117,7 +117,8 @@ fn acceptable(project: &Project, found: &Found) -> Result<(), String> {
             entry.name
         ));
     }
-    let others = project.concepts.iter().filter(|other| other.folder != found.folder);
+    // A concept that is only proposed has no name yet that another may not take.
+    let others = project.concepts.iter().filter(|other| other.folder != found.folder && other.written.is_some());
     let mut bearers = others.filter(|other| acceptance::key(&other.name) == key);
     bearers
         .next()
