@@ -28,8 +28,9 @@ pub enum Answer {
     Kept(String, String),
 }
 
-/// The answer to an edit of a file, a path without `.` or `..`: its name and its place decide.
-pub fn edits(file: &Path) -> Answer {
+/// The answer to an edit of a file, a path without `.` or `..`: its name and its place decide. In the folder of the
+/// concepts itself, which is no concept's, only what leads on into one of theirs is refused, as a link or a shell's `mv`.
+pub fn edits(file: &Path, leads_on: bool) -> Answer {
     let (root, settings) = match guarded(file.parent().unwrap_or(file)) {
         Ok(project) => project,
         Err(answer) => return answer,
@@ -42,7 +43,7 @@ pub fn edits(file: &Path) -> Answer {
         ));
     }
     let (folder, name) = place.rsplit_once('/').unwrap_or(("", &place));
-    if !Path::new(&place).starts_with(&settings.concepts) || !owned(name) {
+    if folder == settings.concepts && !leads_on || !Path::new(&place).starts_with(&settings.concepts) || !owned(name) {
         return Answer::Silent;
     }
     let proposal = Path::new(folder).join(acceptance::proposal_of(name));
@@ -63,7 +64,7 @@ pub fn runs(line: &str, folder: &Path) -> Answer {
         let whole = !word.contains(['*', '?', '[', '{', '$']);
         let word = Path::new(word);
         if whole && word.is_absolute() {
-            return matches!(edits(&path::normalize(word)), Answer::Refused(_));
+            return matches!(edits(&path::normalize(word), true), Answer::Refused(_));
         }
         kept(word) || word.file_name().is_some_and(|name| owned(&name.to_string_lossy()))
     };

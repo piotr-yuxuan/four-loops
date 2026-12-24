@@ -93,8 +93,8 @@ fn follow(page: &str) {
             Some(arguments) if !typed.is_empty() => {
                 project.at_terminal(&arguments.split_whitespace().collect::<Vec<_>>(), "", &typed)
             }
-            // Both outputs as they come, and none of what the `make` that may run these tests hands down.
-            _ => project.shell(&format!("exec 2>&1; unset MAKELEVEL MAKEFLAGS MFLAGS\n{line}")),
+            // Both outputs as they come.
+            _ => project.shell(&format!("exec 2>&1\n{line}")),
         };
         let output = run.stdout();
         let actual: Vec<&str> = output.lines().collect();

@@ -331,7 +331,7 @@ impl Given {
             };
             let listed = || written.iter().map(|file| format!(" {}", terminal::quoted(file))).collect::<String>();
             let added = if alone && ignored.is_empty() { " -A".into() } else { listed() };
-            said += &format!("\nThis line keeps in git what is new here:\n\n{begin}git add{added}\n");
+            said += &format!("\nThis line stages what is new here, for you to commit:\n\n{begin}git add{added}\n");
         }
         said
     }
@@ -363,8 +363,8 @@ impl Given {
         }
         said += folders;
         if first {
-            said += "\nNext, start Claude Code here and ask for the skill concept-design: it leads you to the project's \
-                     own concepts.\n";
+            said += "\nNext, once that is committed, start a new session of Claude Code here, since one that runs already \
+                     has no hook, and ask for the skill concept-design: it leads you to the project's own concepts.\n";
         }
         if repository.is_some_and(|repository| repository != self.root) {
             let root = self.root.display();

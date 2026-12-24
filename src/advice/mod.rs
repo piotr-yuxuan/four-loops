@@ -2,11 +2,10 @@
 //! `docs/reference/advice.md` says, of items that have words and a folder, and it refuses nothing.
 
 use std::fmt;
-use std::path::Path;
 
 use crate::shared::name::{holds, same, words};
 use crate::shared::sentence;
-use crate::shared::source::{Kind, Name, module};
+use crate::shared::source::{Kind, Name};
 
 /// The remarks that one edit gets at most, and the new types that are shown their nearest items.
 const REMARKS: usize = 3;
@@ -36,13 +35,12 @@ pub struct Item {
     pub proposed: Option<String>,
 }
 
-/// The file in which names are added, and the folders that no item has.
+/// The file in which names are added, and the folder of the synchronizations.
 #[derive(Debug, Clone, Copy)]
 pub struct Edited<'a> {
     /// The paths from the project's root, with `/`.
     pub file: &'a str,
     pub syncs: &'a str,
-    pub shared: &'a str,
     pub place: Place<'a>,
 }
 
@@ -216,14 +214,11 @@ pub fn remarks(items: &[Item], edited: Edited, added: &[Name]) -> Vec<Remark> {
         Place::Synchronizations | Place::Shared => false,
         Place::Elsewhere => true,
     };
-    let folder = module(Path::new(edited.file));
-    let mut declared = items.iter().map(|item| item.folder.as_str()).chain([edited.syncs, edited.shared]);
-    let declared = declared.any(|declared| folder == Path::new(declared));
     let mut told: Vec<Vec<String>> = Vec::new();
     let mut remarks = Vec::new();
     for name in added.iter().filter(|name| name.kind != Kind::Function) {
         let phrase = words(&name.name);
-        if !(declared && name.kind == Kind::File) && !told.iter().any(|earlier| same(earlier, &phrase)) {
+        if !told.iter().any(|earlier| same(earlier, &phrase)) {
             let meanings = items.iter().filter_map(|item| meant(item, &phrase)).filter(speaks);
             remarks.extend(meanings.map(|meaning| meaning.remark(name, edited)));
             told.push(phrase);
@@ -297,6 +292,9 @@ fn meant<'a>(item: &'a Item, phrase: &[String]) -> Option<Meaning<'a>> {
     Some(Meaning { item, word, avoided: None, meaning: own(word) })
 }
 
+/// What an answer says of the names that it does not know.
+const NOT_READ: &str = "(methods and constants are not read)";
+
 /// The whole answer to an agent that asks a word or a phrase: what it means here, which of the code's names
 /// hold it and, when there is neither, the items that are nearest.
 pub fn answer(items: &[Item], phrase: &str, names: &[Holder]) -> String {
@@ -304,7 +302,7 @@ pub fn answer(items: &[Item], phrase: &str, names: &[Holder]) -> String {
     let holders: Vec<&Holder> = names.iter().filter(|holder| holds(&words(&holder.name.name), &given)).collect();
     let mut lines: Vec<String> = asked(items, phrase).iter().map(Meaning::to_string).collect();
     if !holders.is_empty() {
-        lines.push("names that hold it:".into());
+        lines.push(format!("names that hold it {NOT_READ}:"));
         lines.extend(holders.iter().take(HOLDERS).map(|holder| holder.to_string()));
     }
     if holders.len() > HOLDERS {
@@ -313,7 +311,7 @@ pub fn answer(items: &[Item], phrase: &str, names: &[Holder]) -> String {
     if lines.is_empty() {
         let near = near(items, &given, 1);
         let end = if near.is_empty() { "" } else { "; the concepts nearest to it:" };
-        lines.push(format!("no concept and no name holds *{phrase}*{end}"));
+        lines.push(format!("no concept and no name holds *{phrase}* {NOT_READ}{end}"));
         lines.extend(near.into_iter().take(NEAREST).map(near_line));
     }
     lines.join("\n")

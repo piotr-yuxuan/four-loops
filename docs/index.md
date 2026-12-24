@@ -89,6 +89,14 @@ They are dated. A correction says that it is one.
   rule for an idea that had one, in the owner's real sessions.
 - [What sees a second place](explanation/what-sees-a-second-place.md), 23 December 2026: what a fresh reader finds of what an agent has decided twice, and
   what one sentence does just before the commit.
+- [One sentence before the commit](explanation/one-sentence-before-the-commit.md), 23 December 2026: the same sentence at 33 requests that had not
+  suggested it, what it costs, and where it joins too much.
+- [A line or a pause](explanation/a-line-or-a-pause.md), 23 December 2026: the same sentence as one more line of the page that agents read at
+  the start, what it leaves for a pause at the commit, and why long sessions are the first doubt.
+- [Once for a branch](explanation/once-for-a-branch.md), 23 December 2026: what a fresh reader finds at the end of whole branches of what
+  they decide twice, the words that it was given, and what nobody has tried.
+- [What an author does with a list](explanation/an-author-and-a-list.md), 23 December 2026: what such a reader finds in a single change,
+  handed to its author before the commit, what is joined and altered for it, and whether two right things are taken for one.
 - [Deep in long work](explanation/deep-in-long-work.md), 23 December 2026: whether agents still do what their owner said early, after long work on
   other things and several compactions.
 - [The measurements behind running Alloy fast](explanation/alloy-measurements.md), from 26 November 2026.

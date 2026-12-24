@@ -30,7 +30,9 @@ Give it this text whole, with the project's root for `<root>`, and nothing more:
 >    - **two ideas under one name**: a word that may mean one thing here and another there;
 >    - **an idea that no entry states**: something that the program does for somebody, with things that it keeps and
 >      things that one can do, of which no entry speaks.
-> 4. Open code only where a name makes you doubt: its definition, then who uses it.
+> 4. The list leaves out methods and constants, where rules often stand. For each type in it that decides something, read
+>    the methods and the constants of its file too. Open other code only where a name makes you doubt: its definition, then
+>    who uses it.
 > 5. Put one question to each doubt: *which change would alter one and not the other?* Think of a change that somebody
 >    could ask of this project, not of a difference in form, such as a field's name or a file's place.
 >    - Two names: if you find such a change, they are two ideas, and there is no fault.

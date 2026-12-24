@@ -125,6 +125,33 @@ fn python_code_beside_its_folder_is_noted_and_does_not_fail() {
     assert_eq!(found.len(), 3, "a note for each file, then the counts: {found:#?}");
 }
 
+/// The folders of the synchronizations and of the shared values, beside that of the concepts and not below it. What lies
+/// beside that one is read as well, `src/ideas.rs`, and has no concept's folder to go to.
+#[test]
+fn code_beside_a_folder_of_the_settings_is_noted_wherever_that_lies() {
+    let project = Project::new();
+    project.configure("");
+    project.write("four-loops.toml", "concepts = \"src/ideas\"\nsyncs = \"src/syncs\"\nshared = \"src/shared\"\n");
+    project.write("src/main.rs", "mod ideas;\nmod shared;\nmod syncs;\n");
+    project.write("src/ideas.rs", "pub mod run;\n");
+    project.write("src/ideas/run/mod.rs", "pub struct Outcome;\n");
+    project.write("src/ideas/run/CONCEPT.md", &entry("Run"));
+    for folder in ["shared", "syncs"] {
+        project.write(&format!("src/{folder}.rs"), "use crate::ideas::run::Outcome;\n");
+    }
+    project.ok(&["page"]);
+    assert_eq!(
+        said(&project, 0),
+        [
+            "note: wall: src/shared.rs: the code of the shared folder is not in its folder yet: 1 of its imports will \
+             cross a wall once it is src/shared/mod.rs",
+            "note: wall: src/syncs.rs: the code of the synchronizations is not in its folder yet: 0 of its imports will \
+             cross a wall once it is src/syncs/mod.rs",
+            "walls: 4 files and 2 imports read, 3 files in no concept's folder",
+        ]
+    );
+}
+
 /// A package whose *queue* and *shared* import *loan*, and where *queue* imports what the root holds; no entry is
 /// there yet.
 fn queue_that_imports_loan() -> Project {
@@ -268,8 +295,9 @@ fn a_configuration_reached_through_a_link_is_not_written() {
         let (ours, edited) = (format!("ours/{file}"), "# Written by hand\n");
         project.write(&ours, edited);
         std::fs::remove_file(project.root().join("src/gallery/run/CLAUDE.md")).unwrap();
-        assert_eq!(said(&project, 1)[0], STALE);
         let refusal = format!("{link} is a link, and it lacks what four-loops needs there.");
+        let note = &said(&project, 1)[0];
+        assert!(note.starts_with(&format!("note: wall: {refusal}")), "{note}");
         let page = project.run(&["page"], "");
         assert_eq!((page.code(), page.stdout()), (1, String::new()));
         assert!(page.stderr().starts_with(&format!("error: nothing is written: {refusal}")), "{}", page.stderr());

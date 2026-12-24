@@ -25,7 +25,7 @@ created: .claude/agents/cold-reader.md
 ...
 created: tests/test_run.py
 ...
-Next, start Claude Code here and ask for the skill concept-design: it leads you to the project's own concepts.
+Next, once that is committed, start a new session of Claude Code here, since one that runs already has no hook, and ask for the skill concept-design: it leads you to the project's own concepts.
 ```
 
 It names each file that it made. Three places matter today:
@@ -142,7 +142,7 @@ Its claims hold: 14 of 14 checks passed in ...
 You have not accepted it yet.
 This is its whole text.
 
----- CONCEPT.als
+---- CONCEPT.als, for the solver: you need not read it
 -- Run: the sentences of CONCEPT.md, each stated so that it can break.
 ...
 -- "A run ends once."

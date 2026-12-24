@@ -355,9 +355,28 @@ fn accept_says_first_whether_the_claims_hold() {
         let (claims, text) = (screen.find(said), screen.find("## Purpose"));
         assert!(claims.is_some() && claims < text, "{said}\n{screen}");
         assert_eq!(screen.contains(": Placed breaks"), line == "yes", "{screen}");
+        // The text may fill several screens: what speaks against a `yes` stands again above the line that they type.
+        let last = screen.rsplit_once("## What it is not").expect("the whole entry").1;
+        assert_eq!(
+            last.contains("\nIts claims do not all hold (Placed).\n`yes` accepts it"),
+            line == "yes",
+            "{screen}"
+        );
+        assert!(!last.contains("Its claims hold"), "{screen}");
     }
     assert_eq!(project.read("src/shelf/CONCEPT.als"), claims, "accepted, though a claim breaks");
     assert!(project.read(RECORD).contains("\"CONCEPT.als\" = \"sha256:"));
+}
+
+/// Several commands may state one claim, as `docs/reference/claims.md` says: it is one claim that breaks.
+#[test]
+fn accept_names_once_a_claim_that_two_commands_break() {
+    common::alloy();
+    let project = project();
+    let claims = "sig Shelf {}\nassert Few { lone Shelf }\ncheck Few for 3\ncheck Few for 4\n";
+    project.write("src/shelf/CONCEPT.als", claims);
+    let screen = accept(&project, &[], "no").stdout();
+    assert!(screen.contains("\nIts claims do not all hold (Few).\n"), "{screen}");
 }
 
 #[test]
@@ -394,6 +413,18 @@ fn a_question_about_a_concept_comes_before_its_acceptance() {
     assert!(last.ends_with(" && four-loops accept`, then `four-loops question answer a-library`"), "{last}");
 }
 
+#[test]
+fn a_question_about_an_entry_that_does_not_read_comes_in_its_turn() {
+    let project = accepted();
+    for (id, about) in [("a-library", "Library"), ("b-loan", "src/loan")] {
+        let asked = common::QUESTION.replace("about = \"Shelf\"", &format!("about = \"{about}\""));
+        assert_eq!(project.run(&["question", "ask", id], &asked).code(), 0);
+    }
+    let last = |status| project.check(status).pop().unwrap();
+    project.write("src/loan/CONCEPT.md", "# Loan\n");
+    assert!(last(1).ends_with(" && four-loops question answer a-library`"), "{}", last(1));
+}
+
 /// The case met on 22 December 2026: a question left open for good, which would hide that a text awaits.
 #[test]
 fn the_last_line_gives_the_question_then_the_acceptance() {
@@ -419,7 +450,12 @@ fn accept_says_that_a_question_about_the_concept_is_open() {
     let open = "A question about it is open, one-shelf: answer it first, since your answer may change this text.\n";
     let (loan, shelf) = screen.split_once("Shelf, in src/shelf/").expect("Loan comes first");
     assert!(!loan.contains("A question about it"), "{screen}");
-    assert!(shelf.find(open).is_some_and(|open| open < shelf.find("---- CONCEPT.md").unwrap()), "{screen}");
+    let (before, text) = shelf.split_once("---- CONCEPT.md").expect("its lines");
+    assert!(before.contains(open), "{screen}");
+    assert!(text.contains(&format!("\n{open}`yes` accepts it, `no` declines the proposal")), "said again: {screen}");
+    // While another concept waits, the owner reads how to stop.
+    let stop = "Ctrl-D stops here, and keeps what you accepted.";
+    assert!(loan.contains(stop) && !shelf.contains(stop), "{screen}");
     project.ok(&["question", "answer", "one-shelf", "--choice", "2"]);
     assert!(!accept(&project, &["shelf"], "yes").stdout().contains("A question about it"));
 }
@@ -511,7 +547,7 @@ fn a_mark_of_the_claims_that_moves_shows_the_whole_text_after_the_lines() {
         project.write("src/shelf/CONCEPT.proposed.als", &proposed);
         let screen = accept(&project, &[], "").stdout();
         assert_eq!(screen.contains(&proposed), whole, "{screen}");
-        assert!(screen.contains("\n---- CONCEPT.als\n"), "{screen}");
+        assert!(screen.contains("\n---- CONCEPT.als\n"), "the claims alone are proposed, and to be read: {screen}");
     }
 }
 
@@ -521,7 +557,10 @@ fn a_changed_line_of_the_claims_stands_under_the_last_one_that_is_not_indented()
     project.without_alloy = true;
     let claims = "sig Shelf {}\nassert Placed {\n  some Shelf\n}\ncheck Placed for 3\n";
     project.write("src/shelf/CONCEPT.als", claims);
-    accept(&project, &[], "yes");
+    // Nobody can check them here, which the owner reads again where they answer; the entry follows them.
+    let screen = accept(&project, &[], "yes").stdout();
+    assert!(screen.contains("\n---- CONCEPT.als, for the solver: you need not read it\n"), "{screen}");
+    assert!(screen.contains("\nNobody knows whether its claims hold.\n`yes` accepts it"), "{screen}");
     project.write("src/shelf/CONCEPT.proposed.als", &claims.replace("some Shelf", "one Shelf"));
     let screen = accept(&project, &[], "").stdout();
     let shown = "\n---- CONCEPT.als\n  assert Placed {\n-   some Shelf\n+   one Shelf\n\n";
@@ -856,6 +895,32 @@ fn accept_names_the_worktree_where_something_awaits() {
     // Without its link to the repository, a folder is no worktree any more, and git is to prune it.
     std::fs::remove_file(project.root().join(".worktree/busy/.git")).unwrap();
     assert_eq!(accept(&project, &[], "yes").stdout(), nothing);
+}
+
+#[test]
+fn an_entry_that_does_not_read_awaits_nobody_in_another_worktree() {
+    let mut project = accepted();
+    project.git(&["worktree", "add", "-q", ".worktree/busy"]);
+    project.write(".worktree/busy/src/loan/CONCEPT.md", "# Loan\n");
+    assert_eq!(accept(&project, &[], "yes").stdout(), "Nothing awaits you here.\n");
+    project.within.push(".worktree/busy");
+    let there = project.at_terminal(&["accept"], "", &[]);
+    assert_eq!(there.code(), 1, "{}", there.stdout());
+    assert!(there.stdout().contains("\nsrc/loan/CONCEPT.md:1: no section \"Purpose\"\n"), "{}", there.stdout());
+}
+
+/// Such as where a later four-loops asks more of an entry than the one that the owner accepted it by.
+#[test]
+fn an_entry_that_stands_as_accepted_and_does_not_read_awaits_nobody() {
+    let project = accepted();
+    project.git(&["worktree", "add", "-q", ".worktree/busy"]);
+    project.write(".worktree/busy/src/loan/CONCEPT.md", &entry("Loan"));
+    let digest = || project.shell(&format!("sha256sum {ENTRY}")).stdout().split(' ').next().unwrap().to_owned();
+    let former = digest();
+    project.write(ENTRY, "# Shelf\n");
+    project.write(RECORD, &project.read(RECORD).replace(&former, &digest()));
+    let screen = accept(&project, &[], "yes").stdout();
+    assert!(screen.starts_with("Nothing awaits you here.\nIn another worktree, Loan awaits you: "), "{screen}");
 }
 
 /// The line is run as the owner would, while another file is staged.

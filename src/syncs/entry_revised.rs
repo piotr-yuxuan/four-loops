@@ -64,8 +64,8 @@ pub fn out_of_step(project: &Project) -> Result<Vec<(String, String)>, Stop> {
     Ok(files)
 }
 
-/// The page and the folders' files that are not what the entries give, but for the line of an entry that does not read;
-/// or why one of these files has no place.
+/// The page and the folders' files that are not what the entries give, but for the line and the file of an entry that
+/// does not read; or why one of these files has no place.
 pub fn pages(project: &Project) -> Result<Vec<OutOfStep>, Stop> {
     let host = host(&project.root).map_err(Stop::Refused)?;
     let (written, page) = (project.text(&host)?.unwrap_or_default(), words(project));
@@ -87,18 +87,12 @@ pub fn pages(project: &Project) -> Result<Vec<OutOfStep>, Stop> {
         let awaits = !differs.opening && names.iter().all(awaits);
         files.push(OutOfStep { file: host, text, awaits });
     }
-    for found in project.concepts.iter().filter(|found| found.written.is_some()) {
+    for found in project.concepts.iter().filter(|found| matches!(found.written, Some(Ok(_)))) {
         let file = format!("{}/{}", found.folder, page::FOLDER_FILE);
         let written = project.text(&file)?.unwrap_or_default();
         let text = page::folder_file(concept::FILE, &written);
-        if text != written && project.root.join(&file).is_symlink() {
-            // What it leads to may serve others, and a file in its place would part from that unseen.
-            return Err(Stop::Refused(format!(
-                "{file} is a link, and lacks the line `@{}`: put a file in its place",
-                concept::FILE
-            )));
-        }
         if text != written {
+            file::unlinked(&project.root, &file).map_err(Stop::Refused)?;
             files.push(OutOfStep { file, text, awaits: revised(found) });
         }
     }
@@ -138,11 +132,11 @@ pub fn host(root: &Path) -> Result<String, String> {
     within.ok_or_else(|| format!("{} is a link out of the project: put a file in its place", page::HOST))
 }
 
-/// Whether the entry of a concept, whatever is proposed, is not as the owner last accepted it.
+/// Whether a concept awaits the owner for its entry, which, whatever is proposed, is not as they last accepted it.
 fn revised(found: &Found) -> bool {
     match found.standing() {
         Standing::Accepted => false,
-        Standing::Changed { files, .. } => files.iter().any(|file| file == concept::FILE),
-        Standing::Never => true,
+        Standing::Changed { files, .. } => found.awaits() && files.iter().any(|file| file == concept::FILE),
+        Standing::Never => found.awaits(),
     }
 }

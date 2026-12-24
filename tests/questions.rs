@@ -464,6 +464,17 @@ fn an_id_that_leaves_the_folder_is_refused() {
     assert_eq!(project.git(&["status", "--porcelain", "-uall"]), "");
 }
 
+/// `docs/reference/questions.md` says which: whoever wrote another letter would think that they kept to the message.
+#[test]
+fn an_id_that_is_refused_is_told_that_its_letters_are_of_ascii() {
+    let project = project();
+    for id in ["été", "naïve"] {
+        let run = project.run(&["question", "ask", id], QUESTION);
+        assert_eq!(run.code(), 2, "{id}");
+        assert!(run.stderr().contains(" of ASCII"), "{id}: {}", run.stderr());
+    }
+}
+
 #[test]
 fn a_name_already_in_use_is_refused() {
     let project = project();

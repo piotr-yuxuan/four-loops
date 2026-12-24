@@ -85,7 +85,7 @@ src/importing/session.rs:3: `crate::run::Outcome` crosses the wall between impor
 | from a concept to another | a reaction, in the synchronizations; a name or a value without meaning, in the shared folder; a value with a meaning, where it is, a synchronization handing it over |
 | to the synchronizations | what takes part in a reaction, in the synchronizations, which hand the concept what it needs |
 | from the shared folder to a concept | what needs the concept's meaning, in the concept's folder, or in the synchronizations if it is a reaction |
-| to what the root holds | in the concept whose meaning it has, in the shared folder if it has none, in the synchronizations if it is a reaction |
+| to what the root holds | where it lies, when the root only passes it on, and the walls stand there too; else in the concept whose meaning it has, in the shared folder if it has none, in the synchronizations if it is a reaction |
 
 ## What will cross a wall
 
@@ -126,9 +126,9 @@ So a flat project comes under its walls one concept at a time.
 ```
 
 The files are the sources in Rust and in Python that git sees below the folders of the settings,
-`concepts`, `syncs` and `shared`. The imports are those that lead inside the project. The last number is
-that of the files that lie elsewhere: neither in a concept's folder, nor in the synchronizations' or the
-shared one.
+`concepts`, `syncs` and `shared`, or [beside one of them](#code-beside-its-folder), as `src/syncs.rs` is. The imports
+are those that lead inside the project. The last number is that of the files that lie elsewhere: neither in a concept's
+folder, nor in the synchronizations' or the shared one.
 
 ## The walls on a server without four-loops
 
@@ -146,5 +146,6 @@ lies in its own. A concept whose code still lies beside its folder is forbidden 
 ## Out of step
 
 `four-loops check` compares that file with what `four-loops page` would write, and a difference is a note, which fails
-nothing. `four-loops page` writes the file again, and so does each acceptance. Until then, the server judges by the former
-walls or, once a package has another name, fails without a word of four-loops.
+nothing. `four-loops page` writes the file again, and so does each acceptance, but not through a link, which the note then
+names. Until then, the server judges by the former walls or, once a package has another name, fails without a word of
+four-loops.

@@ -93,12 +93,12 @@ impl Found {
     }
 
     /// Whether the owner has something to say of the concept: a proposal, or files that are not as they
-    /// last accepted them.
+    /// last accepted them. An entry that does not read awaits nobody yet: it is an error first.
     pub fn awaits(&self) -> bool {
-        self.item.awaits(self.record())
+        self.entry.is_ok() && self.item.awaits(self.record())
     }
 
-    fn record(&self) -> Option<&Acceptance> {
+    pub fn record(&self) -> Option<&Acceptance> {
         self.accepted.as_ref().and_then(|record| record.as_ref().ok())
     }
 
@@ -163,11 +163,11 @@ impl Settings {
         Ok(settings)
     }
 
-    /// Whether a file, a path from the root, is a source of the project's: in one of these folders, and in a
-    /// language that is read.
+    /// Whether a file, a path from the root, is a source of the project's: in one of these folders, or beside it as
+    /// `src/syncs.rs` is, and in a language that is read.
     pub fn reads(&self, file: &Path) -> bool {
         let folders = [&self.concepts, &self.syncs, &self.shared];
-        Language::of(file).is_some() && folders.iter().any(|folder| file.starts_with(folder))
+        Language::of(file).is_some() && folders.iter().any(|folder| file.with_extension("").starts_with(folder))
     }
 }
 
@@ -251,12 +251,16 @@ impl Project {
     /// the sources that git sees.
     pub fn walls(&self) -> Result<Walls, String> {
         let files = file::below(&self.root)?;
-        let files = files.iter().filter_map(|file| file.strip_prefix(&self.root).ok().map(Path::to_owned));
+        Ok(self.walls_with(files.iter().filter_map(|file| file.strip_prefix(&self.root).ok().map(Path::to_owned))))
+    }
+
+    /// The same walls, in a project with these sources, each a path from the root.
+    pub fn walls_with(&self, sources: impl IntoIterator<Item = PathBuf>) -> Walls {
         let folders = |proposed: bool| {
             let concepts = self.concepts.iter().filter(move |found| found.written.is_none() == proposed);
             concepts.map(|found| PathBuf::from(&found.folder))
         };
-        Ok(Walls::declare(folders(false), &self.settings.syncs, &self.settings.shared, files).proposing(folders(true)))
+        Walls::declare(folders(false), &self.settings.syncs, &self.settings.shared, sources).proposing(folders(true))
     }
 
     /// The sources of its walls that are to be read, each by its path from the root, with its text.

@@ -176,7 +176,7 @@ hook](../reference/hook.md) says nothing of a name that an agent adds there. `fo
 ```console
 $ four-loops ask picture
 *Picture* (src/photos/domain/picture/) owns *Picture*: know a picture again, whatever its file is called
-names that hold it:
+names that hold it (methods and constants are not read):
 src/photos/domain/picture/__init__.py:1: picture (file, in Picture)
 src/photos/domain/picture/__init__.py:5: Picture (class, in Picture)
 src/photos/infrastructure/disk.py:6: read_picture (function)

@@ -16,7 +16,9 @@ use crate::shared::digest::digest;
 use crate::shared::file::put;
 pub use alloy::Failure;
 use alloy::{Runner, Setup};
-pub use checks::{Claim, Kind, Outcome, Report, Verdict};
+#[cfg(test)]
+pub use checks::Kind;
+pub use checks::{Claim, Outcome, Report, Verdict};
 pub use description::Warning;
 pub use settings::Settings;
 

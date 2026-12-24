@@ -325,8 +325,8 @@ fn a_crossing_says_where_and_where_the_thing_belongs() {
     assert_eq!(
         said("src/run/session.rs", "crate::Outcome"),
         "src/run/session.rs:2: `crate::Outcome` goes round the walls, through the root, src/main.rs. What the root \
-         holds belongs to the concept whose meaning it has; if it is a name or a value without meaning, in \
-         src/shared/; if it is a reaction, in src/syncs/. Do not copy the type."
+         only passes on is imported from where it lies, and the walls stand there too. What it holds belongs to the concept whose meaning it has; \
+         if it is a name or a value without meaning, in src/shared/; if it is a reaction, in src/syncs/. Do not copy the type."
     );
 }
 

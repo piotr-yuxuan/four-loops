@@ -131,6 +131,12 @@ impl Report {
         self.verdicts.iter().any(|verdict| verdict.outcome == Outcome::Undecided)
     }
 
+    /// The check that ended the others before any claim was tried, if one did.
+    pub fn ended(&self) -> Option<&Verdict> {
+        let ends = |verdict: &&Verdict| matches!(verdict.kind, Kind::Static | Kind::Consistent);
+        self.verdicts.iter().filter(ends).find(|verdict| verdict.outcome != Outcome::Passed)
+    }
+
     /// The same report for the claims of this path, which the facts in conflict are named by.
     pub fn at(mut self, path: &str) -> Report {
         for verdict in self.verdicts.iter_mut().filter(|verdict| !verdict.conflicts.is_empty()) {
@@ -238,12 +244,13 @@ impl<'a> Checks<'a> {
                           `pred act[pre, post: State, ...]`";
             self.verdict(Kind::Static, format!("`{}`", time.word), Outcome::Failed, detail).line = Some(time.line);
         }
-        if !self.report.verdicts.is_empty() {
+        if self.report.ended().is_some() {
             return Ok(self.report);
         }
         let started = std::time::Instant::now();
         self.load_probes()?;
-        if self.consistent()? {
+        self.consistent()?;
+        if self.report.ended().is_none() {
             self.not_vacuous()?;
             self.predicates()?;
             self.distinct()?;
@@ -344,7 +351,7 @@ impl<'a> Checks<'a> {
 
     /// An instance of every fact, at the scope, then at the confirming scope: facts may need more atoms than
     /// the scope gives. When there is none, the facts that conflict.
-    fn consistent(&mut self) -> Result<bool, Failure> {
+    fn consistent(&mut self) -> Result<(), Failure> {
         let found = self.confirmed(Kind::Consistent, Formula::Expression("some univ or no univ"))?;
         let mut conflicts = Vec::new();
         let detail = match found {
@@ -365,7 +372,7 @@ impl<'a> Checks<'a> {
             }
         };
         self.verdict(Kind::Consistent, "the claims", Outcome::confirmed(found), detail).conflicts = conflicts;
-        Ok(found == Some(true))
+        Ok(())
     }
 
     /// Every signature that may be empty, every field and every parameterless function,
