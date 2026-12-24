@@ -45,7 +45,8 @@ it was meant to say.
    in `CONCEPT.proposed.als`, each a whole copy where there is none yet; never touch an accepted file. Where
    they do not, it is a question to the owner, `from = "cold reader"`: the case that a reader gave, or on which
    the strangers parted, told as a story, whose two endings are what one would see if the answer is yes, and if
-   it is no. Step 6 of
+   it is no. It is one too where the code alone denies a sentence that the owner accepted: the code may be what
+   is wrong. Step 6 of
    [concept-design](../concept-design/SKILL.md) says which questions are worth asking, their form, and how to
    put them, one at a time.
 
