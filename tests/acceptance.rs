@@ -270,6 +270,23 @@ fn the_first_of_two_new_concepts_of_one_name_takes_it() {
     assert!(exists(&project, "src/box/CONCEPT.md") && exists(&project, "src/chest/CONCEPT.proposed.md"));
 }
 
+/// An acceptance is told by its name alone: once `CONCEPT.md` is gone, nobody knows whose it is, and a new concept of
+/// that name would write its own over it.
+#[test]
+fn a_new_concept_does_not_take_an_acceptance_whose_entry_is_gone() {
+    let project = accepted();
+    project.write("src/rack/CONCEPT.proposed.md", &entry("Shelf"));
+    let changed = entry("Shelf").replace("## Actions\n", "## Actions\n\n- dust.\n");
+    project.write(PROPOSAL, &changed);
+    accept(&project, &["src/shelf"], "yes");
+    assert_eq!(project.read(ENTRY), changed, "the name is its own, whatever else is proposed");
+    project.shell("mv src/shelf/CONCEPT.md src/shelf/CONCEPT.proposed.md");
+    let before = project.read(RECORD);
+    let run = project.at_terminal(&["accept", "src/rack"], "", &["yes"]);
+    assert_eq!((run.code(), project.read(RECORD)), (1, before), "{}", run.stdout());
+    assert!(run.stdout().contains("Shelf is already the name of the concept in src/shelf/"), "{}", run.stdout());
+}
+
 /// Shelf takes the name that Loan leaves, in the same round.
 #[test]
 fn a_name_that_a_concept_leaves_is_free_for_the_next() {
