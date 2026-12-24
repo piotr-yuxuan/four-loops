@@ -97,6 +97,8 @@ They are dated. A correction says that it is one.
   they decide twice, the words that it was given, and what nobody has tried.
 - [What an author does with a list](explanation/an-author-and-a-list.md), 23 December 2026: what such a reader finds in a single change,
   handed to its author before the commit, what is joined and altered for it, and whether two right things are taken for one.
+- [Where a second thing is right](explanation/where-a-second-is-right.md), 24 December 2026: what the sentence, the list, the line and the rules
+  do where joining would be wrong, over the authors who had ended when the trial was stopped.
 - [Deep in long work](explanation/deep-in-long-work.md), 23 December 2026: whether agents still do what their owner said early, after long work on
   other things and several compactions.
 - [The measurements behind running Alloy fast](explanation/alloy-measurements.md), from 26 November 2026.
