@@ -37,10 +37,7 @@ pub fn edits(file: &Path, leads_on: bool) -> Answer {
     };
     let place = path::relative(&root, file);
     if kept(Path::new(&place)) {
-        return Answer::Refused(format!(
-            "four-loops alone writes {place}: a question is asked by `four-loops question ask`, and an acceptance is \
-             the owner's"
-        ));
+        return Answer::Refused(kept_by_four_loops(&place));
     }
     let (folder, name) = place.rsplit_once('/').unwrap_or(("", &place));
     if folder == settings.concepts && !leads_on || !Path::new(&place).starts_with(&settings.concepts) || !owned(name) {
@@ -69,13 +66,21 @@ pub fn runs(line: &str, folder: &Path) -> Answer {
         kept(word) || word.file_name().is_some_and(|name| owned(&name.to_string_lossy()))
     };
     let commands = Simple::read(line);
-    if commands.iter().any(|command| command.writes(owners)) {
+    let writes = |there: bool| {
+        commands.iter().any(|command| command.writes(|word| owners(word) && kept(Path::new(word)) == there))
+    };
+    if writes(false) {
         return Answer::Refused(format!(
-            "only the owner changes an entry or its claims, and four-loops alone writes {KEPT}/. Write the whole new \
-             text to {} or {}, beside the file that it is to replace, then ask the owner to run `four-loops accept` \
-             at a terminal",
+            "only the owner changes an entry or its claims. Write the whole new text to {} or {}, beside the file that \
+             it is to replace, then ask the owner to run `four-loops accept` at a terminal",
             acceptance::proposal_of(concept::FILE),
             acceptance::proposal_of(claim::FILE),
+        ));
+    }
+    if writes(true) {
+        return Answer::Refused(format!(
+            "{}. For a copy of the project to try something in, commit, then run `git clone`",
+            kept_by_four_loops(&format!("{KEPT}/"))
         ));
     }
     let owners = |command: &Simple| match command.runs("four-loops")?[..] {
@@ -107,6 +112,14 @@ fn guarded(folder: &Path) -> Result<(PathBuf, Settings), Answer> {
             )))
         }
     }
+}
+
+/// Why an agent writes nothing in this place, where four-loops keeps what it keeps.
+fn kept_by_four_loops(place: &str) -> String {
+    format!(
+        "four-loops alone writes {place}: `four-loops question` asks a question, and withdraws one to be asked anew, and \
+         an acceptance is the owner's"
+    )
 }
 
 /// Whether a file of this name in a concept's folder is the owner's to write.
