@@ -304,10 +304,10 @@ run WithoutLeaves {
 } for 3
 ```
 
-`WithoutLeaves` says nothing of `b`, the moment after the deletion, and it finds the promise broken: the claim does look at
+`WithoutLeaves` leaves open what becomes of the albums from `a` to `b`, and it finds the promise broken: the claim does look at
 what `when_deleted` does. Write another for `returns`. Had it found nothing, the check would have failed, and told you that no
 promise needs this predicate. Whether the claim would notice one mistake of `when_deleted` in particular is asked as
-[above](#try-a-claim-that-holds), by spoiling `leaves` in a copy.
+[above](#try-a-claim-that-holds), by spoiling `leaves` in a copy, which here holds `src/photos/trash` and `src/photos/syncs` too.
 
 Nothing compares the file with the code. Whoever changes `when_deleted` changes `leaves` in the same commit, and Alloy tries
 the claim again. Do not write such a file for a sentence that one concept keeps alone. And do not expect the most from

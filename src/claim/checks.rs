@@ -357,7 +357,10 @@ impl<'a> Checks<'a> {
         let (every, without) = if self.context.item.opens.is_empty() {
             ("every fact", "; the declarations alone allow none")
         } else {
-            ("every fact of this file and of those that it opens", "; those of this file have no part in it")
+            (
+                "every fact of this file and of those that it opens",
+                "; the declarations allow none, or a fact of what it opens",
+            )
         };
         let mut conflicts = Vec::new();
         let detail = match found {

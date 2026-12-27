@@ -1405,7 +1405,7 @@ fn claims_across_concepts_at_odds_with_a_fact_of_one_say_so() {
     let project = photos("open Album as A\none sig Cover { of: one A/Picture }\n");
     project.write("src/album/CONCEPT.als", &format!("{ALBUM}fact {{ no Picture }}\n"));
     let none = "consistent: the claims: no instance satisfies every fact of this file and of those that it opens up to scope \
-                5; those of this file have no part in it";
+                5; the declarations allow none, or a fact of what it opens";
     let said = told(&project, 1);
     assert_eq!(said.last().unwrap(), &format!("error: claim: src/syncs/TIES.als: {none}"));
 }

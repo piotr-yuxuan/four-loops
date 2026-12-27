@@ -290,16 +290,16 @@ it quotes are the owner's. All that this page says of a file of claims holds for
   capital there, and `_` stands for `-`: the claims of `src/album` are opened by `open Album as A`, which then calls their
   signature `Picture` `A/Picture`, and those of `src/kept/trash-can` by `open Kept/Trash_can as T`. So the
   folder `run` can be opened, though `run` is a word that Alloy keeps for itself. A folder cannot where this gives no
-  name of Alloy's, as for `int`, `string` and `2024`, nor can both of two folders that give one name, such as `kept-trash`
-  and `kept_trash`. A concept without claims has nothing to open.
+  name of Alloy's, as for `int`, `string` and `2024`. Of two folders that give one name, such as `kept-trash` and
+  `kept_trash`, only one is opened, without a word. A concept without claims has nothing to open.
 - Where a `CONCEPT.proposed.als` waits for the owner, it opens that one. `four-loops accept` tries the claims of the
   concept alone, and `check` those of `TIES.als` too.
 - **The checks are those of any claims**, made of what the file itself declares. What it opens is not checked again there: its
   own concept is. The facts of what it opens hold in it, so that it may be at odds with one of them. The finding then names
-  the facts of `TIES.als` that conflict, or says that it takes none:
+  the facts of `TIES.als` that conflict or, where none of them is needed for it, says where else to look:
 
   ```console
-  error: claim: src/syncs/TIES.als: consistent: the claims: no instance satisfies every fact of this file and of those that it opens up to scope 5; those of this file have no part in it
+  error: claim: src/syncs/TIES.als: consistent: the claims: no instance satisfies every fact of this file and of those that it opens up to scope 5; the declarations allow none, or a fact of what it opens
   ```
 
 - **The sentence of a claim stands in the entry of some concept**, and nothing says in which. One that no entry holds is an
