@@ -106,6 +106,12 @@ fn follow(page: &str) {
     }
 }
 
+/// It needs no Alloy, as it tells its reader.
+#[test]
+fn your_first_word_runs_as_written() {
+    follow(include_str!("../docs/tutorials/your-first-word.md"));
+}
+
 #[test]
 fn a_new_project_in_python_runs_as_written() {
     common::alloy();

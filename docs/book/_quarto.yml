@@ -1,0 +1,109 @@
+# The documentation as a book: `make book`, from the repository's root, renders it into `_book/`,
+# with the monograph of `research/monograph/`, since the two lead to each other.
+project:
+  type: book
+  output-dir: _book
+  post-render: book/finish.lua
+lang: en-GB
+book:
+  title: "four-loops"
+  page-navigation: true
+  search:
+    location: sidebar
+    type: overlay
+  sidebar:
+    style: docked
+    tools: []
+  chapters:
+    - index.md
+    - part: "Learn by doing"
+      chapters:
+        - tutorials/a-new-project-in-python.md
+        - tutorials/an-existing-project-in-rust.md
+    - part: "Do one thing"
+      chapters:
+        - how-to/install-four-loops.md
+        - how-to/find-a-projects-concepts.md
+        - how-to/bring-existing-code-under-its-concepts.md
+        - how-to/in-a-project-cut-into-layers.md
+        - how-to/take-the-words-alone.md
+        - how-to/mend-an-import-that-crosses-a-wall.md
+        - how-to/change-what-a-concept-means.md
+        - how-to/answer-a-question.md
+        - how-to/look-for-ideas-that-drifted.md
+        - how-to/state-a-claim.md
+        - how-to/run-the-check-in-ci.md
+        - how-to/speed-up-alloy.md
+        - how-to/find-out-whether-it-helps.md
+        - how-to/update-what-init-gave.md
+    - part: "Look something up"
+      chapters:
+        - reference/commands.md
+        - reference/words.md
+        - reference/entry.md
+        - reference/claims.md
+        - reference/acceptance.md
+        - reference/questions.md
+        - reference/page.md
+        - reference/walls.md
+        - reference/advice.md
+        - reference/template.md
+        - reference/hook.md
+        - reference/journal.md
+        - reference/settings.md
+        - reference/environment.md
+    - part: "Understand why"
+      chapters:
+        - explanation/concepts-first.md
+        - explanation/how-the-parts-work-together.md
+        - explanation/why-only-you-accept.md
+        - explanation/what-a-claim-is-worth.md
+        - explanation/running-alloy-fast.md
+    - part: "Records"
+      chapters:
+        - explanation/what-each-part-is-worth.md
+        - explanation/what-the-claims-leave-untested.md
+        - explanation/first-exercise.md
+        - explanation/how-good-it-is.md
+        - explanation/what-reaches-agents.md
+        - explanation/what-an-agent-does-with-a-hint.md
+        - explanation/laid-out-by-concept.md
+        - explanation/what-a-second-place-costs.md
+        - explanation/had-it-seen-the-original.md
+        - explanation/what-sees-a-second-place.md
+        - explanation/one-sentence-before-the-commit.md
+        - explanation/a-line-or-a-pause.md
+        - explanation/once-for-a-branch.md
+        - explanation/at-an-ordinary-branch.md
+        - explanation/an-author-and-a-list.md
+        - explanation/where-a-second-is-right.md
+        - explanation/deep-in-long-work.md
+        - explanation/a-question-understood-at-once.md
+        - explanation/each-line-read-by-a-stranger.md
+        - explanation/alloy-measurements.md
+        - explanation/does-it-help.md
+        - decisions/0001-keep-decisions-about-the-tool-in-madr.md
+        - decisions/0002-behaviour-in-a-second-alloy-file.md
+
+filters: [book/filter.lua]
+syntax-definitions: [book/alloy.xml]
+# Headings get the anchors that GitHub gives them, which the pages' links use.
+from: markdown+gfm_auto_identifiers
+number-sections: false
+format:
+  html:
+    theme:
+      light: [book/book.scss, book/light.scss]
+      dark: [book/book.scss, book/dark.scss]
+    respect-user-color-scheme: true
+    toc: true
+    toc-location: body
+    toc-depth: 2
+    toc-title: "On this page"
+    link-external-newwindow: true
+    code-copy: hover
+    code-overflow: wrap
+    include-in-header: book/fonts.html
+    include-after-body: book/reader.html
+    grid:
+      sidebar-width: 290px
