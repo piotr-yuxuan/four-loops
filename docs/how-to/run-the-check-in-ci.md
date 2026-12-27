@@ -10,7 +10,7 @@ What CI can judge depends on what you install there:
 flowchart TD
   F{"Is four-loops installed in CI?"} -->|"yes"| J{"Java and Alloy too?"}
   J -->|"yes"| A["It judges entries, walls and claims"]
-  J -->|"no"| U["It judges entries and walls, and leaves claims undecided: status 3"]
+  J -->|"no"| U["It judges entries and walls. Where there are claims and no error, they are undecided: status 3"]
   F -->|"no"| L{"Which language?"}
   L -->|"Python"| I["import-linter judges the walls"]
   L -->|"Rust"| N["CI judges none of it, and your machine does"]

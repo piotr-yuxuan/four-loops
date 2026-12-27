@@ -17,7 +17,7 @@ flowchart TB
 ```
 
 What lies elsewhere may import all of these, and they may import it, but for what [the root](#what-may-import-what) of a crate or of a
-package holds, which only the synchronizations may.
+package holds, which, of the three above, only the synchronizations may import.
 
 | To know | Read |
 |---|---|

@@ -96,6 +96,6 @@ The first says what a word means here, and which names hold it. The second says 
 ## An agent
 
 - **It reads the page when its session starts**, where it reads `AGENTS.md`, or a `CLAUDE.md` that imports it.
-- **In Claude Code it is given the whole entry** when it opens a file of an idea's folder with the editor's own tools, and not through the shell; its subagents are given the page by [the hook](../reference/hook.md). With the
+- **In Claude Code it is given the whole entry** when it opens a file of an idea's folder with the editor's own tools, and not through the shell; its subagents `Explore` and `Plan`, which do not read the project's instructions, are given the page by [the hook](../reference/hook.md). With the
   words alone it has neither.
 - **Another kind of agent** can be told in one line: *read `AGENTS.md`, and run `four-loops ask <word>` before you name something.*

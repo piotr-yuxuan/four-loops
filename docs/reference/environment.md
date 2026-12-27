@@ -12,7 +12,7 @@ none is needed where `make install` has linked [Alloy beside the binary](#where-
 | `FOUR_LOOPS_ALLOY_NATIVE` | faster solving | A folder holding `libminisat.so` built with optimisation, as `scripts/build-native-solvers.sh` builds it. Where it exists, it replaces the jar's own build, which is compiled without optimisation. In four-loops' repository, `make natives` builds it into the folder of its sources in the user's cache, `~/.cache/four-loops/natives/<key>`, and `nix develop` sets this variable to it ([speed up Alloy](../how-to/speed-up-alloy.md)). |
 | `FOUR_LOOPS_CACHE` | the same three | The folder of the compiled runner and of the verdicts on claims, which every project and worktree shares. Without it, `four-loops/` in `XDG_CACHE_HOME`, or else in `~/.cache/`. |
 | `XDG_DATA_HOME` | the same three | The user's data folder, which holds the links below. What it does not hold is looked for in `~/.local/share/`. |
-| `CLAUDE_CODE_SESSION_ID` | every command that adds a line to [the journal](journal.md#a-line) | The session of Claude Code that the line names. Claude Code sets it in its shell. |
+| `CLAUDE_CODE_SESSION_ID` | every command but `hook` that adds a line to [the journal](journal.md#a-line); `hook` is told the session by Claude Code, and reads this where it is not | The session of Claude Code that the line names. Claude Code sets it in its shell. |
 
 `XDG_DATA_HOME` and `XDG_CACHE_HOME` count only when they are absolute paths. A variable that is empty counts as one that is not set.
 

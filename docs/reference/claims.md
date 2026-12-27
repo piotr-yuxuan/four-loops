@@ -18,6 +18,9 @@ flowchart LR
   reads -->|"no: nothing<br/>else is tried"| error
 ```
 
+Two things that are not found are no error: a claim that breaks [awaits the owner](#a-claim-that-breaks) while a question about it is open, and a
+predicate that Alloy [cannot search](#the-checks) gets a note.
+
 | To know | Read |
 |---|---|
 | what a `CONCEPT.als` may hold | [The file](#the-file), [the sentence of a claim](#the-sentence-of-a-claim), [actions, over two moments](#actions-over-two-moments) |

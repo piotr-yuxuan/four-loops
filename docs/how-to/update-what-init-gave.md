@@ -81,6 +81,8 @@ Read `git diff`:
   a rule that is new from one that you took out on purpose, so it brings that one back too. Take it out again if you do not want it,
   but take care with those under `deny`: they are what keeps an
   agent from changing [your entries](../why/why-only-you-accept.md#what-stops-an-agent-and-what-does-not).
+- **Where it added an entry for `AskUserQuestion`**, a question now reaches you in Claude's own dialog, by the skill `open-questions`; until
+  then you [answered](answer-a-question.md) at a terminal or in conversation.
 
 <details><summary>The first 0.2.0 set your project up</summary>
 
@@ -92,9 +94,7 @@ Read `git diff`:
 - under `PreToolUse`, the entry whose `matcher` is `Edit|Write|MultiEdit|NotebookEdit|Bash`. The one that `init` added names
   every tool that the hook answers, and this one serves no more.
 
-Two things begin with this update. An agent is told what its names mean once it has made an edit, and a question reaches you in
-Claude's own dialog, by the skill `open-questions`; until then you [answered](answer-a-question.md) at a terminal or in
-conversation.
+From this update on, an agent is told what its names mean once it has made an edit.
 
 </details>
 

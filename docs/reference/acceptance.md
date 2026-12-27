@@ -16,7 +16,7 @@ stateDiagram-v2
   New --> Accepted: yes
   Never --> Accepted: yes
   Accepted --> Proposal: somebody proposes
-  Proposal --> Accepted: yes or no
+  Proposal --> Accepted: yes, or no where the<br/>files stand as accepted
   Accepted --> Changed: a file is edited in place
   Changed --> Accepted: yes
   Accepted --> Gone: the entry is removed

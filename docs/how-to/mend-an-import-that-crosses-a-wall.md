@@ -25,10 +25,10 @@ Of each import, ask what it brings in:
 
 ```mermaid
 flowchart TD
-  I{"Is it something to call?"}
-  I -->|"yes"| R["A reaction, when this happens here, that happens there: a synchronization makes the call"]
+  I{"Does it make something happen there, when this happens here?"}
+  I -->|"yes"| R["A reaction: a synchronization makes the call"]
   I -->|"no"| N{"Does it mean the same everywhere?"}
-  N -->|"yes"| H["A name, a path or an identity: it moves to the shared folder"]
+  N -->|"yes"| H["A name, a path or an identity, or what computes one: it moves to the shared folder"]
   N -->|"no"| M{"Do most functions of this concept need it?"}
   M -->|"no"| V["A value with a meaning: it stays, and a synchronization hands it over"]
   M -->|"yes"| O["Move nothing: the owner decides on the edge"]

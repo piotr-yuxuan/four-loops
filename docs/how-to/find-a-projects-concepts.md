@@ -176,7 +176,7 @@ Run it yourself. It shows you one concept after another, and asks for `yes` or `
 
 - **Judge the entry**, which comes last, whole, in plain words. Your `yes` says that its sentences are what
   you mean. Read those that the agent called its own with the most care: nobody asked you about them.
-- **Do not read the claims that may stand above it.** They are in Alloy, a language made for a program, and each stands under the
+- **You need not read the claims that may stand above it.** They are in Alloy, a language made for a program, and each stands under the
   sentence of the entry that it restates. A line above them says whether they hold. If it says that one does not, type nothing, and
   ask the agent for the case.
 

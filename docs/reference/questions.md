@@ -17,6 +17,8 @@ stateDiagram-v2
   Relayed --> Open: not yet
   Answered --> Followed: an accepted entry<br/>holds its sentence
   Relayed --> Followed: the owner accepts<br/>a text with its sentence
+  Followed --> Answered: the owner answers anew
+  Followed --> Open: not yet
 ```
 
 `question withdraw` removes a question in any of these states; only the owner removes one that holds an answer.
