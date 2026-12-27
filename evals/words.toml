@@ -76,8 +76,8 @@ You prepare it for a trial in which other programmers will be given the same req
 2. Write `cases.json`, which you do not commit: 4 to 10 cases that tell from outside whether a request is fulfilled. It is a list in JSON of objects with a `name`, `files` (texts by
    their relative paths), `args` (a list, without the program's name) and, where they are needed, `stdin`, `status` (0 if it is not given), `is` (the whole
    output), `has` and `lacks` (lists of parts of the output) and `errors` (parts of what is said on standard error). Try them with
-   `cargo build && python3 {cases} cases.json target/debug/static-sql-lineage`. All must pass on your change. Two at least must fail on the program as it was: try that too
-   (`git stash` is not needed: build the first commit in a copy below target/).
+   `cargo build && python3 {cases} cases.json target/debug/static-sql-lineage`. All must pass on your change. Two at least must fail on the program as it was: try that too,
+   with a copy of the binary that you put aside before your first change (`cp target/debug/static-sql-lineage target/as-it-was`).
    The cases are the only judge of the others' work, so that any right change must pass, however it is made:
    - each expectation must follow from the words of the request, from docs/protocol.md or README.md as they stand, or from the output of the program as it was; nothing else may decide it;
    - prefer `has` and `lacks` with whole lines to `is`, unless the whole output is fixed;

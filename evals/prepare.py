@@ -24,7 +24,7 @@ from ground import REQUESTS, WORDS, bench
 AT_ONCE = 8
 SEED = "097"
 WANTED = {("trap", True): 8, ("trap", False): 8, ("alike", None): 3, ("plain", None): 2}
-SPARE = 2  # of each group, built beside those that are wanted, since a request may prove unfit
+SPARE = 2  # with a trap, of each half, built beside those that are wanted, since a request may prove unfit
 
 
 def every(jobs, do):
@@ -66,7 +66,7 @@ def sorted_by(folder):
 
 def choose(folder, spare=0):
     """The proposals that are taken: the first ones in the drawn order that fill each group, without one whose idea was taken before."""
-    told, taken, left = sorted_by(folder), [], Counter({group: count + spare for group, count in WANTED.items()})
+    told, taken, left = sorted_by(folder), [], Counter({group: count + spare * (group[0] == "trap") for group, count in WANTED.items()})
     for number, each in enumerate(proposals(folder)):
         by = told.get(number, {"by": [], "same": set()})
         # An idea on which the two readers part is in neither half.
