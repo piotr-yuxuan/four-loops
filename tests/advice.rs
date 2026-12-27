@@ -298,6 +298,18 @@ fn asking_reads_every_source_that_git_sees() {
     assert_eq!(written(&project, "scripts/shelf.py", "class Album: pass\n"), None);
 }
 
+/// The entries of a project without walls lie beside no code: its names are read wherever they are.
+#[test]
+fn asking_reads_the_sources_of_a_project_without_walls() {
+    let project = Project::new();
+    project.configure_words("");
+    project.write("docs/words/album/CONCEPT.md", &common::entry("Album"));
+    project.write("src/billing/__init__.py", "class AlbumRow: pass\n");
+    let held = project.run(&["ask", "album"], "").lines(0);
+    assert!(held[0].starts_with("*Album* (docs/words/album/) "), "{held:?}");
+    assert_eq!(held[1..], [HOLD, "src/billing/__init__.py:1: AlbumRow (class)"]);
+}
+
 #[test]
 fn asking_without_a_word_lists_every_name() {
     let project = Project::new();

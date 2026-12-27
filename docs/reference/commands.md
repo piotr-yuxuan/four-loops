@@ -31,7 +31,7 @@ Paths are from the project's root. A command that is not here writes nothing in 
 | Command | Writes | Removes |
 |---|---|---|
 | `init` | [the files of the template](template.md#the-files), none in the place of another | |
-| `page` | `AGENTS.md`, the `CLAUDE.md` of each concept's folder, `.four-loops/walls/` | |
+| `page` | `AGENTS.md` or [the file that the settings name](page.md#in-another-file), the `CLAUDE.md` of each concept's folder, `.four-loops/walls/` | |
 | `accept` | `CONCEPT.md` and `CONCEPT.als` from their proposals, `.four-loops/accepted/`, the day on which an answer was followed, and all that `page` writes | the proposals accepted or declined; the record of a concept that is gone, the former one of a concept that a proposal renames, and a copy of a record |
 | `decline` | for a concept that was only proposed, all that `page` writes | the proposals of the concept |
 | `question ask`, `question answer` | `.four-loops/questions/<id>.toml` | |
@@ -96,7 +96,8 @@ It prints, in this order:
    optimised natives, Alloy 6.2.0.202501090817`.
    It reads `claims: none` when no concept has claims, and
    `claims: not checked: whether the sentences of each text hold together is not known` when Alloy gave no verdict at all.
-3. One line on the walls, [the counts](walls.md#the-counts) of what was read.
+3. One line on the walls, [the counts](walls.md#the-counts) of what was read, or `walls: none, since four-loops.toml names no
+   folder for them` in a project [without walls](settings.md#words-without-walls).
 4. The last line: `passed`, `failed:` with the number of errors, or `undecided:` with the number of
    concepts of which some claim has no verdict. Where nothing awaits the owner, a check that passes says so:
    `passed; nothing awaits the owner`. When something does, how much follows, then
@@ -117,7 +118,7 @@ passed; 2 await the owner: `cd '/home/me/library' && four-loops question answer 
 
 `four-loops page` writes [the page](page.md), the `CLAUDE.md` of each concept's folder and [the walls'
 configuration](walls.md#the-walls-on-a-server-without-four-loops), and prints one line for each file that it
-changed, then what to do with them:
+changed, then what to do with them. In a project [without walls](settings.md#words-without-walls) it writes the page alone.
 
 ```console
 $ four-loops page
@@ -125,7 +126,7 @@ written: AGENTS.md
 This is made from the entries: commit it. What you wrote around it in `AGENTS.md` or in a `CLAUDE.md` stays.
 ```
 
-A file that is in step is left alone; when all are, it says so. `four-loops accept` does the same after each
+Where git ignores every file that it wrote, it speaks of no commit. A file that is in step is left alone; when all are, it says so. `four-loops accept` does the same after each
 acceptance, and so does the owner's no to a concept that was only proposed.
 
 It writes nothing at all, says why and exits 1 when a `CONCEPT.md` does not read, when the markers of the

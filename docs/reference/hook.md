@@ -135,7 +135,7 @@ A call in which no text could be an id is the agent's own, and the hook says not
 ## The page that a subagent is given
 
 Claude Code starts `Explore` and `Plan` without the project's instructions. For these two, the answer is the text
-of `AGENTS.md`, at the project's root, between the line that begins with `<!-- four-loops:page` and the line
+of `AGENTS.md`, at the project's root, or of [the file that the settings name](page.md#in-another-file), between the line that begins with `<!-- four-loops:page` and the line
 `<!-- /four-loops:page -->`, as it stands. Claude Code cuts a context of more than 10,000 characters: where
 the page is longer than 9,900, the answer says in which file to read it. Without the file or without both markers, the answer is
 silence.

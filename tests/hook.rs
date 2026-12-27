@@ -436,6 +436,22 @@ fn explore_and_plan_get_the_page() {
 }
 
 #[test]
+fn explore_gets_the_page_of_the_file_that_the_settings_name() {
+    let project = project();
+    let page = "## The words of this project\n\n- **Run** (`src/run/`): carry out a piece of work.";
+    project.write("AGENTS.md", &agents("Another page."));
+    project.write("CLAUDE.local.md", &agents(page));
+    let settings = project.read("four-loops.toml");
+    project.write("four-loops.toml", &format!("page = \"CLAUDE.local.md\"\n{settings}"));
+    let explore = project.event("SubagentStart", json!({ "agent_type": "Explore" }));
+    let context = told(&project, &explore);
+    assert!(context.contains("the page of its CLAUDE.local.md") && context.ends_with(page), "{context}");
+    // The check tells of settings that do not read, and the page of AGENTS.md is better than none.
+    project.write("four-loops.toml", "page = ");
+    assert!(told(&project, &explore).ends_with("Another page."));
+}
+
+#[test]
 fn an_unknown_event_or_a_broken_input_never_gives_status_2() {
     let project = project();
     for name in ["PostToolUse", "Stop", "SomethingNew"] {

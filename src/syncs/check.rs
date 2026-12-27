@@ -8,12 +8,14 @@ use std::path::Path;
 use super::claim_broken;
 use super::command_line::Stop;
 use super::entry_revised::{self, OutOfStep};
-use super::project::{Found, Gone, Project};
+use super::kept_in_git::ignores;
+use super::project::{Found, Gone, Project, SETTINGS};
 use super::question_answered::{self, Left};
 use super::{recorded, terminal};
 use crate::acceptance::{self, Standing};
 use crate::claim::{self, Failure};
 use crate::journal::{Event, What};
+use crate::page;
 use crate::question::Question;
 use crate::shared::file;
 
@@ -169,8 +171,21 @@ impl Checked {
         }
     }
 
-    /// The page and the folders' files that are not what the entries give.
+    /// The page and the folders' files that are not what the entries give, and a page that is left in another file.
     fn page(&mut self, project: &Project) {
+        match entry_revised::is_left_behind(project) {
+            Ok(false) => {}
+            Ok(true) => {
+                let message = format!(
+                    "{} still holds a page, while {SETTINGS} names {} for it: take out all that stands from one marker \
+                     to the other, which agents go on reading",
+                    page::HOST,
+                    project.settings.page
+                );
+                self.found(Level::Error, "page", message);
+            }
+            Err(reason) => self.found(Level::Error, "page", reason),
+        }
         let files = match entry_revised::pages(project) {
             Ok(files) => files,
             Err(Stop::Refused(reason) | Stop::Unable(reason)) => return self.found(Level::Error, "page", reason),
@@ -178,29 +193,38 @@ impl Checked {
         let (waiting, stale): (Vec<_>, Vec<_>) = files.into_iter().partition(|file| file.awaits);
         // The owner's `accept` writes them all, and so does `four-loops page`: it is said once.
         if let Some(OutOfStep { file, .. }) = waiting.first() {
+            let kept = if ignores(&project.root, file) { "" } else { " and commit what it writes" };
             let message = format!(
                 "{file} is out of step with an entry that awaits the owner, whose `accept` writes it again. For a new \
-                 concept, run `four-loops page` now and commit what it writes, so that other agents find it"
+                 concept, run `four-loops page` now{kept}, so that other agents find it"
             );
             self.found(Level::Note, "page", message);
         }
         for OutOfStep { file, .. } in stale {
+            self.found(Level::Error, "page", out_of_step(project, &file));
+        }
+        let answers = page::who_answers(&project.settings.concepts);
+        if project.settings.walls.is_none() && !project.root.join(&answers).is_file() {
             let message =
-                format!("{file} is out of step with the entries: run `four-loops page`, then commit what it writes");
-            self.found(Level::Error, "page", message);
+                format!("{answers} is missing, where the page sends agents to know who answers for the words");
+            self.found(Level::Note, "page", message);
         }
     }
 
     /// The imports that cross a wall, the code that is beside its folder, and the walls' configuration.
     fn walls(&mut self, project: &Project) {
         let read = || -> Result<_, String> {
-            let walls = project.walls()?;
-            let sources = project.sources(&walls, |file| project.settings.reads(file))?;
+            let Some(walls) = project.walls()? else { return Ok(None) };
+            let sources = project.sources(walls.sources(), |file| project.settings.reads(file))?;
             let verified = walls.verify(sources.iter().map(|(file, text)| (file.as_path(), text.as_str())));
-            Ok((verified, entry_revised::configuration(project, &walls)?))
+            Ok(Some((verified, entry_revised::configuration(project, &walls)?)))
         };
         let (verified, configuration) = match read() {
-            Ok(verified) => verified,
+            Ok(Some(verified)) => verified,
+            Ok(None) => {
+                self.walls = format!("none, since {SETTINGS} names no folder for them");
+                return;
+            }
             Err(reason) => {
                 self.found(Level::Error, "wall", reason);
                 self.walls = "not read".into();
@@ -210,9 +234,7 @@ impl Checked {
         if configuration.is_some() {
             // Another tool reads it, on a server: this check applies the walls by itself.
             let file = crate::wall::CONFIGURATION;
-            let stale =
-                || format!("{file} is out of step with the entries: run `four-loops page`, then commit what it writes");
-            let message = file::unlinked(&project.root, file).err().unwrap_or_else(stale);
+            let message = file::unlinked(&project.root, file).err().unwrap_or_else(|| out_of_step(project, file));
             self.found(Level::Note, "wall", message);
         }
         self.walls = verified.to_string();
@@ -372,6 +394,12 @@ impl Checked {
         };
         self.found(level, "claim", format!("{claimed} states \"{sentence}\", which {} {why}", found.file));
     }
+}
+
+/// What is said of a file that is not what the entries give, and that `four-loops page` mends.
+fn out_of_step(project: &Project, file: &str) -> String {
+    let kept = if ignores(&project.root, file) { "" } else { ", then commit what it writes" };
+    format!("{file} is out of step with the entries: run `four-loops page`{kept}")
 }
 
 impl fmt::Display for Checked {

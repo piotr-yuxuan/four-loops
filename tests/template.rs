@@ -724,6 +724,21 @@ fn a_link_between_the_two_instructions_needs_nothing() {
     }
 }
 
+/// Who else reads such a page is for the owner to say, who may keep it from the others.
+#[test]
+fn a_page_that_lies_elsewhere_is_imported_by_no_instructions() {
+    let project = with_code();
+    project.write(
+        "four-loops.toml",
+        "concepts = \"src\"\nsyncs = \"src/syncs\"\nshared = \"src/shared\"\npage = \"CLAUDE.local.md\"\n",
+    );
+    let instructions = ["AGENTS.md", "CLAUDE.md"].map(|file| project.read(file));
+    let run = at(&project, ".", "four-loops init python");
+    assert_eq!(run.code(), 0, "{}", run.stderr());
+    assert!(told(&run.stdout(), "created").contains(&"CLAUDE.local.md"), "{}", run.stdout());
+    assert_eq!(["AGENTS.md", "CLAUDE.md"].map(|file| project.read(file)), instructions);
+}
+
 #[test]
 fn settings_of_four_loops_that_do_not_read_stop_init() {
     let project = Project::new();

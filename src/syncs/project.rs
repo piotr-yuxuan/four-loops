@@ -14,23 +14,42 @@ use crate::question::{self, Question};
 use crate::shared::source::Language;
 use crate::shared::{file, path};
 use crate::wall::Walls;
-use crate::{claim, concept};
+use crate::{claim, concept, page};
 
 /// The settings' file, which marks the root of a project of four-loops.
 pub const SETTINGS: &str = "four-loops.toml";
 
 /// The settings. The folders are paths from the root, with `/`.
-#[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Debug, Clone)]
 pub struct Settings {
     /// The folder below which a folder that holds an entry is a concept's.
     pub concepts: String,
-    /// The folder of the synchronizations.
-    pub syncs: String,
-    /// The folder of the shared values.
-    pub shared: String,
-    #[serde(default)]
+    /// What the walls need beside the concepts' folders; none in a project that has words and no walls.
+    pub walls: Option<Folders>,
+    /// The file that holds the page.
+    pub page: String,
     pub claims: claim::Settings,
+}
+
+/// The folders of the code that is no concept's.
+#[derive(Debug, Clone)]
+pub struct Folders {
+    /// That of the synchronizations.
+    pub syncs: String,
+    /// That of the shared values.
+    pub shared: String,
+}
+
+/// The settings as their file gives them.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Written {
+    concepts: String,
+    syncs: Option<String>,
+    shared: Option<String>,
+    page: Option<String>,
+    #[serde(default)]
+    claims: claim::Settings,
 }
 
 /// A project of four-loops, as its files stood when it was read.
@@ -147,27 +166,46 @@ pub fn root(from: &Path) -> Option<PathBuf> {
 impl Settings {
     /// Reads the settings of the project of this root, or says why they do not read.
     pub fn read(root: &Path) -> Result<Settings, String> {
-        let mut settings: Settings =
+        let written: Written =
             toml::from_str(&file::read(&root.join(SETTINGS))?).map_err(|error| format!("{SETTINGS}: {error}"))?;
-        let folders =
-            [("concepts", &mut settings.concepts), ("syncs", &mut settings.syncs), ("shared", &mut settings.shared)];
-        for (key, folder) in folders {
-            let given = Path::new(folder.as_str());
+        let within = |key: &str, folder: &str| {
+            let given = Path::new(folder);
             if !given.components().all(|part| matches!(part, Component::Normal(_) | Component::CurDir)) {
                 return Err(format!(
-                    "{SETTINGS}: {key} = {folder:?} is no path from the project's root to a folder in it"
+                    "{SETTINGS}: {key} = {folder:?} is no path from the project's root to a place in it"
                 ));
             }
-            *folder = path::relative(Path::new(""), &path::normalize(given));
+            Ok(path::relative(Path::new(""), &path::normalize(given)))
+        };
+        let lacks = |named: &str, other: &str| {
+            format!(
+                "{SETTINGS}: it names `{named}` and not `{other}`: name both, or neither where the project has words \
+                 and no walls"
+            )
+        };
+        let concepts = within("concepts", &written.concepts)?;
+        let walls = match (written.syncs, written.shared) {
+            (Some(syncs), Some(shared)) => {
+                Some(Folders { syncs: within("syncs", &syncs)?, shared: within("shared", &shared)? })
+            }
+            (None, None) => None,
+            (Some(_), None) => return Err(lacks("syncs", "shared")),
+            (None, Some(_)) => return Err(lacks("shared", "syncs")),
+        };
+        let page = written.page.as_deref().unwrap_or(page::HOST);
+        if Path::new(page).file_name().is_none_or(|name| name == SETTINGS) {
+            return Err(format!("{SETTINGS}: page = {page:?} names no file that can hold it"));
         }
-        Ok(settings)
+        let page = within("page", page)?;
+        Ok(Settings { concepts, walls, page, claims: written.claims })
     }
 
     /// Whether a file, a path from the root, is a source of the project's: in one of these folders, or beside it as
     /// `src/syncs.rs` is, and in a language that is read.
     pub fn reads(&self, file: &Path) -> bool {
-        let folders = [&self.concepts, &self.syncs, &self.shared];
-        Language::of(file).is_some() && folders.iter().any(|folder| file.with_extension("").starts_with(folder))
+        let beside = self.walls.iter().flat_map(|folders| [&folders.syncs, &folders.shared]);
+        let mut folders = [&self.concepts].into_iter().chain(beside);
+        Language::of(file).is_some() && folders.any(|folder| file.with_extension("").starts_with(folder))
     }
 }
 
@@ -247,30 +285,44 @@ impl Project {
         self.concept(named).is_ok_and(|other| other.folder == found.folder)
     }
 
-    /// The walls of its concepts that have a `CONCEPT.md`, those that are only proposed told apart, in a project with
-    /// the sources that git sees.
-    pub fn walls(&self) -> Result<Walls, String> {
+    /// The sources that git sees, wherever they lie, each by its path from the root.
+    pub fn code(&self) -> Result<BTreeSet<PathBuf>, String> {
         let files = file::below(&self.root)?;
-        Ok(self.walls_with(files.iter().filter_map(|file| file.strip_prefix(&self.root).ok().map(Path::to_owned))))
+        let files = files.iter().filter(|file| Language::of(file).is_some());
+        Ok(files.filter_map(|file| file.strip_prefix(&self.root).ok().map(Path::to_owned)).collect())
+    }
+
+    /// The walls of its concepts that have a `CONCEPT.md`, those that are only proposed told apart, in a project with
+    /// the sources that git sees; none where the settings name no folder for them, and nothing is then read.
+    pub fn walls(&self) -> Result<Option<Walls>, String> {
+        if self.settings.walls.is_none() {
+            return Ok(None);
+        }
+        Ok(self.walls_with(self.code()?))
     }
 
     /// The same walls, in a project with these sources, each a path from the root.
-    pub fn walls_with(&self, sources: impl IntoIterator<Item = PathBuf>) -> Walls {
+    pub fn walls_with(&self, sources: impl IntoIterator<Item = PathBuf>) -> Option<Walls> {
+        let Folders { syncs, shared } = self.settings.walls.as_ref()?;
         let folders = |proposed: bool| {
             let concepts = self.concepts.iter().filter(move |found| found.written.is_none() == proposed);
             concepts.map(|found| PathBuf::from(&found.folder))
         };
-        Walls::declare(folders(false), &self.settings.syncs, &self.settings.shared, sources).proposing(folders(true))
+        Some(Walls::declare(folders(false), syncs, shared, sources).proposing(folders(true)))
     }
 
-    /// The sources of its walls that are to be read, each by its path from the root, with its text.
-    pub fn sources(&self, walls: &Walls, reads: impl Fn(&Path) -> bool) -> Result<Vec<(PathBuf, String)>, String> {
+    /// Those of these sources that are to be read, each by its path from the root, with its text.
+    pub fn sources<'a>(
+        &self,
+        code: impl IntoIterator<Item = &'a PathBuf>,
+        reads: impl Fn(&Path) -> bool,
+    ) -> Result<Vec<(PathBuf, String)>, String> {
         let read = |file: &PathBuf| match std::fs::read(self.root.join(file)) {
             // Python takes other encodings than UTF-8, whose imports and names read all the same.
             Ok(content) => Ok((file.clone(), String::from_utf8_lossy(&content).into_owned())),
             Err(error) => Err(format!("{}: {error}", file.display())),
         };
-        walls.sources().filter(|file| reads(file)).map(read).collect()
+        code.into_iter().filter(|file| reads(file)).map(read).collect()
     }
 
     /// The text of a file, none when it does not exist. The path is from the root.

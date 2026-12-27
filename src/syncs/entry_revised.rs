@@ -4,7 +4,8 @@
 use std::path::Path;
 
 use super::command_line::Stop;
-use super::project::{Found, Project};
+use super::kept_in_git::ignores;
+use super::project::{Folders, Found, Project};
 use super::terminal;
 use crate::acceptance::{self, Standing};
 use crate::shared::{file, path};
@@ -27,12 +28,15 @@ pub fn page(project: &Project) -> Result<u8, Stop> {
         terminal::show("Everything is in step with the entries: nothing is written.\n");
         return Ok(0);
     }
-    for file in mended {
+    for file in &mended {
         terminal::show(&format!("written: {file}\n"));
     }
-    terminal::show(
-        "This is made from the entries: commit it. What you wrote around it in `AGENTS.md` or in a `CLAUDE.md` stays.\n",
-    );
+    let kept = if mended.iter().all(|file| ignores(&project.root, file)) { "" } else { ": commit it" };
+    let around = if project.settings.walls.is_some() { " or in a `CLAUDE.md`" } else { "" };
+    let host = &project.settings.page;
+    terminal::show(&format!(
+        "This is made from the entries{kept}. What you wrote around it in `{host}`{around} stays.\n"
+    ));
     Ok(0)
 }
 
@@ -62,7 +66,9 @@ pub fn out_of_step(project: &Project) -> Result<Vec<(String, String)>, Stop> {
         unable => unable,
     })?;
     let mut files: Vec<(String, String)> = pages.into_iter().map(|made| (made.file, made.text)).collect();
-    files.extend(configuration(project, &project.walls()?)?.map(|text| (wall::CONFIGURATION.into(), text)));
+    if let Some(walls) = project.walls()? {
+        files.extend(configuration(project, &walls)?.map(|text| (wall::CONFIGURATION.into(), text)));
+    }
     let linked = files.iter().try_for_each(|(file, _)| file::unlinked(&project.root, file));
     linked.map_err(|reason| Stop::Refused(format!("nothing is written: {reason}")))?;
     Ok(files)
@@ -71,7 +77,7 @@ pub fn out_of_step(project: &Project) -> Result<Vec<(String, String)>, Stop> {
 /// The page and the folders' files that are not what the entries give, but for the line and the file of an entry that
 /// does not read; or why one of these files has no place.
 pub fn pages(project: &Project) -> Result<Vec<OutOfStep>, Stop> {
-    let host = host(&project.root).map_err(Stop::Refused)?;
+    let host = host(&project.root, &project.settings.page).map_err(Stop::Refused)?;
     let (written, page) = (project.text(&host)?.unwrap_or_default(), words(project));
     let unpaired = |marker: page::Unpaired| Stop::Refused(format!("{host}:{}: {marker}", marker.line));
     let differs = page.verify(&written).map_err(unpaired)?;
@@ -91,7 +97,9 @@ pub fn pages(project: &Project) -> Result<Vec<OutOfStep>, Stop> {
         let awaits = !differs.opening && names.iter().all(awaits);
         files.push(OutOfStep { file: host, text, awaits });
     }
-    for found in project.concepts.iter().filter(|found| matches!(found.written, Some(Ok(_)))) {
+    // Without walls no code lies beside an entry, so that no agent works in its folder.
+    let holds_code = |found: &&Found| project.settings.walls.is_some() && matches!(found.written, Some(Ok(_)));
+    for found in project.concepts.iter().filter(holds_code) {
         let file = format!("{}/{}", found.folder, page::FOLDER_FILE);
         let written = project.text(&file)?.unwrap_or_default();
         let text = page::folder_file(concept::FILE, &written);
@@ -119,21 +127,32 @@ fn words(project: &Project) -> page::Page {
             line.avoiding(&avoided.word, avoided.instead.as_deref(), avoided.note.as_deref())
         }))
     });
-    let page = page::Page::new(&project.settings.syncs, &project.settings.shared, lines.collect());
+    let page = match &project.settings.walls {
+        Some(Folders { syncs, shared }) => page::Page::new(syncs, shared, lines.collect()),
+        None => page::Page::of_words(&project.settings.concepts, lines.collect()),
+    };
     let proposed = project.concepts.iter().filter(|found| found.written.is_none());
     proposed.fold(page, |page, found| page.proposing(&found.name, &found.folder))
 }
 
-/// The file that holds the page, from the root: that to which `AGENTS.md` leads, where it is a link to another
-/// file of the project, so that the link stays; or why there is none: what a link out of it leads to serves others.
-pub fn host(root: &Path) -> Result<String, String> {
-    let host = root.join(page::HOST);
+/// Whether `AGENTS.md` holds a page while the settings name another file for it: agents would go on reading its lines.
+pub fn is_left_behind(project: &Project) -> Result<bool, String> {
+    let place = |file: &str| project.root.join(file).canonicalize().ok();
+    let moved = place(page::HOST) != place(&project.settings.page);
+    Ok(moved && project.text(page::HOST)?.is_some_and(|text| page::text(&text).is_some()))
+}
+
+/// The file that holds the page, from the root: that to which the one that the settings name leads, where it is a link
+/// to another file of the project, so that the link stays; or why there is none: what a link out of it leads to serves
+/// others.
+pub fn host(root: &Path, named: &str) -> Result<String, String> {
+    let host = root.join(named);
     if !host.is_symlink() {
-        return Ok(page::HOST.into());
+        return Ok(named.into());
     }
     let linked = host.canonicalize().ok().zip(root.canonicalize().ok());
     let within = linked.and_then(|(file, root)| Some(path::relative(Path::new(""), file.strip_prefix(root).ok()?)));
-    within.ok_or_else(|| format!("{} is a link out of the project: put a file in its place", page::HOST))
+    within.ok_or_else(|| format!("{named} is a link out of the project: put a file in its place"))
 }
 
 /// Whether a concept awaits the owner for its entry, which, whatever is proposed, is not as they last accepted it.
