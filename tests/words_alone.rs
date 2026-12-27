@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! The guide on taking the words alone, `docs/how-to/take-the-words-alone.md`, followed from its first command to its last:
 //! what it says to type is typed, and what it shows is compared.
 

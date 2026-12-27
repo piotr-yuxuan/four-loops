@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! Where git keeps a repository, found without starting git.
 
 use std::fs;

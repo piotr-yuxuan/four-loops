@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! The synchronizations: the reactions between concepts, of which the command line is made. This
 //! folder alone may import every concept.
 

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! `four-loops check`: all that is wrong with a project's concepts, as `docs/reference/commands.md` says
 //! it. It writes nothing in the project's tree.
 

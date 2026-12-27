@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! How the claims are checked: the table `[claims]` of `four-loops.toml`.
 
 use serde::Deserialize;

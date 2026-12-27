@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! What git is asked, and the line by which the owner keeps in it what they accepted or declined: four-loops itself
 //! commits nothing.
 

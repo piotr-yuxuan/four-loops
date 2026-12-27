@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! The sentence of an entry that a claim states, quoted in the comment above it.
 
 /// The quotation in the comment lines right above a line, from 1: from their first double quote to

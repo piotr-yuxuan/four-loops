@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! Advice: what a word means here, told to an agent when it asks and when it names something. It speaks as
 //! `docs/reference/advice.md` says, of items that have words and a folder, and it refuses nothing.
 

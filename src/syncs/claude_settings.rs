@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! Claude Code's settings of a project, `.claude/settings.json`: what four-loops needs there, its hooks and its
 //! permission rules, added to what the project has. `docs/reference/template.md` says what counts as there.
 

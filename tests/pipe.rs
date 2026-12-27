@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! Whoever reads the output may stop before its end. Expectations come from `docs/reference/commands.md`.
 
 mod common;

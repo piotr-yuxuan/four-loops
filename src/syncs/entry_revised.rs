@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! When an entry is defined or revised, all that is made from the entries is written again: the page, the file of
 //! each concept's folder, and the walls' configuration. The check compares each with what would be written.
 

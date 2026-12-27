@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! The journal: what the tool did and what came of it, an event a line, with the owner's marks. The file and what
 //! is shown of it are as `docs/reference/journal.md` gives them.
 

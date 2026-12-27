@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! What the journal keeps of each act, run through the binary, and what the owner reads and marks there.
 //! Expectations come from `docs/reference/journal.md`; the form of the file and of its counts is held by the unit
 //! tests of `src/journal/`.

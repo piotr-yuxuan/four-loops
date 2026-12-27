@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! The walls written for import-linter, which a project in Python may run on its server. They repeat the rule
 //! of `may_import` as far as that tool can see: `docs/reference/walls.md` says how far that is.
 

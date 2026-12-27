@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! Questions: a decision brought to the owner as one small case with two endings, the recommendation
 //! held back until they answer, and their answer kept. The file of a question is as
 //! `docs/reference/questions.md` gives it. Nothing here touches the disk.

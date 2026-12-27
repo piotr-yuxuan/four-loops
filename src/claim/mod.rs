@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! Claims: the sentences of an entry that a solver tries to break, stated in Alloy beside the
 //! entry. All that runs Alloy is here. The report of a file of claims is cached under a digest of
 //! all that decides it, so that an unchanged file starts no JVM.

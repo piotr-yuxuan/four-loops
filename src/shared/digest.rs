@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! The digest of a content.
 
 use sha2::{Digest, Sha256};

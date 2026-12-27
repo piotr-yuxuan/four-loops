@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! What the walls find, on the forms of import and on the table of `docs/reference/walls.md`.
 
 use std::process::Command;

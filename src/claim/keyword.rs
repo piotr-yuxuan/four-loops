@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! The words that Alloy keeps for itself. Where one stands as a name, Alloy says which marks it expected there, and
 //! not that the word is its own.
 

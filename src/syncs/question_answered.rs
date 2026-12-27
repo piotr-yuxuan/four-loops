@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! A question asked, answered by the owner or withdrawn, and what follows from the answer. No entry changes
 //! by it: the sentence that the owner chose is written in a proposal, which they then accept.
 

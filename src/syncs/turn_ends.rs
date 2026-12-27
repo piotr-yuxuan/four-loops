@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! When an agent ends its turn, each remark that it was given and that has no end yet is followed up: the journal
 //! says what was given, and the file, as it is now, what became of it. An agent mends the name, or says why it stays
 //! with `four-loops keep`. `docs/reference/advice.md` says what it is asked.

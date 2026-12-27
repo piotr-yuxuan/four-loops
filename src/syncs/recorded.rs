@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! What happens is recorded in the journal, here and nowhere else: `docs/reference/journal.md` says what and when.
 //! Whoever does something that the journal keeps goes on when it cannot be written.
 

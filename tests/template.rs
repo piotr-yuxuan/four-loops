@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! `four-loops init`, in new projects and in projects that have code. Expectations come from
 //! `docs/reference/template.md`, and those on the deny rules from `docs/reference/hook.md` too.
 

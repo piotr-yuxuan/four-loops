@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! The case that breaks a claim: data as the runner gives it, then the lines that a person reads.
 
 use std::collections::BTreeMap;

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! A file of claims as the runner describes it: its declarations, each with its line, from 1, where a finding names it.
 
 use std::collections::BTreeSet;
