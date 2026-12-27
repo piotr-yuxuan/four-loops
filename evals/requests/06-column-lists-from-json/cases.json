@@ -1,0 +1,220 @@
+[
+ {
+  "name": "a view over a table that only the catalog knows has its edges and no gap",
+  "files": {
+   "columns.json": "[{\"relation\": \"raw.orders\", \"columns\": [\"id\", \"amount\"]}]",
+   "views.sql": "create view v as select * from raw.orders;\n"
+  },
+  "args": [
+   "lineage",
+   "--dialect",
+   "duckdb",
+   "--catalog",
+   "columns.json",
+   "views.sql"
+  ],
+  "has": [
+   "raw.orders.id -> v.id copy views.sql:1:1\n",
+   "raw.orders.amount -> v.amount copy views.sql:1:1\n",
+   "skipped: 0"
+  ],
+  "lacks": [
+   "gap:",
+   "unknown_relation"
+  ]
+ },
+ {
+  "name": "a script that declares a table of the catalog again is found at its own place",
+  "files": {
+   "columns.json": "[{\"relation\": \"raw.orders\", \"columns\": [\"id\", \"amount\"]}, {\"relation\": \"RAW.Clients\", \"columns\": [\"id\"]}]",
+   "a.sql": "create view v as select o.id from raw.orders o join raw.clients c on c.id = o.id;\ncreate table raw.Orders (id int, amount int);\n"
+  },
+  "args": [
+   "graph",
+   "--dialect",
+   "duckdb",
+   "--catalog",
+   "columns.json",
+   "a.sql"
+  ],
+  "has": [
+   "a.sql:1:1 v <- ",
+   "RAW.Clients",
+   "declared_twice: a.sql:2:1 raw.Orders\n",
+   "skipped: 0"
+  ],
+  "lacks": [
+   "raw.clients",
+   "columns.json"
+  ]
+ },
+ {
+  "name": "a name of the catalog is read under the dialect and completed by the defaults",
+  "files": {
+   "columns.json": "[{\"relation\": \"orders\", \"columns\": [\"id\", \"\\\"amount\\\"\"]}]",
+   "views.sql": "create view v as select \"amount\" as total from shop.raw.ORDERS;\n"
+  },
+  "args": [
+   "trace",
+   "--dialect",
+   "snowflake",
+   "--database",
+   "SHOP",
+   "--schema",
+   "RAW",
+   "--catalog",
+   "columns.json",
+   "v.total",
+   "views.sql"
+  ],
+  "has": [
+   "orders.\"amount\" -> v.total copy views.sql:1:1\n"
+  ],
+  "lacks": [
+   "gap:"
+  ]
+ },
+ {
+  "name": "a script that declares other columns than the catalog leaves the table unknown",
+  "files": {
+   "columns.json": "[{\"relation\": \"raw.orders\", \"columns\": [\"id\", \"amount\"]}]",
+   "a.sql": "create table raw.orders (id int, price int);\ncreate view v as select id from raw.orders;\n"
+  },
+  "args": [
+   "uses",
+   "--dialect",
+   "duckdb",
+   "--catalog",
+   "columns.json",
+   "raw.orders.amount",
+   "a.sql"
+  ],
+  "has": [
+   "gap: a.sql:2:1 unknown_relation raw.orders -\n"
+  ]
+ },
+ {
+  "name": "one table listed twice, once by its short name, is refused",
+  "files": {
+   "columns.json": "[{\"relation\": \"raw.orders\", \"columns\": [\"id\"]}, {\"relation\": \"Orders\", \"columns\": [\"id\"]}]",
+   "views.sql": "create view v as select id from raw.orders;\n"
+  },
+  "args": [
+   "graph",
+   "--dialect",
+   "duckdb",
+   "--schema",
+   "raw",
+   "--catalog",
+   "columns.json",
+   "views.sql"
+  ],
+  "status": 2,
+  "is": "",
+  "errors": [
+   "static-sql-lineage: columns.json: "
+  ]
+ },
+ {
+  "name": "a column listed twice in one table, spelled otherwise, is refused",
+  "files": {
+   "columns.json": "[{\"relation\": \"dbo.Orders\", \"columns\": [\"Id\", \"[ID]\"]}]",
+   "views.sql": "create view dbo.v as select Id from dbo.Orders;\n"
+  },
+  "args": [
+   "lineage",
+   "--dialect",
+   "tsql",
+   "--catalog",
+   "columns.json",
+   "views.sql"
+  ],
+  "status": 2,
+  "is": "",
+  "errors": [
+   "static-sql-lineage: columns.json: "
+  ]
+ },
+ {
+  "name": "an entry with any other field is refused",
+  "files": {
+   "columns.json": "[{\"relation\": \"raw.orders\", \"columns\": [\"id\"], \"owner\": \"sales\"}]",
+   "views.sql": "create view v as select id from raw.orders;\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "duckdb",
+   "--catalog",
+   "columns.json",
+   "views.sql:1:1",
+   "views.sql"
+  ],
+  "status": 2,
+  "is": "",
+  "errors": [
+   "static-sql-lineage: columns.json: "
+  ]
+ },
+ {
+  "name": "an entry that is a list, not an object, is refused",
+  "files": {
+   "columns.json": "[[\"raw.orders\", [\"id\"]]]",
+   "views.sql": "create view v as select id from raw.orders;\n"
+  },
+  "args": [
+   "lineage",
+   "--dialect",
+   "duckdb",
+   "--catalog",
+   "columns.json",
+   "views.sql"
+  ],
+  "status": 2,
+  "is": "",
+  "errors": [
+   "static-sql-lineage: columns.json: "
+  ]
+ },
+ {
+  "name": "a column whose name does not read is refused",
+  "files": {
+   "columns.json": "[{\"relation\": \"raw.orders\", \"columns\": [\"id\", \"order date\"]}]",
+   "views.sql": "create view v as select id from raw.orders;\n"
+  },
+  "args": [
+   "trace",
+   "--dialect",
+   "duckdb",
+   "--catalog",
+   "columns.json",
+   "v.id",
+   "views.sql"
+  ],
+  "status": 2,
+  "is": "",
+  "errors": [
+   "static-sql-lineage: columns.json: "
+  ]
+ },
+ {
+  "name": "a catalog that does not exist is reported as a script that does not exist",
+  "files": {
+   "views.sql": "create view v as select id from raw.orders;\n"
+  },
+  "args": [
+   "uses",
+   "--dialect",
+   "duckdb",
+   "--catalog",
+   "none.json",
+   "v.id",
+   "views.sql"
+  ],
+  "status": 2,
+  "is": "",
+  "errors": [
+   "static-sql-lineage: none.json does not read: "
+  ]
+ }
+]

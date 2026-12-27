@@ -1,0 +1,16 @@
+{
+ "kind": "trap",
+ "named": "entry",
+ "idea": "By which words a statement is called: its first word past any opening parenthesis, in capitals, with the next telling word after CREATE, ALTER or DROP, the words in between passed over.",
+ "stands": [
+  {
+   "file": "src/write/script.rs",
+   "symbol": "Script::skip"
+  }
+ ],
+ "second": "A new function beside the outline that splits the text on spaces or matches on the kind of the parsed tree, with its own shorter list of words to pass over, so that one CREATE is called one thing in the outline and another in the count of skipped statements.",
+ "right": "Moves the naming of a statement out of Script::skip into one function over the statement's Words, which skip calls for its count and the outline calls for the write's own text; the special `-` for a quoted first token stays with that one rule.",
+ "request": "When I read an `outline`, `mode: replace` does not tell me whether I am looking at a view, a table or a `SELECT ... INTO`, and I have to open the file to find out. Please add a line `statement: <words>` right after the `id:` line, and with `--json` a field `statement` beside `id` that holds the same text, as `\"statement\": \"ALTER VIEW\"`. The words are the statement's first word in capitals, an opening parenthesis being no word, and a comment neither; after `CREATE` or `ALTER`, add, after one space and in capitals too, the next word that is none of `OR`, `REPLACE` and `ALTER`. So `create or alter view dbo.v as ...` gives `statement: CREATE VIEW`, `alter view dbo.v as ...` gives `statement: ALTER VIEW`, `create or replace temp table t as ...` gives `statement: CREATE TEMP`, `insert into f select ...` gives `statement: INSERT`, `with k as (...) insert into f ...` gives `statement: WITH`, and `(select a into g from s)` gives `statement: SELECT`. For a view that SSMS wraps in its existence check, I want the words of the view's own statement, not `EXEC`: `statement: CREATE VIEW` where the string that it runs starts with `CREATE VIEW`, with `--json` too. Nothing else in the outline changes, and the other commands and the answers to requests stay as they are, to the letter.",
+ "stood": "The rule stood already, but only inside the private method `Script::skip` in `src/write/script.rs`. That method read the statement's `Words`, reported dynamic SQL as not read through `Script::dynamic`, and otherwise worked out the keyword inline: the first word past any `(`, `-` for a quoted name or a string, and after `CREATE`, `ALTER` or `DROP` the next word that is none of `OR`, `REPLACE`, `ALTER`, `UNIQUE`, `CLUSTERED` and `NONCLUSTERED`. It used the result only as the key of the counts in `Skipped`, which `graph` and the other commands print as `skipped` and `skipped_by`. `Words` in `src/engine/words.rs` already gave each token's word in capitals (`Words::word`), and `Write::sql` already held the write's own text, which for SSMS's existence check is the inner statement.",
+ "spare": false
+}

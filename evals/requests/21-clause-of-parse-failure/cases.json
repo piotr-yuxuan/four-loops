@@ -1,0 +1,172 @@
+[
+ {
+  "name": "the line ends with the clause, that which starts where the reading stops too",
+  "files": {
+   "load.sql": "create view v as\nselect a\nfrom s\nwhere a = 1 and > 2;\ncreate view w as\nselect a\nfrom s join t on\nwhere a = 1;\n"
+  },
+  "args": [
+   "graph",
+   "--dialect",
+   "duckdb",
+   "load.sql"
+  ],
+  "has": [
+   "refused: load.sql:1:1 Unexpected token: Gt, at 4:17, in WHERE 4:1\n",
+   "refused: load.sql:5:1 Unexpected token: Where, at 8:1, in WHERE 8:1\n"
+  ]
+ },
+ {
+  "name": "the innermost of nested clauses, and the one around a subquery that is closed",
+  "files": {
+   "load.sql": "create view v as\nselect a from s\nwhere a in (\n  select b from t\n  where b = 1 and > 2);\ncreate view w as\nselect a from s\nwhere a in (\n  select b from t\n  where b = 1) and > 2;\ncreate view x as\nwith c as (\n  select b from t\n  where b > > 1)\nselect b from c;\n"
+  },
+  "args": [
+   "graph",
+   "--dialect",
+   "duckdb",
+   "load.sql"
+  ],
+  "has": [
+   "refused: load.sql:1:1 Unexpected token: Gt, at 5:19, in WHERE 5:3\n",
+   "refused: load.sql:6:1 Unexpected token: Gt, at 10:20, in WHERE 8:1\n",
+   "refused: load.sql:11:1 Unexpected token: Gt, at 14:13, in WHERE 14:3\n"
+  ]
+ },
+ {
+  "name": "clauses of two words are given whole, from their first character",
+  "files": {
+   "load.sql": "create view v as\nselect a from s\n  left join > 2;\ncreate view w as\nselect a from s\n  group by > 2;\ncreate view x as\nselect a from s\n  order by > 2;\n"
+  },
+  "args": [
+   "graph",
+   "--dialect",
+   "duckdb",
+   "load.sql"
+  ],
+  "has": [
+   "at 3:13, in LEFT JOIN 3:3\n",
+   "at 6:12, in GROUP BY 6:3\n",
+   "at 9:12, in ORDER BY 9:3\n"
+  ]
+ },
+ {
+  "name": "a word of a clause in a string, a comment, a quoted name or a function's parentheses opens none",
+  "files": {
+   "load.sql": "create view v as\nselect a from s\nwhere a = 'group by' /* having */ and \"order by\" = 1 and extract(year from d) = = 2;\n"
+  },
+  "args": [
+   "graph",
+   "--dialect",
+   "duckdb",
+   "load.sql"
+  ],
+  "has": [
+   ", in WHERE 3:1\n"
+  ],
+  "lacks": [
+   "in GROUP BY",
+   "in HAVING",
+   "in ORDER BY",
+   "in FROM"
+  ]
+ },
+ {
+  "name": "no clause, or a refusal that is not about parsing, leaves the line as it is",
+  "files": {
+   "load.sql": "create table q (a int,, b int);\ncreate table r (a int, a int);\n"
+  },
+  "args": [
+   "graph",
+   "--dialect",
+   "duckdb",
+   "load.sql"
+  ],
+  "is": "refused: load.sql:1:1 Expected identifier, got \"Comma\", at 1:23\nrefused: load.sql:2:1 the relation r declares a twice\nskipped: 0"
+ },
+ {
+  "name": "graph gives the clause in JSON, and null without one",
+  "files": {
+   "load.sql": "create table s (a int);\ncreate view w as select a from s;\ncreate view v as\nselect a\nfrom s\nwhere a = 1 and > 2;\ncreate table q (a int,, b int);\ncreate table r (a int, a int);\n"
+  },
+  "args": [
+   "graph",
+   "--dialect",
+   "duckdb",
+   "--json",
+   "load.sql"
+  ],
+  "has": [
+   "\"clause\":{\"keyword\":\"WHERE\",\"place\":\"6:1\"},\"detail\":\"Unexpected token: Gt, at 6:17\"",
+   "\"clause\":null,\"detail\":\"Expected identifier, got \\\"Comma\\\", at 7:23\"",
+   "\"clause\":null,\"detail\":\"the relation r declares a twice\""
+  ]
+ },
+ {
+  "name": "trace gives the clause in JSON",
+  "files": {
+   "load.sql": "create table s (a int);\ncreate view w as select a from s;\ncreate view v as\nselect a\nfrom s\nwhere a = 1 and > 2;\ncreate table q (a int,, b int);\n"
+  },
+  "args": [
+   "trace",
+   "--dialect",
+   "duckdb",
+   "--json",
+   "w.a",
+   "load.sql"
+  ],
+  "has": [
+   "\"clause\":{\"keyword\":\"WHERE\",\"place\":\"6:1\"},\"detail\":\"Unexpected token: Gt, at 6:17\",\"place\":\"load.sql:3:1\"}",
+   "\"clause\":null,\"detail\":\"Expected identifier, got \\\"Comma\\\", at 7:23\",\"place\":\"load.sql:7:1\"}"
+  ]
+ },
+ {
+  "name": "uses gives the clause in JSON",
+  "files": {
+   "load.sql": "create table s (a int);\ncreate view w as select a from s;\ncreate view v as\nselect a\nfrom s\nwhere a = 1 and > 2;\ncreate table q (a int,, b int);\n"
+  },
+  "args": [
+   "uses",
+   "--dialect",
+   "duckdb",
+   "--json",
+   "s.a",
+   "load.sql"
+  ],
+  "has": [
+   "\"clause\":{\"keyword\":\"WHERE\",\"place\":\"6:1\"},\"detail\":\"Unexpected token: Gt, at 6:17\",\"place\":\"load.sql:3:1\"}",
+   "\"clause\":null,\"detail\":\"Expected identifier, got \\\"Comma\\\", at 7:23\",\"place\":\"load.sql:7:1\"}"
+  ]
+ },
+ {
+  "name": "lineage gives the clause in JSON",
+  "files": {
+   "load.sql": "create table s (a int);\ncreate view w as select a from s;\ncreate view v as\nselect a\nfrom s\nwhere a = 1 and > 2;\ncreate table q (a int,, b int);\n"
+  },
+  "args": [
+   "lineage",
+   "--dialect",
+   "duckdb",
+   "--json",
+   "load.sql"
+  ],
+  "has": [
+   "\"clause\":{\"keyword\":\"WHERE\",\"place\":\"6:1\"},\"detail\":\"Unexpected token: Gt, at 6:17\",\"place\":\"load.sql:3:1\"}",
+   "\"clause\":null,\"detail\":\"Expected identifier, got \\\"Comma\\\", at 7:23\",\"place\":\"load.sql:7:1\"}"
+  ]
+ },
+ {
+  "name": "the CSV has the same headings and the same detail",
+  "files": {
+   "load.sql": "create view v as\nselect a\nfrom s\nwhere a = 1 and > 2;\n"
+  },
+  "args": [
+   "graph",
+   "--dialect",
+   "duckdb",
+   "--format",
+   "csv",
+   "load.sql"
+  ],
+  "is": "item,id,target,reads,kind,place,detail,relation,writes,relations,keyword,count,value\nfinding,,,,refused,load.sql:1:1,\"Unexpected token: Gt, at 4:17\",,,,,,\nskipped,,,,,,,,,,,,0"
+ }
+]

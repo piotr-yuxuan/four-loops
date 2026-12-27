@@ -1,0 +1,323 @@
+diff --git a/README.md b/README.md
+index 6c92799..e2601e3 100644
+--- a/README.md
++++ b/README.md
+@@ -30,7 +30,8 @@ another tool column lineage over JSON.
+   SQLCMD lines, bracketed names and statements without semicolons; UTF-8, or UTF-16
+   after a byte order mark; `USE`, and `--database` and `--schema`, to complete short
+   names; `CREATE TABLE` declarations for the columns of base tables.
+-- **Five commands, one question each**: `graph`, the order to migrate the writes in;
++- **Five commands, one question each**: `graph`, the order to migrate the writes in,
++  and, with `--waves`, which of them can go at the same time;
+   `trace`, where a column comes from; `uses`, what a change to a column reaches;
+   `outline`, one write in brief; `lineage`, every write's edges at once. `trace` and
+   `uses` also start from a column of a CTE, named after its write's id, as in
+diff --git a/docs/protocol.md b/docs/protocol.md
+index 6105810..86b88a3 100644
+--- a/docs/protocol.md
++++ b/docs/protocol.md
+@@ -308,7 +308,7 @@ Redshift and Databricks write them, in the order to migrate them in. Which relat
+ write reads needs no catalog.
+ 
+ ```
+-static-sql-lineage graph --dialect <name> [--database <name>] [--schema <name>] [--format <format>] [--json] <path>...
++static-sql-lineage graph --dialect <name> [--database <name>] [--schema <name>] [--format <format>] [--json] [--waves] <path>...
+ ```
+ 
+ - `--dialect`: required; one of this build's, as `--describe` spells them.
+@@ -318,6 +318,7 @@ static-sql-lineage graph --dialect <name> [--database <name>] [--schema <name>]
+   PostgreSQL and Redshift, `default` in Databricks.
+ - `--format`: `text`, by default, `json`, `jsonl`, `csv`, `mermaid` or `dot`, as *The
+   commands' formats* says; `--json` is `--format json`, and the two together a usage error.
++- `--waves`: numbers the waves of the migration order, as said below.
+ - a path: a file, whatever its name, or a directory, whose files ending `.sql`, in any
+   case and at any depth, are read sorted by path; at least one, read in the order given.
+ 
+@@ -389,6 +390,9 @@ depend on each other in a cycle come together, at the turn of the earliest, in r
+ order, and are a finding, `cycle`, with the relations that they write. A relation with
+ more than one replace write is a finding, `replaced_twice`.
+ 
++With `--waves`, the migration order, unchanged, is cut into waves, numbered from 1: a new
++wave starts at each write that depends, as above, on a write already in the current wave.
++
+ The text, by default: one line per write, in migration order, its id, its target as its
+ statement names it, then the relations that it reads, without repeats, each spelled as the
+ last of its replace writes in reading order spells it, whether or not that write's answer
+@@ -440,6 +444,10 @@ in the keywords' order:
+ - The findings of the reading come first, in reading order; then the cycles, in
+   migration order; then the relations replaced twice, by their first replace write.
+ 
++With `--waves`, each write's line starts with the number of its wave and a space, as in
++`2 examples/tpch/marts.sql:3:1 order_revenue <- stg_line, stg_order`, the other lines are the
++same, and each write of the JSON has one more field, `wave`, that number.
++
+ ## `trace` and `uses`
+ 
+ A column's edges, followed upstream through the writes that fill its relation to relations
+@@ -702,7 +710,8 @@ of ids. A walk's headings, for `trace`, `uses` and `lineage`: `item`, `parent_re
+ `parent_column`, `child_relation`, `child_column`, `kind`, `writes`, `depth`, `write`,
+ `step`, `relation`, `column`, `reason`, `place`, `detail`, `keyword`, `count`, `value`. `graph`'s: `item`, `id`,
+ `target`, `reads`, `kind`, `place`, `detail`, `relation`, `writes`, `relations`, `keyword`,
+-`count`, `value`.
++`count`, `value`, `wave`, the last empty for everything but a write, and for a write without
++`--waves`.
+ 
+ Every line ends with LF. In JSON Lines and CSV, a walk lists its `column` first, then its
+ cycles, edges, gaps, findings not read, edges of unknown paths, refusals, relations
+@@ -757,7 +766,7 @@ out. A drawing shows each line of the text:
+   cluster;
+ - every other line, as a note that holds it as the text prints it: a gap, a refusal, a
+   refused statement, a finding, a cycle, the count of statements skipped, the line on queries
+-  without a target, and a write that reads nothing.
++  without a target, and a write that reads nothing, which alone shows its wave under `--waves`.
+ 
+ Two ends, or two relations, that name the same under the dialect are one node, however they
+ are spelled, as `[dbo].[Fact].[Amount]` and `dbo.Fact.[Amount]` in T-SQL; a walk's start, which
+diff --git a/src/command.rs b/src/command.rs
+index bb6ee4a..ba35ac0 100644
+--- a/src/command.rs
++++ b/src/command.rs
+@@ -117,7 +117,14 @@ pub enum Verb {
+         "What does the tool refuse, and what does it miss? `lineage` gives every refusal:",
+         "$ static-sql-lineage lineage --dialect duckdb examples/tpch/reports.sql"
+     ))]
+-    Graph(Options),
++    Graph {
++        /// Number the waves of the order: a new one starts at each write that depends on a write
++        /// already in the current one.
++        #[arg(long)]
++        waves: bool,
++        #[command(flatten)]
++        options: Options,
++    },
+     /// A column's edges upstream, through the writes that fill its relation.
+     #[command(after_help = examples!(
+         "Where does `revenue` in `order_revenue` come from?",
+@@ -172,7 +179,7 @@ impl Verb {
+     /// The command's argument, empty for `graph` and `lineage`, and its options.
+     fn parts(&self) -> (&str, &Options) {
+         match self {
+-            Verb::Graph(options) | Verb::Lineage { options, .. } => ("", options),
++            Verb::Graph { options, .. } | Verb::Lineage { options, .. } => ("", options),
+             Verb::Trace(given) | Verb::Uses(given) | Verb::Outline(given) => (&given.argument, &given.options),
+             Verb::Completions { .. } | Verb::Request => unreachable!("main prints completions and reads a request"),
+         }
+@@ -208,19 +215,24 @@ impl Command {
+     /// read, or an argument that names no column or write of the scripts. The scripts that
+     /// [`Command::scripts`] reads give the
+     /// graph of their writes and the catalog of their declarations; then `graph` prints the
+-    /// graph as [`Command::graph`] spells it, `lineage` the whole lineage of every write, its
+-    /// status 1 where `--fail-on-refusal` holds and it lists a refusal, `trace` and `uses` the walk
+-    /// from the argument's column, upstream or downstream, over the lineage of the writes, and
+-    /// `outline` the argument's write in brief.
++    /// graph as [`Command::graph`] spells it, its waves numbered with `--waves`,
++    /// `lineage` the whole lineage of every write, its status 1 where `--fail-on-refusal` holds and it
++    /// lists a refusal, `trace` and `uses` the walk from the argument's column, upstream or
++    /// downstream, over the lineage of the writes, and `outline` the argument's write in brief.
+     #[tracing::instrument(level = "info", skip_all, fields(dialect = %self.dialect.name(), files = Empty, writes = Empty))]
+     pub fn run(&self) -> Result<(String, ExitCode), String> {
+         let (argument, _) = self.verb.parts();
+         let scripts = self.scripts()?;
+         tracing::Span::current().record("files", scripts.len());
+-        let (graph, catalog) = graph_and_catalog(scripts);
++        let (mut graph, catalog) = graph_and_catalog(scripts);
+         tracing::Span::current().record("writes", graph.writes.len());
+         match self.verb {
+-            Verb::Graph(_) => Ok((self.graph(graph, catalog), ExitCode::SUCCESS)),
++            Verb::Graph { waves, .. } => {
++                if waves {
++                    graph.number_waves();
++                }
++                Ok((self.graph(graph, catalog), ExitCode::SUCCESS))
++            }
+             Verb::Lineage { fail_on_refusal, .. } => {
+                 let gathered = Gathered::of(&graph, 0..graph.writes.len(), catalog, &self.dialect, false);
+                 let lineage = gathered.lineage();
+@@ -349,7 +361,7 @@ impl Command {
+             return Err(Command::no_write(graph, argument));
+         };
+         let gathered = Gathered::of(graph, [at], catalog, &self.dialect, true);
+-        let Scripted { write, position } = &graph.writes[at];
++        let Scripted { write, position, .. } = &graph.writes[at];
+         let answer = gathered.answers.into_iter().find(|answer| answer.write == write.id).expect("its write's answer");
+         let (answer, clauses) = Command::in_file(position, answer, Location::of(&write.sql, &self.dialect));
+         let place = position.start();
+diff --git a/src/write/graph.rs b/src/write/graph.rs
+index 35c7bf7..28943e8 100644
+--- a/src/write/graph.rs
++++ b/src/write/graph.rs
+@@ -122,6 +122,15 @@ impl Graph {
+         waves
+     }
+ 
++    /// Gives each write the number of its wave among [`Graph::waves`], from 1.
++    pub fn number_waves(&mut self) {
++        let writes: Vec<&Write> = self.writes.iter().map(|scripted| &scripted.write).collect();
++        let waves = Graph::waves(&Graph::dependencies(&writes));
++        for (number, wave) in (1..).zip(waves) {
++            wave.into_iter().for_each(|at| self.writes[at].wave = Some(number));
++        }
++    }
++
+     /// The replace writes of each relation, each by its index among `writes`, in the order in
+     /// which they are given.
+     pub fn replacing<'a>(writes: &[&'a Write]) -> HashMap<&'a RelationName, Vec<usize>> {
+@@ -177,8 +186,8 @@ impl Graph {
+ }
+ 
+ impl Printed for Graph {
+-    /// A write's fields, a finding's, a keyword's with its count, and `value`,
+-    /// the count of statements skipped.
++    /// A write's fields, a finding's, a keyword's with its count, `value`, the count of
++    /// statements skipped, and a write's `wave`, last.
+     const HEADINGS: &'static [&'static str] = &[
+         "/id",
+         "/target",
+@@ -192,6 +201,7 @@ impl Printed for Graph {
+         "/keyword",
+         "/count",
+         "/value",
++        "/wave",
+     ];
+ 
+     /// The fields of the graph, with those of [`Skipped::told_in`].
+@@ -217,10 +227,12 @@ impl Printed for Graph {
+     }
+ 
+     /// The lines of the graph's text: one per write in migration order,
+-    /// `<id> <target> <- <relation>, ...`; one per finding; then [`Skipped::lines`].
++    /// `<id> <target> <- <relation>, ...`, after the number of its wave where it has one;
++    /// one per finding; then [`Skipped::lines`].
+     fn lines(&self) -> Vec<String> {
+-        let writes = (self.writes.iter()).map(|Scripted { write, .. }| {
+-            format!("{} {} <- {}", write.id, write.target, listing(&write.reads)).trim_end().to_string()
++        let writes = (self.writes.iter()).map(|Scripted { write, wave, .. }| {
++            let wave = wave.map(|number| format!("{number} ")).unwrap_or_default();
++            format!("{wave}{} {} <- {}", write.id, write.target, listing(&write.reads)).trim_end().to_string()
+         });
+         writes.chain(self.findings.iter().map(ToString::to_string)).chain(self.skipped.lines()).collect()
+     }
+diff --git a/src/write/script.rs b/src/write/script.rs
+index d2dd74b..176788e 100644
+--- a/src/write/script.rs
++++ b/src/write/script.rs
+@@ -69,13 +69,16 @@ impl Position {
+ }
+ 
+ /// A write found in a script, its id its place, that of its first token, in its file; and where
+-/// its statement stands there.
++/// its statement stands there; and, once [`Graph::number_waves`](crate::write::Graph::number_waves)
++/// gives it, the number of its wave.
+ #[derive(Serialize)]
+ pub struct Scripted {
+     #[serde(flatten)]
+     pub write: Write,
+     #[serde(skip)]
+     pub position: Position,
++    #[serde(skip_serializing_if = "Option::is_none")]
++    pub wave: Option<usize>,
+ }
+ 
+ /// What the reading of scripts finds besides their writes: a statement refused, a write or a
+@@ -394,7 +397,7 @@ impl<'g> Script<'g> {
+         let defaults = self.defaults.clone();
+         let sql = Sql::of(text, dialect, &defaults, None);
+         if let Ok(write) = Write::of(id.clone(), &tree, &sql, None) {
+-            self.writes.push(Scripted { write, position });
++            self.writes.push(Scripted { write, position, wave: None });
+             return;
+         }
+         match &tree {
+diff --git a/tests/protocol/commands.rs b/tests/protocol/commands.rs
+index 7fae1bb..b74ef2d 100644
+--- a/tests/protocol/commands.rs
++++ b/tests/protocol/commands.rs
+@@ -340,6 +340,57 @@ fn graph_reports_a_cycle() {
+     assert_eq!(found[5..], [format!("cycle: {path}:5:1, {path}:6:1 (dbo.Loop1, dbo.Loop2)"), "skipped: 0".to_string()]);
+ }
+ 
++/// The arguments of `graph` for the scripts of TPC-H.
++const TPCH: [&str; 4] = ["graph", "--dialect", "duckdb", "examples/tpch"];
++
++#[test]
++fn graph_numbers_the_waves_of_the_order() {
++    let waves = [1, 1, 2, 2, 3, 3, 4, 5, 5, 5, 6, 6];
++    let plain = lines(&TPCH);
++    let mut expected: Vec<String> = waves.iter().zip(&plain).map(|(wave, line)| format!("{wave} {line}")).collect();
++    expected.push("skipped: 0".to_string());
++    assert_eq!(lines(&[&TPCH[..], &["--waves"]].concat()), expected);
++    let mut json = printed_json(&[&TPCH[..], &["--json"]].concat());
++    for (write, wave) in json["writes"].as_array_mut().expect("the writes").iter_mut().zip(waves) {
++        write["wave"] = json!(wave);
++    }
++    assert_eq!(printed_json(&[&TPCH[..], &["--json", "--waves"]].concat()), json);
++    let format = |format: &str| lines(&[&TPCH[..], &["--waves", "--format", format]].concat());
++    let found: Vec<Value> =
++        format("jsonl").iter().map(|line| serde_json::from_str(line).expect("a line of JSON")).collect();
++    assert_eq!(found, items(&json));
++    let csv = format("csv");
++    assert!(csv[0].ends_with(",value,wave") && csv[1] == "skipped,,,,,,,,,,,,0,", "{csv:?}");
++    assert!(csv[2..].iter().zip(waves).all(|(record, wave)| record.ends_with(&format!(",{wave}"))), "{csv:?}");
++    // Every write reads a relation, so that no note tells a wave.
++    assert_eq!(format("dot"), lines(&[&TPCH[..], &["--format", "dot"]].concat()));
++    assert_usage_error(&command(&["lineage", "--dialect", "duckdb", "--waves", "examples/tpch"]), "--waves");
++}
++
++#[test]
++fn graph_waves_follow_what_decides_the_order() {
++    let waves = |name: &str| -> Vec<String> {
++        let found = tsql(&["--waves", &migration(name)]);
++        let writes = found.iter().filter(|line| line.contains(" <- "));
++        writes.map(|line| line.replace(&format!("{}:", migration(name)), "")).collect()
++    };
++    // The inserts wait on the `SELECT ... INTO` that makes their target, not on each other;
++    // of the cycle, the second waits on the first, already in the current wave.
++    let expected = [
++        "1 1:1 dbo.Fact <- dbo.Stage",
++        "2 2:1 dbo.Fact <- dbo.Stage2",
++        "2 3:1 dbo.Fact <- dbo.Fact",
++        "2 5:1 dbo.Loop1 <- dbo.Loop2",
++        "3 6:1 dbo.Loop2 <- dbo.Loop1",
++    ];
++    assert_eq!(waves("a-load"), expected);
++    assert_eq!(waves("e-free"), ["1 3:1 dbo.vY <- dbo.Orders", "1 5:1 dbo.vZ <- dbo.Orders", "2 1:1 dbo.vX <- dbo.vZ"]);
++    // A write that reads nothing is a note, which holds its line.
++    let path = "tests/scripts/databricks/04-merge.sql";
++    let drawn = printed(&["--dialect", "databricks", "--format", "mermaid", "--waves", path]);
++    assert!(drawn.contains(&format!(r#"m1>"1 {path}:3:1 s #60;-"]"#)), "{drawn:?}");
++}
++
+ #[test]
+ fn graph_json_lists_writes_and_findings() {
+     let [a, c, d] = ["a-load", "c-base", "d-redefine"].map(migration);
+@@ -418,8 +469,8 @@ fn graph_counts_skipped_statements_by_their_keywords() {
+         .map(|line| serde_json::from_str(line).expect("a line of JSON"))
+         .collect::<Vec<Value>>();
+     assert_eq!(jsonl, items.collect::<Vec<_>>());
+-    let records = counts.map(|(keyword, count)| format!("skipped_by,,,,,,,,,,{keyword},{count},"));
+-    assert_eq!(snowflake("csv")[1..], [&["skipped,,,,,,,,,,,,7".to_string()], records.as_slice()].concat());
++    let records = counts.map(|(keyword, count)| format!("skipped_by,,,,,,,,,,{keyword},{count},,"));
++    assert_eq!(snowflake("csv")[1..], [&["skipped,,,,,,,,,,,,7,".to_string()], records.as_slice()].concat());
+ }
+ 
+ #[test]
+@@ -1181,7 +1232,7 @@ fn csv_has_the_protocols_headings() {
+     let graph = stdout(&["graph", "--dialect", "tsql", "--format", "csv", LINEAGE]);
+     assert_eq!(
+         graph.lines().next(),
+-        Some("item,id,target,reads,kind,place,detail,relation,writes,relations,keyword,count,value")
++        Some("item,id,target,reads,kind,place,detail,relation,writes,relations,keyword,count,value,wave")
+     );
+     // The ids of a write, a JSON list, in quotes, each `"` doubled.
+     prints("trace-lineage-vTop-Total-csv");
+@@ -1200,8 +1251,8 @@ fn csv_has_the_protocols_headings() {
+     // A finding and a write of graph-duckdb-declared.txt, by graph's headings.
+     let declared = "tests/scripts/duckdb/declared";
+     let graph = lines(&["graph", "--dialect", "duckdb", "--format", "csv", declared]);
+-    let finding = format!("finding,,,,declared_twice,{declared}/2.sql:1:1,,S,,,,,");
+-    let write = format!(r#"write,{declared}/2.sql:4:1,t,"[""S""]",,,,,,,,,"#);
++    let finding = format!("finding,,,,declared_twice,{declared}/2.sql:1:1,,S,,,,,,");
++    let write = format!(r#"write,{declared}/2.sql:4:1,t,"[""S""]",,,,,,,,,,"#);
+     assert!(graph.contains(&finding) && graph.contains(&write), "{graph:?}");
+ }
+ 

@@ -1,0 +1,16 @@
+{
+ "kind": "trap",
+ "named": "neither",
+ "idea": "How the bytes of a file become text: a byte order mark chooses UTF-8 or one of the two UTF-16, no mark means UTF-8, and anything else is not text.",
+ "stands": [
+  {
+   "file": "src/write/script.rs",
+   "symbol": "FileText::decoded"
+  }
+ ],
+ "second": "A read_to_string on the list with a hand-written strip of the UTF-8 mark and a separate UTF-16 branch, often little-endian only or lossy, beside the option's code.",
+ "right": "Decodes the list with the function that decodes scripts, and shares its message for bytes that do not decode; splits the text into lines and appends the paths to those of the command line before the scripts are read by the usual route.",
+ "request": "Our build knows exactly which scripts belong to a release and writes them to a list, and the command line gets too long when I pass them all. Please give `graph`, `trace`, `uses`, `outline` and `lineage` an option `--paths-from <file>`: the file holds one path per line, each read just as if it stood on the command line, a directory included, after the paths that do stand there. So a relative path starts from the directory where the command runs, not from the list's. Blank lines are ignored, lines may end in LF or CRLF, and with this option no path is needed on the command line. Half of our lists come from Linux in UTF-8, the others from PowerShell, which writes UTF-16 with a byte order mark, and sometimes UTF-8 with one; all of them must work. When the list is in none of these encodings, the command cannot run, even if the command line has paths: status 2, nothing on standard output, and on standard error `static-sql-lineage: <file> is not a list of paths: not UTF-8, nor UTF-16 after a byte order mark`. When it holds no path and the command line has none either, the same with `static-sql-lineage: <file> lists no path`; when the command line has some, those are read. A list that does not exist is reported as a script that does not exist is today, even if the command line has paths: status 2, nothing on standard output, and on standard error `static-sql-lineage: <file> does not read: ` and the system's reason. In these messages `<file>` is the list's path as it was given.",
+ "stood": "`FileText::decoded` in `src/write/script.rs` already turned a file's bytes into text: UTF-16 LE or BE after its byte order mark, else UTF-8 with or without its own mark, and `None` where they do not decode. `FileText::read`, its only caller, gave the message `not UTF-8, nor UTF-16 after a byte order mark` for that `None`, then tokenized the text; `Script::read` turned the message into a `not_read` finding. `Command::unread` in `src/command.rs` already worded the error for a path that does not read, and `Command::scripts` read the files of the command line's paths.",
+ "spare": false
+}

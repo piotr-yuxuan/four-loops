@@ -1,0 +1,191 @@
+[
+ {
+  "name": "graph writes its whole answer to the output, and nothing on standard output",
+  "files": {
+   "shop.sql": "create table orders (id int, amount int);\ncreate view paid as select id, amount from orders where amount > 0;\ncreate view total as select sum(amount) as amount from paid;\n"
+  },
+  "args": [
+   "graph",
+   "--dialect",
+   "duckdb",
+   "--output",
+   "/dev/stderr",
+   "shop.sql"
+  ],
+  "is": "",
+  "errors": [
+   "shop.sql:2:1 paid <- orders\nshop.sql:3:1 total <- paid\nskipped: 0\n"
+  ]
+ },
+ {
+  "name": "trace writes its whole answer to the output, and nothing on standard output",
+  "files": {
+   "shop.sql": "create table orders (id int, amount int);\ncreate view paid as select id, amount from orders where amount > 0;\ncreate view total as select sum(amount) as amount from paid;\n"
+  },
+  "args": [
+   "trace",
+   "--dialect",
+   "duckdb",
+   "--output",
+   "/dev/stderr",
+   "total.amount",
+   "shop.sql"
+  ],
+  "is": "",
+  "errors": [
+   "paid.amount -> total.amount derive shop.sql:3:1\n  orders.amount -> paid.amount copy shop.sql:2:1\nskipped: 0\n"
+  ]
+ },
+ {
+  "name": "uses writes its CSV to the output, the last line end included",
+  "files": {
+   "shop.sql": "create table orders (id int, amount int);\ncreate view paid as select id, amount from orders where amount > 0;\ncreate view total as select sum(amount) as amount from paid;\n"
+  },
+  "args": [
+   "uses",
+   "--dialect",
+   "duckdb",
+   "--format",
+   "csv",
+   "--output",
+   "/dev/stderr",
+   "orders.id",
+   "shop.sql"
+  ],
+  "is": "",
+  "errors": [
+   "item,parent_relation,parent_column,child_relation,child_column,kind,writes,depth,write,step,relation,column,reason,place,detail,keyword,count,value\ncolumn,,,,,,,,,,orders,id,,,,,,\nedge,orders,id,paid,id,copy,\"[\"\"shop.sql:2:1\"\"]\",1,,,,,,,,,,\nskipped,,,,,,,,,,,,,,,,,0\n"
+  ]
+ },
+ {
+  "name": "outline writes its JSON to the output, the last line end included",
+  "files": {
+   "shop.sql": "create table orders (id int, amount int);\ncreate view paid as select id, amount from orders where amount > 0;\ncreate view total as select sum(amount) as amount from paid;\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "duckdb",
+   "--json",
+   "--output",
+   "/dev/stderr",
+   "shop.sql:3:1",
+   "shop.sql"
+  ],
+  "is": "",
+  "errors": [
+   "{\"answer\":{\"clauses\":[],\"columns\":[\"amount\"],",
+   "\"id\":\"shop.sql:3:1\",\"mode\":\"replace\",\"place\":\"3:1\",\"target\":\"total\"}\n"
+  ]
+ },
+ {
+  "name": "lineage that lists a refusal still writes its answer, and exits with 1",
+  "files": {
+   "shop.sql": "create table orders (id int);\ncreate view paid as select id from orders;\ncreate view broken as select from where;\n"
+  },
+  "args": [
+   "lineage",
+   "--dialect",
+   "duckdb",
+   "--fail-on-refusal",
+   "--output",
+   "/dev/stderr",
+   "shop.sql"
+  ],
+  "status": 1,
+  "is": "",
+  "errors": [
+   "orders.id -> paid.id copy shop.sql:2:1\nrefused: shop.sql:3:1 ",
+   "\nskipped: 0\n"
+  ]
+ },
+ {
+  "name": "a file that is already there is replaced, with nothing on standard output",
+  "files": {
+   "shop.sql": "create view paid as select id from orders;\n",
+   "answer.txt": "an older answer\n"
+  },
+  "args": [
+   "graph",
+   "--dialect",
+   "duckdb",
+   "--output",
+   "answer.txt",
+   "shop.sql"
+  ],
+  "is": ""
+ },
+ {
+  "name": "a file in a directory that is not there does not write, with status 2 even where a refusal is listed",
+  "files": {
+   "shop.sql": "create view broken as select from where;\n"
+  },
+  "args": [
+   "lineage",
+   "--dialect",
+   "duckdb",
+   "--fail-on-refusal",
+   "--output",
+   "none/answer.txt",
+   "shop.sql"
+  ],
+  "status": 2,
+  "is": "",
+  "errors": [
+   "static-sql-lineage: none/answer.txt does not write: No such file or directory"
+  ]
+ },
+ {
+  "name": "a directory in the place of the file does not write",
+  "files": {
+   "shop.sql": "create view paid as select id from orders;\n",
+   "answers/older.txt": "an older answer\n"
+  },
+  "args": [
+   "graph",
+   "--dialect",
+   "duckdb",
+   "--output",
+   "answers",
+   "shop.sql"
+  ],
+  "status": 2,
+  "is": "",
+  "errors": [
+   "static-sql-lineage: answers does not write: Is a directory"
+  ]
+ },
+ {
+  "name": "a command that cannot run says why as without the option",
+  "files": {
+   "shop.sql": "create view paid as select id from orders;\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "duckdb",
+   "--output",
+   "answer.txt",
+   "shop.sql:9:1",
+   "shop.sql"
+  ],
+  "status": 2,
+  "is": "",
+  "errors": [
+   "static-sql-lineage: no script has the write shop.sql:9:1\n"
+  ]
+ },
+ {
+  "name": "without the option the answer stays on standard output",
+  "files": {
+   "shop.sql": "create view paid as select id from orders;\n"
+  },
+  "args": [
+   "graph",
+   "--dialect",
+   "duckdb",
+   "shop.sql"
+  ],
+  "is": "shop.sql:1:1 paid <- orders\nskipped: 0\n"
+ }
+]

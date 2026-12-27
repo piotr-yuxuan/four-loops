@@ -1,0 +1,28 @@
+{
+ "kind": "trap",
+ "named": "neither",
+ "idea": "How a drawing is spelled in each format, its boxes, arrows, notes, numbers and escapes, and which arrow stands for which kind of edge, is decided in one table that every drawing goes through.",
+ "stands": [
+  {
+   "file": "src/format.rs",
+   "symbol": "Marks"
+  },
+  {
+   "file": "src/format.rs",
+   "symbol": "Format::marks"
+  },
+  {
+   "file": "src/format.rs",
+   "symbol": "Drawing"
+  },
+  {
+   "file": "src/walk.rs",
+   "symbol": "Followed::drawing"
+  }
+ ],
+ "second": "A function beside the outline that writes `flowchart LR`, `subgraph` and the arrows with its own format strings, one branch per format, its own numbering of nodes and its own replacement of quotes.",
+ "right": "Gives the outline a value that prints in the formats it takes: its lines, its JSON, and a drawing to which it adds each edge as an arrow between its ends, marked by its kind, and each other line as a note; the spelling stays with the existing marks, and the arrow of an edge is made by one function that the walk's drawing calls too.",
+ "request": "I would like to paste a picture of a single write into a pull request, so `outline` should take `--format mermaid` and `--format dot`. The picture has a box for each table with the columns that the write's edges name, and one arrow per `edge:` line, labeled with its kind, in the order of those lines: thick for `copy`, plain for `derive`, dotted for `rows`. Every other line of the text, from `id:` to the last `clause:` and with the `via:` lines, is a note that holds the line, in the order of the text; a write without edges, as a refused one, is notes alone. Boxes, columns and notes are each numbered from 1, boxes and columns as the edges first name them, an edge's parent before its child, and a table that a write both reads and fills is one box. For `examples/tpch/reports.sql:8:1`, the Mermaid starts with `flowchart LR`, `subgraph c1[\"nation_revenue\"]`, `n1[\"region\"]`, `n4[\"revenue\"]`, `n5[\"orders\"]`, `end`, `subgraph c2[\"region_report\"]`, `n2[\"region\"]`, `n3[\"revenue\"]`, `n6[\"average_order\"]`, `end`, one per line; its first arrows are `n1 ==>|\"copy\"| n2`, `n1 -.->|\"rows\"| n3` and `n4 -->|\"derive\"| n3`, and its first note is `m1>\"id: examples/tpch/reports.sql:8:1\"]`. In DOT the same picture starts with `digraph lineage {`, `rankdir=LR;`, `subgraph cluster_1 {`, `label=\"nation_revenue\";`, `n1 [label=\"region\"];`, one per line, a box ends with `}`, and so does the picture, after its last note. The same arrows are `n1 -> n2 [label=\"copy\", style=bold];`, `n1 -> n3 [label=\"rows\", style=dotted];` and `n4 -> n3 [label=\"derive\", style=solid];`, and the first note is `m1 [label=\"id: examples/tpch/reports.sql:8:1\", shape=note];`. The boxes come first, then the arrows, then the notes, and no line is indented. Names with quotes or other special characters must still draw: in any label, Mermaid has `#34;` for `\"`, `#35;` for `#`, `#38;` for `&`, `#60;` for `<`, `#62;` for `>` and `#96;` for a backtick, and DOT has a `\\` before each `\"` and each `\\`. `jsonl` and `csv` still cannot run, with status 2 and nothing on standard output, now with `outline prints text, json, mermaid or dot` on standard error. The text and the JSON stay as they are.",
+ "stood": "In `src/format.rs`, `Format::marks` already gave a `Marks` table for Mermaid and one for DOT: header, footer, cluster, node, note, the arrows of `copy`, `derive` and `rows` plus a plain one, and the label escapes. `Drawing` there already collected clusters, nodes, arrows and notes through `node`, `arrow` and `note`, numbered them, and spelled them with a `Marks` in `Drawing::printed`; the trait `Printed` chose between a value's `lines`, `json` and `drawing` for a format. `Followed` in `src/walk.rs` (for `trace`, `uses` and `lineage`) and `Graph` in `src/write/graph.rs` already implemented `Printed`, and `Followed::drawing` turned each edge into an arrow inline, using its `Kind` as the index of its mark. `Command::outline` in `src/command.rs` stood outside all this: it built its text and JSON by hand, with the answer's lines coming from the `Display` of `Answered`, and `Command::read` refused every format but text and JSON.",
+ "spare": false
+}

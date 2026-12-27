@@ -1,0 +1,285 @@
+diff --git a/README.md b/README.md
+index 6c92799..9f8f879 100644
+--- a/README.md
++++ b/README.md
+@@ -39,7 +39,8 @@ another tool column lineage over JSON.
+   a write that does not parse is refused; dynamic SQL, or a file that is not text, is
+   `not_read`; any other statement is counted as skipped; and `graph` tells each cycle of
+   writes. With `--fail-on-refusal`, `lineage` exits with status 1 where something is
+-  refused.
++  refused; with `--fail-on-unknown`, `trace`, `uses` and `lineage` do where the answer
++  says anything that may hide an edge.
+ - **Output for people and for programs**: short text by default; JSON, JSON Lines or
+   CSV with `--format`; or a drawing, in Mermaid, which GitHub draws, or in DOT, for
+   Graphviz. `outline` prints text or JSON only.
+diff --git a/docs/protocol.md b/docs/protocol.md
+index 6105810..f979da7 100644
+--- a/docs/protocol.md
++++ b/docs/protocol.md
+@@ -22,6 +22,7 @@ or refusal, in the terms that the protocol leads to.
+ | `static-sql-lineage outline`, its options, a write's id and paths | 0 | the write in brief, as text or JSON | nothing |
+ | `static-sql-lineage lineage`, its options and paths | 0 | the lineage of every write, with every gap and refusal, as text, JSON, JSON Lines, CSV, Mermaid or DOT | nothing |
+ | the same, with `--fail-on-refusal`, a refusal listed | 1 | the same | nothing |
++| `trace`, `uses` or `lineage`, with `--fail-on-unknown`, the answer saying anything that may hide an edge | 1 | the same | nothing |
+ | any of these commands, unable to run | 2 | nothing | one line, naming the reason |
+ | any other argument | 2 | nothing | a usage error |
+ 
+@@ -509,6 +510,11 @@ columns of its relation unknown, or a step's column that no path of its write ha
+ has no such step`, `the paths of <n> of its edges are unknown`, and `the step lacks the
+ column, or the column reaches no column of the target`.
+ 
++With `--fail-on-unknown`, the status is 1 when the walk says any of this: a gap, a refusal,
++edges of unknown paths, a finding not read, a relation replaced twice, or a count of
++statements skipped above 0. It is 0 otherwise: a cycle alone hides no edge. Standard output
++is the same.
++
+ The text, by default: one line per edge, in the walk's order, indented by two spaces for
+ each depth after the first, `<parent> -> <child> <kind> <id>, ...`, each end as
+ `<relation>.<column>`, with the ids of its writes; then one line per gap and per refusal of
+@@ -558,7 +564,7 @@ write with their number, `[{"write": "views.sql:3:1", "count": 2}]`, or nothing:
+ ## `lineage`
+ 
+ ```
+-static-sql-lineage lineage --dialect <name> [--database <name>] [--schema <name>] [--format <format>] [--json] [--fail-on-refusal] <path>...
++static-sql-lineage lineage --dialect <name> [--database <name>] [--schema <name>] [--format <format>] [--json] [--fail-on-refusal] [--fail-on-unknown] <path>...
+ ```
+ 
+ Every write of the scripts is answered, in migration order, as `trace` answers a write.
+@@ -570,7 +576,8 @@ place and detail; every finding not read; every relation replaced twice; every c
+ columns; and the count of the statements skipped. Its text and JSON are a
+ walk's, its JSON's `column` `null`. A refusal is an element of `refusals`: an answer's
+ refusal or a script's refused statement. With `--fail-on-refusal`, the status is 1 when it
+-lists one, and standard output is the same.
++lists one, and standard output is the same. `--fail-on-unknown` is `trace`'s, and may be
++given with it: the status is then 1 when either asks for it.
+ 
+ Its edges come in this order: the children in the order of their first edge, the answers in
+ migration order and each answer's edges in its own order; each child's edges in that same
+diff --git a/src/command.rs b/src/command.rs
+index bb6ee4a..cfdb488 100644
+--- a/src/command.rs
++++ b/src/command.rs
+@@ -96,6 +96,18 @@ pub struct Argument {
+     options: Options,
+ }
+ 
++/// What `trace` and `uses` take: whether an answer that may miss an edge fails, a column, the
++/// options and the paths.
++#[derive(Args)]
++pub struct Walking {
++    /// Exit with status 1 when the answer says anything that may hide an edge: a gap, a refusal,
++    /// unknown paths, text not read, a relation replaced twice or a statement skipped.
++    #[arg(long)]
++    fail_on_unknown: bool,
++    #[command(flatten)]
++    given: Argument,
++}
++
+ /// The end of a command's help: its examples, each a question and, on the next line, the
+ /// command that answers it, both indented, run from the root of a clone of the repository.
+ macro_rules! examples {
+@@ -125,7 +137,7 @@ pub enum Verb {
+         "Where does `AverageOrder` in the T-SQL view `dbo.vRegionReport` come from?",
+         "$ static-sql-lineage trace --dialect tsql dbo.vRegionReport.AverageOrder examples/legacy-estate"
+     ))]
+-    Trace(Argument),
++    Trace(Walking),
+     /// A column's edges downstream, through the writes that read it.
+     #[command(after_help = examples!(
+         "What would a change to `l_discount` in `lineitem` reach?",
+@@ -133,7 +145,7 @@ pub enum Verb {
+         "What would a change to `Amount` in the T-SQL table `dbo.Sales` reach?",
+         "$ static-sql-lineage uses --dialect tsql dbo.Sales.Amount examples/legacy-estate"
+     ))]
+-    Uses(Argument),
++    Uses(Walking),
+     /// One write in brief, by its id as `graph` prints it.
+     #[command(mut_args(|arg| if arg.get_id() == "argument" { arg.value_name("ID") } else { arg }))]
+     #[command(after_help = examples!(
+@@ -155,6 +167,10 @@ pub enum Verb {
+         /// statement.
+         #[arg(long)]
+         fail_on_refusal: bool,
++        /// Exit with status 1 when it says anything that may hide an edge: a gap, a refusal, text
++        /// not read, a relation replaced twice or a statement skipped.
++        #[arg(long)]
++        fail_on_unknown: bool,
+         #[command(flatten)]
+         options: Options,
+     },
+@@ -173,7 +189,9 @@ impl Verb {
+     fn parts(&self) -> (&str, &Options) {
+         match self {
+             Verb::Graph(options) | Verb::Lineage { options, .. } => ("", options),
+-            Verb::Trace(given) | Verb::Uses(given) | Verb::Outline(given) => (&given.argument, &given.options),
++            Verb::Trace(Walking { given, .. }) | Verb::Uses(Walking { given, .. }) | Verb::Outline(given) => {
++                (&given.argument, &given.options)
++            }
+             Verb::Completions { .. } | Verb::Request => unreachable!("main prints completions and reads a request"),
+         }
+     }
+@@ -211,7 +229,8 @@ impl Command {
+     /// graph as [`Command::graph`] spells it, `lineage` the whole lineage of every write, its
+     /// status 1 where `--fail-on-refusal` holds and it lists a refusal, `trace` and `uses` the walk
+     /// from the argument's column, upstream or downstream, over the lineage of the writes, and
+-    /// `outline` the argument's write in brief.
++    /// `outline` the argument's write in brief. The status of the three that walk is 1 too where
++    /// `--fail-on-unknown` holds and the walk may miss an edge.
+     #[tracing::instrument(level = "info", skip_all, fields(dialect = %self.dialect.name(), files = Empty, writes = Empty))]
+     pub fn run(&self) -> Result<(String, ExitCode), String> {
+         let (argument, _) = self.verb.parts();
+@@ -221,15 +240,18 @@ impl Command {
+         tracing::Span::current().record("writes", graph.writes.len());
+         match self.verb {
+             Verb::Graph(_) => Ok((self.graph(graph, catalog), ExitCode::SUCCESS)),
+-            Verb::Lineage { fail_on_refusal, .. } => {
++            Verb::Lineage { fail_on_refusal, fail_on_unknown, .. } => {
+                 let gathered = Gathered::of(&graph, 0..graph.writes.len(), catalog, &self.dialect, false);
+                 let lineage = gathered.lineage();
+                 let whole = Followed { from: Value::Null, walk: lineage.whole(), skipped: &graph.skipped };
+-                let refused = fail_on_refusal && whole.refused();
+-                Ok((whole.printed(self.format), ExitCode::from(u8::from(refused))))
++                let fails = fail_on_refusal && whole.refused() || fail_on_unknown && whole.may_miss();
++                Ok((whole.printed(self.format), ExitCode::from(u8::from(fails))))
+             }
+             Verb::Outline(_) => self.outline(&graph, catalog, argument),
+-            Verb::Trace(_) | Verb::Uses(_) => self.walked(&graph, catalog, argument),
++            Verb::Trace(Walking { fail_on_unknown, .. }) | Verb::Uses(Walking { fail_on_unknown, .. }) => {
++                let (output, may_miss) = self.walked(&graph, catalog, argument)?;
++                Ok((output, ExitCode::from(u8::from(fail_on_unknown && may_miss))))
++            }
+             Verb::Completions { .. } | Verb::Request => unreachable!("main prints completions and reads a request"),
+         }
+     }
+@@ -313,12 +335,12 @@ impl Command {
+         graph.printed(self.format)
+     }
+ 
+-    /// What `trace` or `uses` prints: the walk from `argument`, as [`Start::read`] reads it,
++    /// What `trace` or `uses` prints, and whether it may miss an edge: the walk from `argument`, as [`Start::read`] reads it,
+     /// upstream for `trace`, over the lineage of the writes of `graph` that it needs against
+     /// `catalog`, with paths for a walk from a step. It starts from the writes that fill the
+     /// column's relation, or the step's write's target, and, for `uses`, those that read it
+     /// and every write that reads what one of them fills, transitively.
+-    pub fn walked(&self, graph: &Graph, catalog: Catalog, argument: &str) -> Result<(String, ExitCode), String> {
++    pub fn walked(&self, graph: &Graph, catalog: Catalog, argument: &str) -> Result<(String, bool), String> {
+         let from = Start::read(argument, &graph.writes, &self.dialect, &self.defaults)?;
+         let upstream = matches!(self.verb, Verb::Trace(_));
+         let relation = match &from {
+@@ -335,7 +357,7 @@ impl Command {
+         let origin = gathered.origin(&from, &mut lineage)?;
+         let walk = lineage.walk(&origin, upstream);
+         let followed = Followed { from: json!(from), walk, skipped: &graph.skipped };
+-        Ok((followed.printed(self.format), ExitCode::SUCCESS))
++        Ok((followed.printed(self.format), followed.may_miss()))
+     }
+ 
+     /// The write of `graph` whose id is `argument`, in brief, answered with every write that
+diff --git a/src/walk.rs b/src/walk.rs
+index e6160f1..115d767 100644
+--- a/src/walk.rs
++++ b/src/walk.rs
+@@ -26,6 +26,12 @@ impl Followed<'_> {
+         self.walk.hiding.iter().any(refuses)
+     }
+ 
++    /// Whether the walk says anything that may hide an edge of it: a gap, a refusal, edges of
++    /// unknown paths, a finding or a statement skipped. A cycle hides none.
++    pub fn may_miss(&self) -> bool {
++        !self.walk.hiding.is_empty() || self.skipped.number() > 0
++    }
++
+     /// The findings of `kind` as JSON, each as `graph` gives it, less its kind.
+     pub fn found(&self, kind: &str) -> Vec<Value> {
+         let found = self.walk.hiding.iter().filter_map(|hiding| {
+diff --git a/src/write/script.rs b/src/write/script.rs
+index d2dd74b..f909cce 100644
+--- a/src/write/script.rs
++++ b/src/write/script.rs
+@@ -126,11 +126,16 @@ impl Skipped {
+         }
+     }
+ 
++    /// How many there are.
++    pub fn number(&self) -> usize {
++        self.counts.values().sum()
++    }
++
+     /// `value`, a command's JSON object, with the fields that these statements give it: `skipped`,
+     /// their number, and `skipped_by`, each keyword with its count.
+     pub fn told_in(&self, mut value: Value) -> Value {
+         let by = self.counts.iter().map(|(keyword, count)| json!({"keyword": keyword, "count": count}));
+-        value["skipped"] = json!(self.counts.values().sum::<usize>());
++        value["skipped"] = json!(self.number());
+         value["skipped_by"] = by.collect();
+         value
+     }
+@@ -141,7 +146,7 @@ impl Skipped {
+     pub fn lines(&self) -> Vec<String> {
+         let listed = listing(self.counts.iter().map(|(keyword, count)| format!("{keyword} {count}")));
+         let listed = (!listed.is_empty()).then_some(format!(" ({listed})")).unwrap_or_default();
+-        let skipped = format!("skipped: {}{listed}", self.counts.values().sum::<usize>());
++        let skipped = format!("skipped: {}{listed}", self.number());
+         let queries: usize = QUERIES.iter().filter_map(|keyword| self.counts.get(*keyword)).sum();
+         let advice = format!("queries without a target: {queries}; create view <target> as <query> makes each a write");
+         std::iter::once(skipped).chain((queries > 0).then_some(advice)).collect()
+diff --git a/tests/protocol/commands.rs b/tests/protocol/commands.rs
+index 7fae1bb..0b556ea 100644
+--- a/tests/protocol/commands.rs
++++ b/tests/protocol/commands.rs
+@@ -1261,6 +1261,55 @@ fn lineage_fails_on_refusal_on_request() {
+     }
+ }
+ 
++#[test]
++fn walks_fail_on_what_may_hide_an_edge_on_request() {
++    let tables = "create table s (a int); create table u (a int);\n";
++    let twice = "create view v as select a from s;\ncreate or replace view v as select a from u;\n";
++    let cycle = "create table x (a int); create table y (a int);\n\
++                 insert into x select a from y;\ninsert into y select a from x;\n";
++    let paths = "create table a (k int, x int); create table b (k int);\n\
++                 create view v as with c as (select k as m, x from a join b using (k)) select m, x from c;\n";
++    let gap = "create view w as select nope from s;\n";
++    let step = format!("{}:2:1/c.x", scratch("unknown-paths.sql", paths));
++    let cases = [
++        ("unknown-whole.sql", format!("{tables}create view v as select a from s;\n"), "s.a", [0, 0, 0]),
++        ("unknown-cycle.sql", cycle.to_string(), "x.a", [0, 0, 0]),
++        // Upstream, neither the gap of a write that fills no relation on the way nor a relation
++        // off the way counts.
++        ("unknown-gap.sql", format!("{tables}{gap}"), "s.a", [0, 1, 1]),
++        ("unknown-twice.sql", format!("{tables}{twice}"), "s.a", [0, 1, 1]),
++        ("unknown-refused.sql", format!("{tables}create view v as select from from s;\n"), "s.a", [1, 1, 1]),
++        ("unknown-skipped.sql", format!("{tables}drop table z;\n"), "s.a", [1, 1, 1]),
++        // The whole lineage tells no path.
++        ("unknown-paths.sql", paths.to_string(), step.as_str(), [1, 1, 0]),
++    ];
++    for (name, sql, from, statuses) in cases {
++        let path = scratch(name, &sql);
++        for (verb, status) in ["trace", "uses", "lineage"].into_iter().zip(statuses) {
++            for format in ["text", "json", "jsonl", "csv", "mermaid", "dot"] {
++                let mut arguments = vec![verb, "--dialect", "postgresql", "--format", format];
++                arguments.extend((verb != "lineage").then_some(from));
++                arguments.push(&path);
++                let plain = command(&arguments);
++                arguments.push("--fail-on-unknown");
++                let asked = command(&arguments);
++                let codes = (plain.status.code(), asked.status.code());
++                assert_eq!(codes, (Some(0), Some(status)), "{verb} {name} {format}");
++                assert_eq!((&asked.stdout, &*asked.stderr), (&plain.stdout, &b""[..]), "{verb} {name} {format}");
++            }
++        }
++    }
++    // Text not read is no refusal: with both options, either is enough.
++    let path = "tests/scripts/tsql/24-dynamic-writer.sql";
++    for (options, status) in
++        [(&["--fail-on-refusal"][..], 0), (&["--fail-on-unknown"], 1), (&["--fail-on-refusal", "--fail-on-unknown"], 1)]
++    {
++        let output = command(&[&["lineage", "--dialect", "tsql", path], options].concat());
++        assert_eq!(output.status.code(), Some(status), "{options:?}");
++    }
++    assert_eq!(command(&["uses", "--dialect", "tsql", "--fail-on-unknown", "dbo.O.Nope", path]).status.code(), Some(2));
++}
++
+ #[test]
+ fn uses_reports_the_scripts_refused_writes() {
+     // `dbo.Bad` reads `dbo.O` but does not parse, and takes the views after it with it: no edge

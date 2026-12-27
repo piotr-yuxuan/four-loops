@@ -1,0 +1,260 @@
+diff --git a/README.md b/README.md
+index 6c92799..90642d9 100644
+--- a/README.md
++++ b/README.md
+@@ -28,8 +28,9 @@ another tool column lineage over JSON.
+   Snowflake, T-SQL, DuckDB, PostgreSQL, Redshift and Databricks.
+ - **Scripts as they are written**: folders of `.sql` files; T-SQL's `GO` batches,
+   SQLCMD lines, bracketed names and statements without semicolons; UTF-8, or UTF-16
+-  after a byte order mark; `USE`, and `--database` and `--schema`, to complete short
+-  names; `CREATE TABLE` declarations for the columns of base tables.
++  after a byte order mark; `USE`, PostgreSQL's and Redshift's `SET search_path`,
++  and `--database` and `--schema`, to complete short names; `CREATE TABLE` declarations
++  for the columns of base tables.
+ - **Five commands, one question each**: `graph`, the order to migrate the writes in;
+   `trace`, where a column comes from; `uses`, what a change to a column reaches;
+   `outline`, one write in brief; `lineage`, every write's edges at once. `trace` and
+diff --git a/docs/protocol.md b/docs/protocol.md
+index 6105810..9e8efac 100644
+--- a/docs/protocol.md
++++ b/docs/protocol.md
+@@ -348,8 +348,12 @@ Each file is a script, read in order:
+   `USE [DATABASE] <db>`, `USE <db>.<schema>` and `USE SCHEMA [<db>.]<schema>`, DuckDB's
+   `USE`; Databricks's `USE [SCHEMA] [<catalog>.]<schema>` and `USE DATABASE <schema>`,
+   which set the schema, and `USE CATALOG <catalog>`, which sets the database and the
+-  schema `default`; a database without a schema takes the usual one. PostgreSQL's and
+-  Redshift's `SET search_path` is skipped.
++  schema `default`; a database without a schema takes the usual one.
++- In PostgreSQL and Redshift, `SET [SESSION | LOCAL] search_path {TO | =} <schema>, ...` sets
++  the schema until the next one or the end of its file, and keeps the database: the first
++  schema of its list but `"$user"`; the others are ignored. It is not counted as skipped. One
++  whose first schema but `"$user"` is not a plain or double-quoted name, as `DEFAULT` or
++  `'core'`, or that lists none, changes nothing and is skipped.
+ - Dynamic SQL is the `EXEC` of a string or a variable in parentheses, `sp_executesql`, in
+   any database and under any schema, and `EXECUTE IMMEDIATE`. SSMS's existence check, the
+   `EXEC` of `sp_executesql` with `@statement` a national string that parses as one
+diff --git a/src/dialect/mod.rs b/src/dialect/mod.rs
+index 90d123e..ef26715 100644
+--- a/src/dialect/mod.rs
++++ b/src/dialect/mod.rs
+@@ -225,6 +225,11 @@ impl Grammar for Dialect {
+         self.rules().batches
+     }
+ 
++    /// Whether `SET search_path` sets the schema that completes a name: PostgreSQL's and Redshift's.
++    fn search_path(&self) -> bool {
++        matches!(self, Dialect::Postgresql | Dialect::Redshift)
++    }
++
+     /// Whether the columns of a pivot and of an unpivot are told: Snowflake's, whose documentation
+     /// says how it names and orders them.
+     fn pivots(&self) -> bool {
+diff --git a/src/engine/grammar.rs b/src/engine/grammar.rs
+index ad615cd..809a4d7 100644
+--- a/src/engine/grammar.rs
++++ b/src/engine/grammar.rs
+@@ -56,6 +56,9 @@ pub trait Grammar: Sync {
+     /// Whether a script holds batches, and statements that need no `;` between them.
+     fn batches(&self) -> bool;
+ 
++    /// Whether `SET search_path` sets the schema that completes a name.
++    fn search_path(&self) -> bool;
++
+     /// Whether the columns of a pivot and of an unpivot are told.
+     fn pivots(&self) -> bool;
+ 
+diff --git a/src/write/script.rs b/src/write/script.rs
+index d2dd74b..8d17081 100644
+--- a/src/write/script.rs
++++ b/src/write/script.rs
+@@ -7,7 +7,7 @@ use std::fmt;
+ use std::ops::Range;
+ use std::sync::Arc;
+ 
+-use polyglot_sql::expressions::{CreateTable, ExecuteStatement, Expression, Literal, TableConstraint, Use};
++use polyglot_sql::expressions::{CreateTable, ExecuteStatement, Expression, Literal, TableConstraint, Use, UseKind};
+ use polyglot_sql::{Token, TokenType};
+ use serde::Serialize;
+ use serde_json::{Value, json};
+@@ -110,9 +110,9 @@ impl fmt::Display for Finding {
+     }
+ }
+ 
+-/// The statements of scripts that are neither a write, a declaration nor a `USE`, and are not
+-/// told as findings: how many there are under each keyword, as [`Script::skip`] gives it, the
+-/// keywords in their byte order.
++/// The statements of scripts that are neither a write, a declaration, a `USE` nor a `SET
++/// search_path` that sets a schema, and are not told as findings: how many there are under each
++/// keyword, as [`Script::skip`] gives it, the keywords in their byte order.
+ #[derive(Default)]
+ pub struct Skipped {
+     counts: BTreeMap<String, usize>,
+@@ -286,9 +286,9 @@ pub struct Script<'g> {
+ 
+ impl<'g> Script<'g> {
+     /// The script that `bytes`, the file at `path`, hold under `dialect`, its names
+-    /// completed by `defaults` until a `USE` changes them, read against an empty catalog,
+-    /// since nothing that it keeps of a write depends on one. A file that does not decode or
+-    /// tokenize is not read.
++    /// completed by `defaults` until a `USE` or a `SET search_path` changes them, read against an
++    /// empty catalog, since nothing that it keeps of a write depends on one. A file that does not
++    /// decode or tokenize is not read.
+     pub fn read(path: &str, bytes: &[u8], dialect: &'g dyn Grammar, defaults: Vec<Name>) -> Script<'g> {
+         let mut script = Script {
+             writes: Vec::new(),
+@@ -334,11 +334,16 @@ impl<'g> Script<'g> {
+         }
+     }
+ 
+-    /// Reads `parsed`, the parse of `text`, a statement of the script at `position`, as
++    /// Reads `parsed`, the parse of `text`, a statement of the script at `position`: a `SET
++    /// search_path`, whether or not it parses, as [`Script::after_search_path`] does; any other as
+     /// [`Script::parsed`] reads its tree. One that does not parse is refused, reported when its
+     /// first words make it a write, the target that it replaces, if any, kept, or a declaration,
+     /// a `CREATE TABLE` with no `AS`.
+     fn statement(&mut self, parsed: Result<Expression, polyglot_sql::Error>, text: &str, position: Position) {
++        if let Some(defaults) = self.after_search_path(text) {
++            self.defaults = defaults;
++            return;
++        }
+         let detail = match parsed {
+             Ok(tree) => return self.parsed(tree, text, position),
+             Err(error) => position.stopped(error),
+@@ -445,6 +450,42 @@ impl<'g> Script<'g> {
+         self.dialect.after_use(&self.defaults, used.kind, &parts)
+     }
+ 
++    /// The defaults after `text`, where it is a `SET search_path`, with or without `SESSION` or
++    /// `LOCAL`, in a dialect that has it: those after a `USE` of the first schema that it lists past
++    /// `"$user"`. None for any other statement, and where that schema is not one name, plain or
++    /// double-quoted, as `DEFAULT` and a string are not.
++    pub fn after_search_path(&self, text: &str) -> Option<Vec<Name>> {
++        if !self.dialect.search_path() {
++            return None;
++        }
++        let words = Words::read(text, self.dialect);
++        let path = 1 + usize::from(["SESSION", "LOCAL"].contains(&words.word(1)));
++        let set = words.follow(0, &["SET"]) && words.follow(path, &["SEARCH_PATH"]);
++        if !set || !["TO", "="].contains(&words.word(path + 1)) {
++            return None;
++        }
++        let spelled = |token: &Token| -> String {
++            text.chars().skip(token.span.start).take(token.span.end - token.span.start).collect()
++        };
++        let user = self.dialect.name_spelled("\"$user\"").ok()?;
++        let is_user = |schema: &[Token]| match schema {
++            [token] if token.token_type == TokenType::QuotedIdentifier => {
++                self.dialect.name_spelled(&spelled(token)).is_ok_and(|name| name == user)
++            }
++            _ => false,
++        };
++        let mut listed = words.tokens[path + 2..].split(|token| token.token_type == TokenType::Comma);
++        let [schema] = listed.find(|schema| !is_user(schema))? else { return None };
++        let schema = spelled(schema);
++        // The dialect also reads a string as a table's name.
++        let plain =
++            !schema.starts_with('$') && schema.chars().all(|char| char.is_alphanumeric() || "_$".contains(char));
++        if !(schema.starts_with('"') || plain) || schema.eq_ignore_ascii_case("default") {
++            return None;
++        }
++        self.dialect.after_use(&self.defaults, Some(UseKind::Schema), &[schema])
++    }
++
+     /// Whether the statement whose words are `words` runs dynamic SQL: the `EXEC` of a string or a
+     /// variable in parentheses, `EXECUTE IMMEDIATE`, or `sp_executesql`, in any database and under
+     /// any schema, what it returns kept or not, and its `EXEC` left out or not, as T-SQL allows
+diff --git a/tests/protocol/commands.rs b/tests/protocol/commands.rs
+index 7fae1bb..c2d3bd4 100644
+--- a/tests/protocol/commands.rs
++++ b/tests/protocol/commands.rs
+@@ -166,7 +166,8 @@ cases! {
+     // through a pivot.
+     snowflake_a_pivot_reads_its_relation: prints("graph-snowflake-08-pivot");
+     snowflake_a_trace_goes_through_a_pivot: prints("trace-snowflake-08-pivot-w-q1");
+-    // A routine's dollar-quoted body holds `;` and splits nothing; it, `DO` and `SET` are skipped.
++    // A routine's dollar-quoted body holds `;` and splits nothing; it and `DO` are skipped, and
++    // `SET search_path` sets the schema.
+     postgresql_dollar_quotes_split_nothing: prints("graph-postgresql-01-dollar");
+     redshift_dollar_quotes_split_nothing: prints("graph-redshift-01-dollar");
+     databricks_dollar_quotes_split_nothing: prints("graph-databricks-01-dollar");
+@@ -714,6 +715,60 @@ fn a_use_of_more_than_a_database_and_a_schema_sets_nothing() {
+     assert_eq!(lines(&["graph", "--dialect", "snowflake", &path]), expected);
+ }
+ 
++/// What `lineage` prints under `dialect` for a view that reads `orders` after `set`,
++/// `core.orders` declared before it, the script's path left out.
++fn searched(dialect: &str, name: &str, set: &str) -> Vec<String> {
++    let declared = "create table core.orders (id int);";
++    let path = scratch(name, &format!("{declared}\n{set};\ncreate view v as select id from orders;\n"));
++    let printed = lines(&["lineage", "--dialect", dialect, &path]);
++    printed.into_iter().map(|line| line.replace(&path, "")).collect()
++}
++
++#[test]
++fn a_search_path_sets_the_schema_of_short_names() {
++    let sets = [
++        "set search_path to core, public",
++        "SET search_path = CORE",
++        "set session search_path to \"core\"",
++        "set local search_path to core, 'other'",
++        "set search_path to \"$user\", core",
++    ];
++    for dialect in ["postgresql", "redshift"] {
++        for (at, set) in sets.iter().enumerate() {
++            let printed = searched(dialect, &format!("path-{dialect}-{at}.sql"), set);
++            assert_eq!(printed, ["core.orders.id -> v.id copy :3:1", "skipped: 0"], "{dialect}: {set}");
++        }
++    }
++    // A schema alone keeps the database.
++    let path = scratch(
++        "path-database.sql",
++        "create table shop.core.orders (id int); set search_path to core; create view v as select id from orders;",
++    );
++    let printed = lines(&["lineage", "--dialect", "postgresql", "--database", "shop", &path]);
++    assert!(printed[0].starts_with("shop.core.orders.id -> v.id copy ") && printed.len() == 2, "{printed:?}");
++}
++
++#[test]
++fn a_search_path_without_a_name_changes_nothing() {
++    let sets =
++        ["default", "'core'", "\"$user\"", "\"$user\", default, core", "\"$user\", 'core'", "$$core$$", "core.x", "1"];
++    for dialect in ["postgresql", "redshift"] {
++        for (at, listed) in sets.iter().enumerate() {
++            // The schema that an earlier one set stays.
++            let set = format!("set search_path to core; set search_path to {listed}");
++            let printed = searched(dialect, &format!("no-path-{dialect}-{at}.sql"), &set);
++            assert_eq!(printed, ["core.orders.id -> v.id copy :3:1", "skipped: 1 (SET 1)"], "{dialect}: {listed}");
++        }
++    }
++    // Another schema, by its case in PostgreSQL alone; and no such statement in another dialect.
++    let other = "set search_path to \"Core\"";
++    let gap = "gap: :3:1 unknown_relation orders -".to_string();
++    assert!(searched("postgresql", "path-case-postgresql.sql", other).contains(&gap));
++    assert!(!searched("redshift", "path-case-redshift.sql", other).contains(&gap));
++    let duckdb = searched("duckdb", "path-duckdb.sql", "set search_path = core");
++    assert_eq!(duckdb.last().map(String::as_str), Some("skipped: 1 (SET 1)"), "{duckdb:?}");
++}
++
+ #[test]
+ fn a_word_and_a_number_on_a_line_end_no_batch() {
+     // `GO 5` ends a batch, run five times; `TOP 5`, on a line of its own, is a part of its statement.
+diff --git a/tests/scripts/expected/graph-postgresql-01-dollar.txt b/tests/scripts/expected/graph-postgresql-01-dollar.txt
+index 7a51bf0..7b84ad6 100644
+--- a/tests/scripts/expected/graph-postgresql-01-dollar.txt
++++ b/tests/scripts/expected/graph-postgresql-01-dollar.txt
+@@ -1,4 +1,4 @@
+ $ static-sql-lineage graph --dialect postgresql tests/scripts/postgresql/01-dollar.sql
+ tests/scripts/postgresql/01-dollar.sql:10:1 v <- s
+ tests/scripts/postgresql/01-dollar.sql:12:1 w <- v
+-skipped: 3 (CREATE FUNCTION 1, DO 1, SET 1)
++skipped: 2 (CREATE FUNCTION 1, DO 1)
+diff --git a/tests/scripts/expected/graph-redshift-01-dollar.txt b/tests/scripts/expected/graph-redshift-01-dollar.txt
+index 4a9e31c..32145c0 100644
+--- a/tests/scripts/expected/graph-redshift-01-dollar.txt
++++ b/tests/scripts/expected/graph-redshift-01-dollar.txt
+@@ -1,4 +1,4 @@
+ $ static-sql-lineage graph --dialect redshift tests/scripts/redshift/01-dollar.sql
+ tests/scripts/redshift/01-dollar.sql:8:1 v <- s
+ tests/scripts/redshift/01-dollar.sql:10:1 w <- v
+-skipped: 2 (CREATE PROCEDURE 1, SET 1)
++skipped: 1 (CREATE PROCEDURE 1)

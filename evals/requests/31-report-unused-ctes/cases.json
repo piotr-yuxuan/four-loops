@@ -1,0 +1,200 @@
+[
+ {
+  "name": "the owner's example, right after the steps",
+  "files": {
+   "w.sql": "create table m (a int, b int);\ncreate table t (a int, b int);\ncreate view v as with w1 as (select a from m), w2 as (select a from w1), w3 as (select a from w2) select a from w1;\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "duckdb",
+   "w.sql:3:1",
+   "w.sql"
+  ],
+  "has": [
+   "unused: w2 3:48\nunused: w3 3:74\n",
+   "step: cte w3 3:74\nunused: w2 "
+  ],
+  "lacks": [
+   "unused: w1 3:23"
+  ]
+ },
+ {
+  "name": "the owner's example in JSON",
+  "files": {
+   "w.sql": "create table m (a int, b int);\ncreate table t (a int, b int);\ncreate view v as with w1 as (select a from m), w2 as (select a from w1), w3 as (select a from w2) select a from w1;\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "duckdb",
+   "--json",
+   "w.sql:3:1",
+   "w.sql"
+  ],
+  "has": [
+   "\"unused\":[{\"name\":\"w2\",\"place\":\"3:48\"},{\"name\":\"w3\",\"place\":\"3:74\"}]"
+  ],
+  "lacks": []
+ },
+ {
+  "name": "a CTE read in a subquery, a union's branch or another used CTE is used",
+  "files": {
+   "w.sql": "create table m (a int, b int);\ncreate table t (a int, b int);\ncreate view v as\nwith w1 as (select a from m),\nw2 as (select a from m),\nw3 as (select a from m),\nw4 as (select a from w3),\nold as (select a from m)\nselect a from m where a in (select a from m where exists (select 1 from w1))\nunion all select a from w2\nunion all select a from w4;\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "postgresql",
+   "w.sql:3:1",
+   "w.sql"
+  ],
+  "has": [
+   "unused: old 8:1\n"
+  ],
+  "lacks": [
+   "unused: w1 4:6",
+   "unused: w2 5:1",
+   "unused: w3 6:1",
+   "unused: w4 7:1"
+  ]
+ },
+ {
+  "name": "no line where every CTE is used",
+  "files": {
+   "w.sql": "create table m (a int, b int);\ncreate table t (a int, b int);\ncreate view v as with w1 as (select a from m), w2 as (select a from w1) select a from w2;\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "duckdb",
+   "w.sql:3:1",
+   "w.sql"
+  ],
+  "has": [],
+  "lacks": [
+   "unused:"
+  ]
+ },
+ {
+  "name": "names compared as Snowflake does",
+  "files": {
+   "w.sql": "create table m (a int, b int);\ncreate table t (a int, b int);\ncreate view v as with w1 as (select a from m), \"w2\" as (select a from m), \"W3\" as (select a from m) select x.a from W1 x join w3 y on x.a = y.a;\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "snowflake",
+   "w.sql:3:1",
+   "w.sql"
+  ],
+  "has": [
+   "unused: \"w2\" 3:48\n"
+  ],
+  "lacks": [
+   "unused: w1 3:23",
+   "unused: \"W3\" 3:75"
+  ]
+ },
+ {
+  "name": "names compared as T-SQL does",
+  "files": {
+   "w.sql": "create table m (a int, b int);\ncreate table t (a int, b int);\ncreate view v as with [Kept] as (select a from m), [Old] as (select a from m) select a from KEPT;\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "tsql",
+   "w.sql:3:1",
+   "w.sql"
+  ],
+  "has": [
+   "unused: [Old] 3:52\n"
+  ],
+  "lacks": [
+   "unused: [Kept] 3:23"
+  ]
+ },
+ {
+  "name": "any part of an update",
+  "files": {
+   "w.sql": "create table m (a int, b int);\ncreate table t (a int, b int);\nwith w1 as (select a from m), w2 as (select a from m), w3 as (select a from m), old as (select a from m) update t set b = (select max(a) from w1) from w2 where t.a = w2.a and t.b in (select a from w3);\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "postgresql",
+   "w.sql:3:1",
+   "w.sql"
+  ],
+  "has": [
+   "unused: old 3:81\n"
+  ],
+  "lacks": [
+   "unused: w1 3:6",
+   "unused: w2 3:31",
+   "unused: w3 3:56"
+  ]
+ },
+ {
+  "name": "any part of a merge",
+  "files": {
+   "w.sql": "create table m (a int, b int);\ncreate table t (a int, b int);\nwith w1 as (select a from m), w2 as (select a from m), w3 as (select a from m), w4 as (select a from m), old as (select a from m) merge into t using w1 on t.a = w1.a and t.a in (select a from w2) when matched and t.b in (select a from w3) then update set b = (select max(a) from w4) when not matched then insert (a) values (w1.a);\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "snowflake",
+   "w.sql:3:1",
+   "w.sql"
+  ],
+  "has": [
+   "unused: old 3:106\n"
+  ],
+  "lacks": [
+   "unused: w1 3:6",
+   "unused: w2 3:31",
+   "unused: w3 3:56",
+   "unused: w4 3:81"
+  ]
+ },
+ {
+  "name": "the main query's own WITH alone, not one inside",
+  "files": {
+   "w.sql": "create table m (a int, b int);\ncreate table t (a int, b int);\ninsert into t (a) with w1 as (with in1 as (select a from m) select a from m), old as (select a from m) select a from w1 where a in (with in2 as (select a from m) select a from m);\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "duckdb",
+   "w.sql:3:1",
+   "w.sql"
+  ],
+  "has": [
+   "unused: old 3:79\n"
+  ],
+  "lacks": [
+   "unused: w1 3:24",
+   "unused: in1 3:36",
+   "unused: in2 3:138"
+  ]
+ },
+ {
+  "name": "an empty list for a refused write",
+  "files": {
+   "w.sql": "create table m (a int, b int);\ncreate table t (a int, b int);\ncreate view v as with w1 as (select a from m) select a, a + 1 from m;\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "duckdb",
+   "--json",
+   "w.sql:3:1",
+   "w.sql"
+  ],
+  "has": [
+   "\"unused\":[]",
+   "\"reason\":\"unnamed_column\""
+  ]
+ }
+]

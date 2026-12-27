@@ -1,0 +1,20 @@
+{
+ "kind": "trap",
+ "named": "neither",
+ "idea": "How a detail meant for a person is put on one line of a command's text, and how a refusal's reason and detail read there.",
+ "stands": [
+  {
+   "file": "src/shared/text.rs",
+   "symbol": "one_line"
+  },
+  {
+   "file": "src/answer/mod.rs",
+   "symbol": "Refusal"
+  }
+ ],
+ "second": "The lines of a walk get their own format of a reason and a detail, with a `replace('\\n', \" \")` that leaves the indentation of the next line and the carriage returns, beside the display of a refusal that `outline` already prints.",
+ "right": "Prints a write's refusal by the display that it already has, and a gap's detail through the one function that puts details on a line, with the option carried to the printing of the walk; JSON takes the details untouched.",
+ "request": "When `lineage` prints `gap: views.sql:4:1 unattributed_use - -` or `refused: views.sql:9:1 invalid`, I have to run `outline` on each write to learn why. Please add an option `--details` to `trace`, `uses` and `lineage`, and to no other command: given to `graph` or `outline`, it stays a usage error, with status 2. With it, the line of each gap and of each write's refusal ends with a space and the detail that `outline --json` gives for it, as in `gap: views.sql:3:1 unknown_relation missing - unknown to the catalog` and `refused: views.sql:9:1 unnamed_column output column 1 has no name`. Each of these stays one line of text, whatever the SQL that the detail quotes: a line break or any other run of white space in it, even inside a quoted string or a quoted name, prints as one space, so a condition written over two lines gives `gap: views.sql:4:1 unattributed_use - - Filter at root.subqueries[0]: u.note = s.note || 'a b'`. In JSON, JSON Lines and CSV, each gap and each write's refusal gets the field `detail`, there exactly as `outline --json` gives it, line breaks included. In CSV it goes under the heading `detail`, and the line of headings stays the one that the protocol gives. Drawings show the longer lines in their notes, each on one line as in the text. The line of a statement of the scripts that is refused, such as a `create table` that names a column twice, prints the same with `--details` or without. Without `--details`, nothing changes.",
+ "stood": "`one_line` in `src/shared/text.rs` puts a text on one line, each run of white space as one space; `Finding`'s `Display` in `src/write/script.rs` already used it for the details of refused and unread statements. `Refusal`'s `Display` in `src/answer/mod.rs` prints the reason, then the detail through `one_line`, and `outline` prints a refusal by it, while the walk in `src/walk.rs` (`Followed::lines`) printed only `refusal.reason`. `Gap`'s `Display` prints the reason, relation and column without the detail, which `Gap` kept in a private field that only its serialization gave, as in `outline --json`. `Followed` prints the walk of all three commands: `lines` feeds the text and the notes of `drawing`, and `json` feeds JSON, JSON Lines and CSV, whose `HEADINGS` already had `/detail`.",
+ "spare": false
+}

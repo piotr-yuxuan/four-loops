@@ -1,0 +1,163 @@
+[
+ {
+  "name": "a place on a later line of a write, another file having a write there too",
+  "files": {
+   "sql/base.sql": "-- What is sold.\n\ncreate view sold as\nselect id, amount from orders;\n\ncreate view kept as\nselect id from sold;\n\ncreate table orders (id int, amount int);\n",
+   "sql/reports.sql": "-- What is read.\n\ncreate view totals as\nselect id, sum(amount) as total\nfrom sold\ngroup by id;\n\n-- The best of them.\n\n  create view best as\n\n  select id, -- the key\n    total\nfrom totals\nwhere total > 10\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "duckdb",
+   "sql/reports.sql:4:3",
+   "sql"
+  ],
+  "is": "id: sql/reports.sql:3:1\ntarget: totals\nmode: replace\nplace: 3:1\ncolumns: id, total\nedge: sold.id -> totals.id copy\nedge: sold.amount -> totals.total derive\nedge: sold.id -> totals.total rows\nexpression: id 4:8 to 4:9\nexpression: total 4:12 to 4:22\nclause: SELECT 4:1\nclause: FROM 5:1\nclause: GROUP BY 6:1 to 6:11 reads sold.id\n"
+ },
+ {
+  "name": "a blank line inside a write that starts further right",
+  "files": {
+   "sql/base.sql": "-- What is sold.\n\ncreate view sold as\nselect id, amount from orders;\n\ncreate view kept as\nselect id from sold;\n\ncreate table orders (id int, amount int);\n",
+   "sql/reports.sql": "-- What is read.\n\ncreate view totals as\nselect id, sum(amount) as total\nfrom sold\ngroup by id;\n\n-- The best of them.\n\n  create view best as\n\n  select id, -- the key\n    total\nfrom totals\nwhere total > 10\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "duckdb",
+   "sql/reports.sql:11:1",
+   "sql"
+  ],
+  "is": "id: sql/reports.sql:10:3\ntarget: best\nmode: replace\nplace: 10:3\ncolumns: id, total\nedge: totals.id -> best.id copy\nedge: totals.total -> best.id rows\nedge: totals.total -> best.total copy\nexpression: id 12:10 to 12:11\nexpression: total 13:5 to 13:9\nclause: SELECT 12:3\nclause: FROM 14:1\nclause: WHERE 15:1 to 15:16 reads totals.total\n"
+ },
+ {
+  "name": "the last character of a write, as JSON",
+  "files": {
+   "sql/base.sql": "-- What is sold.\n\ncreate view sold as\nselect id, amount from orders;\n\ncreate view kept as\nselect id from sold;\n\ncreate table orders (id int, amount int);\n",
+   "sql/reports.sql": "-- What is read.\n\ncreate view totals as\nselect id, sum(amount) as total\nfrom sold\ngroup by id;\n\n-- The best of them.\n\n  create view best as\n\n  select id, -- the key\n    total\nfrom totals\nwhere total > 10\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "duckdb",
+   "--json",
+   "sql/reports.sql:15:16",
+   "sql"
+  ],
+  "is": "{\"answer\":{\"clauses\":[{\"end\":\"15:16\",\"keyword\":\"WHERE\",\"place\":\"15:1\",\"reads\":[{\"column\":\"total\",\"relation\":\"totals\"}]}],\"columns\":[\"id\",\"total\"],\"edges\":[{\"child\":{\"column\":\"id\",\"relation\":\"best\"},\"kind\":\"copy\",\"parent\":{\"column\":\"id\",\"relation\":\"totals\"},\"paths\":[]},{\"child\":{\"column\":\"id\",\"relation\":\"best\"},\"kind\":\"rows\",\"parent\":{\"column\":\"total\",\"relation\":\"totals\"},\"paths\":[]},{\"child\":{\"column\":\"total\",\"relation\":\"best\"},\"kind\":\"copy\",\"parent\":{\"column\":\"total\",\"relation\":\"totals\"},\"paths\":[]}],\"expressions\":[[\"12:10\",\"12:11\"],[\"13:5\",\"13:9\"]],\"gaps\":[],\"refusal\":null,\"steps\":[],\"write\":\"sql/reports.sql:10:3\"},\"clauses\":[{\"keyword\":\"SELECT\",\"place\":\"12:3\"},{\"keyword\":\"FROM\",\"place\":\"14:1\"},{\"keyword\":\"WHERE\",\"place\":\"15:1\"}],\"id\":\"sql/reports.sql:10:3\",\"mode\":\"replace\",\"place\":\"10:3\",\"target\":\"best\"}\n"
+ },
+ {
+  "name": "a comment between two writes",
+  "files": {
+   "sql/base.sql": "-- What is sold.\n\ncreate view sold as\nselect id, amount from orders;\n\ncreate view kept as\nselect id from sold;\n\ncreate table orders (id int, amount int);\n",
+   "sql/reports.sql": "-- What is read.\n\ncreate view totals as\nselect id, sum(amount) as total\nfrom sold\ngroup by id;\n\n-- The best of them.\n\n  create view best as\n\n  select id, -- the key\n    total\nfrom totals\nwhere total > 10\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "duckdb",
+   "sql/reports.sql:8:4",
+   "sql"
+  ],
+  "status": 2,
+  "is": "",
+  "errors": [
+   "no script has the write sql/reports.sql:8:4"
+  ]
+ },
+ {
+  "name": "the last character of a write after others than ASCII",
+  "files": {
+   "line.sql": "create view v as select 'é😀é😀' as a, id from s;     create view w as select id from t;\ncreate table s (id int);\ncreate table t (id int);\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "duckdb",
+   "line.sql:1:46",
+   "line.sql"
+  ],
+  "is": "id: line.sql:1:1\ntarget: v\nmode: replace\nplace: 1:1\ncolumns: a, id\nedge: s.id -> v.id copy\nexpression: a 1:25 to 1:30\nexpression: id 1:38 to 1:39\nclause: SELECT 1:18\nclause: FROM 1:41\n"
+ },
+ {
+  "name": "the second write of a line, by a place counted in characters",
+  "files": {
+   "line.sql": "create view v as select 'é😀é😀' as a, id from s;     create view w as select id from t;\ncreate table s (id int);\ncreate table t (id int);\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "duckdb",
+   "line.sql:1:55",
+   "line.sql"
+  ],
+  "is": "id: line.sql:1:53\ntarget: w\nmode: replace\nplace: 1:53\ncolumns: id\nedge: t.id -> w.id copy\nexpression: id 1:77 to 1:78\nclause: SELECT 1:70\nclause: FROM 1:80\n"
+ },
+ {
+  "name": "the last character of a statement in a string, past doubled quotes",
+  "files": {
+   "check.sql": "SET ANSI_NULLS ON\nGO\nIF NOT EXISTS (SELECT * FROM sys.views WHERE object_id = OBJECT_ID(N'[dbo].[vOpen]'))\nEXEC dbo.sp_executesql @statement = N'CREATE VIEW [dbo].[vOpen] AS\nSELECT o.[Id] FROM [dbo].[Orders] AS o WHERE o.[A] = ''a'' AND o.[B] = ''b'' AND o.[C] = ''c'' AND o.[D] = o.[E]'\nGO\nCREATE TABLE [dbo].[Orders] ([Id] int, [A] int, [B] int, [C] int, [D] int, [E] int)\nGO\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "tsql",
+   "check.sql:5:112",
+   "check.sql"
+  ],
+  "is": "id: check.sql:4:1\ntarget: [dbo].[vOpen]\nmode: replace\nplace: 4:1\ncolumns: [Id]\nedge: [dbo].[Orders].[A] -> [dbo].[vOpen].[Id] rows\nedge: [dbo].[Orders].[B] -> [dbo].[vOpen].[Id] rows\nedge: [dbo].[Orders].[C] -> [dbo].[vOpen].[Id] rows\nedge: [dbo].[Orders].[D] -> [dbo].[vOpen].[Id] rows\nedge: [dbo].[Orders].[E] -> [dbo].[vOpen].[Id] rows\nedge: [dbo].[Orders].[Id] -> [dbo].[vOpen].[Id] copy\nexpression: [Id] 5:8 to 5:13\nclause: SELECT 5:1\nclause: FROM 5:15\nclause: WHERE 5:40 to 5:112 reads [dbo].[Orders].[A], [dbo].[Orders].[B], [dbo].[Orders].[C], [dbo].[Orders].[D], [dbo].[Orders].[E]\n"
+ },
+ {
+  "name": "the start of a refused statement",
+  "files": {
+   "broken.sql": "create view a as select id from s;\n\ncreate view b as\nselect id from from;\n\ncreate view c as select id from a;\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "duckdb",
+   "broken.sql:3:1",
+   "broken.sql"
+  ],
+  "status": 2,
+  "is": "",
+  "errors": [
+   "static-sql-lineage: refused: broken.sql:3:1 Expected table name or subquery, got From, at 4:16"
+  ]
+ },
+ {
+  "name": "a place further in a refused statement",
+  "files": {
+   "broken.sql": "create view a as select id from s;\n\ncreate view b as\nselect id from from;\n\ncreate view c as select id from a;\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "duckdb",
+   "broken.sql:4:3",
+   "broken.sql"
+  ],
+  "status": 2,
+  "is": "",
+  "errors": [
+   "no script has the write broken.sql:4:3"
+  ]
+ },
+ {
+  "name": "trace still takes a write's start alone",
+  "files": {
+   "step.sql": "create view paid as\nwith p as (select id from s)\nselect id from p;\ncreate table s (id int);\n"
+  },
+  "args": [
+   "trace",
+   "--dialect",
+   "duckdb",
+   "step.sql:2:3/p.id",
+   "step.sql"
+  ],
+  "status": 2,
+  "is": "",
+  "errors": [
+   "static-sql-lineage: \"step.sql:2:3/p\" is not a bare name"
+  ]
+ }
+]

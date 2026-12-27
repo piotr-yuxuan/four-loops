@@ -1,0 +1,24 @@
+{
+ "kind": "trap",
+ "named": "page",
+ "idea": "Which columns a relation has at the moment a write is answered, when lists and several writes give them, and when they count as unknown.",
+ "stands": [
+  {
+   "file": "src/catalog/mod.rs",
+   "symbol": "Catalog"
+  },
+  {
+   "file": "src/catalog/mod.rs",
+   "symbol": "Catalog::define"
+  },
+  {
+   "file": "src/engine/known.rs",
+   "symbol": "Known::get"
+  }
+ ],
+ "second": "A map from relation to columns built for the outline out of the CREATE TABLE statements and the answers' output columns, where the last one wins, which shows columns for a relation whose definitions differ or shows a view its own later columns.",
+ "right": "Asks the catalog that the write is answered against, while it is answered, for each relation that the write reads, keeps the relation's known name and columns with the answer, and prints them in the answer's JSON and text.",
+ "request": "When an edge is missing I want to see at once what the tool believed about the tables that the statement reads. Please add to each answer a field `relations`, one element per relation that the write reads, in the order in which `graph` lists them: `{\"relation\": \"s.orders\", \"columns\": [\"id\", \"amount\"]}`, `relation` before `columns` in the response to a request, with `\"columns\": null` when the tool did not know them. In the text of `outline`, print the same just after `columns:`, before any other line, one line each, `read: s.orders id, amount`, or `read: payments -` when they are unknown. The columns must be those that this very write was answered with. So a table declared twice with different columns shows `-`, a view defined earlier in the scripts shows the columns that its query gives, even if a `CREATE TABLE` lists others, and a view that reads its own name shows the columns of its `CREATE TABLE`, or `-` if there is none. In a cycle, the write that is answered first shows `-` for a view of the cycle that no `CREATE TABLE` lists, even if that view's columns are known afterwards. A relation read by a `*` that nothing describes shows `-` too, even where the `CREATE TABLE` of the write's target gives edges from it. Spell a known relation and its columns as the edges spell them, and an unknown relation as the statement does; the order stays that of `graph`, however they are spelled. A refused write has an empty list, `\"relations\": []`, and no line `read:`.",
+ "stood": "`Catalog` (src/catalog/mod.rs) already decided the idea: `declare` merges the lists of a relation, `define` puts the output columns of its replace writes in their place once all of them are answered, and `untold` keeps to the lists where a replace write does not parse. Its `Known::get` gives a relation's known name and columns only where the statements that count agree, while `Known::named` gives them even where they differ, so it is the wrong one to ask here. `Answered::all` (src/syncs/write_is_answered.rs) answers the writes in migration order, in waves from `Graph::waves`, and calls `Catalog::define` after each wave, so the catalog that `Answered::of` receives is the one that this very write is answered against; `Answered::by_list` answers again against a made-up `Catalog::alone`, which is not what the tool knew. `Write::reads` already held the relations that a write reads, without repeats, in the order in which `graph` lists them and spelled as the statement spells them.",
+ "spare": false
+}

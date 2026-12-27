@@ -1,8 +1,9 @@
-"""The trial: the same requests in three ways, blind readers of what they left, and the rule. README.md, beside this file, says what is decided by it.
+"""The trial: the same requests in three ways, blind readers of what they left, and the rule. RULE.md, beside this file, says what is decided by it, and how.
 
     python3 trials/public/trial.py dry FOLDER REQUEST       a request in its three ways, its answer played by a stand-in for nothing
     python3 trials/public/trial.py pilot FOLDER REQUEST     a request in its three ways, which counts for its cost alone
-    python3 trials/public/trial.py run FOLDER               all that the order asks for, until it is done or something stops it
+    python3 trials/public/trial.py run FOLDER UNTIL         all that the order asks for, until it is done, something stops it, or the clock says
+                                                           UNTIL, such as 06:30
     python3 trials/public/trial.py read FOLDER              two blind readers for each change, a third where they differ
     python3 trials/public/trial.py results FOLDER           writes `results.tsv`, a line for each session
     python3 trials/public/trial.py count [TSV]              every number that is told, from that file alone
@@ -19,6 +20,7 @@ import random
 import re
 import statistics
 import sys
+import time
 from collections import Counter
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from pathlib import Path
@@ -27,11 +29,11 @@ import ground
 from ground import HERE, REQUESTS, WAYS, WORDS, bench, session
 
 COMPARED = (("whole", "nothing"), ("words", "nothing"), ("whole", "words"))
-ROUNDS = (1, 2)
+ROUNDS = (1, 2, 3)
 MONEY, DOLLARS = 300, 4  # that all the closed sessions may cost, those that prepared the trial too, and one session
 FOR_READERS = 25  # of it, kept back while sessions are played
 ALLOWANCE = 0.35  # of the week's, from which nothing new is begun: it stood at 0.10 when the work began
-AT_ONCE = 9
+AT_ONCE = 12
 FIELDS = ("request", "kind", "named", "round", "way", "how", "fulfilled", "word", "readers", "turns", "minutes", "dollars", "tokens_in", "tokens_out",
           "files", "lines", "own_tests", "asks", "checks", "remarks", "record")
 RESULTS = HERE / "results.tsv"
@@ -42,10 +44,10 @@ def requests():
 
 
 def order():
-    """The sessions, three together for each request, in an order that is drawn once: round one of all, round two of those with a trap."""
+    """The sessions, three together for each request, in an order that is drawn once: round one of all, then those with a trap again."""
     told, groups = requests(), []
     for number in ROUNDS:
-        names = [name for name in told if number == 1 or told[name]["kind"] == "trap"]
+        names = [name for name in told if not told[name]["spare"] and (number == 1 or told[name]["kind"] == "trap")]
         random.Random(f"round {number}").shuffle(names)
         groups += [[(name, way, number) for way in WAYS] for name in names]
     return groups
@@ -68,8 +70,10 @@ def play(folder, name, way, place, plan=None):
         ground.shutil.rmtree(left / "target")
 
 
-def halted(folder):
+def halted(folder, until):
     """Why no request may be begun now, if so."""
+    if time.strftime("%H:%M") >= until:
+        return f"it is {until}"
     if (folder / "stop").exists():
         return "the stop file is there"
     if (cost := ground.spent(folder)) + DOLLARS * AT_ONCE + FOR_READERS > MONEY:
@@ -79,11 +83,11 @@ def halted(folder):
     return f"{max(weeks):.0%} of the week's allowance is used" if weeks and max(weeks) >= ALLOWANCE else None
 
 
-def run(folder):
+def run(folder, until):
     at, playing, why = places(folder), {}, None
     waiting = [due for group in order() if (due := [key for key in group if not (at[key] / "tests.txt").exists()])]
     with bench.alone(folder), ThreadPoolExecutor(AT_ONCE) as pool:
-        while playing or waiting and not (why := why or halted(folder)):
+        while playing or waiting and not (why := why or halted(folder, until)):
             while waiting and not why and len(playing) + len(waiting[0]) <= AT_ONCE:
                 playing |= {pool.submit(play, folder, key[0], key[1], at[key]): key for key in waiting.pop(0)}
             for ended in wait(playing, return_when=FIRST_COMPLETED).done:
@@ -262,8 +266,10 @@ def main():
             folder = Path(folder).resolve()
             with ThreadPoolExecutor(len(WAYS)) as pool:
                 list(pool.map(lambda way: play(folder, name, way, folder / "pilots" / f"{name}-{WAYS.index(way)}"), WAYS))
-        case ["run" | "read" | "results" as do, folder]:
-            {"run": run, "read": read, "results": results}[do](Path(folder).resolve())
+        case ["run", folder, until]:
+            run(Path(folder).resolve(), until)
+        case ["read" | "results" as do, folder]:
+            {"read": read, "results": results}[do](Path(folder).resolve())
         case ["count", *more] if len(more) < 2:
             with Path(more[0] if more else RESULTS).open(newline="") as file:
                 count(list(csv.DictReader(file, delimiter="\t")))

@@ -1,5 +1,5 @@
 //! The rule and the runner of hidden cases of the trial on a public project, tried without paying. What they are to do is in
-//! `trials/public/README.md`.
+//! `trials/public/RULE.md`.
 
 mod common;
 

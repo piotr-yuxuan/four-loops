@@ -18,6 +18,9 @@ sys.path.insert(0, str(HERE.parent))
 import bench  # noqa: E402
 import session  # noqa: E402
 
+# As `session.settings` does for a session that is kept: the inner wall holds each command, and one in ten would be refused for want of a permission.
+session.SETTINGS["permissions"]["allow"] = ["Bash"]
+
 COMMIT = "f4e5abb"  # of static-sql-lineage, public: the merge that laid it out by five concepts
 WAYS = ("nothing", "words", "whole")
 CARGO, TOOLS = Path("/var/tmp/cargo"), Path("/var/tmp/tools")  # where a session sees the crates, and a check of the cases its files

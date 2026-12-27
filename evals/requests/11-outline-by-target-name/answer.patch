@@ -1,0 +1,190 @@
+diff --git a/README.md b/README.md
+index 6c92799..d9a0b9c 100644
+--- a/README.md
++++ b/README.md
+@@ -349,7 +349,8 @@ The same edges, walked downstream.
+ 
+ ### What does `region_report` do?
+ 
+-A write is named by the id that `graph` printed.
++A write is named by the id that `graph` printed, or by the table or view that it fills, here
++`region_report`, where no other write fills it.
+ 
+ ```console
+ $ static-sql-lineage outline --dialect duckdb examples/tpch/reports.sql:8:1 examples/tpch
+diff --git a/docs/protocol.md b/docs/protocol.md
+index 6105810..5cbcd39 100644
+--- a/docs/protocol.md
++++ b/docs/protocol.md
+@@ -19,7 +19,7 @@ or refusal, in the terms that the protocol leads to.
+ | `static-sql-lineage completions bash`, `zsh` or `fish` | 0 | the shell's completion script | nothing |
+ | `static-sql-lineage graph`, its options and paths | 0 | the graph of the scripts' writes, as text, JSON, JSON Lines, CSV, Mermaid or DOT | nothing |
+ | `static-sql-lineage trace` or `static-sql-lineage uses`, its options, a column and paths | 0 | the column's edges upstream or downstream, as text, JSON, JSON Lines, CSV, Mermaid or DOT | nothing |
+-| `static-sql-lineage outline`, its options, a write's id and paths | 0 | the write in brief, as text or JSON | nothing |
++| `static-sql-lineage outline`, its options, a write's id or the name of what it fills, and paths | 0 | the write in brief, as text or JSON | nothing |
+ | `static-sql-lineage lineage`, its options and paths | 0 | the lineage of every write, with every gap and refusal, as text, JSON, JSON Lines, CSV, Mermaid or DOT | nothing |
+ | the same, with `--fail-on-refusal`, a refusal listed | 1 | the same | nothing |
+ | any of these commands, unable to run | 2 | nothing | one line, naming the reason |
+@@ -603,9 +603,14 @@ expressions start and end, and the places of its clauses.
+ 
+ ```
+ static-sql-lineage outline --dialect <name> [--database <name>] [--schema <name>] [--format <format>] [--json] <id> <path>...
++static-sql-lineage outline --dialect <name> [--database <name>] [--schema <name>] [--format <format>] [--json] <relation> <path>...
+ ```
+ 
+ - The options and the paths are `graph`'s; `<id>`, a write's id as `graph` prints it.
++- `<relation>`: an argument that is neither the id of a write nor that of a statement that
++  `graph` lists as refused is the name of a table or view, read under the dialect and
++  completed by the defaults, as `trace` reads a relation. It stands for the id of the one
++  write that fills it, and the output is the same.
+ - `--format` takes `text` or `json`; with `jsonl`, `csv`, `mermaid` or `dot`, it cannot run:
+   "outline prints text or json".
+ - The answer is the write's, as `trace` answers it: the write and every write that it
+@@ -633,8 +638,10 @@ static-sql-lineage outline --dialect <name> [--database <name>] [--schema <name>
+ 
+ A usage error, or unable to run, as `graph` is, without its id too; and unable to run, on
+ one line: for the id of a statement that `graph` lists as refused, a write or a
+-declaration, that finding as `graph` prints it, `refused: <place> <detail>`; for any other
+-id that no write of the scripts has, `no script has the write <id>`.
++declaration, that finding as `graph` prints it, `refused: <place> <detail>`; for a
++relation that several writes fill, `several writes fill <relation>: <id>, <id>`, the relation
++as it is given and the ids in the order in which `graph` prints the writes; for any other
++argument, one that is no name among them, `no script has the write <argument>`.
+ 
+ The text, by default: one field per line, then the answer's steps, `step: <kind> <name>
+ <place>`, its edges, `edge: <parent> -> <child> <kind>`, each followed by one line per path,
+diff --git a/src/command.rs b/src/command.rs
+index bb6ee4a..c294069 100644
+--- a/src/command.rs
++++ b/src/command.rs
+@@ -15,6 +15,7 @@ use tracing::field::Empty;
+ 
+ use crate::catalog::Catalog;
+ use crate::dialect::{Defaults, Dialect};
++use crate::engine::grammar::Grammar;
+ use crate::engine::known::Known;
+ use crate::format::{Format, Printed};
+ use crate::shared::name::{Name, RelationName};
+@@ -134,13 +135,16 @@ pub enum Verb {
+         "$ static-sql-lineage uses --dialect tsql dbo.Sales.Amount examples/legacy-estate"
+     ))]
+     Uses(Argument),
+-    /// One write in brief, by its id as `graph` prints it.
+-    #[command(mut_args(|arg| if arg.get_id() == "argument" { arg.value_name("ID") } else { arg }))]
++    /// One write in brief, by its id as `graph` prints it, or by the name of the table or view
++    /// that it alone fills.
++    #[command(mut_args(|arg| if arg.get_id() == "argument" { arg.value_name("ID|RELATION") } else { arg }))]
+     #[command(after_help = examples!(
+         "What does `region_report` do, in brief?",
+         "$ static-sql-lineage outline --dialect duckdb examples/tpch/reports.sql:8:1 examples/tpch",
+         "The same, as JSON for a program:",
+-        "$ static-sql-lineage outline --dialect duckdb --json examples/tpch/reports.sql:8:1 examples/tpch"
++        "$ static-sql-lineage outline --dialect duckdb --json examples/tpch/reports.sql:8:1 examples/tpch",
++        "What does the T-SQL view `dbo.vRegionReport` do, by its name?",
++        "$ static-sql-lineage outline --dialect tsql dbo.vRegionReport examples/legacy-estate"
+     ))]
+     Outline(Argument),
+     /// Every write's edges, as one lineage, with every gap and every refusal of the scripts.
+@@ -338,16 +342,14 @@ impl Command {
+         Ok((followed.printed(self.format), ExitCode::SUCCESS))
+     }
+ 
+-    /// The write of `graph` whose id is `argument`, in brief, answered with every write that
+-    /// it depends on, transitively, against `catalog`: as JSON, or one field per line, then
+-    /// its answer as it displays, each step at its place in the file, then where each output
+-    /// column's expression starts and ends, then the words and the place of each of its
+-    /// clauses, with where it ends and what it reads where the answer lists it, as
+-    /// [`Command::in_file`] places them. Why not: [`Command::no_write`].
++    /// The write of `graph` that `argument` names, as [`Command::write_named`] finds it, in
++    /// brief, answered with every write that it depends on, transitively, against `catalog`: as
++    /// JSON, or one field per line, then its answer as it displays, each step at its place in the
++    /// file, then where each output column's expression starts and ends, then the words and the
++    /// place of each of its clauses, with where it ends and what it reads where the answer lists
++    /// it, as [`Command::in_file`] places them. Why not: as [`Command::write_named`] says.
+     pub fn outline(&self, graph: &Graph, catalog: Catalog, argument: &str) -> Result<(String, ExitCode), String> {
+-        let Some(at) = graph.writes.iter().position(|scripted| scripted.write.id == argument) else {
+-            return Err(Command::no_write(graph, argument));
+-        };
++        let at = self.write_named(graph, argument)?;
+         let gathered = Gathered::of(graph, [at], catalog, &self.dialect, true);
+         let Scripted { write, position } = &graph.writes[at];
+         let answer = gathered.answers.into_iter().find(|answer| answer.write == write.id).expect("its write's answer");
+@@ -393,13 +395,29 @@ impl Command {
+         (answer, location.clauses)
+     }
+ 
+-    /// Why no write of `graph` has the id `argument`: the statement at that place is refused,
+-    /// a write or a declaration, as its finding prints; else no script has that write.
+-    pub fn no_write(graph: &Graph, argument: &str) -> String {
+-        let refused = graph
+-            .findings
+-            .iter()
+-            .find(|finding| matches!(finding, Finding::Refused { place, .. } if place == argument));
+-        refused.map_or(format!("no script has the write {argument}"), ToString::to_string)
++    /// The write of `graph`, by its index, whose id is `argument`; else the one write that fills
++    /// the relation that `argument` names, read under the command's dialect and defaults. Why not:
++    /// the statement at the place `argument` is refused, a write or a declaration, as its finding
++    /// prints; several writes fill that relation, with their ids in migration order; or no script
++    /// has that write.
++    pub fn write_named(&self, graph: &Graph, argument: &str) -> Result<usize, String> {
++        if let Some(at) = graph.writes.iter().position(|scripted| scripted.write.id == argument) {
++            return Ok(at);
++        }
++        let refused = |finding: &&Finding| matches!(finding, Finding::Refused { place, .. } if place == argument);
++        if let Some(finding) = graph.findings.iter().find(refused) {
++            return Err(finding.to_string());
++        }
++        let relation = self.dialect.relation_spelled(argument, &self.defaults).ok();
++        let fills = |at: &usize| relation.as_ref() == Some(&graph.writes[*at].write.target);
++        let filling: Vec<usize> = (0..graph.writes.len()).filter(fills).collect();
++        match filling[..] {
++            [] => Err(format!("no script has the write {argument}")),
++            [at] => Ok(at),
++            _ => {
++                let ids = listing(filling.iter().map(|&at| &graph.writes[at].write.id));
++                Err(format!("several writes fill {argument}: {ids}"))
++            }
++        }
+     }
+ }
+diff --git a/tests/protocol/commands.rs b/tests/protocol/commands.rs
+index 7fae1bb..2153a2b 100644
+--- a/tests/protocol/commands.rs
++++ b/tests/protocol/commands.rs
+@@ -1040,6 +1040,36 @@ fn outline_of_a_refused_statement_prints_its_refusal() {
+     assert_eq!(String::from_utf8_lossy(&output.stderr), format!("static-sql-lineage: no script has the write {id}\n"));
+ }
+ 
++#[test]
++fn outline_finds_a_write_by_what_it_fills() {
++    let outline =
++        |dialect: &str, arguments: &[&str]| command(&[&["outline", "--dialect", dialect], arguments].concat());
++    let says = |output: &Output, message: &str| {
++        assert_refused(output, message);
++        assert_eq!(String::from_utf8_lossy(&output.stderr), format!("static-sql-lineage: {message}\n"));
++    };
++    let estate = "examples/legacy-estate";
++    let id = format!("{estate}/report.sql:1:1");
++    // The output of the write's id, in text and in JSON, whatever quotes and case T-SQL ignores.
++    for format in ["text", "json"] {
++        let expected = stdout(&["outline", "--dialect", "tsql", "--format", format, &id, estate]);
++        for name in [&["dbo.vRegionReport"][..], &["[DBO].[vregionreport]"], &["vRegionReport", "--schema", "dbo"]] {
++            let output = outline("tsql", &[name, &["--format", format, estate]].concat());
++            assert_eq!(String::from_utf8_lossy(&output.stdout), expected, "{name:?}");
++        }
++    }
++    // A name that no default completes, a declared table that no write fills, and no name.
++    for argument in ["vRegionReport", "dbo.OrderLine", "dbo.vRegionReport r", "dbo.", ""] {
++        says(&outline("tsql", &[argument, estate]), &format!("no script has the write {argument}"));
++    }
++    // The ids are in migration order, which is not that of the file.
++    let path = scratch("several-fill.sql", "insert into t select a from s;\ncreate table t as select a from r;\n");
++    says(&outline("duckdb", &["T", &path]), &format!("several writes fill T: {path}:2:1, {path}:1:1"));
++    let path = scratch("orders-by-name.sql", "create view orders as select id from raw;\n");
++    says(&outline("snowflake", &["\"orders\"", &path]), "no script has the write \"orders\"");
++    assert_eq!(walked("outline", "snowflake", "\"ORDERS\"", &[&path])[1], "target: orders");
++}
++
+ #[test]
+ fn outline_gives_clauses_and_expressions() {
+     let found = walked("outline", "tsql", &view(7), &[LINEAGE]);

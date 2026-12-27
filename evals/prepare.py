@@ -125,17 +125,18 @@ def keep(folder):
 
     for each, what, wrong in every(choose(folder, SPARE), tried):
         group = each["kind"], each["named"] != "neither" if each["kind"] == "trap" else None
-        if wrong or not left[group]:
-            print(f"left out: {each['name']} {group}: {wrong or 'its group is full'}")
+        if wrong:
+            print(f"left out: {each['name']} {group}: {wrong}")
             continue
-        left[group] -= 1
+        spare = not left[group]  # its group is full: it may serve as a pilot, and counts for nothing
+        left[group] -= not spare
         place = REQUESTS / each["name"]
         place.mkdir(parents=True, exist_ok=True)
-        about = {key: each[key] for key in ("kind", "named", "idea", "stands", "second", "right")} | {"request": what["request"], "stood": what["stood"]}
+        about = {key: each[key] for key in ("kind", "named", "idea", "stands", "second", "right")} | {"request": what["request"], "stood": what["stood"], "spare": spare}
         (place / "about.json").write_text(json.dumps(about, indent=1, ensure_ascii=False) + "\n")
         (place / "cases.json").write_text(json.dumps(what["cases"], indent=1, ensure_ascii=False) + "\n")
         (place / "answer.patch").write_text(what["answer"])
-        print(f"kept: {each['name']} {group}, {len(what['cases'])} cases")
+        print(f"kept{' to spare' if spare else ''}: {each['name']} {group}, {len(what['cases'])} cases")
     print(f"still wanted: {dict(+left) or 'nothing'}; spent: {ground.spent(folder):.2f} dollars")
 
 

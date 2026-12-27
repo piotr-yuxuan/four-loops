@@ -1,0 +1,268 @@
+diff --git a/README.md b/README.md
+index 6c92799..0403efd 100644
+--- a/README.md
++++ b/README.md
+@@ -162,6 +162,20 @@ what it reads. Each write comes after those it depends on, whatever the files' o
+ `skipped` counts the statements that it does not read, such as stored procedures. A
+ write that does not parse has a line `refused:`, with its place and why.
+ 
++To run only what one report needs, name it with `--for`:
++
++```console
++$ static-sql-lineage graph --dialect duckdb --for region_report examples/tpch
++examples/tpch/staging.sql:3:1 stg_line <- lineitem
++examples/tpch/staging.sql:16:1 stg_order <- orders
++examples/tpch/marts.sql:3:1 order_revenue <- stg_line, stg_order
++examples/tpch/staging.sql:25:1 stg_customer <- customer, nation, region
++examples/tpch/marts.sql:15:1 customer_revenue <- order_revenue, stg_customer
++examples/tpch/reports.sql:3:1 nation_revenue <- customer_revenue
++examples/tpch/reports.sql:8:1 region_report <- nation_revenue
++skipped: 0
++```
++
+ ### Where does `order_revenue.revenue` come from?
+ 
+ ```console
+diff --git a/docs/protocol.md b/docs/protocol.md
+index 6105810..21ab351 100644
+--- a/docs/protocol.md
++++ b/docs/protocol.md
+@@ -308,7 +308,7 @@ Redshift and Databricks write them, in the order to migrate them in. Which relat
+ write reads needs no catalog.
+ 
+ ```
+-static-sql-lineage graph --dialect <name> [--database <name>] [--schema <name>] [--format <format>] [--json] <path>...
++static-sql-lineage graph --dialect <name> [--database <name>] [--schema <name>] [--format <format>] [--json] [--for <relation>] <path>...
+ ```
+ 
+ - `--dialect`: required; one of this build's, as `--describe` spells them.
+@@ -318,13 +318,19 @@ static-sql-lineage graph --dialect <name> [--database <name>] [--schema <name>]
+   PostgreSQL and Redshift, `default` in Databricks.
+ - `--format`: `text`, by default, `json`, `jsonl`, `csv`, `mermaid` or `dot`, as *The
+   commands' formats* says; `--json` is `--format json`, and the two together a usage error.
++- `--for`: list only the writes that fill this relation and every write that one of them
++  depends on, transitively, in the same order; without it, every write. The relation is
++  named as in *`trace`*, without a column: read under the dialect, and completed by the
++  defaults of `--database` and `--schema`. The findings and the statements skipped stay
++  those of all the scripts, since any of them may hide something that the relation needs.
+ - a path: a file, whatever its name, or a directory, whose files ending `.sql`, in any
+   case and at any depth, are read sorted by path; at least one, read in the order given.
+ 
+ A usage error, as *Uses* says: an option that `graph` does not know, or one without its
+ value; no dialect, or one that the build lacks; no path. Unable to run, with status 2,
+ nothing on standard output and one line on standard error: a default that is not one
+-identifier; a path that does not read.
++identifier; a path that does not read; a `--for` that is no relation's name; or one that no
++write fills, `no script has a write that fills <relation>`, the relation as given.
+ 
+ Each file is a script, read in order:
+ 
+@@ -451,7 +457,8 @@ static-sql-lineage uses --dialect <name> [--database <name>] [--schema <name>] [
+ static-sql-lineage trace --dialect <name> [--format <format>] [--json] <write id>/<step>.<column> <path>...
+ ```
+ 
+-- The options and the paths are `graph`'s, and the scripts are read as `graph` reads them.
++- The options, but for `--for`, and the paths are `graph`'s, and the scripts are read as
++  `graph` reads them.
+ - `<relation>.<column>`: its last part is the column, the rest the relation, each read under
+   the dialect, as a request's names are, the relation completed by the defaults: in T-SQL,
+   `dbo.vfact.amount` names `[dbo].[vFact].[Amount]`; in Snowflake, `t.b` names `t."B"`, and
+@@ -605,7 +612,8 @@ expressions start and end, and the places of its clauses.
+ static-sql-lineage outline --dialect <name> [--database <name>] [--schema <name>] [--format <format>] [--json] <id> <path>...
+ ```
+ 
+-- The options and the paths are `graph`'s; `<id>`, a write's id as `graph` prints it.
++- The options, but for `--for`, and the paths are `graph`'s; `<id>`, a write's id as `graph`
++  prints it.
+ - `--format` takes `text` or `json`; with `jsonl`, `csv`, `mermaid` or `dot`, it cannot run:
+   "outline prints text or json".
+ - The answer is the write's, as `trace` answers it: the write and every write that it
+diff --git a/src/command.rs b/src/command.rs
+index bb6ee4a..28b5b63 100644
+--- a/src/command.rs
++++ b/src/command.rs
+@@ -15,6 +15,7 @@ use tracing::field::Empty;
+ 
+ use crate::catalog::Catalog;
+ use crate::dialect::{Defaults, Dialect};
++use crate::engine::grammar::Grammar;
+ use crate::engine::known::Known;
+ use crate::format::{Format, Printed};
+ use crate::shared::name::{Name, RelationName};
+@@ -117,7 +118,14 @@ pub enum Verb {
+         "What does the tool refuse, and what does it miss? `lineage` gives every refusal:",
+         "$ static-sql-lineage lineage --dialect duckdb examples/tpch/reports.sql"
+     ))]
+-    Graph(Options),
++    Graph {
++        /// List only the writes that fill this relation, named as in `trace` without a column, and
++        /// every write that one of them depends on, directly or through others.
++        #[arg(long = "for", value_name = "RELATION")]
++        relation: Option<String>,
++        #[command(flatten)]
++        options: Options,
++    },
+     /// A column's edges upstream, through the writes that fill its relation.
+     #[command(after_help = examples!(
+         "Where does `revenue` in `order_revenue` come from?",
+@@ -172,7 +180,7 @@ impl Verb {
+     /// The command's argument, empty for `graph` and `lineage`, and its options.
+     fn parts(&self) -> (&str, &Options) {
+         match self {
+-            Verb::Graph(options) | Verb::Lineage { options, .. } => ("", options),
++            Verb::Graph { options, .. } | Verb::Lineage { options, .. } => ("", options),
+             Verb::Trace(given) | Verb::Uses(given) | Verb::Outline(given) => (&given.argument, &given.options),
+             Verb::Completions { .. } | Verb::Request => unreachable!("main prints completions and reads a request"),
+         }
+@@ -205,11 +213,11 @@ impl Command {
+     }
+ 
+     /// What the command prints and its status, or why it cannot run: a path that does not
+-    /// read, or an argument that names no column or write of the scripts. The scripts that
+-    /// [`Command::scripts`] reads give the
++    /// read, an argument that names no column or write of the scripts, or a `--for` that names
++    /// no relation that a write fills. The scripts that [`Command::scripts`] reads give the
+     /// graph of their writes and the catalog of their declarations; then `graph` prints the
+-    /// graph as [`Command::graph`] spells it, `lineage` the whole lineage of every write, its
+-    /// status 1 where `--fail-on-refusal` holds and it lists a refusal, `trace` and `uses` the walk
++    /// graph, or what [`Command::needed`] keeps of it, as [`Command::graph`] spells it, `lineage`
++    /// the whole lineage of every write, its status 1 where `--fail-on-refusal` holds and it lists a refusal, `trace` and `uses` the walk
+     /// from the argument's column, upstream or downstream, over the lineage of the writes, and
+     /// `outline` the argument's write in brief.
+     #[tracing::instrument(level = "info", skip_all, fields(dialect = %self.dialect.name(), files = Empty, writes = Empty))]
+@@ -219,13 +227,19 @@ impl Command {
+         tracing::Span::current().record("files", scripts.len());
+         let (graph, catalog) = graph_and_catalog(scripts);
+         tracing::Span::current().record("writes", graph.writes.len());
+-        match self.verb {
+-            Verb::Graph(_) => Ok((self.graph(graph, catalog), ExitCode::SUCCESS)),
++        match &self.verb {
++            Verb::Graph { relation, .. } => {
++                let graph = match relation {
++                    Some(relation) => self.needed(graph, relation)?,
++                    None => graph,
++                };
++                Ok((self.graph(graph, catalog), ExitCode::SUCCESS))
++            }
+             Verb::Lineage { fail_on_refusal, .. } => {
+                 let gathered = Gathered::of(&graph, 0..graph.writes.len(), catalog, &self.dialect, false);
+                 let lineage = gathered.lineage();
+                 let whole = Followed { from: Value::Null, walk: lineage.whole(), skipped: &graph.skipped };
+-                let refused = fail_on_refusal && whole.refused();
++                let refused = *fail_on_refusal && whole.refused();
+                 Ok((whole.printed(self.format), ExitCode::from(u8::from(refused))))
+             }
+             Verb::Outline(_) => self.outline(&graph, catalog, argument),
+@@ -292,6 +306,14 @@ impl Command {
+         format!("{} does not read: {error}", path.display())
+     }
+ 
++    /// `graph` with, of its writes, only those that fill `relation`, named as `--for` gives it and
++    /// read under the dialect and the defaults, and every write that one of them depends on,
++    /// transitively. Why not: `relation` is no relation's name, or no write fills it.
++    pub fn needed(&self, graph: Graph, relation: &str) -> Result<Graph, String> {
++        let named = self.dialect.relation_spelled(relation, &self.defaults)?;
++        graph.filling(&named).ok_or_else(|| format!("no script has a write that fills {relation}"))
++    }
++
+     /// What `graph` prints: `graph` in the command's format, each relation that a write reads
+     /// spelled as its last replace write spells it; else, or for the target that a replace write
+     /// reads, as its last declaration in `catalog` does; else as the write names it. A graph knows
+diff --git a/src/write/graph.rs b/src/write/graph.rs
+index 35c7bf7..39cd091 100644
+--- a/src/write/graph.rs
++++ b/src/write/graph.rs
+@@ -174,6 +174,17 @@ impl Graph {
+         }
+         (0..writes.len()).filter(|&at| found[at]).collect()
+     }
++
++    /// This graph with, of its writes, only those that fill `relation` and those that they need, as
++    /// [`Graph::transitive`] gives them upstream; its findings and its count of statements skipped
++    /// stay those of all the scripts. None where no write fills `relation`.
++    pub fn filling(mut self, relation: &RelationName) -> Option<Graph> {
++        let fills = (0..self.writes.len()).filter(|&at| self.writes[at].write.target == *relation);
++        let needed = Graph::transitive(&self.writes, fills, true);
++        let mut slots: Vec<Option<Scripted>> = self.writes.into_iter().map(Some).collect();
++        self.writes = needed.into_iter().filter_map(|at| slots[at].take()).collect();
++        (!self.writes.is_empty()).then_some(self)
++    }
+ }
+ 
+ impl Printed for Graph {
+diff --git a/tests/protocol/commands.rs b/tests/protocol/commands.rs
+index 7fae1bb..22059c3 100644
+--- a/tests/protocol/commands.rs
++++ b/tests/protocol/commands.rs
+@@ -340,6 +340,71 @@ fn graph_reports_a_cycle() {
+     assert_eq!(found[5..], [format!("cycle: {path}:5:1, {path}:6:1 (dbo.Loop1, dbo.Loop2)"), "skipped: 0".to_string()]);
+ }
+ 
++#[test]
++fn graph_for_a_relation_lists_the_writes_that_it_needs() {
++    let [a, b, c, d] = ["a-load", "b-views", "c-base", "d-redefine"].map(migration);
++    let paths = [a.as_str(), &b, &c, &d];
++    let whole = tsql(&paths);
++    let needed = |relation: &str| printed(&[&["--dialect", "tsql", "--for", relation][..], &paths].concat());
++    // The lines of the whole graph less those of the writes at `left`: its findings are kept.
++    let less = |left: &[String]| {
++        let kept = whole.iter().filter(|line| !left.iter().any(|id| line.starts_with(&format!("{id} "))));
++        kept.cloned().collect::<Vec<_>>()
++    };
++    let loops = [5, 6].map(|line| format!("{a}:{line}:1"));
++    let fact = [1, 2, 3].map(|line| format!("{a}:{line}:1"));
++    let views = [1, 3].map(|line| format!("{b}:{line}:1"));
++    let twice = [format!("{c}:3:1"), format!("{d}:1:1")];
++    // `vC` needs all but the cycle: each write of `dbo.Fact`, and both definitions of `vA`.
++    assert_eq!(needed("DBO.[vc]"), less(&loops));
++    assert_eq!(needed("dbo.vA"), less(&[&loops[..], &fact, &views].concat()));
++    // Every write of the relation itself, and both writes of a cycle.
++    assert_eq!(needed("dbo.Fact"), less(&[&loops[..], &views, &twice].concat()));
++    assert_eq!(needed("dbo.Loop1"), less(&[&fact[..], &views, &twice].concat()));
++}
++
++#[test]
++fn graph_for_a_relation_holds_in_every_format() {
++    let whole = |format| ["graph", "--dialect", "duckdb", "--format", format, "examples/tpch"];
++    let needed = |format| [&whole(format)[..], &["--for", "region_report"]].concat();
++    let left = ["loads.sql:3:1", "reports.sql:13:1", "staging.sql:36:1", "marts.sql:27:1", "marts.sql:37:1"];
++    for format in ["text", "jsonl", "csv"] {
++        let mut kept = lines(&whole(format));
++        kept.retain(|line| !left.iter().any(|id| line.contains(id)));
++        assert_eq!(lines(&needed(format)), kept, "{format}");
++    }
++    assert_eq!(printed_json(&needed("json"))["writes"].as_array().map(Vec::len), Some(7));
++    for format in ["mermaid", "dot"] {
++        let drawn = stdout(&needed(format));
++        assert!(drawn.contains("reports.sql:8:1") && drawn.contains("skipped: 0"), "{drawn}");
++        assert!(!left.iter().any(|id| drawn.contains(id)) && !drawn.contains("supplier"), "{drawn}");
++    }
++}
++
++#[test]
++fn graph_for_a_relation_reads_its_name_under_the_dialect_and_the_defaults() {
++    let sql = "create view V as select a from T;\ncreate view \"v\" as select a from \"t\";\n";
++    let path = scratch("for-names.sql", sql);
++    let needed = |relation: &str| ordered("snowflake", &["--for", relation], &[&path]);
++    assert_eq!(needed("v"), [format!("{path}:1:1")]);
++    assert_eq!(needed("\"v\""), [format!("{path}:2:1")]);
++    // `v_base` alone, in the usual schema of the database given.
++    let sales = "tests/scripts/duckdb/02-defaults.sql";
++    for relation in ["v_base", "main.v_base", "sales.main.V_BASE"] {
++        let found = ordered("duckdb", &["--database", "sales", "--for", relation], &[sales]);
++        assert_eq!(found, [format!("{sales}:2:1")], "{relation}");
++    }
++}
++
++#[test]
++fn graph_for_a_relation_that_no_write_fills_is_refused() {
++    // One that is only read, spelled as given; a text that names no relation; and none.
++    let needed = |relation: &str| graph(&["--dialect", "duckdb", "--for", relation, "examples/tpch"]);
++    assert_says(&needed("LineItem"), "no script has a write that fills LineItem");
++    assert_refused(&needed("a b"), "a b");
++    assert_usage_error(&graph(&["--dialect", "duckdb", "examples/tpch", "--for"]), "--for");
++}
++
+ #[test]
+ fn graph_json_lists_writes_and_findings() {
+     let [a, c, d] = ["a-load", "c-base", "d-redefine"].map(migration);

@@ -1,0 +1,160 @@
+[
+ {
+  "name": "the outline of region_report without rows",
+  "files": {
+   "examples/tpch/reports.sql": "-- What the business reads.\n\nCREATE VIEW nation_revenue AS\nSELECT region, nation, sum(revenue) AS revenue, sum(orders) AS orders\nFROM customer_revenue\nGROUP BY region, nation;\n\nCREATE VIEW region_report AS\nSELECT region, sum(revenue) AS revenue, sum(revenue) / sum(orders) AS average_order\nFROM nation_revenue\nGROUP BY region;\n\nCREATE VIEW top_customers AS\nSELECT\n    region,\n    customer,\n    revenue,\n    rank() OVER (PARTITION BY region ORDER BY revenue DESC) AS position\nFROM customer_revenue\nQUALIFY rank() OVER (PARTITION BY region ORDER BY revenue DESC) <= 10;\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "duckdb",
+   "--no-rows",
+   "examples/tpch/reports.sql:8:1",
+   "examples/tpch/reports.sql"
+  ],
+  "is": "id: examples/tpch/reports.sql:8:1\ntarget: region_report\nmode: replace\nplace: 8:1\ncolumns: region, revenue, average_order\nedge: nation_revenue.region -> region_report.region copy\nedge: nation_revenue.revenue -> region_report.revenue derive\nedge: nation_revenue.orders -> region_report.average_order derive\nedge: nation_revenue.revenue -> region_report.average_order derive\nexpression: region 9:8 to 9:13\nexpression: revenue 9:16 to 9:27\nexpression: average_order 9:41 to 9:66\nclause: SELECT 9:1\nclause: FROM 10:1\nclause: GROUP BY 11:1\n"
+ },
+ {
+  "name": "the same, as JSON",
+  "files": {
+   "examples/tpch/reports.sql": "-- What the business reads.\n\nCREATE VIEW nation_revenue AS\nSELECT region, nation, sum(revenue) AS revenue, sum(orders) AS orders\nFROM customer_revenue\nGROUP BY region, nation;\n\nCREATE VIEW region_report AS\nSELECT region, sum(revenue) AS revenue, sum(revenue) / sum(orders) AS average_order\nFROM nation_revenue\nGROUP BY region;\n\nCREATE VIEW top_customers AS\nSELECT\n    region,\n    customer,\n    revenue,\n    rank() OVER (PARTITION BY region ORDER BY revenue DESC) AS position\nFROM customer_revenue\nQUALIFY rank() OVER (PARTITION BY region ORDER BY revenue DESC) <= 10;\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "duckdb",
+   "--no-rows",
+   "--json",
+   "examples/tpch/reports.sql:8:1",
+   "examples/tpch/reports.sql"
+  ],
+  "is": "{\"answer\":{\"clauses\":[],\"columns\":[\"region\",\"revenue\",\"average_order\"],\"edges\":[{\"child\":{\"column\":\"region\",\"relation\":\"region_report\"},\"kind\":\"copy\",\"parent\":{\"column\":\"region\",\"relation\":\"nation_revenue\"},\"paths\":[]},{\"child\":{\"column\":\"revenue\",\"relation\":\"region_report\"},\"kind\":\"derive\",\"parent\":{\"column\":\"revenue\",\"relation\":\"nation_revenue\"},\"paths\":[]},{\"child\":{\"column\":\"average_order\",\"relation\":\"region_report\"},\"kind\":\"derive\",\"parent\":{\"column\":\"orders\",\"relation\":\"nation_revenue\"},\"paths\":[]},{\"child\":{\"column\":\"average_order\",\"relation\":\"region_report\"},\"kind\":\"derive\",\"parent\":{\"column\":\"revenue\",\"relation\":\"nation_revenue\"},\"paths\":[]}],\"expressions\":[[\"9:8\",\"9:13\"],[\"9:16\",\"9:27\"],[\"9:41\",\"9:66\"]],\"gaps\":[],\"refusal\":null,\"steps\":[],\"write\":\"examples/tpch/reports.sql:8:1\"},\"clauses\":[{\"keyword\":\"SELECT\",\"place\":\"9:1\"},{\"keyword\":\"FROM\",\"place\":\"10:1\"},{\"keyword\":\"GROUP BY\",\"place\":\"11:1\"}],\"id\":\"examples/tpch/reports.sql:8:1\",\"mode\":\"replace\",\"place\":\"8:1\",\"target\":\"region_report\"}\n"
+ },
+ {
+  "name": "hops of kind rows stay under the other edges",
+  "files": {
+   "steps.sql": "create table s (id int, flag int);\ncreate view w as\nwith a as (select id, flag from s where id > 0),\n     b as (select id, flag from a where flag > 0)\nselect sum(id) as total, max(flag) as f from b;\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "duckdb",
+   "--no-rows",
+   "steps.sql:2:1",
+   "steps.sql"
+  ],
+  "is": "id: steps.sql:2:1\ntarget: w\nmode: replace\nplace: 2:1\ncolumns: total, f\nstep: cte a 3:6\nstep: cte b 4:6\nedge: s.id -> w.total derive\nvia: a.id copy, b.id copy\nvia: a.id rows, b.id copy\nedge: s.flag -> w.f derive\nvia: a.flag copy, b.flag copy\nvia: a.flag copy, b.flag rows\nexpression: total 5:8 to 5:14\nexpression: f 5:26 to 5:34\nclause: WITH 3:1\nclause: SELECT 3:12\nclause: FROM 3:28\nclause: WHERE 3:35\nclause: SELECT 4:12\nclause: FROM 4:28\nclause: WHERE 4:35\nclause: SELECT 5:1\nclause: FROM 5:41\n"
+ },
+ {
+  "name": "hops of kind rows stay in JSON",
+  "files": {
+   "steps.sql": "create table s (id int, flag int);\ncreate view w as\nwith a as (select id, flag from s where id > 0),\n     b as (select id, flag from a where flag > 0)\nselect sum(id) as total, max(flag) as f from b;\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "duckdb",
+   "--no-rows",
+   "--json",
+   "steps.sql:2:1",
+   "steps.sql"
+  ],
+  "is": "{\"answer\":{\"clauses\":[],\"columns\":[\"total\",\"f\"],\"edges\":[{\"child\":{\"column\":\"total\",\"relation\":\"w\"},\"kind\":\"derive\",\"parent\":{\"column\":\"id\",\"relation\":\"s\"},\"paths\":[[{\"column\":\"id\",\"kind\":\"copy\",\"step\":0},{\"column\":\"id\",\"kind\":\"copy\",\"step\":1}],[{\"column\":\"id\",\"kind\":\"rows\",\"step\":0},{\"column\":\"id\",\"kind\":\"copy\",\"step\":1}]]},{\"child\":{\"column\":\"f\",\"relation\":\"w\"},\"kind\":\"derive\",\"parent\":{\"column\":\"flag\",\"relation\":\"s\"},\"paths\":[[{\"column\":\"flag\",\"kind\":\"copy\",\"step\":0},{\"column\":\"flag\",\"kind\":\"copy\",\"step\":1}],[{\"column\":\"flag\",\"kind\":\"copy\",\"step\":0},{\"column\":\"flag\",\"kind\":\"rows\",\"step\":1}]]}],\"expressions\":[[\"5:8\",\"5:14\"],[\"5:26\",\"5:34\"]],\"gaps\":[],\"refusal\":null,\"steps\":[{\"kind\":\"cte\",\"name\":\"a\",\"place\":\"3:6\"},{\"kind\":\"cte\",\"name\":\"b\",\"place\":\"4:6\"}],\"write\":\"steps.sql:2:1\"},\"clauses\":[{\"keyword\":\"WITH\",\"place\":\"3:1\"},{\"keyword\":\"SELECT\",\"place\":\"3:12\"},{\"keyword\":\"FROM\",\"place\":\"3:28\"},{\"keyword\":\"WHERE\",\"place\":\"3:35\"},{\"keyword\":\"SELECT\",\"place\":\"4:12\"},{\"keyword\":\"FROM\",\"place\":\"4:28\"},{\"keyword\":\"WHERE\",\"place\":\"4:35\"},{\"keyword\":\"SELECT\",\"place\":\"5:1\"},{\"keyword\":\"FROM\",\"place\":\"5:41\"}],\"id\":\"steps.sql:2:1\",\"mode\":\"replace\",\"place\":\"2:1\",\"target\":\"w\"}\n"
+ },
+ {
+  "name": "via: unknown goes with a rows edge and stays with another",
+  "files": {
+   "merged.sql": "create table s (id int);\ncreate table r (id int, k int);\ncreate table q (id int);\ncreate view w as\nwith c as (select id as m from s join r using (id))\nselect count(m) as n, max(q.id) as top from c join q on q.id = c.m;\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "snowflake",
+   "--no-rows",
+   "merged.sql:4:1",
+   "merged.sql"
+  ],
+  "is": "id: merged.sql:4:1\ntarget: w\nmode: replace\nplace: 4:1\ncolumns: n, top\nstep: cte c 5:6\nedge: r.id -> w.n derive\nvia: unknown\nedge: s.id -> w.n derive\nvia: unknown\nedge: q.id -> w.top derive\nexpression: n 6:8 to 6:15\nexpression: top 6:23 to 6:31\nclause: WITH 5:1\nclause: SELECT 5:12\nclause: FROM 5:27\nclause: JOIN 5:34\nclause: USING 5:41\nclause: SELECT 6:1\nclause: FROM 6:40\nclause: JOIN 6:47\nclause: ON 6:54\n"
+ },
+ {
+  "name": "gaps and steps stay where every edge is of kind rows",
+  "files": {
+   "gaps.sql": "create table s (id int, flag int);\ncreate view y as\nwith c as (select max(id) as m from s where flag > 0)\nselect m, z.q from c join missing z on z.q = c.m;\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "duckdb",
+   "--no-rows",
+   "gaps.sql:2:1",
+   "gaps.sql"
+  ],
+  "is": "id: gaps.sql:2:1\ntarget: y\nmode: replace\nplace: 2:1\ncolumns: m, q\nstep: cte c 3:6\ngap: unknown_relation missing -\ngap: unresolved_reference - m\nexpression: m 4:8 to 4:8\nexpression: q 4:11 to 4:13\nclause: WITH 3:1\nclause: SELECT 3:12\nclause: FROM 3:32\nclause: WHERE 3:39\nclause: SELECT 4:1\nclause: FROM 4:15\nclause: JOIN 4:22\nclause: ON 4:37\n"
+ },
+ {
+  "name": "a refused write keeps its refusal",
+  "files": {
+   "refused.sql": "create table s (id int, amount int);\ncreate table t (id int, amount int);\ninsert into t (id) select id, amount from s where id > 0;\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "duckdb",
+   "--no-rows",
+   "refused.sql:3:1",
+   "refused.sql"
+  ],
+  "is": "id: refused.sql:3:1\ntarget: t\nmode: contribute\nplace: 3:1\ncolumns: -\nrefused: invalid 2 output columns for 1 columns\nclause: INTO 3:8\nclause: SELECT 3:20\nclause: FROM 3:38\nclause: WHERE 3:45\n"
+ },
+ {
+  "name": "without the option, the outline is as it was",
+  "files": {
+   "steps.sql": "create table s (id int, flag int);\ncreate view w as\nwith a as (select id, flag from s where id > 0),\n     b as (select id, flag from a where flag > 0)\nselect sum(id) as total, max(flag) as f from b;\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "duckdb",
+   "steps.sql:2:1",
+   "steps.sql"
+  ],
+  "is": "id: steps.sql:2:1\ntarget: w\nmode: replace\nplace: 2:1\ncolumns: total, f\nstep: cte a 3:6\nstep: cte b 4:6\nedge: s.flag -> w.total rows\nvia: a.flag copy, b.id rows\nedge: s.id -> w.total derive\nvia: a.id copy, b.id copy\nvia: a.id rows, b.id copy\nedge: s.flag -> w.f derive\nvia: a.flag copy, b.flag copy\nvia: a.flag copy, b.flag rows\nedge: s.id -> w.f rows\nvia: a.flag rows, b.flag copy\nexpression: total 5:8 to 5:14\nexpression: f 5:26 to 5:34\nclause: WITH 3:1\nclause: SELECT 3:12\nclause: FROM 3:28\nclause: WHERE 3:35 to 3:46 reads s.id\nclause: SELECT 4:12\nclause: FROM 4:28\nclause: WHERE 4:35 to 4:48 reads s.flag\nclause: SELECT 5:1\nclause: FROM 5:41\n"
+ },
+ {
+  "name": "trace does not take the option",
+  "files": {
+   "steps.sql": "create table s (id int, flag int);\ncreate view w as\nwith a as (select id, flag from s where id > 0),\n     b as (select id, flag from a where flag > 0)\nselect sum(id) as total, max(flag) as f from b;\n"
+  },
+  "status": 2,
+  "is": "",
+  "args": [
+   "trace",
+   "--dialect",
+   "duckdb",
+   "--no-rows",
+   "w.total",
+   "steps.sql"
+  ],
+  "errors": [
+   "--no-rows"
+  ]
+ },
+ {
+  "name": "lineage does not take the option",
+  "files": {
+   "steps.sql": "create table s (id int, flag int);\ncreate view w as\nwith a as (select id, flag from s where id > 0),\n     b as (select id, flag from a where flag > 0)\nselect sum(id) as total, max(flag) as f from b;\n"
+  },
+  "status": 2,
+  "is": "",
+  "args": [
+   "lineage",
+   "--dialect",
+   "duckdb",
+   "--no-rows",
+   "steps.sql"
+  ],
+  "errors": [
+   "--no-rows"
+  ]
+ }
+]

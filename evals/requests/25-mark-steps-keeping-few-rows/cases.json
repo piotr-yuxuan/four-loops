@@ -1,0 +1,189 @@
+[
+ {
+  "name": "a CTE that ends in a limit, beside one that does not",
+  "files": {
+   "v.sql": "create view v as\nwith plain as (select a from s),\n     recent as (select a from plain limit 10)\nselect a from recent;\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "duckdb",
+   "v.sql:1:1",
+   "v.sql"
+  ],
+  "has": [
+   "\nstep: cte plain 2:6\n",
+   "\nstep: cte recent 3:6 limited\n"
+  ]
+ },
+ {
+  "name": "an offset, a fetch first, a fetch next and a distinct on",
+  "files": {
+   "v.sql": "create view v as\nwith o as (select a from s offset 5),\nf as (select a from o fetch first 3 rows only),\nn as (select a from f order by a offset 2 rows fetch next 3 rows only),\nd as (select distinct on (a) a from n order by a)\nselect a from d;\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "postgresql",
+   "v.sql:1:1",
+   "v.sql"
+  ],
+  "has": [
+   "\nstep: cte o 2:6 limited\n",
+   "\nstep: cte f 3:1 limited\n",
+   "\nstep: cte n 4:1 limited\n",
+   "\nstep: cte d 5:1 limited\n"
+  ]
+ },
+ {
+  "name": "a top, in the steps of a merge too",
+  "files": {
+   "v.sql": "merge into t using (\nselect top 3 a, b from s) d on t.a = d.a\nwhen matched and d.a in (\nselect a from u) then update set b = d.b\nwhen not matched then insert (a, b) values (d.a, d.b);\n",
+   "0.sql": "create table t (a int, b int);\ncreate table s (a int, b int);\ncreate table u (a int);\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "tsql",
+   "v.sql:1:1",
+   "v.sql",
+   "0.sql"
+  ],
+  "has": [
+   "\nstep: derived_table d 2:1 limited\n",
+   "\nstep: subquery - 4:1\n"
+  ]
+ },
+ {
+  "name": "parentheses that have the limit",
+  "files": {
+   "v.sql": "create view v as\nwith c as ((select a from s) limit 3),\nw as ((select a from s))\nselect d.a from\n((select a from c) limit 3) d,\n((select a from w) offset 2) e,\n(select a from w) f;\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "postgresql",
+   "v.sql:1:1",
+   "v.sql"
+  ],
+  "has": [
+   "\nstep: cte c 2:6 limited\n",
+   "\nstep: cte w 3:1\n",
+   "\nstep: derived_table d 5:3 limited\n",
+   "\nstep: derived_table e 6:3 limited\n",
+   "\nstep: derived_table f 7:2\n"
+  ]
+ },
+ {
+  "name": "a limit marks only the step that has it",
+  "files": {
+   "v.sql": "create view v as\nwith outside as (select a from (select a from s limit 3) deep),\ninside as (select a from (select a from s) other limit 3),\nfree as (select a from s)\nselect a from outside union all\nselect a from inside union all\nselect a from free limit 7;\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "postgresql",
+   "v.sql:1:1",
+   "v.sql"
+  ],
+  "has": [
+   "\nstep: cte outside 2:6\n",
+   "\nstep: derived_table deep 2:33 limited\n",
+   "\nstep: cte inside 3:1 limited\n",
+   "\nstep: derived_table other 3:27\n",
+   "\nstep: cte free 4:1\n",
+   "\nstep: branch - 5:1\n",
+   "\nstep: branch - 6:1\n",
+   "\nstep: branch - 7:1\n"
+  ]
+ },
+ {
+  "name": "a limit on a whole union, and one on a branch",
+  "files": {
+   "v.sql": "create view v as\nwith whole as (\nselect a from s union all\nselect a from u limit 3),\nheld as ((\nselect a from s union\nselect a from u) limit 3),\npart as (\nselect a from s union all (\nselect a from u limit 3))\nselect w.a from whole w, held h, part p;\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "postgresql",
+   "v.sql:1:1",
+   "v.sql"
+  ],
+  "has": [
+   "\nstep: cte whole 2:6 limited\n",
+   "\nstep: branch - 3:1\n",
+   "\nstep: branch - 4:1\n",
+   "\nstep: cte held 5:1 limited\n",
+   "\nstep: branch - 6:1\n",
+   "\nstep: branch - 7:1\n",
+   "\nstep: cte part 8:1\n",
+   "\nstep: branch - 9:1\n",
+   "\nstep: branch - 10:1 limited\n"
+  ]
+ },
+ {
+  "name": "a distinct, a where and a qualify do not count",
+  "files": {
+   "v.sql": "create view v as\nwith d as (select distinct a, b from s),\nw as (select a, b from d where b > 1),\nq as (select a from w qualify row_number() over (partition by a order by b) = 1)\nselect a from q;\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "snowflake",
+   "v.sql:1:1",
+   "v.sql"
+  ],
+  "has": [
+   "\nstep: cte d 2:6\n",
+   "\nstep: cte w 3:1\n",
+   "\nstep: cte q 4:1\n"
+  ],
+  "lacks": [
+   " limited"
+  ]
+ },
+ {
+  "name": "outline --json",
+  "files": {
+   "v.sql": "create view v as with x as (select a from s limit 3) select a from x;\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "duckdb",
+   "--json",
+   "v.sql:1:1",
+   "v.sql"
+  ],
+  "has": [
+   "\"limited\":true"
+  ],
+  "lacks": [
+   "\"limited\":false"
+  ]
+ },
+ {
+  "name": "a limited step in the answer to a request",
+  "files": {},
+  "args": [],
+  "stdin": "{\"protocol\": 1, \"dialect\": \"duckdb\", \"catalog\": [{\"relation\": \"s\", \"columns\": [\"a\"]}], \"writes\": [{\"id\": \"one\", \"target\": \"t\", \"sql\": \"select a from ((select a from s) limit 3) d\"}]}",
+  "has": [
+   "\"limited\":true"
+  ],
+  "lacks": [
+   "\"limited\":false"
+  ]
+ },
+ {
+  "name": "a step in the answer to a request that is not limited",
+  "files": {},
+  "args": [],
+  "stdin": "{\"protocol\": 1, \"dialect\": \"duckdb\", \"catalog\": [{\"relation\": \"s\", \"columns\": [\"a\"]}], \"writes\": [{\"id\": \"one\", \"target\": \"t\", \"sql\": \"with x as (select distinct a from s) select a from x limit 3\"}]}",
+  "has": [
+   "\"limited\":false"
+  ],
+  "lacks": [
+   "\"limited\":true"
+  ]
+ }
+]
