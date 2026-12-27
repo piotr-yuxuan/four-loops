@@ -16,9 +16,9 @@ clippy:
 	@cargo clippy --locked -j $(CARGO_JOBS) --all-targets -- -D warnings
 
 # No en dash or em dash in tracked text, as the owner writes, but in files that .gitattributes
-# calls `verbatim`, which keep others' text.
+# calls `verbatim`, which keep others' text. Git gives 1 where it finds none, and more where it fails.
 dashes:
-	@! git grep -n -I -P '\x{2013}|\x{2014}' -- . ':!Cargo.lock' ':(exclude,attr:verbatim)'
+	@git grep -n -I -P '\x{2013}|\x{2014}' -- . ':!Cargo.lock' ':(exclude,attr:verbatim)'; test $$? -eq 1
 
 test:
 	@cargo test --locked -j $(CARGO_JOBS) -- --test-threads=$(TEST_THREADS)
