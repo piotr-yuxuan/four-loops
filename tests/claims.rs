@@ -727,7 +727,9 @@ fn claims_open_no_file_of_the_project() {
 /// the disk. Alloy's names hold no dot, and so neither can the folders on the way.
 #[test]
 fn claims_open_no_file_elsewhere_on_the_disk() {
-    let folder = tempfile::Builder::new().prefix("claims").tempdir_in("/tmp").unwrap();
+    // On macOS a symbolic link stands there, and Alloy tells where it leads.
+    let place = std::fs::canonicalize("/tmp").unwrap();
+    let folder = tempfile::Builder::new().prefix("claims").tempdir_in(place).unwrap();
     std::fs::write(folder.path().join("thing.als"), "sig Thing {}\n").unwrap();
     let thing = folder.path().join("thing");
     let opened = thing.to_str().unwrap().trim_start_matches('/');

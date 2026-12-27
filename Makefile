@@ -6,9 +6,9 @@
 CARGO_JOBS ?= 4
 TEST_THREADS ?= 4
 
-.PHONY: check fmt clippy dashes license test concepts measure install natives book
+.PHONY: check fmt clippy dashes license workflows test concepts measure install natives book
 
-check: fmt clippy dashes license test concepts
+check: fmt clippy dashes license workflows test concepts
 
 fmt:
 	@cargo fmt --check
@@ -32,6 +32,10 @@ license:
 	bare=0; for source in $$sources; do \
 		head -n 2 "$$source" | grep -q 'SPDX-License-Identifier: EUPL-1.2$$' || { echo "$$source: no SPDX line"; bare=1; }; \
 	done; exit $$bare
+
+# What runs on GitHub, which alone can run it: here it is only read.
+workflows:
+	@actionlint
 
 test:
 	@cargo test --locked -j $(CARGO_JOBS) -- --test-threads=$(TEST_THREADS)

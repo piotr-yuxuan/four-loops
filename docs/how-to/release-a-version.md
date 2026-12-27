@@ -1,0 +1,63 @@
+# Release a version
+
+This guide is for whoever keeps four-loops. It publishes a version on GitHub, where [the install
+guide](install-four-loops.md) has everybody fetch the program. You raise the version and push `main`. One workflow, **CI/CD**, in
+`.github/workflows/ci-cd.yml`, does the rest, and only while the repository is public.
+
+## Raise the version
+
+1. Write the new version, such as `0.3.0`, in `Cargo.toml`, and in the install guide under *See that it works*. A test compares the
+   two.
+
+2. Have cargo write it in `Cargo.lock`, then run the checks:
+
+   ```console
+   $ cargo update --workspace
+   $ make check
+   ```
+
+3. Commit the three files, and push `main`.
+
+Once the run has ended, [the releases](https://github.com/piotr-yuxuan/four-loops/releases) show the new version, with a tag of the
+same name on the commit that you pushed. Its notes link to the changes since the release before.
+
+A push that leaves the version as it is releases nothing.
+
+## Publish the first version
+
+GitHub starts no run when a private repository becomes public. So the first release waits for a run that you start by hand:
+
+1. While the repository is still private, push `main`, and wait until the run is green on Linux and on macOS. It publishes nothing.
+2. Make the repository public.
+3. Open **Actions**, **CI/CD**, **Run workflow**, on `main`. Or, in a terminal:
+
+   ```console
+   $ gh workflow run ci-cd.yml --ref main
+   ```
+
+4. Once the release is there, follow the install guide on a machine with Linux and on one with macOS.
+
+## Know what a push starts
+
+| Job | What it does | When |
+|---|---|---|
+| `check` | `make check` in `nix develop`, on Linux and on macOS | at each push to any branch, and for a pull request |
+| `build` | the program for Linux and for macOS; each one then follows the install guide, and checks the claims of a new project | likewise |
+| `release` | the release, with both archives, where the version has no tag | on `main` of the public repository, once the others have passed |
+
+- **While the repository is private, its runs are paid for.** GitHub takes them from the usage that your account includes. In
+  December 2026 [a minute costs](https://docs.github.com/en/billing/reference/actions-runner-pricing) 0.006 dollars on Linux and 0.062
+  on macOS. Runs of a public repository are free.
+- **A fork releases nothing**, and neither does a pull request.
+- **A second push to `main` waits for the first run to end**, so that no release is cut short.
+
+## When a release fails
+
+| What you see | What to do |
+|---|---|
+| `check` or `build` failed | Mend it and push again: nothing was released, and the version is still free. |
+| `release` failed because GitHub did not answer | Run the failed job again, in the page of the run. |
+| `release` says that the version has its tag already | Raise the version. A tag keeps its version even after its release is deleted. |
+| The program that was released is wrong | Mend it, and release a higher version. Leave the wrong one there, marked as a pre-release, so that `latest` leads elsewhere. |
+
+four-loops is not on [crates.io](https://crates.io): `publish = false` in `Cargo.toml` keeps it from being sent there by mistake.

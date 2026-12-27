@@ -20,6 +20,8 @@
           pkgs.jdk21_headless
           # To search and rewrite the source by its structure.
           pkgs.ast-grep
+          # To read the workflow of GitHub.
+          pkgs.actionlint
           # To judge the tests (mutants, run by nextest) and to measure time: `make check` uses
           # none of them.
           pkgs.cargo-mutants pkgs.cargo-nextest pkgs.hyperfine
