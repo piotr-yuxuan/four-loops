@@ -126,7 +126,7 @@ written: AGENTS.md
 This is made from the entries: commit it. What you wrote around it in `AGENTS.md` or in a `CLAUDE.md` stays.
 ```
 
-A file that is in step is left alone; when all are, it says so. `four-loops accept` does the same after each
+Where git ignores every file that it wrote, it speaks of no commit. A file that is in step is left alone; when all are, it says so. `four-loops accept` does the same after each
 acceptance, and so does the owner's no to a concept that was only proposed.
 
 It writes nothing at all, says why and exits 1 when a `CONCEPT.md` does not read, when the markers of the

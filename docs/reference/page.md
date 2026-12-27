@@ -162,6 +162,8 @@ error: page: AGENTS.md is out of step with the entries: run `four-loops page`, t
 note: page: AGENTS.md is out of step with an entry that awaits the owner, whose `accept` writes it again. For a new concept, run `four-loops page` now and commit what it writes, so that other agents find it
 ```
 
+Where git ignores the file, neither line speaks of a commit.
+
 A concept whose entry awaits the owner, because it is new, only proposed, was edited in place or is gone, may put its own line and
 its folder's file out of step. That is one note for all such files, and fails nothing; but one whose proposal does not
 read [awaits nobody](acceptance.md#how-a-concept-stands) yet. Anything else that is out of step is an error, which

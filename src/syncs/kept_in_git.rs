@@ -14,6 +14,11 @@ pub fn git(folder: &Path, arguments: &[&str]) -> Option<String> {
     output.status.success().then(|| String::from_utf8_lossy(&output.stdout).into_owned())
 }
 
+/// Whether git ignores a file, a path from the root, and does not track it: it then refuses to be given it.
+pub fn ignores(root: &Path, file: &str) -> bool {
+    git(root, &["check-ignore", "-q", "--", file]).is_some()
+}
+
 /// What a command changed, for the line that keeps it in git.
 #[derive(Default)]
 pub struct Changed {
@@ -34,7 +39,8 @@ impl Changed {
     /// Prints the line that keeps in git what changed, and that alone, whatever else is staged. While a merge or
     /// a pick is under way, git takes no commit of some files alone, and in a rebase such a commit would take the
     /// place of the one that is replayed: the line then adds them to it. A removed file that git does not track is
-    /// no path that it knows. Outside git there is no such line.
+    /// no path that it knows. Outside git there is no such line, nor where git ignores all that was written: of what it
+    /// ignores the owner is told, since the line leaves it out.
     ///
     /// With a page go the files of the concepts that it names and that the last commit does not hold, staged or not: the
     /// check would fail wherever the page came without them.
@@ -50,6 +56,12 @@ impl Changed {
         self.written.extend(self.named.keys().cloned());
         // A round may write again a file that it removed: one concept took the name that another left.
         self.removed.retain(|file| !self.written.contains(file));
+        let (ignored, written) = self.written.into_iter().partition::<BTreeSet<_>, _>(|file| ignores(root, file));
+        self.written = written;
+        if !ignored.is_empty() {
+            let files = ignored.into_iter().collect::<Vec<_>>().join(", ");
+            terminal::show(&format!("\nGit ignores {files}: no other worktree and no clone will have it.\n"));
+        }
         let files = self.written.iter().chain(&self.removed).map(String::as_str);
         let asked: Vec<&str> = ["--literal-pathspecs", "ls-files", "-z", "--"].into_iter().chain(files).collect();
         let Some(tracked) = git(root, &asked) else { return };

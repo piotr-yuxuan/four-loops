@@ -4,6 +4,7 @@
 use std::path::Path;
 
 use super::command_line::Stop;
+use super::kept_in_git::ignores;
 use super::project::{Folders, Found, Project};
 use super::terminal;
 use crate::acceptance::{self, Standing};
@@ -27,13 +28,14 @@ pub fn page(project: &Project) -> Result<u8, Stop> {
         terminal::show("Everything is in step with the entries: nothing is written.\n");
         return Ok(0);
     }
-    for file in mended {
+    for file in &mended {
         terminal::show(&format!("written: {file}\n"));
     }
+    let kept = if mended.iter().all(|file| ignores(&project.root, file)) { "" } else { ": commit it" };
     let around = if project.settings.walls.is_some() { " or in a `CLAUDE.md`" } else { "" };
     let host = &project.settings.page;
     terminal::show(&format!(
-        "This is made from the entries: commit it. What you wrote around it in `{host}`{around} stays.\n"
+        "This is made from the entries{kept}. What you wrote around it in `{host}`{around} stays.\n"
     ));
     Ok(0)
 }

@@ -148,6 +148,10 @@ not hold yet, or the proposals of one that is only proposed. This accepts nothin
 before, now in every worktree. The body of the commit names it, as in `Add what the page names too: Queue`. The line
 holds nothing else: neither a proposal that changes an entry, nor an entry that was committed and edited since.
 
+It leaves out what git ignores and does not track, which git would refuse. A sentence above it then names these files, since no other
+worktree and no clone will have them: `Git ignores .four-loops/accepted/invoice.toml, CLAUDE.local.md: no other worktree and no
+clone will have it.` Where git ignores all that was written, there is that sentence and no line.
+
 The line is given too when an error ends the round. While a merge, a rebase or a cherry-pick is under way, the line
 adds all this to it and commits nothing: the commit that ends it keeps it. Where git has none to make, as in a rebase
 stopped at `break`, the owner commits what was added, and a sentence above the line says so.

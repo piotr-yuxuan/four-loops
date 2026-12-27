@@ -8,6 +8,7 @@ use std::path::Path;
 use super::claim_broken;
 use super::command_line::Stop;
 use super::entry_revised::{self, OutOfStep};
+use super::kept_in_git::ignores;
 use super::project::{Found, Gone, Project, SETTINGS};
 use super::question_answered::{self, Left};
 use super::{recorded, terminal};
@@ -191,16 +192,15 @@ impl Checked {
         let (waiting, stale): (Vec<_>, Vec<_>) = files.into_iter().partition(|file| file.awaits);
         // The owner's `accept` writes them all, and so does `four-loops page`: it is said once.
         if let Some(OutOfStep { file, .. }) = waiting.first() {
+            let kept = if ignores(&project.root, file) { "" } else { " and commit what it writes" };
             let message = format!(
                 "{file} is out of step with an entry that awaits the owner, whose `accept` writes it again. For a new \
-                 concept, run `four-loops page` now and commit what it writes, so that other agents find it"
+                 concept, run `four-loops page` now{kept}, so that other agents find it"
             );
             self.found(Level::Note, "page", message);
         }
         for OutOfStep { file, .. } in stale {
-            let message =
-                format!("{file} is out of step with the entries: run `four-loops page`, then commit what it writes");
-            self.found(Level::Error, "page", message);
+            self.found(Level::Error, "page", out_of_step(project, &file));
         }
     }
 
@@ -227,9 +227,7 @@ impl Checked {
         if configuration.is_some() {
             // Another tool reads it, on a server: this check applies the walls by itself.
             let file = crate::wall::CONFIGURATION;
-            let stale =
-                || format!("{file} is out of step with the entries: run `four-loops page`, then commit what it writes");
-            let message = file::unlinked(&project.root, file).err().unwrap_or_else(stale);
+            let message = file::unlinked(&project.root, file).err().unwrap_or_else(|| out_of_step(project, file));
             self.found(Level::Note, "wall", message);
         }
         self.walls = verified.to_string();
@@ -389,6 +387,12 @@ impl Checked {
         };
         self.found(level, "claim", format!("{claimed} states \"{sentence}\", which {} {why}", found.file));
     }
+}
+
+/// What is said of a file that is not what the entries give, and that `four-loops page` mends.
+fn out_of_step(project: &Project, file: &str) -> String {
+    let kept = if ignores(&project.root, file) { "" } else { ", then commit what it writes" };
+    format!("{file} is out of step with the entries: run `four-loops page`{kept}")
 }
 
 impl fmt::Display for Checked {
