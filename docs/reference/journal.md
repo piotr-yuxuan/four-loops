@@ -43,7 +43,7 @@ The keys come in this order, and one without a value is left out:
 | `line` | the line in that file, from 1 |
 | `name` | the name that it is about: that of the code, of the claim or of the question |
 | `word` | the word that the name holds, or the word asked |
-| `concept` | the concept, by its title |
+| `concept` | the concept, by its title; left out for a claim [across concepts](claims.md#claims-across-concepts) |
 | `said` | the remark, the reason, the counterexample, or the owner's words |
 
 ## What is recorded

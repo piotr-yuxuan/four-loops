@@ -26,14 +26,32 @@ const NOTHING_BROKEN: &str = "remove `expect 1`, or mend the assertion";
 /// How to ask about either, whose case the solver cannot give.
 const TOLD_BY_ITS_ASKER: &str = "to ask the owner instead, write the case and its two endings in case.toml: ";
 
-/// What the check says of a claim that breaks, from its line on.
-pub fn told(project: &Project, found: &Found, verdict: &Verdict) -> (Level, String) {
+/// What to do of a claim that several concepts keep, when it breaks. No question is asked of it: where the code is wrong,
+/// neither of its two endings would be true.
+const TIED: &str = "look first at the code that joins these concepts, then at what this file says of that code; where the \
+                    doubt is what one of them means, ask the owner about that one";
+
+/// What to do of a `run` of theirs that finds nothing: no code is at fault.
+const TIED_FOR_NOTHING: &str = "raise the scope, to at least one atom for each thing that it names; where it leaves out \
+                                what the code does, to see a promise break, no promise here needs that, or something \
+                                else in this file says it too";
+
+/// What the check says of a claim that breaks, from its line on; the claim of several concepts comes with none.
+pub fn told(project: &Project, found: Option<&Found>, verdict: &Verdict) -> (Level, String) {
+    let check = verdict.claim.as_ref().is_some_and(|claim| claim.check);
+    let Some(found) = found else {
+        let (shown, advice) = match (case(verdict), check) {
+            (Some(case), _) => (case, TIED),
+            (None, true) => (vec![verdict.detail.clone()], NOTHING_BROKEN),
+            (None, false) => (vec![verdict.detail.clone()], TIED_FOR_NOTHING),
+        };
+        return (Level::Error, [vec![breaks(verdict)], shown, vec![advice.into()]].concat().join("\n  "));
+    };
     let mut open = question_answered::open_about(project, found);
     if let Some((id, _)) = open.find(|(_, question)| question.from == from(&verdict.subject)) {
         return (Level::Awaiting, format!("{}, asked in {id}", breaks(verdict)));
     }
     let without_case = |advice: &str| (vec![verdict.detail.clone(), advice.into()], TOLD_BY_ITS_ASKER, " < case.toml");
-    let check = verdict.claim.as_ref().is_some_and(|claim| claim.check);
     let (shown, how, input) = match (case(verdict), check) {
         (Some(case), _) => (case, "", ""),
         (None, true) => without_case(NOTHING_BROKEN),
@@ -92,8 +110,8 @@ pub fn raised(question: &Question) -> Option<&str> {
 }
 
 /// What the journal is to say of a claim, once its verdict is known: that it breaks, with its counterexample, or
-/// that it holds.
-pub fn event(found: &Found, verdict: &Verdict) -> Option<Event> {
+/// that it holds; under no concept, for one that several keep.
+pub fn event(found: Option<&Found>, verdict: &Verdict) -> Option<Event> {
     let (what, said) = match verdict.outcome {
         Outcome::Passed => (What::ClaimHolds, None),
         Outcome::Failed => {
@@ -102,7 +120,7 @@ pub fn event(found: &Found, verdict: &Verdict) -> Option<Event> {
         }
         Outcome::Undecided | Outcome::Unaskable => return None,
     };
-    let (name, concept) = (Some(name(verdict)), Some(found.name.clone()));
+    let (name, concept) = (Some(name(verdict)), found.map(|found| found.name.clone()));
     Some(Event { name, concept, said, ..recorded::event(what) })
 }
 

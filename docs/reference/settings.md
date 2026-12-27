@@ -19,7 +19,7 @@ timeout = 60
 | Key | Default | Meaning |
 |---|---|---|
 | `concepts` | required | The folder below which concepts are found. It must exist. |
-| `syncs` | none | The folder of the synchronizations, the reactions between concepts. It may not exist yet. |
+| `syncs` | none | The folder of the synchronizations, the reactions between concepts, and of their [`TIES.als`](claims.md#claims-across-concepts), where there is one. It may not exist yet. |
 | `shared` | none | The folder of names, paths and other values without meaning. It may not exist yet. |
 | `page` | `"AGENTS.md"` | The file that holds [the page](page.md#where-the-page-stands), any but `four-loops.toml` itself. It may not exist yet. |
 | `[claims] scope` | `3` | How many atoms each signature has in the checks that four-loops derives. |
@@ -38,8 +38,9 @@ A key that is not in this table is an error, which names it.
 concepts = "docs/words"
 ```
 
-Its [page](page.md#the-page-of-a-project-without-walls) then says nothing of where code goes, `check` reads no import, and
-[the hook](hook.md) says nothing of a name. All else is the same. One of the two without the other is an error:
+Its [page](page.md#the-page-of-a-project-without-walls) then says nothing of where code goes, `check` reads no import and no
+`TIES.als`, which would lie in the folder `syncs`, and [the hook](hook.md) says nothing of a name. All else is the same.
+One of the two without the other is an error:
 
 ```text
 error: four-loops.toml: it names `syncs` and not `shared`: name both, or neither where the project has words and no walls

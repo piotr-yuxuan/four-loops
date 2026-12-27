@@ -67,6 +67,9 @@ easier to judge than atoms. `about` and `from` are refused there. A `run` that b
 has no counterexample, nor has a `check` that expected one, and the two endings above say nothing of either, so that the
 input must give the case and both endings.
 
+A claim [across concepts](claims.md#claims-across-concepts) is not asked either way: where the code that joins them is
+wrong, neither of the two endings would be true. Ask about the concept whose meaning is in doubt.
+
 A claim that holds, or that nobody could check, is not asked. No claim is checked in a file that holds [a word of
 time](claims.md#actions-over-two-moments) or [a carriage return alone](claims.md#the-file), nor in one whose facts
 contradict each other: the refusal then says which of these it is.
