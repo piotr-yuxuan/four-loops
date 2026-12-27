@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! The expectations are those of `docs/reference/journal.md`, whose examples are read here as they stand.
 
 use super::*;

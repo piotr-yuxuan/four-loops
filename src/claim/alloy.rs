@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! The Java runner that drives Alloy 6.2, behind a narrow contract.
 //!
 //! The runner is one Java file embedded in this binary. On first use it is compiled with the

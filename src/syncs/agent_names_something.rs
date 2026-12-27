@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! When an agent names something, it is told what the words of the name mean here: before, when it asks, and with
 //! the result of the edit that adds the name. The journal keeps what it asked and each remark. `docs/reference/advice.md` says what it is told, which never
 //! decides anything.

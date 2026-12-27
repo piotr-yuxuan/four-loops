@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! Days, as the files of four-loops write them: `2026-12-22`.
 
 pub use toml::value::Datetime as Day;

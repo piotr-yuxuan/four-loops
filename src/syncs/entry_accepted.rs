@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! The owner accepts an entry and its claims, or declines a proposal, at a terminal: they are shown exactly
 //! what they accept, and what they were shown is what is written.
 

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! The words of names, whatever language and case a name is written in.
 
 /// The words of a name, lower case: `RelationName`, `relation_name` and `RELATION_NAME` all give

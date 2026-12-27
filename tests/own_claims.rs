@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! The claims of four-loops' own concepts, `src/<concept>/CONCEPT.als`. `make concepts` checks that they hold.
 //! Here, each is shown to say something: a fault is planted in an action, and the claims that speak of it break. A
 //! claim that no fault breaks would hold whatever the entry means. Which claims break follows from the sentences

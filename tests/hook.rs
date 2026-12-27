@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! The hook as Claude Code runs it: `four-loops hook claude` reads one JSON object on standard input, as Claude
 //! Code documents its events, and answers with one JSON object, or nothing. What it answers is that of
 //! `docs/reference/hook.md`.

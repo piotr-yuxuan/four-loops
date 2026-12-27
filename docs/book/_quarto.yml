@@ -46,6 +46,7 @@ book:
         - docs/how-to/look-for-ideas-that-drifted.md
         - docs/how-to/speed-up-alloy.md
         - docs/how-to/update-what-init-gave.md
+        - docs/how-to/release-a-version.md
     - part: "Look something up"
       chapters:
         - docs/reference/commands.md

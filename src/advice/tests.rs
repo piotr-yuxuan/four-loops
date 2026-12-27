@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! What is expected here comes from `docs/reference/advice.md`, whose examples are held word for word.
 
 use std::path::Path;

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! The simple commands of a shell's command line, as the hook reads them: their words, what they write
 //! and which command of a program they run. Its words are evidence, not prevention: a command inside
 //! another, such as the argument of `bash -c`, is not read.

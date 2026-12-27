@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! What the integration tests share: a scratch project in a git repository of its own, with
 //! a home of its own, and the binary run there. Nothing reads or writes the user's git
 //! configuration or home: git runs with no system or global configuration, under the

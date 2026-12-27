@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! Acceptance: an item counts as the owner last accepted it. Whether one is as they accepted it is
 //! decided here and nowhere else. An item is the texts of its files; its record holds
 //! their digests, as `docs/reference/acceptance.md` gives it. Nothing here touches the disk.
