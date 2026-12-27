@@ -23,16 +23,10 @@ happened to that text was that you read it and said yes.
 
 ## From a proposal to your yes
 
-```mermaid
-stateDiagram-v2
-  direction LR
-  [*] --> Proposed: an agent writes<br/>CONCEPT.proposed.md
-  Proposed --> Accepted: you type yes
-  Proposed --> [*]: you type no
-  Accepted --> Proposed: somebody proposes<br/>a change
-  Accepted --> Changed: the text was edited<br/>without you
-  Changed --> Accepted: you read it<br/>and type yes
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/your-yes-dark.svg">
+  <img alt="A proposed text becomes the accepted one when you type yes, and is gone when you type no. An accepted text that somebody edits without you shows as changed, until you read it and type yes." src="../diagrams/your-yes-light.svg">
+</picture>
 
 While a proposal waits, every agent goes on with the text that you accepted.
 

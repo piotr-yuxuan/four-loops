@@ -19,18 +19,20 @@ folder of imports, and writes `ImportResult`, which is *success* or *error*, and
 
 Sunday's import goes well. Monday's stops half way, when the laptop goes to sleep. On Tuesday you ask for the last import:
 
-```mermaid
-flowchart LR
-  ask["How did the<br/>last import end?"] --> outcome["<b>Outcome</b><br/>knows of Monday's"]
-  ask --> result["<b>ImportResult</b><br/>knows only imports that ended"]
-  outcome --> monday["<b>interrupted</b>"]
-  result --> sunday["<b>success</b>:<br/>that was Sunday"]
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/two-answers-dark.svg">
+  <img alt="On Sunday an import goes well; on Monday the laptop sleeps half way. Asked on Tuesday how the last import ended, Outcome says interrupted, and ImportResult, which saved nothing on Monday, says success, which was Sunday." src="docs/diagrams/two-answers-light.svg">
+</picture>
 
 One idea now has two names, and they disagree. The next agent finds both, and may well add a third. No test fails, and a review shows the new type without the old one beside it.
 [One idea, one name](docs/why/one-idea-one-name.md) tells the whole story.
 
 ## What it brings
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/one-loop-dark.svg">
+  <img alt="A loop around your words. Agents read them first, they write code, the check finds what strays, you get one small story to decide, and your yes makes the words yours, which agents then read." src="docs/diagrams/one-loop-light.svg">
+</picture>
 
 You write an *entry* for the idea, or let an agent draft it for you to judge. This is a part of one:
 
@@ -79,7 +81,8 @@ Deciding how a piece of work ended.
    curl -fsSL https://github.com/piotr-yuxuan/four-loops/releases/latest/download/four-loops-x86_64-unknown-linux-musl.tar.gz | tar -xz -C ~/.local/bin four-loops
    ```
 
-   On macOS with Apple silicon, take `four-loops-aarch64-apple-darwin.tar.gz`. [Install four-loops](docs/how-to/install-four-loops.md) has every other way, with cargo, Nix or from source.
+   On macOS with Apple silicon, put `aarch64-apple-darwin` in the place of `x86_64-unknown-linux-musl`. Elsewhere, with Rust 1.99 or later:
+   `cargo install --locked --git https://github.com/piotr-yuxuan/four-loops`. [Install four-loops](docs/how-to/install-four-loops.md) has the other ways, and the two commands that give it Alloy for the third way.
 
 2. **Name the folder of your words**, at the root of your project:
 
@@ -101,7 +104,18 @@ you share, [leave it out of git](docs/how-to/take-the-words-alone.md).
 
 ## Choose your way
 
-That was the first of three ways. Each adds to the one before it: stop where it serves you.
+That was the first of three ways. Each adds to the one inside it: stop where it serves you.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/three-ways-dark.svg">
+  <img alt="The words alone stand inside words and walls, which stand inside words, walls and claims. In the first you write what an idea is and accept it, and agents read it before they write." src="docs/diagrams/three-ways-light.svg">
+</picture>
+
+- **Take the words** where the code is not yours to arrange, as at work, or is in neither Rust nor Python.
+- **Add the walls** in a project of your own, once an idea has code in more than one place.
+- **Add claims** where rules could contradict each other, such as who may do what, and when.
+
+<details><summary>Compare the three: what you get, what you give, what each needs, and its lesson</summary>
 
 | | **1. Words** | **2. Words and walls** | **3. Words, walls and claims** |
 |---|---|---|---|
@@ -111,14 +125,7 @@ That was the first of three ways. Each adds to the one before it: stop where it 
 | Needs | the program | the program; for a new project, whose example has claims, Java 17 and Alloy 6.2 until you remove that example | the program, Java 17 and Alloy 6.2 |
 | Learn it | [Your first word](docs/tutorials/your-first-word.md), 10 minutes | [A new project in Python](docs/tutorials/a-new-project-in-python.md), 30 minutes | [An existing project in Rust](docs/tutorials/an-existing-project-in-rust.md), 40 minutes |
 
-```mermaid
-flowchart LR
-  start{"May you decide where<br/>the code goes?"} -->|"no, or not yet"| words["<b>1. Words</b>"]
-  start -->|yes| lang{"Is it in Rust<br/>or Python?"}
-  lang -->|no| words
-  lang -->|yes| walls["<b>2. Words and walls</b>"]
-  walls -->|"where rules could<br/>contradict each other"| claims["<b>3. Words, walls<br/>and claims</b>"]
-```
+</details>
 
 For the second and the third, run `four-loops init rust` or `four-loops init python` at the project's root. It replaces none of your files. Then start Claude Code there and type `/concept-design`: it
 [leads you to the project's own ideas](docs/how-to/find-a-projects-concepts.md).
@@ -128,11 +135,12 @@ For the second and the third, run `four-loops init rust` or `four-loops init pyt
 Agents of one model, Claude Opus 5.6, got twenty requests of one private project in Python, each of which had once led an agent to write a second type or rule for an idea that had one. Hidden tests said whether
 a request was fulfilled. A program looked for the duplicate, and what it could not tell went to two agents who did not know what the author had been given. No person judged.
 
-| What the agents read first | Left a duplicate | Cost of a session |
-|---|---|---|
-| nothing of the kind | 27 of 40 | $1.48 |
-| five general rules | 15 of 40 | $1.56 |
-| the page: these rules, and a line for each idea | 16 of 40 | $1.71 |
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/forty-agents-dark.svg">
+  <img alt="Of 40 agents that read nothing of the kind first, 27 left a second type or rule for one idea; of 40 that read five general rules, 15; of 40 that read the page, 16." src="docs/diagrams/forty-agents-light.svg">
+</picture>
+
+A session cost $1.48 with nothing, $1.56 with the five rules and $1.71 with the page.
 
 - **Shown: the page helps, and so do its five rules by themselves.** Of 40 pairs of agents with the same request, 13 times only the one without the page left a duplicate. The hidden tests never saw the reverse; a later
   check found it twice, at one request.
@@ -208,6 +216,7 @@ means is the one thing here that agents do not decide.
 | decide what words mean | [Add a concept](docs/how-to/add-a-concept.md) · [Answer a question](docs/how-to/answer-a-question.md) · [Change what a concept means](docs/how-to/change-what-a-concept-means.md) · [State a claim](docs/how-to/state-a-claim.md) |
 | work with others | [Bring somebody into a project](docs/how-to/bring-somebody-in.md) · [Run the check in CI](docs/how-to/run-the-check-in-ci.md) |
 | keep it honest | [Find out whether it helps](docs/how-to/find-out-whether-it-helps.md) · [Look for ideas that drifted](docs/how-to/look-for-ideas-that-drifted.md) · [Speed up Alloy](docs/how-to/speed-up-alloy.md) · [Update what `init` gave](docs/how-to/update-what-init-gave.md) |
+| keep four-loops itself | [Release a version](docs/how-to/release-a-version.md) |
 
 **Look something up:**
 [Commands](docs/reference/commands.md) ·
@@ -242,4 +251,6 @@ four-loops is eight ideas, each in a folder of `src/` with its own entry, checke
 
 `nix develop -c make check` runs the formatter, clippy, every test and four-loops on its own concepts. [`AGENTS.md`](AGENTS.md) says how the code is organised and how a change is made.
 
-The idea of a concept is Daniel Jackson's, from [*The Essence of Software*](https://essenceofsoftware.com). four-loops is under the [EUPL-1.2](LICENSE).
+The idea of a concept is Daniel Jackson's, from [*The Essence of Software*](https://essenceofsoftware.com).
+
+four-loops is under the [EUPL 1.2](LICENSE).

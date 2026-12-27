@@ -4,6 +4,8 @@ project:
   type: book
   output-dir: _book
   post-render: finish.lua
+  # A `<source>` of a `<picture>` is a file that Quarto does not see.
+  resources: docs/diagrams/*.svg
 lang: en-GB
 book:
   title: "four-loops"

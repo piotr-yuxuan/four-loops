@@ -2,7 +2,7 @@
 
 four-loops reads these variables. `nix develop` in this repository sets the first two,
 and `FOUR_LOOPS_ALLOY_NATIVE` once `make natives` has built the solver for its sources. Outside it,
-none is needed where `make install` has linked [Alloy beside the binary](#where-alloy-is-looked-for).
+none is needed where Alloy lies [beside the binary](#where-alloy-is-looked-for), put there by the install guide or linked by `make install`.
 
 | Variable | Needed by | Meaning |
 |---|---|---|
@@ -21,7 +21,7 @@ none is needed where `make install` has linked [Alloy beside the binary](#where-
 Each of the three is looked for by itself, in this order:
 
 1. what its variable names;
-2. the link that `make install` made in `four-loops/`, in the folder that `XDG_DATA_HOME` names;
+2. the file or the link that the [install guide](../how-to/install-four-loops.md) or `make install` put in `four-loops/`, in the folder that `XDG_DATA_HOME` names;
 3. where that folder holds no such link, or one that leads nowhere, the link in `~/.local/share/four-loops/`. So Alloy is found in a
    project whose own shell sets `XDG_DATA_HOME` to a folder of the project, while `make install` made its links at home.
 

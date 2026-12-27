@@ -421,16 +421,10 @@ its work. The sentence is what this program makes of the two together, so it nee
 Such a reaction of one idea to another is a **synchronization**. It lives in the folder that `four-loops.toml` names
 `syncs`, whose code may import both. These are the three places below `src/photos/`, where each arrow is an import:
 
-```mermaid
-flowchart TB
-  sync["<b>syncs/import_is_a_run.py</b><br/>an import is<br/>carried out as a run"]
-  importing["<b>importing/</b><br/>which files are<br/>left out, and why"]
-  wall[["the wall:<br/>no import,<br/>either way"]]
-  run["<b>run/</b><br/>how a piece<br/>of work ended"]
-  sync --> importing
-  sync ~~~ wall
-  sync --> run
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/a-wall-and-its-door-dark.svg">
+  <img alt="The folders of Importing and Run may not import each other. A synchronization, import_is_a_run, lies in a folder of its own and may import both." src="../diagrams/a-wall-and-its-door-light.svg">
+</picture>
 
 First, leave to *Importing* only what it alone knows: which files were left out, and why. Save this over what
 you wrote:

@@ -18,7 +18,7 @@ The example is `photos`, a project in Python that `four-loops init python` set u
 
 ## Install the new four-loops
 
-In your clone of four-loops:
+Run again [the command by which you got it](install-four-loops.md#update-it-or-remove-it). In a clone:
 
 ```console
 $ git pull

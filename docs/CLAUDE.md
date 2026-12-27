@@ -10,8 +10,10 @@ These pages are for people who meet four-loops for the first time, or need one t
   - `why/`: why it is so, and what was measured.
 - Link a new page in the README's *Find your page* and list it in `book/_quarto.yml`; take a removed one out of both.
 - Put the answer first: the first lines say what the page gives, or what it concludes.
-- Draw what a newcomer has to picture, such as an order, a state or who does what, in Mermaid: nine nodes at most, no
-  colors of our own, since GitHub has a light and a dark page. Look at the drawing: `mmdc` renders it.
+- Draw what a newcomer has to picture. An idea that a page rests on gets a diagram of `diagrams/`: its source is
+  `diagrams/src/<name>.svg`, without colors, and `python3 docs/diagrams/build.py` makes the light and the dark version, in the
+  colors of the social media preview. Put it in a `<picture>`, its `alt` being the source's `<desc>`. A small choice or an order
+  within a guide is Mermaid: nine nodes at most, no colors of our own. Look at each, light and dark.
 - Write British English, linearly: each idea where it is first needed, with a worked example.
 - Speak of the three ways to use four-loops in the README's words and order: words; words and walls; words, walls and
   claims.

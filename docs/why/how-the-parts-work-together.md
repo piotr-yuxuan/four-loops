@@ -3,18 +3,10 @@
 **four-loops is eight concepts, and everything begins from the texts that you accepted.** From them comes what an agent meets as it writes code. Into them leads
 what happens when a meaning changes. You speak twice in all of it: once to choose, and once to accept.
 
-```mermaid
-flowchart LR
-  subgraph meaning["When a meaning changes"]
-    direction TB
-    claim["<b>Claim</b><br/>finds a case that<br/>breaks a sentence"] --> question["<b>Question</b><br/>puts the case to you,<br/>with two endings"]
-    question --> acceptance["<b>Acceptance</b><br/>shows you the new text,<br/>and takes your yes"]
-  end
-  meaning --> entries["<b>Concept</b><br/>the entries that<br/>you accepted"]
-  entries --> page["<b>Page</b><br/>gives an agent your words<br/>before it writes"]
-  entries --> advice["<b>Advice</b><br/>says what a word means<br/>as the agent uses it"]
-  entries --> wall["<b>Wall</b><br/>finds the import<br/>that strays"]
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/eight-parts-dark.svg">
+  <img alt="Concept holds the entries that you accepted. From them come what an agent meets as it writes: Page, Advice and Wall. When a meaning changes, Claim finds a case, Question puts it to you, and Acceptance takes your yes, which changes the entries. Journal keeps a line of what happened." src="../diagrams/eight-parts-light.svg">
+</picture>
 
 The eighth, **Journal**, keeps a line for each remark, question, broken claim, crossed wall and acceptance, and what came of it, so that you judge from what happened whether
 the tool helps.
@@ -62,20 +54,10 @@ These are the synchronizations of today:
 
 You ask an agent: *Show the last import of pictures, with what went wrong.* The program is that of [One idea, one name](one-idea-one-name.md).
 
-```mermaid
-sequenceDiagram
-  participant Agent
-  participant Page
-  participant Check as four-loops check
-  participant Syncs as src/photos/syncs/
-  Page->>Agent: Run says how work ended (session starts)
-  Agent->>Agent: imports Run's Outcome into importing/
-  Agent->>Check: before the commit
-  Check-->>Agent: error: wall: Outcome crosses into importing
-  Agent->>Syncs: "when an import ends, its run ends"
-  Agent->>Check: again
-  Check-->>Agent: passed
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/one-edit-dark.svg">
+  <img alt="The page tells the agent, as its session starts, that Run says how work ended. The agent imports Outcome into importing; the check names the import that crosses the wall; the agent writes a synchronization, and the check passes." src="../diagrams/one-edit-light.svg">
+</picture>
 
 1. **The agent reads your words first.**
    The page has a line for *Run*, so the agent knows that an ending has a name here, and a place:
@@ -132,20 +114,10 @@ You did nothing, and the command prints the outcome of the last run that was an 
 
 You ask: *Let me carry on an import that was interrupted.* The entry of *Run* knows no such thing.
 
-```mermaid
-sequenceDiagram
-  actor You
-  participant Agent
-  participant Check as four-loops check
-  Agent->>Agent: writes CONCEPT.proposed.md: resume (run)
-  Agent->>Check: tries its claims
-  Check-->>Agent: "A run ends once" breaks, and here is the case
-  Agent->>You: a question: Monday's import, two endings
-  You->>Agent: 2, I want to see that it stopped at noon
-  Agent->>Agent: writes your sentence in the proposal
-  Agent->>You: four-loops accept
-  You->>Check: yes
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/one-change-of-meaning-dark.svg">
+  <img alt="The agent proposes that a run may be resumed; the check finds that the sentence A run ends once breaks; the agent puts a story with two endings to you; you answer; the agent writes your sentence in the proposal, and you accept it." src="../diagrams/one-change-of-meaning-light.svg">
+</picture>
 
 1. **The agent proposes, and may not edit.**
    Beside the entry it writes the whole text again with one action more, *resume (run): a run that was interrupted goes on, and ends later*, and states it in

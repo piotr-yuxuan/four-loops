@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: EUPL-1.2
+#
 # Renders the documentation as a book, target/book/_book/index.html, which opens without a server.  `make book` runs
 # it, in the shell that has Quarto and lychee.
 #
@@ -10,9 +12,13 @@ cd "$(dirname "$0")/../.."
 book=target/book
 pages=(docs/tutorials/*.md docs/how-to/*.md docs/reference/*.md docs/why/*.md docs/decisions/*.md)
 
+# A diagram that is out of step with its source stops the book.
+python3 docs/diagrams/build.py --check
+
 lychee --offline --include-fragments --no-progress README.md AGENTS.md "${pages[@]}"
 
-mkdir -p "$book/docs"
+mkdir -p "$book/docs/diagrams"
+cp docs/diagrams/*.svg "$book/docs/diagrams/"
 tail -n +2 README.md | sed 's/^```mermaid$/```{mermaid}/' > "$book/index.qmd"
 for page in "${pages[@]}"; do
   grep -q -- "- $page\$" docs/book/_quarto.yml || { echo "$page: not listed in docs/book/_quarto.yml" >&2; exit 1; }

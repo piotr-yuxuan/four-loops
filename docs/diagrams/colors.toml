@@ -1,0 +1,23 @@
+# The palette of the documentation, taken from the social media preview: cream paper, brown ink, one vermilion. The diagrams
+# are made of it by build.py; docs/book/light.scss and dark.scss hold the same colors for the book.
+[light]
+paper = "#fbeed9"
+raised = "#f4dfc3"
+ink = "#25130e"
+muted = "#6a4636"
+soft = "#7a5442"
+rule = "#dcbf9d"
+accent = "#c22b00"
+bar = "#fd3f00"
+on_bar = "#25130e"
+
+[dark]
+paper = "#1d0f0a"
+raised = "#2c1810"
+ink = "#fbe6cf"
+muted = "#d3b39c"
+soft = "#b8947d"
+rule = "#4d3125"
+accent = "#ff7a45"
+bar = "#fd4a10"
+on_bar = "#1d0f0a"

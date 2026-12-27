@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 298" width="880" height="298" role="img" aria-labelledby="a-sentence-that-breaks-title a-sentence-that-breaks-desc">
+<title id="a-sentence-that-breaks-title">A case that breaks a sentence</title>
+<desc id="a-sentence-that-breaks-desc">The sentence is: a run ends once. The case: at one moment Run$1 is done; it is finished a second time, and at the next moment the same run is interrupted. Nothing forbids it.</desc>
+<!-- style -->
+<rect class="mask" width="880" height="298" rx="14"/>
+<text x="32" y="44" class="eyebrow">THE SENTENCE</text>
+<text x="32" y="76" class="big">A run ends once.</text>
+<text x="848" y="76" class="sub end">Is there a small world in which it is false?</text>
+<path class="rule" d="M32 100H848"/>
+<text x="32" y="134" class="eyebrow">ONE MOMENT</text>
+<text x="616" y="134" class="eyebrow">THE NEXT</text>
+<rect x="32" y="150" width="232" height="120" rx="12" class="raised"/>
+<rect x="616" y="150" width="232" height="120" rx="12" class="raised"/>
+<text x="56" y="180" class="code">Run$1</text>
+<text x="640" y="180" class="code">Run$1, the same</text>
+<rect x="56" y="196" width="184" height="52" rx="8" class="box"/>
+<text x="148" y="228" class="name middle">done</text>
+<rect x="640" y="196" width="184" height="52" rx="8" class="bar"/>
+<text x="732" y="228" class="name middle on-bar">interrupted</text>
+<path class="line-hot" d="M264 222H610"/>
+<text x="437" y="206" class="name middle">finish, a second time</text>
+<text x="437" y="248" class="sub middle">nothing forbids it</text>
+</svg>

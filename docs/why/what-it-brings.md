@@ -8,14 +8,12 @@ the guard over your texts, has shown its use in single cases, and nobody has mea
 This page gives each number with its denominator and its limit, those that speak against four-loops among them. The agents were Claude Opus 5.6, in Claude Code,
 in December 2026.
 
-```mermaid
-%%{init: {"xyChart": {"height": 320}, "themeVariables": {"xyChart": {"plotColorPalette": "#d65d0e"}}}}%%
-xychart-beta
-  title "Agents of 40 that left a second thing for one idea"
-  x-axis ["Nothing", "The rules", "The page"]
-  y-axis "Agents" 0 --> 40
-  bar [27, 15, 16]
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/forty-agents-dark.svg">
+  <img alt="Of 40 agents that read nothing of the kind first, 27 left a second type or rule for one idea; of 40 that read five general rules, 15; of 40 that read the page, 16." src="../diagrams/forty-agents-light.svg">
+</picture>
+
+This is the count of agents that left a second type or rule for an idea that had one:
 
 - **Nothing**: a few lines on what the program is, where its code lies and which tests to run.
 - **The rules**: the same, with the five rules that open the page, such as *before you add a type or a function, look for the concept that already holds the

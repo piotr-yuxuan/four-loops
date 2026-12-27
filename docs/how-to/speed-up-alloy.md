@@ -4,8 +4,8 @@ At the end of this guide `four-loops check` takes less time where it asks Alloy 
 slow after a claim has changed, or when it says `undecided: a command passed its deadline`. A check of claims that have not changed
 reads the cache and needs none of this.
 
-You need a project that `four-loops check` can run, with [Alloy and a JDK](install-four-loops.md)
-linked by `make install` or named by variables. Building the solver needs a clone of
+You need a project that `four-loops check` can run, with [Alloy and a JDK](install-four-loops.md#give-it-alloy-if-you-will-state-claims)
+in place. Building the solver needs a clone of
 four-loops, Linux, nix and network access.
 
 ## Measure where you stand

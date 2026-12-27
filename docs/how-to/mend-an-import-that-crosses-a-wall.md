@@ -41,16 +41,10 @@ meaning](#a-value-with-a-meaning). An import that stands in a test has [a sectio
 
 Move the call to a synchronization, a file that may import both concepts:
 
-```mermaid
-flowchart LR
-  subgraph after["After"]
-    s["syncs/import_is_a_run"] --> i2["importing/"]
-    s --> r2["run/"]
-  end
-  subgraph before["Before"]
-    i1["importing/"] --x r1["run/"]
-  end
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/a-wall-and-its-door-dark.svg">
+  <img alt="The folders of Importing and Run may not import each other. A synchronization, import_is_a_run, lies in a folder of its own and may import both." src="../diagrams/a-wall-and-its-door-light.svg">
+</picture>
 
 Here *Importing* starts a run, and ends it:
 

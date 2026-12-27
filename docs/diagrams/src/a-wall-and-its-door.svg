@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 388" width="880" height="388" role="img" aria-labelledby="a-wall-and-its-door-title a-wall-and-its-door-desc">
+<title id="a-wall-and-its-door-title">A wall between two ideas, and the way round it</title>
+<desc id="a-wall-and-its-door-desc">The folders of Importing and Run may not import each other. A synchronization, import_is_a_run, lies in a folder of its own and may import both.</desc>
+<!-- style -->
+<rect class="mask" width="880" height="388" rx="14"/>
+<rect x="32" y="176" width="336" height="168" rx="12" class="raised"/>
+<rect x="512" y="176" width="336" height="168" rx="12" class="raised"/>
+<text x="56" y="208" class="code">src/photos/importing/</text>
+<text x="536" y="208" class="code">src/photos/run/</text>
+<path d="M440 176V344" style="stroke:{ink};stroke-width:7;fill:none"/>
+<text x="440" y="370" class="label middle">the wall</text>
+<rect x="56" y="232" width="288" height="84" rx="8" class="box"/>
+<text x="200" y="271" class="name middle">Importing</text>
+<text x="200" y="293" class="sub middle">which files are left out, and why</text>
+<rect x="536" y="232" width="288" height="84" rx="8" class="box"/>
+<text x="680" y="271" class="name middle">Run</text>
+<text x="680" y="293" class="sub middle">how a piece of work ended</text>
+<path class="line-hot" d="M344 288H424"/>
+<rect x="372" y="296" width="0" height="0" rx="8" class="mask"/>
+<text x="384" y="280" class="label middle hot">import</text>
+<rect x="270" y="32" width="340" height="76" rx="8" class="bar"/>
+<text x="440" y="67" class="code middle on-bar">import_is_a_run</text>
+<text x="440" y="89" class="sub middle on-bar">when an import ends, its run ends</text>
+<path class="line" d="M320 108V140Q320 148 312 148H208Q200 148 200 156V170"/>
+<path class="line" d="M560 108V140Q560 148 568 148H672Q680 148 680 156V170"/>
+<text x="56" y="76" class="code">src/photos/syncs/</text>
+<text x="258" y="140" class="label middle">may import</text>
+<text x="622" y="140" class="label middle">may import</text>
+</svg>

@@ -4,15 +4,10 @@
 look for a world in which the sentence is false. While it holds, no small world contradicts that sentence, given the actions as they were
 written down. It says nothing of your code. How to write one is for [the reference](../reference/claims.md).
 
-```mermaid
-flowchart LR
-  sentence["A sentence of the entry:<br/><i>A run ends once.</i>"] --> claim["The same in Alloy,<br/>beside the entry"]
-  actions["What each action does:<br/>start, finish"] --> solver
-  claim --> solver{"Is there a small world<br/>where it is false?"}
-  solver -->|"yes"| case["The case, step by step:<br/>a question to you"]
-  solver -->|"no, up to this size"| holds["It holds"]
-  solver -->|"no time left"| undecided["Undecided:<br/>it was not tried"]
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/a-sentence-that-breaks-dark.svg">
+  <img alt="The sentence is: a run ends once. The case: at one moment Run$1 is done; it is finished a second time, and at the next moment the same run is interrupted. Nothing forbids it." src="../diagrams/a-sentence-that-breaks-light.svg">
+</picture>
 
 ## A sentence that could be false
 

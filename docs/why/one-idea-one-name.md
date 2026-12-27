@@ -36,13 +36,10 @@ The code is tidy, its tests pass, and the screen shows what you asked for. You m
 
 On Sunday you import a folder, and all goes well. On Monday you import another, and the laptop goes to sleep half way. On Tuesday you ask for the last import:
 
-```mermaid
-flowchart LR
-  ask["How did the<br/>last import end?"] --> outcome["<b>Outcome</b><br/>kept with each run"]
-  ask --> result["<b>ImportResult</b><br/>saved when an import ends"]
-  outcome --> monday["Monday's:<br/><b>interrupted</b>"]
-  result --> sunday["Sunday's:<br/><b>success</b>"]
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/two-answers-dark.svg">
+  <img alt="On Sunday an import goes well; on Monday the laptop sleeps half way. Asked on Tuesday how the last import ended, Outcome says interrupted, and ImportResult, which saved nothing on Monday, says success, which was Sunday." src="../diagrams/two-answers-light.svg">
+</picture>
 
 The new command asks `ImportResult`, so the screen says *success*.
 
