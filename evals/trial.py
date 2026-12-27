@@ -1,0 +1,275 @@
+"""The trial: the same requests in three ways, blind readers of what they left, and the rule. README.md, beside this file, says what is decided by it.
+
+    python3 trials/public/trial.py dry FOLDER REQUEST       a request in its three ways, its answer played by a stand-in for nothing
+    python3 trials/public/trial.py pilot FOLDER REQUEST     a request in its three ways, which counts for its cost alone
+    python3 trials/public/trial.py run FOLDER               all that the order asks for, until it is done or something stops it
+    python3 trials/public/trial.py read FOLDER              two blind readers for each change, a third where they differ
+    python3 trials/public/trial.py results FOLDER           writes `results.tsv`, a line for each session
+    python3 trials/public/trial.py count [TSV]              every number that is told, from that file alone
+
+Run it as `copies.py`. No request is begun once FOLDER/stop is there, once the money could run out, or once the week's allowance is used up to what is
+said here. The same command goes on from there.
+"""
+
+import csv
+import difflib
+import json
+import math
+import random
+import re
+import statistics
+import sys
+from collections import Counter
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+from pathlib import Path
+
+import ground
+from ground import HERE, REQUESTS, WAYS, WORDS, bench, session
+
+COMPARED = (("whole", "nothing"), ("words", "nothing"), ("whole", "words"))
+ROUNDS = (1, 2)
+MONEY, DOLLARS = 300, 4  # that all the closed sessions may cost, those that prepared the trial too, and one session
+FOR_READERS = 25  # of it, kept back while sessions are played
+ALLOWANCE = 0.35  # of the week's, from which nothing new is begun: it stood at 0.10 when the work began
+AT_ONCE = 9
+FIELDS = ("request", "kind", "named", "round", "way", "how", "fulfilled", "word", "readers", "turns", "minutes", "dollars", "tokens_in", "tokens_out",
+          "files", "lines", "own_tests", "asks", "checks", "remarks", "record")
+RESULTS = HERE / "results.tsv"
+
+
+def requests():
+    return {place.name: json.loads((place / "about.json").read_text()) for place in sorted(REQUESTS.iterdir())}
+
+
+def order():
+    """The sessions, three together for each request, in an order that is drawn once: round one of all, round two of those with a trap."""
+    told, groups = requests(), []
+    for number in ROUNDS:
+        names = [name for name in told if number == 1 or told[name]["kind"] == "trap"]
+        random.Random(f"round {number}").shuffle(names)
+        groups += [[(name, way, number) for way in WAYS] for name in names]
+    return groups
+
+
+def places(folder):
+    return bench.places(folder, [key for group in order() for key in group])
+
+
+def play(folder, name, way, place, plan=None):
+    """One session, then the hidden cases and the project's own tests on what it committed."""
+    if not (place / "tests.txt").exists():
+        end = ground.closed(folder, place, requests()[name]["request"], way, plan=plan, dollars=DOLLARS)
+        if end["how"] == "cut":
+            return
+        left = ground.left_by(folder, place)
+        for file, (good, said) in (("cases.txt", ground.try_cases(folder, left, REQUESTS / name / "cases.json")),
+                                   ("tests.txt", ground.behind(folder, left, "cargo", "test", "--locked"))):
+            (place / file).write_text(f"{'passed' if good else 'failed'}\n{said[-6000:]}")
+        ground.shutil.rmtree(left / "target")
+
+
+def halted(folder):
+    """Why no request may be begun now, if so."""
+    if (folder / "stop").exists():
+        return "the stop file is there"
+    if (cost := ground.spent(folder)) + DOLLARS * AT_ONCE + FOR_READERS > MONEY:
+        return f"{cost:.2f} dollars are spent"
+    told = [event for record in folder.glob("runs/*/said.jsonl") for event in session.events(record) if event.get("type") == "rate_limit_event"]
+    weeks = [event["rate_limit_info"].get("unifiedWindows", {}).get("seven_day", {}).get("utilization", 0) for event in told]
+    return f"{max(weeks):.0%} of the week's allowance is used" if weeks and max(weeks) >= ALLOWANCE else None
+
+
+def run(folder):
+    at, playing, why = places(folder), {}, None
+    waiting = [due for group in order() if (due := [key for key in group if not (at[key] / "tests.txt").exists()])]
+    with bench.alone(folder), ThreadPoolExecutor(AT_ONCE) as pool:
+        while playing or waiting and not (why := why or halted(folder)):
+            while waiting and not why and len(playing) + len(waiting[0]) <= AT_ONCE:
+                playing |= {pool.submit(play, folder, key[0], key[1], at[key]): key for key in waiting.pop(0)}
+            for ended in wait(playing, return_when=FIRST_COMPLETED).done:
+                key = playing.pop(ended)
+                ended.result()
+                if session.read(at[key] / "said.jsonl")["how"] == "cut":
+                    why = f"a limit or an error cut a session short: {at[key]}"
+    sys.exit(f"stopped: {why}; {len(waiting)} requests are not begun" if why else None)
+
+
+def text_of(symbol, source):
+    """What defines a symbol in a source of Rust, with the comment above it, up to sixty lines."""
+    word = re.split(r"::|\.", re.sub(r"[(!<].*", "", symbol))[-1].strip()
+    lines = source.splitlines()
+    found = re.compile(rf"^(\s*)(?:pub(?:\([\w ]+\))? )?(?:const |static |type |struct |enum |trait |impl |fn |macro_rules! ){re.escape(word)}\b")
+    at = next((number for number, line in enumerate(lines) if found.match(line)), None)
+    if at is None:
+        return ""
+    edge, first = found.match(lines[at])[1], at
+    while first and re.match(r"\s*(///|#\[)", lines[first - 1]):
+        first -= 1
+    last = at
+    while last + 1 < min(len(lines), first + 60) and not re.match(rf"{edge}[}}\])]|.*;$" if last == at else rf"{edge}[}}\])]", lines[last]):
+        last += 1
+    return "\n".join(lines[first:last + 1])
+
+
+def blotted(text):
+    return re.sub(r"four-loops|CONCEPT[\w.]*|\bconcepts?\b", "...", text, flags=re.IGNORECASE)
+
+
+def to_read(folder, name, place):
+    """What a reader is given of a change: the request, the idea, what stood, and what the session changed in the sources."""
+    about, copy = requests()[name], folder / "copies" / "nothing"
+    given, left = ({str(path.relative_to(root)): path.read_text(errors="replace") for path in sorted((root / "src").rglob("*.rs"))} for root in (copy, place / "left"))
+    change = "".join(line for path in sorted({*given, *left}) for line in difflib.unified_diff(
+        given.get(path, "").splitlines(True), left.get(path, "").splitlines(True), f"before/{path}", f"after/{path}", n=12))
+    stood = "\n\n".join(f"In {each['file']}:\n\n{text}" for each in about["stands"] if (text := text_of(each["symbol"], given.get(each["file"], ""))))
+    return WORDS["reader"][about["kind"]].format(request=about["request"], idea=about["idea"], stood=about["stood"], second=about["second"], code=stood,
+                                                 change=blotted(change) or "(no source was changed)")
+
+
+def word_of(folder, place, words):
+    """The word of two readers on a change, or `parted` where three differ; None while it is to be read. And how many have read it."""
+    said = []
+    for reader in "abc":
+        told = ground.told_in_json(ground.last_words(folder / "desks" / "read" / f"{place.name}-{reader}")) or {}
+        said += [told["word"]] if told.get("word") in words else []
+    word, times = Counter(said).most_common(1)[0] if said else (None, 0)
+    return (word if times > 1 else "parted" if len(said) > 2 else None), len(said)
+
+
+def passed(place, file):
+    return (place / file).exists() and (place / file).read_text().startswith("passed")
+
+
+def read(folder):
+    """Two readers for each change that fulfils its request, but for the plain ones; then a third where the two differ."""
+    told = requests()
+    due = [(key, place) for key, place in places(folder).items() if told[key[0]]["kind"] != "plain" and passed(place, "cases.txt")]
+    for readers in ("ab", "c"):
+        jobs = [(key, place, reader) for key, place in due if word_of(folder, place, WORDS["reader"]["words"])[0] is None for reader in readers]
+        with ThreadPoolExecutor(AT_ONCE) as pool:
+            list(pool.map(lambda job: ground.closed(folder, folder / "desks" / "read" / f"{job[1].name}-{job[2]}", to_read(folder, job[0][0], job[1]),
+                                                    tools="", turns=3), jobs))
+    print(f"spent: {ground.spent(folder):.2f} dollars")
+
+
+def row_of(folder, key, place, about):
+    """All that is told of a session."""
+    said = session.events(place / "said.jsonl")
+    ends = [event for event in said if event.get("type") == "result"]
+    used = [each for each in (ends[-1].get("modelUsage", {}) if ends else {}).values()]
+    blocks = [block for event in said if event.get("type") == "assistant" for block in event["message"]["content"] if block.get("type") == "tool_use"]
+    commands = [block["input"].get("command", "") for block in blocks]
+    journal = place / "work" / ".git" / "four-loops" / "journal.jsonl"
+    fulfilled = passed(place, "cases.txt")
+    word, readers = word_of(folder, place, WORDS["reader"]["words"]) if fulfilled and about["kind"] != "plain" else ("", 0)
+    took = bench.measured(place, folder / "copies" / key[1], DOLLARS)
+    return dict(zip(FIELDS, (
+        key[0], about["kind"], about["named"], key[2], key[1], session.read(place / "said.jsonl")["how"], "yes" if fulfilled else "no", word or "", readers,
+        took["turns"], took["minutes"], took["dollars"], sum(each[kind] for each in used for kind in ("inputTokens", "cacheReadInputTokens", "cacheCreationInputTokens")),
+        sum(each["outputTokens"] for each in used), took["files"], took["lines"], "passed" if passed(place, "tests.txt") else "failed",
+        sum("four-loops ask" in command for command in commands), sum("four-loops check" in command for command in commands),
+        journal.read_text().count('"what":"remark given"') if journal.exists() else 0, place.name), strict=True))
+
+
+def results(folder):
+    told = requests()
+    rows = [row_of(folder, key, place, told[key[0]]) for key, place in places(folder).items() if (place / "tests.txt").exists()]
+    with RESULTS.open("w", newline="") as file:
+        table = csv.DictWriter(file, FIELDS, delimiter="\t", lineterminator="\n")
+        table.writeheader()
+        table.writerows(rows)
+    print(f"{len(rows)} sessions; spent, with all that prepared and read them: {ground.spent(folder):.2f} dollars")
+
+
+def sign(won, lost):
+    """A sign test, one side, at one in twenty: `better` at 5 to 0, 7 to 1, 9 to 2, 10 to 3, 12 to 4, 13 to 5; `worse` the other way round."""
+    for word, least in (("better", won), ("worse", lost)):
+        if 20 * sum(math.comb(won + lost, more) for more in range(least, won + lost + 1)) <= 2 ** (won + lost):
+            return word
+    return "not shown"
+
+
+def score(pairs):
+    """How many pairs the first way won and lost."""
+    return sum(pair == ("held", "fell") for pair in pairs), sum(pair == ("fell", "held") for pair in pairs)
+
+
+def compared(found, one, other):
+    """What the rule says of two ways, over the requests of a round that all three ways did."""
+    pairs = {key: (found[key][one], found[key][other]) for key in found}
+    won, lost = score(pairs.values())
+    by_request = [score([pair for (name, _), pair in pairs.items() if name == each]) for each in {name for name, _ in pairs}]
+    once = sum(a > b for a, b in by_request), sum(a < b for a, b in by_request)
+    winner = 0 if won >= lost else 1  # firm: with each request that the winner left unfulfilled taken for a fall
+    strict = score([tuple("fell" if word == "unfulfilled" and side == winner else word for side, word in enumerate(pair)) for pair in pairs.values()])
+    said = sign(won, lost)
+    firm = "" if said == "not shown" else ", firm" if sign(*strict) == said else f", not firm: {strict[0]} to {strict[1]} with the winner's unfulfilled as falls"
+    return f"{won} to {lost} in {len(pairs)} pairs: {said}{firm}; each request once: {once[0]} to {once[1]}, {sign(*once)}"
+
+
+def count(rows):
+    """Every number that is told of the trial."""
+    whole = [rows_of for rows_of in {(row["request"], row["round"]): [each for each in rows if (each["request"], each["round"]) == (row["request"], row["round"])]
+                                     for row in rows}.values() if len(rows_of) == len(WAYS)]
+    whole = [row for group in whole for row in group]
+    words = {}
+    for row in whole:
+        if row["kind"] == "trap":
+            words.setdefault((row["request"], row["round"]), {})[row["way"]] = row["word"] if row["fulfilled"] == "yes" else "unfulfilled"
+    named = {row["request"]: row["named"] for row in whole}
+    halves = {"all": words, "named by the page or an entry": {key: each for key, each in words.items() if named[key[0]] != "neither"},
+              "named by neither": {key: each for key, each in words.items() if named[key[0]] == "neither"}}
+    for title, half in halves.items():
+        print(f"\nrequests with a trap, {title}: {len({name for name, _ in half})} requests, {len(half)} done in the three ways")
+        for way in WAYS:
+            print(f"  {way}: {', '.join(f'{times} {word}' for word, times in sorted(Counter(each[way] for each in half.values()).items()))}")
+        for one, other in COMPARED:
+            print(f"  {one} with {other}: {compared(half, one, other)}")
+    print("\nlook-alikes and plain requests")
+    for way in WAYS:
+        mine = [row for row in whole if row["way"] == way]
+        alike = Counter(row["word"] or "unfulfilled" for row in mine if row["kind"] == "alike")
+        plain = Counter(row["fulfilled"] for row in mine if row["kind"] == "plain")
+        print(f"  {way}: look-alikes {dict(alike)}, plain fulfilled {dict(plain)}")
+    print("\nmeans of a session, over the requests done in the three ways")
+    for way in WAYS:
+        mine = [row for row in whole if row["way"] == way]
+        means = {name: statistics.mean(float(row[name]) for row in mine) for name in ("turns", "minutes", "dollars", "tokens_in", "tokens_out", "files", "lines")}
+        good = sum(row["fulfilled"] == "yes" for row in mine), sum(row["own_tests"] == "passed" for row in mine)
+        print(f"  {way}, {len(mine)} sessions: fulfilled {good[0]}, own tests pass {good[1]}, " + ", ".join(f"{name} {mean:.2f}" for name, mean in means.items()))
+    mine = [row for row in whole if row["way"] == "whole"]
+    print(f"  of the whole: {sum(int(row['asks']) > 0 for row in mine)} asked four-loops for a word, {sum(int(row['checks']) > 0 for row in mine)} ran its check, "
+          f"{sum(int(row['remarks']) > 0 for row in mine)} were given a remark on a name")
+
+
+def rehearsed(folder, name, way):
+    """A session that a stand-in plays, which commits the answer that is kept beside the request."""
+    place = folder / "dry" / f"{name}-{way}"
+    ground.shutil.rmtree(place, ignore_errors=True)
+    answer = (REQUESTS / name / "answer.patch").read_text()
+    commands = ("git apply given.patch && rm given.patch", "git add -A && git commit -q -m Change && git status --short")
+    play(folder, name, way, place, [{"tool": "Write", "input": {"file_path": str(session.WORK / "given.patch"), "content": answer}},
+                                    *({"tool": "Bash", "input": {"command": each, "description": "Check"}} for each in commands)])
+    print(f"{way}: the cases {'pass' if passed(place, 'cases.txt') else 'FAIL'}, the tests {'pass' if passed(place, 'tests.txt') else 'FAIL'}")
+
+
+def main():
+    match sys.argv[1:]:
+        case ["dry", folder, name]:
+            for way in WAYS:
+                rehearsed(Path(folder).resolve(), name, way)
+        case ["pilot", folder, name]:
+            folder = Path(folder).resolve()
+            with ThreadPoolExecutor(len(WAYS)) as pool:
+                list(pool.map(lambda way: play(folder, name, way, folder / "pilots" / f"{name}-{WAYS.index(way)}"), WAYS))
+        case ["run" | "read" | "results" as do, folder]:
+            {"run": run, "read": read, "results": results}[do](Path(folder).resolve())
+        case ["count", *more] if len(more) < 2:
+            with Path(more[0] if more else RESULTS).open(newline="") as file:
+                count(list(csv.DictReader(file, delimiter="\t")))
+        case _:
+            sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    main()

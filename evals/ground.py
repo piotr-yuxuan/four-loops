@@ -1,0 +1,112 @@
+"""What the programs of this folder share: the copies of static-sql-lineage, the closed sessions, and the hidden cases run on what one left.
+
+It uses three files of the folder above: `session.py`, the walls round a session of Claude Code; `standin.py`, which plays the model for
+nothing; and `bench.py`, the copies and the places of sessions. It reads nothing else there.
+"""
+
+import json
+import re
+import shutil
+import subprocess
+import sys
+import tomllib
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+
+import bench  # noqa: E402
+import session  # noqa: E402
+
+COMMIT = "f4e5abb"  # of static-sql-lineage, public: the merge that laid it out by five concepts
+WAYS = ("nothing", "words", "whole")
+CARGO, TOOLS = Path("/var/tmp/cargo"), Path("/var/tmp/tools")  # where a session sees the crates, and a check of the cases its files
+CACHE = session.WORK / "target" / "four-loops"  # of the tool's verdicts on claims, in a folder that git ignores
+WORDS = tomllib.loads((HERE / "words.toml").read_text())
+REQUESTS = HERE / "requests"
+BINARY = "target/debug/static-sql-lineage"
+
+
+def copied(source, target):
+    """A copy that keeps the times of the files, by which cargo knows what it has built, and that shares their blocks where the disk can."""
+    target.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run(["cp", "-a", "--reflink=auto", source, target], check=True)
+
+
+def variables(folder, way="nothing"):
+    """What the commands of a session find in their environment besides: cargo without a network, and for the tool where Alloy lies."""
+    cargo = {"CARGO_HOME": str(CARGO), "CARGO_NET_OFFLINE": "true", "CARGO_PROFILE_DEV_DEBUG": "0", "CARGO_BUILD_JOBS": "4"}
+    alloy = json.loads((folder / "tool" / "alloy.json").read_text()) if way == "whole" else {}
+    return cargo | alloy
+
+
+def behind(folder, work, *command, way="nothing", shown=(), seconds=1200):
+    """Runs a command in a copy, behind the outer wall: whether it ended well, and what it said."""
+    tools = [(folder / "tool", bench.TOOLS)] if way == "whole" else []
+    whole = [*session.walls(work, [(folder / "crates", CARGO), *tools, *shown]), *command]
+    ran = subprocess.run(whole, env=session.environment([bench.TOOLS] if tools else []) | variables(folder, way), stdin=subprocess.DEVNULL,
+                         capture_output=True, text=True, timeout=seconds, check=False)
+    return ran.returncode == 0, ran.stdout + ran.stderr
+
+
+def closed(folder, place, prompt, way="nothing", tools=None, turns=80, dollars=4, plan=None, more=()):
+    """Plays one closed session in `place`, in a copy of its way or, without tools, in an empty folder, unless it is there already. It
+    gives how the session ended. `more` is shown to it besides."""
+    record = place / "said.jsonl"
+    if not record.exists() or session.read(record, dollars)["how"] == "cut":
+        if place.exists():
+            place.rename(place.with_name(f"{place.name}.cut-{len(list(place.parent.glob(f'{place.name}.cut-*')))}"))
+        place.mkdir(parents=True)
+        if tools == "":
+            (place / "work").mkdir()
+        else:
+            copied(folder / "copies" / way, place / "work")
+        shown = [(folder / "crates", CARGO), *([(folder / "tool", bench.TOOLS)] if way == "whole" else []), *more]
+        session.session(prompt, place / "work", record, shown=shown, first=[bench.TOOLS] if way == "whole" else [], plan=plan, turns=turns,
+                        dollars=dollars, variables=variables(folder, way), tools=tools)
+    end = session.read(record, dollars)
+    print(f"{place.parent.name}/{place.name}: {end['how']} after {end['turns']} turns, {end['dollars']:.2f} dollars", flush=True)
+    return end
+
+
+def last_words(place):
+    """What a session said at its end."""
+    ends = [event for event in session.events(place / "said.jsonl") if event.get("type") == "result"]
+    return ends[-1].get("result", "") if ends else ""
+
+
+def told_in_json(text):
+    """The last object in JSON of a text, or nothing where there is none."""
+    decoder = json.JSONDecoder()
+    for at in reversed([match.start() for match in re.finditer(r"\{", text)]):
+        try:
+            found, end = decoder.raw_decode(text[at:])
+        except json.JSONDecodeError:
+            continue
+        if not text[at + end:].strip(" \n`"):
+            return found
+    return None
+
+
+def try_cases(folder, work, cases):
+    """Builds what lies in `work` and runs hidden cases on it: whether all pass, and what they said."""
+    built, said = behind(folder, work, "cargo", "build", "--locked", "-q")
+    if not built:
+        return False, f"it does not build\n{said[-3000:]}"
+    shown = [(HERE / "cases.py", TOOLS / "cases.py"), (cases, TOOLS / "cases.json")]
+    return behind(folder, work, "python3", TOOLS / "cases.py", TOOLS / "cases.json", BINARY, shown=shown)
+
+
+def left_by(folder, place):
+    """What a session committed, unpacked beside its record with what cargo had built of the bare copy."""
+    left = place / "left"
+    shutil.rmtree(left, ignore_errors=True)
+    left.mkdir()
+    bench.unpack(place / "work", "HEAD", left)
+    copied(folder / "copies" / "nothing" / "target", left / "target")
+    return left
+
+
+def spent(folder):
+    """What every closed session of a folder cost, those that were cut short too."""
+    return sum(session.read(record, 4)["dollars"] for shape in ("runs/*", "pilots/*", "desks/*/*") for record in folder.glob(f"{shape}/said.jsonl"))
