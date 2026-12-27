@@ -213,6 +213,9 @@ $ grep "Before you add" AGENTS.md
 
 Nobody edits this page by hand: it is written from the entries, and the check says when it is out of step.
 
+In a project that has a `CLAUDE.md`, Claude Code reads that file and not `AGENTS.md`, unless a line of it says `@AGENTS.md`. `billing` has none, so nothing more is
+needed here.
+
 ## 6. Find the other name
 
 The words are right, and the code is not yet. Ask where it still says the other one:
