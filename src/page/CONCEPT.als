@@ -45,8 +45,9 @@ assert WhatPassesIsInStep {
 }
 check WhatPassesIsInStep for 4
 
--- "After an item's line changes, the page, one line per concept between markers in `AGENTS.md`, and each concept
--- folder's `CLAUDE.md` are written again"
+-- "After an item's line changes, the page, one line per concept between markers in `AGENTS.md` or in the file that
+-- the project names instead, is written again, and so is each concept folder's `CLAUDE.md`, where those folders hold
+-- the project's code"
 assert WrittenAgainItPasses {
   all pre, post: State | write[pre, post] implies no out_of_step[post]
 }
