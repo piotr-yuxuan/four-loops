@@ -1,6 +1,7 @@
 # Bring somebody into a project
 
-At the end of this guide, a person who has never seen the project can say what each of its ideas is for, and where a change belongs, after a morning and before they have read much code. It is for whoever
+At the end of this guide, a person who has never seen the project can say what each of its ideas is for, and where a change belongs, before they have read much code. It is meant to fill a
+morning; nobody has measured it. It is for whoever
 answers for a project that has [entries](../reference/entry.md), and wants somebody else to work on it, or to take it over. [An agent](#an-agent) needs none of this: it reads the page by itself.
 
 ```mermaid
@@ -95,5 +96,6 @@ The first says what a word means here, and which names hold it. The second says 
 ## An agent
 
 - **It reads the page when its session starts**, where it reads `AGENTS.md`, or a `CLAUDE.md` that imports it.
-- **In Claude Code it is given the whole entry** when it opens a file of an idea's folder, and its subagents are given the page by [the hook](../reference/hook.md).
+- **In Claude Code it is given the whole entry** when it opens a file of an idea's folder with the editor's own tools, and not through the shell; its subagents are given the page by [the hook](../reference/hook.md). With the
+  words alone it has neither.
 - **Another kind of agent** can be told in one line: *read `AGENTS.md`, and run `four-loops ask <word>` before you name something.*

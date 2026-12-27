@@ -1,8 +1,8 @@
 # What it brings
 
-**Of all that four-loops gives to agents, one part is shown to help: the page of words, with its rules, that they read before they write.** Given a task that
-tempts an agent to write a second type or rule for an idea that has one, 27 of 40 agents did so without the page, and 16 of 40 with it. The page's
-general rules account for that by themselves, and the rest of the tool is not shown to add to it. What four-loops gives to *you*, the claims, the questions and
+**Of all that four-loops gives to agents, one part is shown to help: the page that they read before they write, and in it the five general rules above your words.** Given a task that
+tempts an agent to write a second type or rule for an idea that has one, 27 of 40 agents did so without the page, and 16 of 40 with it. The rules by themselves
+did as much, with 15 of 40, and the rest of the tool is not shown to add to them. What four-loops gives to *you*, the claims, the questions and
 the guard over your texts, has shown its use in single cases, and nobody has measured it on a person.
 
 This page gives each number with its denominator and its limit, those that speak against four-loops among them. The agents were Claude Opus 5.6, in Claude Code,
@@ -20,7 +20,8 @@ xychart-beta
 - **Nothing**: a few lines on what the program is, where its code lies and which tests to run.
 - **The rules**: the same, with the five rules that open the page, such as *before you add a type or a function, look for the concept that already holds the
   idea, and extend it.*
-- **The page**: the same, with a line for each concept of the project.
+- **The page**: the same, with a line for each concept of the project. It is the page of a project with walls. That of [the words alone](../reference/page.md#the-page-of-a-project-without-walls) holds two of these
+  five rules, and has not been tried.
 
 ## How it was measured
 
@@ -28,15 +29,17 @@ xychart-beta
 flowchart LR
   request["20 requests that had once<br/>led an agent to a duplicate"] --> copies["The same request, each way<br/>in a closed copy, twice"]
   copies --> tests{"Hidden tests:<br/>is it fulfilled?"}
-  tests -->|yes| readers["Readers who know neither the way<br/>nor what is hoped for"]
-  readers --> word["Is there a second thing<br/>for one idea?"]
-  word --> rule["The rule, written<br/>beforehand, decides"]
+  tests -->|yes| program["A program looks for<br/>the second thing"]
+  program -->|"cannot tell"| readers["Two agents who do not know<br/>the way read the change"]
+  program --> rule["The rule, written<br/>beforehand, decides"]
+  readers --> rule
 ```
 
 - **A pair is one request, done in two ways.** Only the pairs at which one way left a second thing and the other did not tell the two ways apart.
 - **The rule was fixed before the first session that counts**: a way is *better* at five such pairs to none, seven to one, nine to two, and so on. A way that changes
   nothing is called better two or three times in a hundred.
-- **The project was a private one**, some 24,000 lines of Python, so these requests cannot be shown or repeated. For that reason the same question was asked again on a
+- **No person judged.** The readers were agents of the same model, and read the 57 changes of 120 that the program could not settle.
+- **The project was a private one**, of 4,300 to 26,300 lines of Python as it stood at each request, so these requests cannot be shown or repeated. For that reason the same question was asked again on a
   public project, whose requests, tests and results are in this repository: [Measured on a public project](measured-on-a-public-project.md).
 
 ## What is shown, and what is not
@@ -61,10 +64,15 @@ flowchart LR
 
 - **Not known**: whether it holds for other models, and after hours of work, with the page read long ago.
 
-## Why a line on a page helps, when the agent has seen the code
+## The agent had usually seen the original
 
-At 44 of 49 duplicates from real sessions on that project, the original stood in the agent's context, word for word, when it wrote the second one. So the trouble was seldom to
-*find* what is there. It was to see that it is the same idea.
+At 44 of 49 duplicates from real sessions on that project, with Claude Opus 5.5, the original stood in the agent's context, word for word, when it wrote the second one. So the trouble was seldom to
+*find* what is there. Why the agents wrote another all the same is not known.
+
+## What a duplicate costs
+
+- **The next change seldom misses one of the two places**: of 29 changes asked of a program in which an idea had two places, none reached one of them alone.
+- **Over months they drift apart all the same**: of 45 ideas that two public projects decided in more than one place, 16 gave different answers by December 2026.
 
 ## The other parts, one by one
 
@@ -72,8 +80,8 @@ At 44 of 49 duplicates from real sessions on that project, the original stood in
 
 - **In the eight entries of four-loops itself, four sentences broke in one night**: each said something that the rest of its entry denied.
 
-- **Claims [across several concepts](../how-to/state-a-claim.md#claim-what-several-concepts-keep) found three faults in a running program**, which none of its 502 tests had noticed. Each was then seen on the program itself, and mended the
-  same day. Writing the claims also gave three false alarms, all of them slips of the claims.
+- **Claims [across several concepts](../how-to/state-a-claim.md#claim-what-several-concepts-keep) found three faults in a running program**, with which 501 of its 502 tests passed, and the last failed for another reason. Each was then
+  seen on the program itself, and mended the same day. Two of the three were noticed while the claims were being written, before the solver ran. The writing also gave three false alarms.
 
 - **con: a claim that holds may ask little.**
   In three projects, 55 passages are quoted by a claim that holds. At 27 of them the main thing that the passage says could be false, and the claim would hold all the same.
@@ -87,11 +95,11 @@ In Claude Code, an agent that adds a name holding a word of a concept is told wh
 
 - **Of 192 such remarks, played over the whole history of one project, 19 would have been right.** On two others there were five, and one was right.
 - **They are not shown to do good or harm.** Where one was right, 5 of 8 agents did what it asks, and so did 4 of 8 that had been told nothing.
-- **They can be turned off** without touching the rest: take the entry for `Edit|Write` out of `PostToolUse` in [the project's settings](../reference/template.md#claudesettingsjson).
+- **They can be turned off**, and the question at the end of a turn with them: take the entry for `Edit|Write` out of `PostToolUse` in [the project's settings](../reference/template.md#claudesettingsjson). A later `init` puts it back.
 
 ### A folder for each concept is for people
 
-- **Agents did not do better by it**: in one program, laid out by concept and as it was, 10 of 35 agents left a second thing in both.
+- **Agents did not do better by it**: in one program as it was, and in a copy moved into a folder for each concept, without walls and without a word to the agents of it, 10 of 35 left a second thing.
 - **What it is for is that a person finds their way**, and that a reaction between two ideas has one place. Nobody has measured that.
 - **con: it costs a move.** Each import that crosses from one concept into another is an error until somebody has undone it. [Taking the words alone](../how-to/take-the-words-alone.md)
   asks for no move at all.
@@ -105,20 +113,21 @@ In Claude Code, an agent that adds a name holding a word of a concept is told wh
 
 | | Median |
 |---|---|
-| The hook, at an edit or a shell command | 1 to 7 ms |
+| The hook, at an edit or a shell command | 1 to 6 ms |
 | `four-loops check`, nothing changed | 78 ms |
 | `four-loops check --fresh`, Alloy asked everything again | 1.5 s |
 
-This is four-loops on its own repository, with eight concepts and 108 checks, on a laptop with an AMD Ryzen 7 7840HS, on 22 December 2026.
+This is four-loops on its own repository, with eight concepts and 108 checks, on a quiet laptop with an AMD Ryzen 7 7840HS, on 22 December 2026. While other work
+ran there, the check with nothing changed took 117 to 132 ms.
 
 ### The tool's own tests notice what is broken
 
-`cargo mutants` spoiled the code in 1,580 small places. The tests noticed all but 18, each of which is known, with the reason why it may live.
+On 22 December 2026 `cargo mutants` spoiled the Rust code in 1,580 small places. The tests missed 74 at first and, once more had been written, 18, each of which was looked at.
 
 ## What it asks of you
 
 - **Your reading.** The eight entries of four-loops are 1,400 words, and you accept each one. The first ones of a project take 35 to 40 minutes, by an estimate.
-- **Some context of every session.** The page is some 400 to 500 words.
+- **Some context of every session.** The page is some 400 to 600 words.
 - **Your attention, when a meaning changes**: a question is some 200 words to read.
 
 ## How to know in your own project
@@ -126,5 +135,5 @@ This is four-loops on its own repository, with eight concepts and 108 checks, on
 Trials say what agents leave behind within the hour. Whether four-loops serves *you*, only use will tell.
 
 - **After two weeks, look for the word to avoid in what your agents wrote.** If it is as frequent as before, take the words out.
-- **`four-loops journal` says how often each part spoke, and what followed.** Your marks, *right* or *wrong* beside a line, tell the rest
+- **`four-loops journal` says how often remarks, claims, questions and walls spoke, and what followed.** Your marks, *right* or *wrong* beside a line, tell the rest
   ([find out whether it helps](../how-to/find-out-whether-it-helps.md)).

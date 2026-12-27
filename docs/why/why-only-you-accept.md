@@ -44,15 +44,15 @@ the errors leaned towards yes ([Siu and others](https://arxiv.org/abs/2305.17258
 
 - **You are asked with a case, not with a rule.**
   Not "may a run leave a final state?", but Monday's import, the laptop that sleeps at noon, and the two lists that you might see in the
-  evening. In one experiment, where two texts differed most, those who judged cases were right about 70% of the time, and those who chose between
-  the texts 22 to 40% ([Prasad and others](https://drops.dagstuhl.de/entities/document/10.4230/LIPIcs.ECOOP.2026.22), the authors of the tool
+  evening. In one experiment, on the tasks where the two ways of asking differed most, those who judged cases were right about 70% of the time, and those who chose between
+  texts 22 to 40% ([Prasad and others](https://drops.dagstuhl.de/entities/document/10.4230/LIPIcs.ECOOP.2026.22), the authors of the tool
   that was tried).
 
 - **You may refuse both endings.** `neither` is an answer, and so is `not yet`.
 
 - **The recommendation comes after your answer.**
-  A suggestion that is shown first tends to be followed, good or bad. People who had to form their own view first accepted 48% of the wrong ones,
-  against 64% ([Buçinca and others](https://arxiv.org/abs/2102.09692)). The question's file holds it in clear, since nothing in your own repository is
+  A suggestion that is shown first tends to be followed, good or bad. People who had to form their own view first, or to ask or wait for the suggestion, accepted 48% of the wrong
+  ones, against 64% ([Buçinca and others](https://arxiv.org/abs/2102.09692)). The question's file holds it in clear, since nothing in your own repository is
   hidden from you: answer first, then read the file.
 
 - **You are shown exactly what you accept**, and what you were shown is what is recorded.
@@ -77,6 +77,8 @@ What needs no decision of yours does fail: an entry that does not read, a page o
 until somebody has asked you about it.
 
 ## What stops an agent, and what does not
+
+This is so once `four-loops init` has set the project up. With [the words alone](../how-to/take-the-words-alone.md#know-what-is-not-there) nothing refuses an edit, and the last row holds for all of them.
 
 | An agent tries to | What happens |
 |---|---|

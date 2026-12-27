@@ -36,7 +36,7 @@ flowchart LR
 
 The project had 58 kinds of things, too few to gain by the first change. For small claims, such as those of four-loops itself, the optimised solver saves some tenths of a second.
 
-**A library that cannot be loaded is replaced in silence by a slower solver.** So `four-loops check --fresh` prints which one ran, on its line `claims:`.
+**Alloy replaces a library that it cannot load by a slower solver, without a word.** four-loops says so in a note, and the line `claims:` of `four-loops check --fresh` names the solver that ran.
 
 ## Starting Java as seldom as possible
 

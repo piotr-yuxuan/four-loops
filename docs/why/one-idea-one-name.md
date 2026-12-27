@@ -1,6 +1,6 @@
 # One idea, one name
 
-**An agent writes a second type for an idea that your program has already, because nobody ever wrote down that the idea was there.**
+**An agent may write a second type for an idea that your program has already, and nothing in the code says that the two are one.**
 four-loops has you write it down first, in a few lines of plain Markdown. This page shows, on one small edit, what goes wrong without
 that, why the usual remedies come too late, and what changes with it.
 
@@ -59,7 +59,7 @@ The new command asks `ImportResult`, so the screen says *success*.
   what a model would have written by itself, 21% of the new code departed with it; with two files of three, 49%; with all three, 96%
   ([Zhu and others](https://arxiv.org/abs/2610.38244), a preprint).
 
-- **A change reaches one of the two places.**
+- **A change may reach one of the two places.**
   You ask that a folder with one unreadable picture count as done, with a remark. An agent finds one of the two types, changes it, and tells
   you truthfully that it is done.
 
@@ -154,7 +154,7 @@ No type was added, and the screen is right on Tuesday.
 - **An agent may read a word and not keep to it.**
   Over ten turns of conversation, the share of instructions still kept fell from about 82% to 76% for one strong model, and to 58% for
   another ([MTAC-IFBench](https://arxiv.org/abs/2609.14992), a preprint).
-- **It adds little where the code already speaks its words.** It should help most early in a project, or when a second kind of something arrives.
+- **It may add nothing where the code already speaks its words**: on one such project no difference could be measured. It should help most early in a project, or when a second kind of something arrives.
 - **It does not compare an entry with what the code does.** That is for your tests, and for a person or an agent who reads both.
 
 What was measured of all this, for better and for worse, is told in [What it brings](what-it-brings.md).

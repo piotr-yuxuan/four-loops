@@ -157,7 +157,7 @@ say it before anybody guesses.
 
 </details>
 
-The entry is written, and it counts for nothing yet: four-loops cannot know that it was you who wrote it.
+The entry is written, and it is not yours yet: four-loops cannot know that it was you who wrote it.
 
 ## 4. Make it yours
 
@@ -204,7 +204,7 @@ $ grep "Invoice" AGENTS.md
 - **Invoice** (`docs/words/invoice/`): ask a customer for what they owe, so that nobody pays twice. Avoid: bill (say invoice), client (say customer). Done by it alone: deciding what a customer owes.
 ```
 
-Above that line stand a few rules, the same in every project. One of them would have stopped the second agent:
+Above that line stand a few rules, the same in every project that takes the words alone. One of them might have stopped the second agent:
 
 ```console
 $ grep "Before you add" AGENTS.md
@@ -213,8 +213,8 @@ $ grep "Before you add" AGENTS.md
 
 Nobody edits this page by hand: it is written from the entries, and the check says when it is out of step.
 
-In a project that has a `CLAUDE.md`, Claude Code reads that file and not `AGENTS.md`, unless a line of it says `@AGENTS.md`. `billing` has none, so nothing more is
-needed here.
+Where a `CLAUDE.md`, a `.claude/CLAUDE.md` or a `CLAUDE.local.md` stands in the project or in a folder above it, Claude Code reads that and not `AGENTS.md`, unless a line of it says
+`@AGENTS.md`. `billing` has none of its own.
 
 ## 6. Find the other name
 
@@ -261,7 +261,7 @@ A currency added to `Invoice` now reaches the reminders too.
 
 - **Give any project its first word**: a line of settings, an entry, your yes.
 - **Read what your agents read**, and find where the code says something else.
-- **Take it all out again**: `four-loops.toml`, `docs/words/`, `.four-loops/`, and the page in `AGENTS.md` from one marker to the other. Nothing else was written.
+- **Take it all out again**: `four-loops.toml`, `docs/words/`, `.four-loops/`, the page in `AGENTS.md` from one marker to the other, and the journal, `.git/four-loops/`. Nothing else was written.
 
 In a project of your own, take the one word that your agents get wrong today, and no more. Then:
 

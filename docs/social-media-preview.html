@@ -1,0 +1,59 @@
+<!doctype html>
+<!--
+  The social media preview of four-loops, 1280 by 640 px. From the repository's root, make the PNG with
+  chromium --headless --screenshot=docs/social-media-preview.png --window-size=1280,640
+  --force-device-scale-factor=1 --hide-scrollbars docs/social-media-preview.html
+  Fonts, which must be installed: Geist for the headline, Geist Mono for the name and the code. The photograph is
+  social-media-preview-bar.webp, a generated image without text.
+-->
+<html lang="en-US">
+<meta charset="utf-8">
+<title>four-loops</title>
+<style>
+  body { margin: 0; background: #ffddbc; }
+  svg { display: block; }
+</style>
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640"
+     role="img" aria-label="four-loops. Your agent just named it. Again. ImportResult, FinalResult, FinalResultV2 and FinalResultV2_new give way to Outcome.">
+  <defs>
+    <image id="paper" href="social-media-preview-bar.webp" width="1280" height="640"/>
+    <linearGradient id="join" x2="0" y2="1">
+      <stop stop-color="white" stop-opacity="0"/>
+      <stop offset=".07" stop-color="white"/>
+    </linearGradient>
+    <mask id="blend" maskUnits="userSpaceOnUse" x="0" y="0" width="1280" height="640">
+      <rect width="1280" height="640" fill="url(#join)"/>
+    </mask>
+    <linearGradient id="light" x2=".42" y2=".77">
+      <stop stop-color="#fffcef" stop-opacity=".68"/>
+      <stop offset=".65" stop-color="#fffcef" stop-opacity=".47"/>
+      <stop offset="1" stop-color="#fffcef" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="ink" x2=".28" y2="1">
+      <stop stop-color="#47150b"/>
+      <stop offset="1" stop-color="#1b0702"/>
+    </linearGradient>
+  </defs>
+  <use href="#paper" transform="scale(1.77)"/>
+  <use href="#paper" mask="url(#blend)" transform="translate(0 168) scale(1.06)"/>
+  <rect width="1280" height="640" fill="url(#light)"/>
+  <g font-family="Geist Mono, monospace" font-weight="700" fill="#24120b">
+    <text x="64" y="147" font-size="94" letter-spacing="-4">four-loops</text>
+    <g transform="translate(661 170) rotate(-11.6)" font-size="50" letter-spacing="-2" fill="#4f2c1f">
+      <text y="0">ImportResult</text>
+      <text y="55">FinalResult</text>
+      <text y="110">FinalResultV2</text>
+      <text y="165">FinalResultV2_new</text>
+      <path d="M-6 -12 l352 -7 M-6 44 l323 -8 M-6 98 l377 -9 M-6 153 l490 -7"
+            stroke="#ef360e" stroke-width="3.3" opacity=".79"/>
+    </g>
+    <text transform="translate(646 550) rotate(-11.6)" font-size="126" font-weight="900"
+          letter-spacing="-3" fill="url(#ink)">Outcome</text>
+  </g>
+  <g font-family="Geist, sans-serif" font-weight="800" font-size="80" letter-spacing="-3" fill="#25130e">
+    <text x="69" y="282">Your agent</text>
+    <text x="67" y="362">just named it.</text>
+    <text x="68" y="486" font-size="119" letter-spacing="-4.8" fill="#c92e01">Again.</text>
+  </g>
+</svg>
+</html>

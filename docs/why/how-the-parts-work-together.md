@@ -16,15 +16,15 @@ flowchart LR
   entries --> wall["<b>Wall</b><br/>finds the import<br/>that strays"]
 ```
 
-The eighth, **Journal**, keeps a line for each thing that the others did and what came of it, so that you judge from what happened whether the
-tool helps.
+The eighth, **Journal**, keeps a line for each remark, question, broken claim, crossed wall and acceptance, and what came of it, so that you judge from what happened whether
+the tool helps.
 
 ## The eight, each by its purpose
 
 | Concept | Purpose | What you see of it |
 |---|---|---|
 | **Concept** | state, in your words, what each idea of a project is for | the *entry*, `CONCEPT.md`, such as `src/photos/run/CONCEPT.md` |
-| **Page** | give every agent the project's words before it writes | one line for each concept in `AGENTS.md`, and the whole entry when an agent opens a file of its folder |
+| **Page** | give every agent the project's words before it writes | one line for each concept in `AGENTS.md`, and the whole entry when an agent opens a file of its folder with Claude Code's own tools |
 | **Wall** | give each concept one place in the code | an error that names an import from one concept's folder into another's, and where the code belongs |
 | **Claim** | find where a definition is at odds with itself | sentences of an entry stated in Alloy, in `CONCEPT.als`, and the case that breaks one |
 | **Question** | bring you a decision in the form in which you decide best | one small case with two endings; the recommendation after your answer |
@@ -53,7 +53,7 @@ These are the synchronizations of today:
 | A subagent starts without the project's instructions | *Page* gives it the page | the same hook |
 | An agent adds a name that holds a word of a concept | *Advice* tells it what the word means here | the same hook |
 | An agent ends its turn, and such a name still stands | *Advice* asks it, once, to mend the name or to say why it stays | the same hook, and `four-loops keep` |
-| Any of these happens | *Journal* keeps a line of it | `four-loops journal` |
+| A word is asked, a remark is made, a claim breaks, a wall is crossed, a question is put, a text is accepted or declined | *Journal* keeps a line of it | `four-loops journal` |
 
 **A synchronization happens when a command runs or the hook is called**, since nothing stays awake to watch your files. That is why
 `four-loops check` stands before each commit: it finds whatever is out of step, whoever put it so.
@@ -155,6 +155,7 @@ sequenceDiagram
    The entry already says *A run ends once*, and the solver finds a run that had ended and has no ending any more:
 
    ```console
+   ...
    error: claim: src/photos/run/CONCEPT.proposed.als:32: EndsOnce breaks: "A run ends once."
      pre = State$0, post = State$1, r = Run$1
      State$0: started Run$0, Run$1; outcome Run$0 -> Failed$0, Run$1 -> Interrupted$0
@@ -191,8 +192,8 @@ sequenceDiagram
    Accepted: Run.
    ```
 
-6. **The rest follows from your yes.** The proposal takes the place of the entry, the page is written again, and the last line of the command keeps all of it in
-   git. The code comes last: a few lines in the synchronization that you have seen.
+6. **The rest follows from your yes.** The proposal takes the place of the entry, the page is written again, and the command ends with the `git` line that
+   keeps all of it, for you to run. The code comes last: a few lines in the synchronization that you have seen.
 
 You typed two lines in all, one to choose and one to accept. [Why only you accept a meaning](why-only-you-accept.md) says why neither was left to an
 agent, and [What a claim is worth](what-a-claim-is-worth.md) how far you may trust what the solver said.
