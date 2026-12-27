@@ -44,8 +44,11 @@ def behind(folder, work, *command, way="nothing", shown=(), seconds=1200):
     """Runs a command in a copy, behind the outer wall: whether it ended well, and what it said."""
     tools = [(folder / "tool", bench.TOOLS)] if way == "whole" else []
     whole = [*session.walls(work, [(folder / "crates", CARGO), *tools, *shown]), *command]
-    ran = subprocess.run(whole, env=session.environment([bench.TOOLS] if tools else []) | variables(folder, way), stdin=subprocess.DEVNULL,
-                         capture_output=True, text=True, timeout=seconds, check=False)
+    for _ in range(3):
+        ran = subprocess.run(whole, env=session.environment([bench.TOOLS] if tools else []) | variables(folder, way), stdin=subprocess.DEVNULL,
+                             capture_output=True, text=True, timeout=seconds, check=False)
+        if not ran.stderr.startswith("bwrap: Can't create"):  # Nix took a folder of its store away meanwhile
+            break
     return ran.returncode == 0, ran.stdout + ran.stderr
 
 
@@ -56,14 +59,18 @@ def closed(folder, place, prompt, way="nothing", tools=None, turns=80, dollars=4
     if not record.exists() or session.read(record, dollars)["how"] == "cut":
         if place.exists():
             place.rename(place.with_name(f"{place.name}.cut-{len(list(place.parent.glob(f'{place.name}.cut-*')))}"))
-        place.mkdir(parents=True)
-        if tools == "":
-            (place / "work").mkdir()
-        else:
-            copied(folder / "copies" / way, place / "work")
         shown = [(folder / "crates", CARGO), *([(folder / "tool", bench.TOOLS)] if way == "whole" else []), *more]
-        session.session(prompt, place / "work", record, shown=shown, first=[bench.TOOLS] if way == "whole" else [], plan=plan, turns=turns,
-                        dollars=dollars, variables=variables(folder, way), tools=tools)
+        for _ in range(3):  # a wall may fail before the session begins, where Nix takes a folder of its store away meanwhile
+            shutil.rmtree(place, ignore_errors=True)
+            place.mkdir(parents=True)
+            if tools == "":
+                (place / "work").mkdir()
+            else:
+                copied(folder / "copies" / way, place / "work")
+            session.session(prompt, place / "work", record, shown=shown, first=[bench.TOOLS] if way == "whole" else [], plan=plan, turns=turns,
+                            dollars=dollars, variables=variables(folder, way), tools=tools)
+            if record.stat().st_size:
+                break
     end = session.read(record, dollars)
     print(f"{place.parent.name}/{place.name}: {end['how']} after {end['turns']} turns, {end['dollars']:.2f} dollars", flush=True)
     return end
@@ -108,5 +115,6 @@ def left_by(folder, place):
 
 
 def spent(folder):
-    """What every closed session of a folder cost, those that were cut short too."""
-    return sum(session.read(record, 4)["dollars"] for shape in ("runs/*", "pilots/*", "desks/*/*") for record in folder.glob(f"{shape}/said.jsonl"))
+    """What every closed session of a folder cost, those that were cut short too, but for those that never began."""
+    records = (record for shape in ("runs/*", "pilots/*", "desks/*/*") for record in folder.glob(f"{shape}/said.jsonl"))
+    return sum(session.read(record, 4)["dollars"] for record in records if record.stat().st_size)

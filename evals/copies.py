@@ -72,9 +72,10 @@ def bare(folder, clone, made):
     (half / "AGENTS.md").write_text(INSTRUCTIONS)
     (half / "CLAUDE.md").write_text("@AGENTS.md\n")
     bench.commit(half)
-    good, said = ground.behind(folder, half, "cargo", "test", "--locked")
-    if not good:
-        sys.exit(f"the bare copy does not pass its tests: {said[-3000:]}")
+    for command in (("test", "--locked"), ("clippy", "--locked", "--all-targets")):  # the second for whoever asks clippy, so that no session builds the engine
+        good, said = ground.behind(folder, half, "cargo", *command)
+        if not good:
+            sys.exit(f"`cargo {command[0]}` does not pass in the bare copy: {said[-3000:]}")
     made.parent.mkdir(exist_ok=True)
     half.rename(made)
 
