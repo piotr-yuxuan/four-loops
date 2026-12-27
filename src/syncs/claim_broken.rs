@@ -32,9 +32,9 @@ const TIED: &str = "look first at the code that joins these concepts, then at wh
                     doubt is what one of them means, ask the owner about that one";
 
 /// What to do of a `run` of theirs that finds nothing: no code is at fault.
-const TIED_FOR_NOTHING: &str = "raise the scope, to at least one atom for each thing that it names; where it leaves a tie \
-                                out to see a promise break, no promise here needs that tie, or something else in the \
-                                file does its work";
+const TIED_FOR_NOTHING: &str = "raise the scope, to at least one atom for each thing that it names; where it leaves out \
+                                what the code does, to see a promise break, no promise here needs that, or something \
+                                else in this file says it too";
 
 /// What the check says of a claim that breaks, from its line on; the claim of several concepts comes with none.
 pub fn told(project: &Project, found: Option<&Found>, verdict: &Verdict) -> (Level, String) {

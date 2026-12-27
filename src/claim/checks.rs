@@ -353,6 +353,12 @@ impl<'a> Checks<'a> {
     /// the scope gives. When there is none, the facts that conflict.
     fn consistent(&mut self) -> Result<(), Failure> {
         let found = self.confirmed(Kind::Consistent, Formula::Expression("some univ or no univ"))?;
+        // The facts of what is opened hold throughout, as the declarations do, and are not named.
+        let (every, without) = if self.context.item.opens.is_empty() {
+            ("every fact", "; the declarations alone allow none")
+        } else {
+            ("every fact of this file and of those that it opens", "; those of this file have no part in it")
+        };
         let mut conflicts = Vec::new();
         let detail = match found {
             Some(true) => String::new(),
@@ -364,11 +370,11 @@ impl<'a> Checks<'a> {
                 self.report.cut_short = conflict.as_ref().is_none_or(|conflict| conflict.cut_short);
                 let why = match &conflict {
                     None => "; which facts conflict was not found in time",
-                    Some(conflict) if conflict.facts.is_empty() => "; the declarations alone allow none",
+                    Some(conflict) if conflict.facts.is_empty() => without,
                     Some(_) => "",
                 };
                 conflicts = conflict.map(|conflict| conflict.facts).unwrap_or_default();
-                format!("no instance satisfies every fact up to scope {}{why}", self.reached())
+                format!("no instance satisfies {every} up to scope {}{why}", self.reached())
             }
         };
         self.verdict(Kind::Consistent, "the claims", Outcome::confirmed(found), detail).conflicts = conflicts;

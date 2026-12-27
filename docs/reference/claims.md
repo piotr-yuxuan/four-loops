@@ -282,19 +282,26 @@ Once the question is answered or withdrawn, a claim that still breaks is an erro
 
 Some sentences cannot be kept by one concept alone. The entry of *Trash* says "What is restored is as it was", and
 whether the albums of a restored picture are as they were depends on what the code that joins *Trash* to *Album* does
-with them. Such a sentence is claimed in the file `TIES.als` of the folder that [the settings](settings.md) name
-`syncs`, beside that code. A project has one such file or none. It awaits nobody's acceptance: only the sentences that
+with them. Such a sentence is claimed in the file `TIES.als`, named after what ties the concepts together, in the folder
+that [the settings](settings.md) name `syncs`, beside that code. A project has one such file or none. It awaits nobody's acceptance: only the sentences that
 it quotes are the owner's. All that this page says of a file of claims holds for it too, but for what follows.
 
 - **It opens the claims of the concepts**, each by its folder below `concepts`. Each part of that path begins with a
   capital there, and `_` stands for `-`: the claims of `src/album` are opened by `open Album as A`, which then calls their
   signature `Picture` `A/Picture`, and those of `src/kept/trash-can` by `open Kept/Trash_can as T`. So the
   folder `run` can be opened, though `run` is a word that Alloy keeps for itself. A folder cannot where this gives no
-  name of Alloy's, as for `int`, `string` and `2024`. A concept without claims has nothing to open.
+  name of Alloy's, as for `int`, `string` and `2024`, nor can both of two folders that give one name, such as `kept-trash`
+  and `kept_trash`. A concept without claims has nothing to open.
 - Where a `CONCEPT.proposed.als` waits for the owner, it opens that one. `four-loops accept` tries the claims of the
   concept alone, and `check` those of `TIES.als` too.
 - **The checks are those of any claims**, made of what the file itself declares. What it opens is not checked again there: its
-  own concept is.
+  own concept is. The facts of what it opens hold in it, so that it may be at odds with one of them. The finding then names
+  the facts of `TIES.als` that conflict, or says that it takes none:
+
+  ```console
+  error: claim: src/syncs/TIES.als: consistent: the claims: no instance satisfies every fact of this file and of those that it opens up to scope 5; those of this file have no part in it
+  ```
+
 - **The sentence of a claim stands in the entry of some concept**, and nothing says in which. One that no entry holds is an
   error, and one that only a proposal changes is a note:
 
@@ -321,7 +328,7 @@ it quotes are the owner's. All that this page says of a file of claims holds for
   ```console
   error: claim: src/syncs/TIES.als:29: WithoutLeaves breaks
     nothing satisfies it at its scope, `for 1`
-    raise the scope, to at least one atom for each thing that it names; where it leaves a tie out to see a promise break, no promise here needs that tie, or something else in the file does its work
+    raise the scope, to at least one atom for each thing that it names; where it leaves out what the code does, to see a promise break, no promise here needs that, or something else in this file says it too
   ```
 
 - What it cannot open is refused, with the names that it can. A word that is gone from a concept's claims is an error at the line of `TIES.als`

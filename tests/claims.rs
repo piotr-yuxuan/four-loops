@@ -1273,6 +1273,19 @@ fn claims_across_concepts_open_those_of_each() {
     }
 }
 
+/// The folders are those of the settings, and a concept is named by its folder below that of the concepts.
+#[test]
+fn claims_across_concepts_lie_where_the_settings_say() {
+    let project = photos_that_lose_an_album();
+    let settings = "concepts = \"lib/photos\"\nsyncs = \"lib/joins\"\nshared = \"lib/shared\"\n";
+    project.write("four-loops.toml", settings);
+    std::fs::create_dir(project.root().join("lib")).unwrap();
+    std::fs::rename(project.root().join("src"), project.root().join("lib/photos")).unwrap();
+    std::fs::rename(project.root().join("lib/photos/syncs"), project.root().join("lib/joins")).unwrap();
+    let broken = "error: claim: lib/joins/TIES.als:7: AsItWas breaks: \"What is restored is as it was.\"";
+    assert_eq!(told(&project, 1)[0], broken);
+}
+
 /// `open run as R` is no Alloy, since `run` is a word that it keeps for itself.
 #[test]
 fn a_concept_whose_folder_is_a_word_of_alloy_is_opened() {
@@ -1357,8 +1370,8 @@ fn a_run_across_concepts_that_finds_nothing_blames_no_code() {
         [
             "error: claim: src/syncs/TIES.als:12: Two breaks",
             "  nothing satisfies it at its scope, `for 1`",
-            "  raise the scope, to at least one atom for each thing that it names; where it leaves a tie out to see a \
-             promise break, no promise here needs that tie, or something else in the file does its work",
+            "  raise the scope, to at least one atom for each thing that it names; where it leaves out what the code \
+             does, to see a promise break, no promise here needs that, or something else in this file says it too",
             "error: claim: src/syncs/TIES.als:13: Same breaks",
             "  the assertion holds at its scope, `for 3`, where a counterexample was expected",
             "  remove `expect 1`, or mend the assertion",
@@ -1384,6 +1397,17 @@ fn what_the_claims_across_cannot_open_is_named() {
     let across = "error: claim: src/syncs/TIES.als: a text that it opens itself opens a file that is not there, as the \
                   check of that text says";
     assert_eq!(said, [own, across]);
+}
+
+/// The fact that conflicts may be that of a concept, which its own check cannot find: the finding does not deny it.
+#[test]
+fn claims_across_concepts_at_odds_with_a_fact_of_one_say_so() {
+    let project = photos("open Album as A\none sig Cover { of: one A/Picture }\n");
+    project.write("src/album/CONCEPT.als", &format!("{ALBUM}fact {{ no Picture }}\n"));
+    let none = "consistent: the claims: no instance satisfies every fact of this file and of those that it opens up to scope \
+                5; those of this file have no part in it";
+    let said = told(&project, 1);
+    assert_eq!(said.last().unwrap(), &format!("error: claim: src/syncs/TIES.als: {none}"));
 }
 
 /// The last line counts it as one concept more.
