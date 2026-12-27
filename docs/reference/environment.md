@@ -6,7 +6,7 @@ none is needed where `make install` has linked [Alloy beside the binary](#where-
 
 | Variable | Needed by | Meaning |
 |---|---|---|
-| `FOUR_LOOPS_ALLOY_JAR` | `check`, `accept` and `question ask --claim`, for a concept that has [claims](claims.md) | The Alloy 6.2 jar, such as `.../share/alloy/alloy6.jar` of nixpkgs' `alloy6`. |
+| `FOUR_LOOPS_ALLOY_JAR` | `check`, `accept` and `question ask --claim`, where there are [claims](claims.md) | The Alloy 6.2 jar, such as `.../share/alloy/alloy6.jar` of nixpkgs' `alloy6`. |
 | `JAVA_HOME` | the same three | A JDK 17 or later: four-loops compiles its runner with its `javac`. |
 | `LD_LIBRARY_PATH` | the native solvers, on some JDKs | Alloy's JNI solvers link `libstdc++`. nixpkgs' JDK 21 finds it by itself; others, such as Temurin on NixOS, need its folder here. |
 | `FOUR_LOOPS_ALLOY_NATIVE` | faster solving | A folder holding `libminisat.so` built with optimisation, as `scripts/build-native-solvers.sh` builds it. Where it exists, it replaces the jar's own build, which is compiled without optimisation. In four-loops' repository, `make natives` builds it into the folder of its sources in the user's cache, `~/.cache/four-loops/natives/<key>`, and `nix develop` sets this variable to it ([speed up Alloy](../how-to/speed-up-alloy.md)). |
@@ -33,7 +33,7 @@ something that is not there is said, and its link is not tried in its place. The
 cache are those of the jar and the solver that the links lead to, so that a new `make install` never answers
 with the verdicts of another Alloy.
 
-Without an Alloy to ask, a concept's claims have no verdict, and `check` says `undecided`
+Without an Alloy to ask, claims have no verdict, and `check` says `undecided`
 ([exit statuses](commands.md#exit-statuses)); a `FOUR_LOOPS_ALLOY_NATIVE` that names no folder counts as that, and so do a
 jar that is not Alloy 6.2's and a JDK older than 17. The reason is said once, whatever the number of concepts. It names
 the variable and each folder that was looked in or, when the runner does not compile, both the JDK and the jar, with the

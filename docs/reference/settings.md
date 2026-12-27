@@ -18,7 +18,7 @@ timeout = 60
 | Key | Default | Meaning |
 |---|---|---|
 | `concepts` | required | The folder below which concepts are found. It must exist. |
-| `syncs` | required | The folder of the synchronizations, the reactions between concepts. It may not exist yet. |
+| `syncs` | required | The folder of the synchronizations, the reactions between concepts, and of their [`TIES.als`](claims.md#claims-across-concepts), where there is one. It may not exist yet. |
 | `shared` | required | The folder of names, paths and other values without meaning. It may not exist yet. |
 | `[claims] scope` | `3` | How many atoms each signature has in the checks that four-loops derives. |
 | `[claims] confirm_scope` | `5` | The scope at which a derived check that failed is tried again before it fails. |

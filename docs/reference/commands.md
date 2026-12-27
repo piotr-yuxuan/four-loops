@@ -66,8 +66,8 @@ disk, stops it.
 name, compares each concept with what the owner [accepted](acceptance.md) of it, compares
 [the page](page.md) and the files beside it with the entries, finds the imports that cross
 [a wall](walls.md) and those that [will](walls.md#what-will-cross-a-wall), checks the
-[claims](claims.md) of each concept that has some, and looks for the [questions](questions.md) of
-which something is left. It writes nothing in the tree; in git's own folder, [the
+[claims](claims.md) of each concept that has some and those [across concepts](claims.md#claims-across-concepts), and looks
+for the [questions](questions.md) of which something is left. It writes nothing in the tree; in git's own folder, [the
 journal](journal.md#what-is-recorded) gets a line for each claim or import that changed since. Where a
 proposal waits, the entry and the claims are read as proposed, and the page and the walls as they
 stand without it.
@@ -90,15 +90,15 @@ It prints, in this order:
    `wall`, `claim` or `question`. A message on a file names it by its path from the project's root, with its line
    when it has one. The case of [a claim that breaks](claims.md#a-claim-that-breaks) follows its line, on
    lines that begin with two spaces. A character that could hide a text is [shown escaped](acceptance.md#accept).
-2. One line on the claims of all the concepts: how many [checks](claims.md#the-checks) passed, and the milliseconds that
+2. One line on all the claims: how many [checks](claims.md#the-checks) passed, and the milliseconds that
    Alloy took for them, those of an [earlier check](claims.md#the-cache) included. Where Alloy had nothing to check again, no
    time is given. With `--fresh` the solver and the version of Alloy follow, on which that time rests: `minisat with
    optimised natives, Alloy 6.2.0.202501090817`.
-   It reads `claims: none` when no concept has claims, and
+   It reads `claims: none` when there are none, and
    `claims: not checked: whether the sentences of each text hold together is not known` when Alloy gave no verdict at all.
 3. One line on the walls, [the counts](walls.md#the-counts) of what was read.
 4. The last line: `passed`, `failed:` with the number of errors, or `undecided:` with the number of
-   concepts of which some claim has no verdict. Where nothing awaits the owner, a check that passes says so:
+   concepts of which some claim has no verdict, where `TIES.als` counts as one concept more. Where nothing awaits the owner, a check that passes says so:
    `passed; nothing awaits the owner`. When something does, how much follows, then
    the commands that answer it, in the order in which to run them: `accept`, when a concept awaits, and
    `question answer` with the first question, when one does. The first command is whole, and runs from any

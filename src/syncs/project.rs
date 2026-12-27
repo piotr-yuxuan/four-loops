@@ -39,6 +39,8 @@ pub struct Project {
     pub settings: Settings,
     /// Sorted by folder.
     pub concepts: Vec<Found>,
+    /// The claims that several concepts keep together, which may open those of each, as proposed.
+    pub ties: Option<claim::Item>,
     /// What the owner accepted and no concept bears the name of any more, sorted by record.
     pub gone: Vec<Gone>,
     /// By id, answered or not; an error in one line for a file that does not read.
@@ -198,6 +200,20 @@ impl Project {
         let folders = folders.into_iter().filter(|folder| *folder != concepts);
         let mut concepts =
             folders.map(|folder| Found::read(root, folder, &files)).collect::<Result<Vec<Found>, String>>()?;
+        let path = path::relative(Path::new(""), &Path::new(&settings.syncs).join(claim::TIES));
+        let ties = root.join(&path).is_file().then(|| file::read(&root.join(&path))).transpose()?;
+        // The claims of a concept are opened by its folder, whose parts begin with a capital: `run` is a word that Alloy
+        // keeps for itself.
+        let capital = |part: &str| {
+            let mut letters = part.chars();
+            let first = letters.next();
+            first.into_iter().flat_map(char::to_uppercase).chain(letters).collect::<String>()
+        };
+        let opened = concepts.iter().filter_map(|found| {
+            let folder = path::relative(Path::new(&settings.concepts), Path::new(&found.folder)).replace('-', "_");
+            Some((folder.split('/').map(capital).collect::<Vec<_>>().join("/"), found.claims.as_ref()?.text.clone()))
+        });
+        let ties = ties.map(|text| claim::Item { path, text, opens: opened.collect() });
         let mut records = kept(root, acceptance::FOLDER, Acceptance::read)?;
         for found in &mut concepts {
             found.accepted = records.get(&acceptance::key(&found.name)).cloned();
@@ -221,7 +237,7 @@ impl Project {
                 "it may be a copy, since its name is no id: `four-loops question withdraw {withdraw}` removes it"
             ));
         }
-        Ok(Project { root: root.to_owned(), settings, concepts, gone: gone.collect(), questions })
+        Ok(Project { root: root.to_owned(), settings, concepts, ties, gone: gone.collect(), questions })
     }
 
     /// The concept in this folder, else the one of this name, else the one in a folder whose path ends with this

@@ -26,6 +26,9 @@ pub use settings::Settings;
 /// The name of the file of a concept's claims, in its folder.
 pub const FILE: &str = "CONCEPT.als";
 
+/// The name of the file of the claims that several concepts keep together, in the folder of the synchronizations.
+pub const TIES: &str = "TIES.als";
+
 /// The code of the checks and of what they read of a file of claims, which keys the cache:
 /// a change to any runs Alloy again.
 const CODE: [&str; 5] = [

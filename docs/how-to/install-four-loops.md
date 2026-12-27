@@ -76,7 +76,7 @@ works](#see-that-it-works).
 
 ## Without Nix, tell it where Alloy is
 
-`four-loops check` asks Alloy about the concepts that have claims. Nothing else needs Java or Alloy. Set two
+`four-loops check` asks Alloy about the claims of a project, where it has some. Nothing else needs Java or Alloy. Set two
 variables, in your shell's configuration or in your project's own development shell:
 
 ```bash

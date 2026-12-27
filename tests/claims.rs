@@ -1213,3 +1213,190 @@ fn a_broken_claim_fails_again_once_its_question_is_answered() {
     project.run(&["question", "withdraw", "again"], "").lines(0);
     assert!(told(&project, 1)[0].starts_with("error: claim: "), "withdrawn");
 }
+
+/// The claims of *Album* and of *Trash*, two concepts of a program for photos.
+const ALBUM: &str = "sig Picture {}\nsig Album {}\nsig State { holds: Album -> Picture }\n";
+const TRASH: &str = "sig Item {}\nsig State { waiting: set Item }\n\
+                     pred delete[pre, post: State, i: Item] {\n  i not in pre.waiting\n  post.waiting = pre.waiting + i\n}\n\
+                     pred restore[pre, post: State, i: Item] {\n  i in pre.waiting\n  post.waiting = pre.waiting - i\n}\n";
+
+/// What the two keep together, in a program where a deleted picture stays in its albums and is only hidden.
+const TIES: &str = "open Album as A\nopen Trash as T\n\
+                    one sig Same { picture: T/Item one -> one A/Picture }\n\
+                    pred leaves[pre, post: A/State, i: T/Item] { post.holds = pre.holds }\n\
+                    pred returns[pre, post: A/State, i: T/Item] { post.holds = pre.holds }\n\
+                    -- \"What is restored is as it was.\"\n\
+                    assert AsItWas {\n  all a, b, c: A/State, x, y, z: T/State, i: T/Item |\n    \
+                    T/delete[x, y, i] and leaves[a, b, i] and T/restore[y, z, i] and returns[b, c, i] implies \
+                    c.holds = a.holds\n}\ncheck AsItWas for 3\n";
+
+/// The program of *Album* and *Trash*, with this file across the two.
+fn photos(ties: &str) -> Project {
+    common::alloy();
+    let project = Project::new();
+    project.configure("");
+    let trash = common::entry("Trash").replace("A catalogue.", "A catalogue. What is restored is as it was.");
+    project.concept("album", &common::entry("Album"), Some(ALBUM));
+    project.concept("trash", &trash, Some(TRASH));
+    project.write("src/syncs/TIES.als", ties);
+    project
+}
+
+/// *Album* and *Trash* where a deleted picture leaves its albums, and goes back to none.
+fn photos_that_lose_an_album() -> Project {
+    let kept = "leaves[pre, post: A/State, i: T/Item] { post.holds = pre.holds }";
+    assert!(TIES.contains(kept));
+    photos(&TIES.replace(kept, &kept.replace(" }", " - A/Album -> Same.picture[i] }")))
+}
+
+#[test]
+fn claims_across_concepts_open_those_of_each() {
+    let project = photos(TIES);
+    assert_eq!(told(&project, 0), Vec::<String>::new());
+    let checks = |project: &Project| {
+        let line = summary(&project.run(&["check"], ""));
+        let counted: Vec<usize> = line.split(' ').filter_map(|word| word.parse().ok()).collect();
+        assert_eq!(counted[0], counted[1], "{line}");
+        counted[0]
+    };
+    let with = checks(&project);
+    std::fs::remove_file(project.root().join("src/syncs/TIES.als")).unwrap();
+    // Those of the file itself, and none of what it opens: consistent, all its declarations at once, its two
+    // predicates, its pairs, its field, its claim.
+    assert_eq!(with - checks(&project), 7);
+    // A folder below another, with a hyphen, and one that begins with an accent.
+    for (folder, name) in [("kept/trash-can", "Kept/Trash_can"), ("à-jeter", "À_jeter")] {
+        let project = photos(&TIES.replace("open Trash", &format!("open {name}")));
+        std::fs::create_dir_all(project.root().join("src/kept")).unwrap();
+        std::fs::rename(project.root().join("src/trash"), project.root().join("src").join(folder)).unwrap();
+        assert_eq!(told(&project, 0), Vec::<String>::new(), "{folder}");
+    }
+}
+
+/// `open run as R` is no Alloy, since `run` is a word that it keeps for itself.
+#[test]
+fn a_concept_whose_folder_is_a_word_of_alloy_is_opened() {
+    let project = photos(&format!("open Run as R\n{TIES}sig Import {{ by: one R/Run, brought: set A/Picture }}\n"));
+    project.concept("run", &common::entry("Run"), Some("sig Run {}\n"));
+    assert_eq!(told(&project, 0), Vec::<String>::new());
+}
+
+#[test]
+fn claims_across_concepts_open_a_proposal_before_what_it_replaces() {
+    let project = photos(&TIES.replace("T/delete", "T/throw_away"));
+    project.write("src/trash/CONCEPT.proposed.als", &TRASH.replace("delete", "throw_away"));
+    assert_eq!(told(&project, 0), Vec::<String>::new());
+    project.write("src/syncs/TIES.als", TIES);
+    let gone = "error: claim: src/syncs/TIES.als:9:5: The name \"T/delete\" cannot be found.";
+    assert_eq!(told(&project, 1), [gone]);
+}
+
+#[test]
+fn an_edit_of_one_concept_tries_the_claims_across_again() {
+    let more = "assert Waits { all x, y: T/State, i: T/Item | T/delete[x, y, i] implies x.waiting != y.waiting }\n";
+    let project = photos(&format!("{TIES}{more}check Waits for 3\n"));
+    let unquoted = |line: &String| line.contains("Waits quotes no sentence");
+    assert!(told(&project, 0).iter().all(unquoted));
+    assert!(earlier(&project.run(&["check"], "")));
+    // Nothing in the claims of *Trash* themselves breaks for want of this line.
+    project.write("src/trash/CONCEPT.als", &TRASH.replace("  i not in pre.waiting\n", ""));
+    let broken: Vec<String> = told(&project, 1).into_iter().filter(|line| line.starts_with("error: ")).collect();
+    assert_eq!(broken, ["error: claim: src/syncs/TIES.als:12: Waits breaks"]);
+}
+
+#[test]
+fn a_word_renamed_in_a_concept_fails_the_claims_across() {
+    let project = photos(TIES);
+    assert_eq!(told(&project, 0), Vec::<String>::new());
+    project.write("src/trash/CONCEPT.als", &TRASH.replace("restore", "bring_back"));
+    let gone = "error: claim: src/syncs/TIES.als:9:47: The name \"T/restore\" cannot be found.";
+    assert_eq!(told(&project, 1), [gone]);
+}
+
+/// The sentence stands in the entry of *Trash*, and not in that of *Album*; nothing says in which it is looked for.
+#[test]
+fn a_claim_across_concepts_quotes_a_sentence_of_some_entry() {
+    let project = photos(&TIES.replace("as it was.\"", "as it once was.\""));
+    let place = "claim: src/syncs/TIES.als:7: AsItWas states \"What is restored is as it";
+    let drifted = "which no entry holds: the claims and the entries have drifted apart";
+    assert_eq!(told(&project, 1), [format!("error: {place} once was.\", {drifted}")]);
+    let project = photos(TIES);
+    let entry = project.read("src/trash/CONCEPT.md").replace("is as it was.", "goes to its first album.");
+    project.write("src/trash/CONCEPT.proposed.md", &entry);
+    let changes = "which src/trash/CONCEPT.proposed.md changes: state the new sentence in TIES.als";
+    assert_eq!(told(&project, 0), [format!("note: {place} was.\", {changes}")]);
+}
+
+/// Each thing bears the name by which the file opens its concept. The code may be wrong where each concept is right, so
+/// that it is no question to the owner.
+#[test]
+fn a_break_across_concepts_shows_the_things_of_each() {
+    let project = photos_that_lose_an_album();
+    let lines = told(&project, 1);
+    let broken = "error: claim: src/syncs/TIES.als:7: AsItWas breaks: \"What is restored is as it was.\"";
+    assert_eq!(lines[0], broken);
+    assert!(lines[1].starts_with("  a = A/State$") && lines[1].contains(", i = T/Item$"), "{lines:#?}");
+    for (thing, holds) in [("A/State$", ": holds A/Album$"), ("T/State$", ": waiting T/Item$")] {
+        let told = |line: &String| line.strip_prefix("  ").is_some_and(|line| line.starts_with(thing));
+        assert!(lines.iter().any(|line| told(line) && line.contains(holds)), "{thing}: {lines:#?}");
+    }
+    let last = "  look first at the code that joins these concepts, then at what this file says of that code; where the \
+                doubt is what one of them means, ask the owner about that one";
+    assert_eq!(lines.last().unwrap(), last);
+    let asked = project.run(&["question", "ask", "why", "--claim", "syncs.AsItWas"], "");
+    assert_eq!(asked.code(), 2, "{}", asked.stderr());
+}
+
+#[test]
+fn a_run_across_concepts_that_finds_nothing_blames_no_code() {
+    let two = "run Two { some disj p, q: A/Picture | p != q } for 1\ncheck Same { no none } expect 1\n";
+    let project = photos(&format!("{TIES}{two}"));
+    let lines: Vec<String> = told(&project, 1).into_iter().filter(|line| !line.starts_with("note: ")).collect();
+    assert_eq!(
+        lines,
+        [
+            "error: claim: src/syncs/TIES.als:12: Two breaks",
+            "  nothing satisfies it at its scope, `for 1`",
+            "  raise the scope, to at least one atom for each thing that it names; where it leaves a tie out to see a \
+             promise break, no promise here needs that tie, or something else in the file does its work",
+            "error: claim: src/syncs/TIES.als:13: Same breaks",
+            "  the assertion holds at its scope, `for 3`, where a counterexample was expected",
+            "  remove `expect 1`, or mend the assertion",
+        ]
+    );
+}
+
+#[test]
+fn what_the_claims_across_cannot_open_is_named() {
+    // By its folder as it is written; a concept without claims.
+    for opened in ["trash", "Loan"] {
+        let project = photos(&TIES.replace("open Trash", &format!("open {opened}")));
+        project.concept("loan", &common::entry("Loan"), None);
+        let why = "claims open no module but `Album`, `Trash` and those of Alloy's own library";
+        let refused = format!("error: claim: src/syncs/TIES.als:2:1: {why}, and `{opened}` is not one of them");
+        assert_eq!(told(&project, 1), [refused]);
+    }
+    let project = photos(TIES);
+    project.write("src/trash/CONCEPT.als", &format!("open loan\n{TRASH}"));
+    let said = told(&project, 1);
+    let own = "error: claim: src/trash/CONCEPT.als:1:1: claims open no module but those of Alloy's own library, and `loan` \
+               is not one of them";
+    let across = "error: claim: src/syncs/TIES.als: a text that it opens itself opens a file that is not there, as the \
+                  check of that text says";
+    assert_eq!(said, [own, across]);
+}
+
+/// The last line counts it as one concept more.
+#[test]
+fn claims_across_concepts_without_a_verdict_are_undecided() {
+    let project = photos(HEAVY);
+    project.configure(HURRIED);
+    let run = project.run(&["check"], "");
+    let last = run.lines(3).pop().unwrap();
+    assert!(last.starts_with("undecided: the claims of 1 concept have no verdict"), "{last}");
+    assert!(
+        run.stdout().contains("note: claim: src/syncs/TIES.als:2: asserted: Heavy: undecided: "),
+        "{}",
+        run.stdout()
+    );
+}

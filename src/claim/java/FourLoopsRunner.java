@@ -48,6 +48,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.stream.Collectors;
 
 /**
  * The Alloy side of four-loops: it parses a file of claims, describes it, and runs commands on it, for the Rust
@@ -188,9 +189,9 @@ public final class FourLoopsRunner {
             // Alloy gives neither the place nor the name of the module, but a path that nobody wrote.
             for (Open open : CompUtil.parseOneModule(text).getOpens())
                 if (Util.class.getResource("/models/" + open.filename + ".als") == null && !modules.containsKey(open.filename))
-                    throw new ErrorFatal(new Pos(ROOT, open.pos.x, open.pos.y), "claims open no module but those of Alloy's own library"
-                            + String.join("", modules.keySet().stream().sorted().map(name -> ", `" + name + "`").toList())
-                            + ", and `" + open.filename + "` is not one of them");
+                    throw new ErrorFatal(new Pos(ROOT, open.pos.x, open.pos.y), "claims open no module but "
+                            + modules.keySet().stream().sorted().map(name -> "`" + name + "`").collect(Collectors.joining(", "))
+                            + (modules.isEmpty() ? "" : " and ") + "those of Alloy's own library, and `" + open.filename + "` is not one of them");
             throw new ErrorFatal("a text that it opens itself opens a file that is not there, as the check of that text says");
         }
         files.keySet().removeAll(modules.keySet());
