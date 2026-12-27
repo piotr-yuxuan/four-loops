@@ -41,6 +41,37 @@ change of an entry rather than make it, and go on from a proposal that is there 
 names, that of the synchronizations and that of the shared values, come from [the settings](settings.md). Its last
 sentence, `The concepts, each with its folder:`, stands there only when a line follows it.
 
+## The page of a project without walls
+
+Where [the settings](settings.md) name no folder for the walls, no code lies beside an entry. The page then says nothing of
+where code goes, and what a concept does and no other stands after `Done by it alone:`. This is the whole of it for a project
+whose entries are below `docs/words/`:
+
+```markdown
+<!-- four-loops:page: written by `four-loops page` from the CONCEPT.md files; edit those, not this -->
+## The words of this project
+
+Each word below names one idea of this project. Its entry, the `CONCEPT.md` in the folder named beside it, says
+what it means.
+
+- Use each word for what it means here, in names, comments and conversation. For a word to avoid, say what
+  stands beside it.
+- Before you name a type or a function after one of them, or change what it does, read its entry.
+- Before you add a type or a function, look for the one that already holds the idea, and extend it.
+- Where `four-loops` is installed, `four-loops ask <word>` says what a word means here and which names hold it.
+- Only whoever answers for the words, whom `docs/words/README.md` names, changes an entry. To propose a change, write
+  the whole new text to `CONCEPT.proposed.md` in the same folder, and tell them. Where such a file is there
+  already, go on from it.
+
+The words, each with the folder of its entry:
+
+- **Shelf** (`docs/words/shelf/`): keep books where a reader finds them. Avoid: rack (say shelf). Done by it alone: deciding where a book stands.
+<!-- /four-loops:page -->
+```
+
+four-loops does not write that `README.md`, which is the project's own. No `CLAUDE.md` is written beside an entry either, since
+no agent works in that folder.
+
 ## The line of a concept
 
 After the opening comes one line for each concept that has a `CONCEPT.md`, sorted by folder:

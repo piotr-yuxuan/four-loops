@@ -8,7 +8,7 @@ use std::path::Path;
 use super::claim_broken;
 use super::command_line::Stop;
 use super::entry_revised::{self, OutOfStep};
-use super::project::{Found, Gone, Project};
+use super::project::{Found, Gone, Project, SETTINGS};
 use super::question_answered::{self, Left};
 use super::{recorded, terminal};
 use crate::acceptance::{self, Standing};
@@ -194,13 +194,17 @@ impl Checked {
     /// The imports that cross a wall, the code that is beside its folder, and the walls' configuration.
     fn walls(&mut self, project: &Project) {
         let read = || -> Result<_, String> {
-            let walls = project.walls()?;
-            let sources = project.sources(&walls, |file| project.settings.reads(file))?;
+            let Some(walls) = project.walls(project.code()?) else { return Ok(None) };
+            let sources = project.sources(walls.sources(), |file| project.settings.reads(file))?;
             let verified = walls.verify(sources.iter().map(|(file, text)| (file.as_path(), text.as_str())));
-            Ok((verified, entry_revised::configuration(project, &walls)?))
+            Ok(Some((verified, entry_revised::configuration(project, &walls)?)))
         };
         let (verified, configuration) = match read() {
-            Ok(verified) => verified,
+            Ok(Some(verified)) => verified,
+            Ok(None) => {
+                self.walls = format!("none, since {SETTINGS} names no folder for them");
+                return;
+            }
             Err(reason) => {
                 self.found(Level::Error, "wall", reason);
                 self.walls = "not read".into();

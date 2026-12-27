@@ -96,7 +96,8 @@ It prints, in this order:
    optimised natives, Alloy 6.2.0.202501090817`.
    It reads `claims: none` when no concept has claims, and
    `claims: not checked: whether the sentences of each text hold together is not known` when Alloy gave no verdict at all.
-3. One line on the walls, [the counts](walls.md#the-counts) of what was read.
+3. One line on the walls, [the counts](walls.md#the-counts) of what was read, or `walls: none, since four-loops.toml names no
+   folder for them` in a project [without walls](settings.md#words-without-walls).
 4. The last line: `passed`, `failed:` with the number of errors, or `undecided:` with the number of
    concepts of which some claim has no verdict. Where nothing awaits the owner, a check that passes says so:
    `passed; nothing awaits the owner`. When something does, how much follows, then
@@ -117,7 +118,7 @@ passed; 2 await the owner: `cd '/home/me/library' && four-loops question answer 
 
 `four-loops page` writes [the page](page.md), the `CLAUDE.md` of each concept's folder and [the walls'
 configuration](walls.md#the-walls-on-a-server-without-four-loops), and prints one line for each file that it
-changed, then what to do with them:
+changed, then what to do with them. In a project [without walls](settings.md#words-without-walls) it writes the page alone.
 
 ```console
 $ four-loops page

@@ -4,7 +4,7 @@
 use std::path::Path;
 
 use super::command_line::Stop;
-use super::project::{Found, Project};
+use super::project::{Folders, Found, Project};
 use super::terminal;
 use crate::acceptance::{self, Standing};
 use crate::shared::{file, path};
@@ -62,7 +62,9 @@ pub fn out_of_step(project: &Project) -> Result<Vec<(String, String)>, Stop> {
         unable => unable,
     })?;
     let mut files: Vec<(String, String)> = pages.into_iter().map(|made| (made.file, made.text)).collect();
-    files.extend(configuration(project, &project.walls()?)?.map(|text| (wall::CONFIGURATION.into(), text)));
+    if let Some(walls) = project.walls(project.code()?) {
+        files.extend(configuration(project, &walls)?.map(|text| (wall::CONFIGURATION.into(), text)));
+    }
     let linked = files.iter().try_for_each(|(file, _)| file::unlinked(&project.root, file));
     linked.map_err(|reason| Stop::Refused(format!("nothing is written: {reason}")))?;
     Ok(files)
@@ -91,7 +93,9 @@ pub fn pages(project: &Project) -> Result<Vec<OutOfStep>, Stop> {
         let awaits = !differs.opening && names.iter().all(awaits);
         files.push(OutOfStep { file: host, text, awaits });
     }
-    for found in project.concepts.iter().filter(|found| matches!(found.written, Some(Ok(_)))) {
+    // Without walls no code lies beside an entry, so that no agent works in its folder.
+    let holds_code = |found: &&Found| project.settings.walls.is_some() && matches!(found.written, Some(Ok(_)));
+    for found in project.concepts.iter().filter(holds_code) {
         let file = format!("{}/{}", found.folder, page::FOLDER_FILE);
         let written = project.text(&file)?.unwrap_or_default();
         let text = page::folder_file(concept::FILE, &written);
@@ -119,7 +123,10 @@ fn words(project: &Project) -> page::Page {
             line.avoiding(&avoided.word, avoided.instead.as_deref(), avoided.note.as_deref())
         }))
     });
-    let page = page::Page::new(&project.settings.syncs, &project.settings.shared, lines.collect());
+    let page = match &project.settings.walls {
+        Some(Folders { syncs, shared }) => page::Page::new(syncs, shared, lines.collect()),
+        None => page::Page::of_words(&project.settings.concepts, lines.collect()),
+    };
     let proposed = project.concepts.iter().filter(|found| found.written.is_none());
     proposed.fold(page, |page, found| page.proposing(&found.name, &found.folder))
 }

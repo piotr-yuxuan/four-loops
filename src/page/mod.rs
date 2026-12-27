@@ -24,6 +24,8 @@ pub struct Line {
     folder: String,
     purpose: String,
     avoided: Vec<String>,
+    /// What the line calls that which no other item does.
+    alone: &'static str,
     done_here: String,
 }
 
@@ -36,6 +38,7 @@ impl Line {
             folder: folder.to_owned(),
             purpose: ended(&sentence::first(purpose)),
             avoided: Vec::new(),
+            alone: "Done only there",
             done_here: ended(&sentence::clause(done_here)),
         }
     }
@@ -55,7 +58,7 @@ impl fmt::Display for Line {
         if !self.avoided.is_empty() {
             write!(f, " Avoid: {}.", self.avoided.join(", "))?;
         }
-        write!(f, " Done only there: {}", self.done_here)
+        write!(f, " {}: {}", self.alone, self.done_here)
     }
 }
 
@@ -69,6 +72,8 @@ fn ended(clause: &str) -> String {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Page {
     opening: String,
+    /// What stands between the opening and the lines, where there are some.
+    above: &'static str,
     lines: Vec<Line>,
     /// The lines of the items that are only proposed, by folder, which come last.
     proposed: BTreeMap<String, String>,
@@ -102,10 +107,20 @@ impl fmt::Display for Unpaired {
 impl Page {
     /// The page of these lines, whose opening names the folder of the synchronizations and that of the
     /// shared values, paths from the project's root.
-    pub fn new(syncs: &str, shared: &str, mut lines: Vec<Line>) -> Page {
+    pub fn new(syncs: &str, shared: &str, lines: Vec<Line>) -> Page {
+        Page::opened(OPENING.replace("{syncs}", syncs).replace("{shared}", shared), ABOVE, lines)
+    }
+
+    /// The page of these lines where no code lies in the items' folders, which are below this one, a path from the
+    /// project's root: it says nothing of where code goes.
+    pub fn of_words(items: &str, mut lines: Vec<Line>) -> Page {
+        lines.iter_mut().for_each(|line| line.alone = "Done by it alone");
+        Page::opened(OPENING_OF_WORDS.replace("{items}", items), ABOVE_WORDS, lines)
+    }
+
+    fn opened(opening: String, above: &'static str, mut lines: Vec<Line>) -> Page {
         lines.sort_by(|one, other| one.folder.cmp(&other.folder));
-        let opening = OPENING.replace("{syncs}", syncs).replace("{shared}", shared);
-        Page { opening, lines, proposed: BTreeMap::new() }
+        Page { opening, above, lines, proposed: BTreeMap::new() }
     }
 
     /// Adds the line of an item that is only proposed: its name and its folder, and nothing of what its text says,
@@ -132,8 +147,8 @@ impl Page {
         let written = place(host)?.map_or("", |place| &host[place]).replace("\r\n", "\n");
         let in_step = written == self.to_string();
         // The sentence above the lines comes and goes with them, so that it is compared with those written there.
-        let headed = written.contains(ABOVE) == written.lines().any(|line| named(line).is_some());
-        let (given, written) = (self.to_string().replacen(ABOVE, "", 1), written.replacen(ABOVE, "", 1));
+        let headed = written.contains(self.above) == written.lines().any(|line| named(line).is_some());
+        let (given, written) = (self.to_string().replacen(self.above, "", 1), written.replacen(self.above, "", 1));
         let (given, written): (Vec<&str>, Vec<&str>) = (given.lines().collect(), written.lines().collect());
         let pick = |from: &[&str], other: &[&str], common: bool| -> Vec<String> {
             from.iter().filter(|line| other.contains(line) == common).map(|line| (*line).to_owned()).collect()
@@ -154,7 +169,7 @@ impl fmt::Display for Page {
         writeln!(f, "{OPENS}: written by `four-loops page` from the CONCEPT.md files; edit those, not this -->")?;
         f.write_str(&self.opening)?;
         if !(self.lines.is_empty() && self.proposed.is_empty()) {
-            f.write_str(ABOVE)?;
+            f.write_str(self.above)?;
         }
         for line in self.lines.iter().map(Line::to_string).chain(self.proposed.values().cloned()) {
             writeln!(f, "{line}")?;
@@ -248,6 +263,25 @@ in the owner's words what it means: read it before you write there.
 
 /// What stands between the opening and the lines, where there are some.
 const ABOVE: &str = "\nThe concepts, each with its folder:\n\n";
+
+/// What the page begins with where no code lies in the items' folders, `{items}` being the folder that holds them.
+const OPENING_OF_WORDS: &str = r#"## The words of this project
+
+Each word below names one idea of this project. Its entry, the `CONCEPT.md` in the folder named beside it, says
+what it means.
+
+- Use each word for what it means here, in names, comments and conversation. For a word to avoid, say what
+  stands beside it.
+- Before you name a type or a function after one of them, or change what it does, read its entry.
+- Before you add a type or a function, look for the one that already holds the idea, and extend it.
+- Where `four-loops` is installed, `four-loops ask <word>` says what a word means here and which names hold it.
+- Only whoever answers for the words, whom `{items}/README.md` names, changes an entry. To propose a change, write
+  the whole new text to `CONCEPT.proposed.md` in the same folder, and tell them. Where such a file is there
+  already, go on from it.
+"#;
+
+/// What stands between that opening and the lines, where there are some.
+const ABOVE_WORDS: &str = "\nThe words, each with the folder of its entry:\n\n";
 
 #[cfg(test)]
 mod tests {

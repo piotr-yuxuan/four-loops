@@ -375,3 +375,34 @@ fn an_acceptance_stands_while_another_entry_does_not_read() {
     assert!(run.stdout().contains("src/loan/CONCEPT.md:1: no section \"State\""), "{}", run.stdout());
     assert!(run.stdout().lines().last().unwrap().contains("commit -m 'Accept Shelf'"), "{}", run.stdout());
 }
+
+/// A project that has words and no walls, whose concept *Shelf* the owner accepted.
+fn words(more: &str) -> Project {
+    let project = Project::new();
+    project.configure_words(more);
+    let shelf =
+        entry("Shelf").replace("\n## What it is not", "\n## Words to avoid\n\n- rack: say shelf\n\n## What it is not");
+    project.write("docs/words/shelf/CONCEPT.md", &shelf);
+    accept(&project, &["yes"]);
+    project
+}
+
+/// The whole of it: whatever it says of folders, no line sends an agent's code into the documentation.
+#[test]
+fn the_page_without_walls_is_this_text() {
+    let project = words("");
+    let reference = include_str!("../docs/reference/page.md");
+    let example = reference.split("```markdown\n").find(|text| text.contains("The words, each with")).unwrap();
+    assert_eq!(project.read(HOST), example.split("```").next().unwrap());
+    assert_eq!(said(&project, 0), Vec::<String>::new());
+    edit(&project, HOST, "Done by it alone: ", "Done only there: ");
+    assert_eq!(said(&project, 1), [stale(HOST)]);
+}
+
+#[test]
+fn no_file_is_written_beside_an_entry_without_walls() {
+    let project = words("");
+    project.ok(&["page"]);
+    assert_eq!(said(&project, 0), Vec::<String>::new());
+    assert!(!project.root().join("docs/words/shelf/CLAUDE.md").exists());
+}

@@ -137,7 +137,8 @@ fn settings_that_do_not_read_stop_the_check_and_say_why() {
     for (text, said) in [
         (format!("{settings}strict = true\n"), "strict"),
         (format!("{settings}[claims]\nshortcuts = false\n"), "shortcuts"),
-        ("concepts = \"src\"\n".into(), "syncs"),
+        ("concepts = \"src\"\nshared = \"src/shared\"\n".into(), "`shared` and not `syncs`"),
+        ("concepts = \"src\"\nsyncs = \"src/syncs\"\n".into(), "`syncs` and not `shared`"),
         (settings.replace("\"src\"", "\"../src\""), "../src"),
         (settings.replace("\"src\"", "\"/src\""), "/src"),
         (settings.replace("\"src\"", "\"code\""), "code"),

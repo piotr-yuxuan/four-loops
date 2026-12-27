@@ -310,3 +310,17 @@ fn a_configuration_reached_through_a_link_is_not_written() {
         assert!(!project.root().join("src/gallery/run/CLAUDE.md").exists(), "nothing at all is written");
     }
 }
+
+/// Its code may import as it likes, and nothing is written for a tool that would forbid it.
+#[test]
+fn a_project_that_names_no_syncs_and_no_shared_has_no_walls() {
+    let project = Project::new();
+    project.configure_words("");
+    project.write("docs/words/run/CONCEPT.md", &entry("Run"));
+    project.write("docs/words/run/__init__.py", "from ..importing import source\n");
+    project.write("docs/words/importing/CONCEPT.md", &entry("Importing"));
+    project.write("docs/words/importing/__init__.py", "");
+    project.ok(&["page"]);
+    assert_eq!(said(&project, 0), ["walls: none, since four-loops.toml names no folder for them"]);
+    assert!(!project.root().join(CONTRACTS).exists());
+}
