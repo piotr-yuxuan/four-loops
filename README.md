@@ -1,8 +1,8 @@
 # four-loops
 
-![Your agent just named it. Again.](docs/social-media-preview.png)
+![Naming is hard. Do it once.](docs/social-media-preview.png)
 
-**Coding agents keep inventing a second name for an idea that your code has already. four-loops gives every agent your project's words before it writes, finds
+**Naming is hard, and coding agents do it again and again: a second name for an idea that your code has already, then a third. four-loops gives every agent your project's words before it writes, finds
 the imports that stray from them, and leaves each meaning to you.**
 
 You say once, in thirty lines of Markdown, what an idea of your project is. From then on every agent that reads `AGENTS.md` or `CLAUDE.md`, such as Claude Code or Codex, reads it before it
