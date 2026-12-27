@@ -1286,6 +1286,20 @@ fn claims_across_concepts_lie_where_the_settings_say() {
     assert_eq!(told(&project, 1)[0], broken);
 }
 
+/// A project that has words alone names no folder for them, and a file of that name is read nowhere.
+#[test]
+fn a_project_without_walls_has_no_claims_across_concepts() {
+    let project = photos_that_lose_an_album();
+    told(&project, 1);
+    project.write("four-loops.toml", "concepts = \"src\"\n");
+    for file in ["TIES.als", "src/TIES.als"] {
+        project.write(file, &project.read("src/syncs/TIES.als"));
+    }
+    project.ok(&["page"]);
+    assert_eq!(told(&project, 0), Vec::<String>::new());
+    assert!(summary(&project.run(&["check"], "")).contains(" checks passed"), "those of each concept are tried");
+}
+
 /// `open run as R` is no Alloy, since `run` is a word that it keeps for itself.
 #[test]
 fn a_concept_whose_folder_is_a_word_of_alloy_is_opened() {

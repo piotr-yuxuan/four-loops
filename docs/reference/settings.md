@@ -38,8 +38,9 @@ A key that is not in this table is an error, which names it.
 concepts = "docs/words"
 ```
 
-Its [page](page.md#the-page-of-a-project-without-walls) then says nothing of where code goes, `check` reads no import, and
-[the hook](hook.md) says nothing of a name. All else is the same. One of the two without the other is an error:
+Its [page](page.md#the-page-of-a-project-without-walls) then says nothing of where code goes, `check` reads no import and no
+`TIES.als`, which would lie in the folder `syncs`, and [the hook](hook.md) says nothing of a name. All else is the same.
+One of the two without the other is an error:
 
 ```text
 error: four-loops.toml: it names `syncs` and not `shared`: name both, or neither where the project has words and no walls

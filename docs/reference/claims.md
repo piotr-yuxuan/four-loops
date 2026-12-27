@@ -283,8 +283,10 @@ Once the question is answered or withdrawn, a claim that still breaks is an erro
 Some sentences cannot be kept by one concept alone. The entry of *Trash* says "What is restored is as it was", and
 whether the albums of a restored picture are as they were depends on what the code that joins *Trash* to *Album* does
 with them. Such a sentence is claimed in the file `TIES.als`, named after what ties the concepts together, in the folder
-that [the settings](settings.md) name `syncs`, beside that code. A project has one such file or none. It awaits nobody's acceptance: only the sentences that
-it quotes are the owner's. All that this page says of a file of claims holds for it too, but for what follows.
+that [the settings](settings.md) name `syncs`, beside that code. A project has one such file or none, and a `TIES.als` that
+lies anywhere else is not read; a project [without walls](settings.md#words-without-walls) names no such folder, and so has
+none. The file awaits nobody's acceptance: only the sentences that it quotes are the owner's. All that this page says of a
+file of claims holds for it too, but for what follows.
 
 - **It opens the claims of the concepts**, each by its folder below `concepts`. Each part of that path begins with a
   capital there, and `_` stands for `-`: the claims of `src/album` are opened by `open Album as A`, which then calls their
