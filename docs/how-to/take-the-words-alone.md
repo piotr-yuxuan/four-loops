@@ -27,19 +27,21 @@ If you are in doubt, begin for yourself. [Giving it to the project](#give-it-to-
 
 ## Set it up for yourself
 
-From the project's root, tell git to leave four places alone. This file is yours, and nobody else sees it:
+From the project's root, tell git to leave four places alone. The file that this writes is yours, and nobody else sees it.
+Its lines begin at the root of the repository, which may lie above your project:
 
 ```bash
-cat >> "$(git rev-parse --git-path info/exclude)" <<'END'
-/four-loops.toml
-/CLAUDE.local.md
-/docs/words/
-/.four-loops/
+here="/$(git rev-parse --show-prefix)"
+cat >> "$(git rev-parse --git-path info/exclude)" <<END
+${here}four-loops.toml
+${here}CLAUDE.local.md
+${here}docs/words/
+${here}.four-loops/
 END
 ```
 
-Write `/docs/words/` and not `/docs/words/*`. four-loops looks for entries as git sees the tree, and with the second it would
-find none.
+If you write them by hand, write `docs/words/` and not `docs/words/*`. four-loops looks for entries as git sees the tree, and
+with the second it would find none.
 
 Then write `four-loops.toml`:
 
@@ -62,14 +64,16 @@ Each folder here holds the entry of one word. Ada answers for them: ask her befo
 
 Claude Code reads an `AGENTS.md` by itself only while no `CLAUDE.md`, `.claude/CLAUDE.md` or `CLAUDE.local.md` stands in the folder
 where it starts or above it ([its documentation](https://code.claude.com/docs/en/memory.md), read on 27 December 2026). So if your
-team has an `AGENTS.md` and no `CLAUDE.md`, your `CLAUDE.local.md` would silence it. Give it back with a first line, before
-you go on:
+team has an `AGENTS.md` and no `CLAUDE.md`, your `CLAUDE.local.md` would silence it, unless your own settings have Claude Code
+load both. Give it back with a line of your file, which keeps what you may have there already:
 
 ```bash
-echo '@AGENTS.md' > CLAUDE.local.md
+printf '\n@AGENTS.md\n' >> CLAUDE.local.md
 ```
 
 four-loops writes the page below that line, and keeps the line. If your team writes an `AGENTS.md` later, add the line then.
+
+When you have followed the rest of this guide, `git status` shows nothing new. Look at it before your next commit.
 
 ## Write the first word
 
@@ -149,7 +153,8 @@ again.
 ## Know what is not there
 
 - **Nothing keeps an agent from changing an entry** but the sentence of the page that says who answers for them. The check says
-  afterwards that an entry changed since you accepted it. The hook that refuses such an edit comes with `four-loops init`.
+  afterwards that an entry changed since you accepted it. The hook that refuses such an edit comes with `four-loops init`, and
+  here it would watch `docs/words/` alone.
 - **No agent is told of a name that it adds.** Even with the hook, a project without walls is told nothing of its names.
 - **Nothing says whether it helps.** After two weeks, look for the word to avoid in what your agents wrote. If it is as
   frequent as before, take the words out.
@@ -158,9 +163,10 @@ again.
 
 Once your colleagues agree, and the entries say who answers for them:
 
-1. Take the four lines out of git's `info/exclude`, and the line `page` out of `four-loops.toml`.
-2. Take the page out of `CLAUDE.local.md`, from one marker to the other, or remove the file if it holds nothing else. The check
-   would not tell you of a page left there.
+1. Take the page out of `CLAUDE.local.md`, from one marker to the other. The check would not tell you of a page left there. If
+   the file holds nothing else of yours, remove it.
+2. Take the four lines out of git's `info/exclude`, but for that of `CLAUDE.local.md` if you keep this file. Take the line
+   `page` out of `four-loops.toml`.
 3. Run `four-loops page`, which writes it in `AGENTS.md`.
 4. Where the project has a `CLAUDE.md`, add the line `@AGENTS.md` to it, unless it is there.
 5. Commit `four-loops.toml`, `AGENTS.md`, `docs/words/` and `.four-loops/`.
@@ -172,9 +178,10 @@ rm -r four-loops.toml docs/words .four-loops
 rm -rf "$(git rev-parse --git-common-dir)/four-loops"
 ```
 
-The second line removes [the journal](../reference/journal.md), which lies in git's own folder. Then take the page out of
-`CLAUDE.local.md` or `AGENTS.md`, from one marker to the other, and your four lines out of `info/exclude`. Nothing else was
-written.
+The second line removes [the journal](../reference/journal.md), which lies in git's own folder and serves the whole repository:
+leave it out where another project there, or another worktree, uses four-loops. Then take the page out of `CLAUDE.local.md` or
+`AGENTS.md`, from one marker to the other, with the line `@AGENTS.md` if you added it, and your four lines out of
+`info/exclude`. Nothing else was written.
 
 ## Go on to the walls
 

@@ -66,7 +66,7 @@ pub fn out_of_step(project: &Project) -> Result<Vec<(String, String)>, Stop> {
         unable => unable,
     })?;
     let mut files: Vec<(String, String)> = pages.into_iter().map(|made| (made.file, made.text)).collect();
-    if let Some(walls) = project.walls(project.code()?) {
+    if let Some(walls) = project.walls()? {
         files.extend(configuration(project, &walls)?.map(|text| (wall::CONFIGURATION.into(), text)));
     }
     let linked = files.iter().try_for_each(|(file, _)| file::unlinked(&project.root, file));

@@ -407,6 +407,16 @@ fn no_file_is_written_beside_an_entry_without_walls() {
     assert!(!project.root().join("docs/words/shelf/CLAUDE.md").exists());
 }
 
+/// Its agents would look for the file in vain.
+#[test]
+fn words_that_nobody_answers_for_are_noted() {
+    let project = words("");
+    remove(&project, "docs/words/README.md");
+    let note =
+        "note: page: docs/words/README.md is missing, where the page sends agents to know who answers for the words";
+    assert_eq!(said(&project, 0), [note]);
+}
+
 /// A page of one's own, which nobody else is given: no other file of the project says anything of it.
 #[test]
 fn the_page_stands_in_the_file_that_the_settings_name() {
@@ -429,8 +439,9 @@ fn a_page_outside_the_project_is_refused() {
     for (page, said) in [
         ("../ours.md", "is no path from the project's root to a place in it"),
         ("/tmp/ours.md", "is no path from the project's root to a place in it"),
-        ("", "names no file"),
-        (".", "names no file"),
+        ("", "names no file that can hold it"),
+        (".", "names no file that can hold it"),
+        ("four-loops.toml", "names no file that can hold it"),
     ] {
         project.write("four-loops.toml", &format!("concepts = \"docs/words\"\npage = \"{page}\"\n"));
         for command in ["check", "page"] {

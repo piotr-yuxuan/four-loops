@@ -21,7 +21,7 @@ pub fn ask(project: &Project, phrase: &str) -> Result<u8, Stop> {
     // In every folder: a project may keep its concepts in one of its layers, and its other names elsewhere.
     let code = project.code()?;
     let sources = project.sources(&code, |file| !is_test(file))?;
-    let walls = project.walls(code);
+    let walls = project.walls_with(code);
     let mut holders = Vec::new();
     for (file, text) in &sources {
         let item = walls.as_ref().and_then(|walls| item(&items, &walls.moved(file))).map(|item| item.name.clone());
@@ -69,7 +69,7 @@ pub fn edited(file: &Path, before: &str, given: &Event) -> Option<String> {
     // Python loads the file beside a folder only while that is no package.
     let package = Some(place.with_extension("").join("__init__.py")).filter(|package| root.join(package).exists());
     // Without walls, no folder is where a name of the code belongs, and nothing is said of it.
-    let walls = project.walls(package.into_iter().chain([place.to_owned()]))?;
+    let walls = project.walls_with(package.into_iter().chain([place.to_owned()]))?;
     let syncs = &project.settings.walls.as_ref()?.syncs;
     // A file that stands for a declared folder bears that folder's name, and adds none.
     added.retain(|name| name.kind != Kind::File || !walls.declares(&module(place)));

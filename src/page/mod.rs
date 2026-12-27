@@ -115,7 +115,7 @@ impl Page {
     /// project's root: it says nothing of where code goes.
     pub fn of_words(items: &str, mut lines: Vec<Line>) -> Page {
         lines.iter_mut().for_each(|line| line.alone = "Done by it alone");
-        Page::opened(OPENING_OF_WORDS.replace("{items}", items), ABOVE_WORDS, lines)
+        Page::opened(OPENING_OF_WORDS.replace("{answers}", &who_answers(items)), ABOVE_WORDS, lines)
     }
 
     fn opened(opening: String, above: &'static str, mut lines: Vec<Line>) -> Page {
@@ -264,7 +264,13 @@ in the owner's words what it means: read it before you write there.
 /// What stands between the opening and the lines, where there are some.
 const ABOVE: &str = "\nThe concepts, each with its folder:\n\n";
 
-/// What the page begins with where no code lies in the items' folders, `{items}` being the folder that holds them.
+/// The file that says who answers for the items below this folder, where no code lies beside them.
+pub fn who_answers(items: &str) -> String {
+    format!("{items}/README.md")
+}
+
+/// What the page begins with where no code lies in the items' folders, `{answers}` being the file that says who answers
+/// for them.
 const OPENING_OF_WORDS: &str = r#"## The words of this project
 
 Each word below names one idea of this project. Its entry, the `CONCEPT.md` in the folder named beside it, says
@@ -275,7 +281,7 @@ what it means.
 - Before you name a type or a function after one of them, or change what it does, read its entry.
 - Before you add a type or a function, look for the one that already holds the idea, and extend it.
 - Where `four-loops` is installed, `four-loops ask <word>` says what a word means here and which names hold it.
-- Only whoever answers for the words, whom `{items}/README.md` names, changes an entry. To propose a change, write
+- Only whoever answers for the words, whom `{answers}` names, changes an entry. To propose a change, write
   the whole new text to `CONCEPT.proposed.md` in the same folder, and tell them. Where such a file is there
   already, go on from it.
 "#;

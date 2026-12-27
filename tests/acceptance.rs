@@ -1247,6 +1247,12 @@ fn words_that_git_ignores_stay_unseen() {
     project.write("docs/words/invoice/CONCEPT.md", &entry("Invoice").replace("Keep books", "Ask for money"));
     said += &project.run(&["check"], "").stdout();
     said += &accept(&project, &[], "yes").stdout();
+    let page = project.read("CLAUDE.local.md");
+    project.write("CLAUDE.local.md", &page.replace("ask for money", "ask for praise"));
+    let stale = project.run(&["check"], "").stdout();
+    assert!(stale.contains("CLAUDE.local.md is out of step with the entries: run `four-loops page`\n"), "{stale}");
+    said += &stale;
+    said += &project.ok(&["page"]);
     let held = project.ok(&["ask", "invoice"]);
     assert!(held.starts_with("*Invoice* (docs/words/invoice/)"), "{held}");
     assert_eq!(changes(&project), "");

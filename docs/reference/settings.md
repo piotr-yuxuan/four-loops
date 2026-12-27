@@ -21,7 +21,7 @@ timeout = 60
 | `concepts` | required | The folder below which concepts are found. It must exist. |
 | `syncs` | none | The folder of the synchronizations, the reactions between concepts. It may not exist yet. |
 | `shared` | none | The folder of names, paths and other values without meaning. It may not exist yet. |
-| `page` | `"AGENTS.md"` | The file that holds [the page](page.md#where-the-page-stands). It may not exist yet. |
+| `page` | `"AGENTS.md"` | The file that holds [the page](page.md#where-the-page-stands), any but `four-loops.toml` itself. It may not exist yet. |
 | `[claims] scope` | `3` | How many atoms each signature has in the checks that four-loops derives. |
 | `[claims] confirm_scope` | `5` | The scope at which a derived check that failed is tried again before it fails. |
 | `[claims] solver` | `"minisat"` | The solver, by Alloy's identifier: `minisat` or `sat4j`. |

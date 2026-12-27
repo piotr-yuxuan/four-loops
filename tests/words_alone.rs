@@ -25,83 +25,118 @@ fn blocks(heading: &str, language: &str) -> Vec<String> {
     blocks
 }
 
-/// What git sees changed, and every file of the project but those of git and of its home.
+/// What git sees changed, and every file of the repository but those of git and of its home.
 fn state(project: &Project) -> [String; 2] {
-    let files =
-        project.shell("find . -path ./.git -prune -o -path ./.home -prune -o -type f -print | sort | xargs cat");
-    [project.git(&["status", "--porcelain", "-uall"]), files.stdout()]
+    let root = project.root().display();
+    let files = format!(
+        "cd '{root}' && find . -path ./.git -prune -o -path ./.home -prune -o -type f -print | sort | xargs tail -n +1"
+    );
+    [project.git(&["status", "--porcelain", "-uall"]), project.shell(&files).stdout()]
 }
 
-fn accept(project: &Project) -> String {
-    let run = project.at_terminal(&["accept"], "", &["yes"]);
-    assert_eq!(run.code(), 0, "{}", run.stdout());
-    run.stdout()
-}
+/// Where the project of the tests lies in its repository, with what its owner had in `CLAUDE.local.md` before.
+const STATES: [(&str, &str); 2] = [("", ""), ("services/billing", "Speak French.\n")];
 
-/// A project of a team, which has instructions of its own for agents.
-fn billing() -> Project {
-    let project = Project::new();
-    project.write("AGENTS.md", "# Billing\n\nRun `make check`.\n");
-    project.write("src/billing/__init__.py", "\nclass Bill:\n    pass\n");
-    project.write(".git/info/exclude", "# Ours.\n");
+/// What was in git's `info/exclude` before.
+const OURS: &str = "# Ours.\nCLAUDE.local.md\n";
+
+/// The project of a team, which has instructions of its own for agents. Each command runs in its folder.
+fn billing((folder, own): (&str, &str)) -> Project {
+    let mut project = Project::new();
+    project.within = folder.into();
+    write(&project, "AGENTS.md", "# Billing\n\nRun `make check`.\n");
+    write(&project, "src/billing/__init__.py", "\nclass Bill:\n    pass\n");
+    project.write(".git/info/exclude", OURS);
+    if !own.is_empty() {
+        write(&project, "CLAUDE.local.md", own);
+    }
     project.commit("Years of code");
     project
+}
+
+/// Writes a file of the project, its path from the project's folder.
+fn write(project: &Project, file: &str, text: &str) {
+    project.write(&project.within.join(file).to_string_lossy(), text);
+}
+
+fn read(project: &Project, file: &str) -> String {
+    project.read(&project.within.join(file).to_string_lossy())
 }
 
 /// Follows the guide up to the first word accepted, for oneself, and gives what `accept` showed.
 fn set_up(project: &Project) -> String {
     assert_eq!(project.shell(&blocks("## Set it up for yourself", "bash")[0]).code(), 0);
-    project.write("four-loops.toml", &blocks("## Set it up for yourself", "toml")[0]);
-    project.write("docs/words/README.md", &blocks("## Set it up for yourself", "markdown")[0]);
+    write(project, "four-loops.toml", &blocks("## Set it up for yourself", "toml")[0]);
+    write(project, "docs/words/README.md", &blocks("## Set it up for yourself", "markdown")[0]);
     assert_eq!(project.shell(&blocks("### Where the team has an `AGENTS.md`", "bash")[0]).code(), 0);
-    project.write("docs/words/invoice/CONCEPT.md", &blocks("## Write the first word", "markdown")[0]);
-    accept(project)
+    write(project, "docs/words/invoice/CONCEPT.md", &blocks("## Write the first word", "markdown")[0]);
+    let run = project.at_terminal(&["accept"], "", &["yes"]);
+    assert_eq!(run.code(), 0, "{}", run.stdout());
+    run.stdout()
+}
+
+/// Leaves in `CLAUDE.local.md` what its owner had there, as a hand would, and removes it where that is nothing.
+fn take_the_page_out(project: &Project, own: &str) {
+    write(project, "CLAUDE.local.md", own);
+    if own.is_empty() {
+        std::fs::remove_file(project.root().join(&project.within).join("CLAUDE.local.md")).unwrap();
+    }
 }
 
 #[test]
 fn the_guide_gives_an_agent_the_words_and_shows_nobody_else() {
-    let project = billing();
-    let before = state(&project);
-    let shown = set_up(&project);
-    let console = &blocks("## Write the first word", "console")[0];
-    let (_, end) = console.split_once("> yes\n").unwrap();
-    assert!(shown.ends_with(end), "{shown}");
-    let page = project.read("CLAUDE.local.md");
-    assert!(page.starts_with("@AGENTS.md\n\n<!-- four-loops:page"), "the team's instructions stand: {page}");
-    assert!(page.contains(&blocks("## See what an agent is given", "markdown")[0]), "{page}");
-    let asked = &blocks("## See what an agent is given", "console")[0];
-    assert_eq!(project.ok(&["ask", "bill"]), asked.split_once("$ four-loops ask bill\n").unwrap().1);
-    assert!(project.ok(&["check"]).ends_with("passed; nothing awaits the owner\n"));
-    assert_eq!(state(&project)[0], before[0], "git shows nothing of it");
+    for (folder, own) in STATES {
+        let project = billing((folder, own));
+        let before = state(&project);
+        let shown = set_up(&project);
+        let console = &blocks("## Write the first word", "console")[0];
+        let (_, end) = console.split_once("> yes\n").unwrap();
+        assert!(shown.ends_with(end), "{shown}");
+        let page = read(&project, "CLAUDE.local.md");
+        let kept = format!("{own}\n@AGENTS.md\n\n<!-- four-loops:page");
+        assert!(page.starts_with(&kept), "the owner's text and the team's instructions stand: {page}");
+        assert!(page.contains(&blocks("## See what an agent is given", "markdown")[0]), "{page}");
+        let asked = &blocks("## See what an agent is given", "console")[0];
+        assert_eq!(project.ok(&["ask", "bill"]), asked.split_once("$ four-loops ask bill\n").unwrap().1);
+        let checked = project.ok(&["check"]);
+        assert!(checked.ends_with("passed; nothing awaits the owner\n") && !checked.contains("note: "), "{checked}");
+        assert_eq!(state(&project)[0], before[0], "git shows nothing of it in {folder:?}");
+    }
 }
 
 #[test]
 fn the_guide_takes_it_all_out_again() {
-    let project = billing();
-    let before = state(&project);
-    set_up(&project);
-    project.ok(&["ask", "bill"]);
-    assert!(project.root().join(".git/four-loops").exists(), "the journal");
-    assert_eq!(project.shell(&blocks("## Take it out", "bash")[0]).code(), 0);
-    // The rest is by hand: here the page's file holds nothing else of the owner's.
-    std::fs::remove_file(project.root().join("CLAUDE.local.md")).unwrap();
-    project.write(".git/info/exclude", "# Ours.\n");
-    assert_eq!(state(&project), before);
-    assert!(!project.root().join(".git/four-loops").exists());
+    for (folder, own) in STATES {
+        let project = billing((folder, own));
+        let before = state(&project);
+        set_up(&project);
+        project.ok(&["ask", "bill"]);
+        assert!(project.root().join(".git/four-loops").exists(), "the journal");
+        assert_eq!(project.shell(&blocks("## Take it out", "bash")[0]).code(), 0);
+        take_the_page_out(&project, own);
+        project.write(".git/info/exclude", OURS);
+        assert_eq!(state(&project), before);
+        assert!(!project.root().join(".git/four-loops").exists());
+    }
 }
 
 #[test]
 fn the_guide_gives_it_to_the_project() {
-    let project = billing();
-    set_up(&project);
-    project.write(".git/info/exclude", "# Ours.\n");
-    project.write("four-loops.toml", "concepts = \"docs/words\"\n");
-    std::fs::remove_file(project.root().join("CLAUDE.local.md")).unwrap();
-    assert!(project.ok(&["page"]).contains("written: AGENTS.md\nThis is made from the entries: commit it."));
-    assert!(project.read("AGENTS.md").starts_with("# Billing\n\nRun `make check`.\n\n<!-- four-loops:page"));
-    project.git(&["add", "four-loops.toml", "AGENTS.md", "docs/words", ".four-loops"]);
-    project.git(&["commit", "-q", "--no-gpg-sign", "-m", "Take the words"]);
-    assert_eq!(state(&project)[0], "", "the guide names every file");
-    let clone = project.shell("git clone -q . .home/clone && cd .home/clone && four-loops check");
-    assert!(clone.stdout().ends_with("passed; nothing awaits the owner\n"), "{}\n{}", clone.stdout(), clone.stderr());
+    for (folder, own) in STATES {
+        let project = billing((folder, own));
+        set_up(&project);
+        take_the_page_out(&project, own);
+        project.write(".git/info/exclude", OURS);
+        write(&project, "four-loops.toml", "concepts = \"docs/words\"\n");
+        assert!(project.ok(&["page"]).contains("written: AGENTS.md\nThis is made from the entries: commit it."));
+        let agents = read(&project, "AGENTS.md");
+        assert!(agents.starts_with("# Billing\n\nRun `make check`.\n\n<!-- four-loops:page"), "{agents}");
+        project.git(&["add", "four-loops.toml", "AGENTS.md", "docs/words", ".four-loops"]);
+        project.git(&["commit", "-q", "--no-gpg-sign", "-m", "Take the words"]);
+        assert_eq!(state(&project)[0], "", "the guide names every file");
+        let clone =
+            format!("git clone -q '{0}' '{0}/.home/clone' && cd '{0}/.home/clone/{folder}'", project.root().display());
+        let checked = project.shell(&format!("{clone} && four-loops check"));
+        assert!(checked.stdout().ends_with("passed; nothing awaits the owner\n"), "{}", checked.stdout());
+    }
 }

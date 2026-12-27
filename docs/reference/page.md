@@ -88,7 +88,7 @@ The words, each with the folder of its entry:
 ```
 
 four-loops does not write that `README.md`, which is the project's own: [the guide](../how-to/take-the-words-alone.md) gives one
-to copy. No `CLAUDE.md` is written beside an entry either, since
+to copy, and `check` notes that it is missing. No `CLAUDE.md` is written beside an entry either, since
 no agent works in that folder.
 
 ## The line of a concept

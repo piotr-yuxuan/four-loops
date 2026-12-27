@@ -15,6 +15,7 @@ use super::{recorded, terminal};
 use crate::acceptance::{self, Standing};
 use crate::claim::{self, Failure};
 use crate::journal::{Event, What};
+use crate::page;
 use crate::question::Question;
 use crate::shared::file;
 
@@ -178,7 +179,7 @@ impl Checked {
                 let message = format!(
                     "{} still holds a page, while {SETTINGS} names {} for it: take out all that stands from one marker \
                      to the other, which agents go on reading",
-                    crate::page::HOST,
+                    page::HOST,
                     project.settings.page
                 );
                 self.found(Level::Error, "page", message);
@@ -202,12 +203,18 @@ impl Checked {
         for OutOfStep { file, .. } in stale {
             self.found(Level::Error, "page", out_of_step(project, &file));
         }
+        let answers = page::who_answers(&project.settings.concepts);
+        if project.settings.walls.is_none() && !project.root.join(&answers).is_file() {
+            let message =
+                format!("{answers} is missing, where the page sends agents to know who answers for the words");
+            self.found(Level::Note, "page", message);
+        }
     }
 
     /// The imports that cross a wall, the code that is beside its folder, and the walls' configuration.
     fn walls(&mut self, project: &Project) {
         let read = || -> Result<_, String> {
-            let Some(walls) = project.walls(project.code()?) else { return Ok(None) };
+            let Some(walls) = project.walls()? else { return Ok(None) };
             let sources = project.sources(walls.sources(), |file| project.settings.reads(file))?;
             let verified = walls.verify(sources.iter().map(|(file, text)| (file.as_path(), text.as_str())));
             Ok(Some((verified, entry_revised::configuration(project, &walls)?)))

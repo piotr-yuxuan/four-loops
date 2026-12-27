@@ -320,7 +320,10 @@ fn a_project_that_names_no_syncs_and_no_shared_has_no_walls() {
     project.write("docs/words/run/__init__.py", "from ..importing import source\n");
     project.write("docs/words/importing/CONCEPT.md", &entry("Importing"));
     project.write("docs/words/importing/__init__.py", "");
+    // A folder that nobody may read, such as a volume of root's, matters to nobody who reads no import.
+    project.shell("mkdir data && chmod 000 data").lines(0);
     project.ok(&["page"]);
     assert_eq!(said(&project, 0), ["walls: none, since four-loops.toml names no folder for them"]);
     assert!(!project.root().join(CONTRACTS).exists());
+    project.shell("rmdir data").lines(0);
 }

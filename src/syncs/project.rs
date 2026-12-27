@@ -193,8 +193,8 @@ impl Settings {
             (None, Some(_)) => return Err(lacks("shared", "syncs")),
         };
         let page = written.page.as_deref().unwrap_or(page::HOST);
-        if Path::new(page).file_name().is_none() {
-            return Err(format!("{SETTINGS}: page = {page:?} names no file"));
+        if Path::new(page).file_name().is_none_or(|name| name == SETTINGS) {
+            return Err(format!("{SETTINGS}: page = {page:?} names no file that can hold it"));
         }
         let page = within("page", page)?;
         Ok(Settings { concepts, walls, page, claims: written.claims })
@@ -293,8 +293,16 @@ impl Project {
     }
 
     /// The walls of its concepts that have a `CONCEPT.md`, those that are only proposed told apart, in a project with
-    /// these sources, each a path from the root; none where the settings name no folder for them.
-    pub fn walls(&self, sources: impl IntoIterator<Item = PathBuf>) -> Option<Walls> {
+    /// the sources that git sees; none where the settings name no folder for them, and nothing is then read.
+    pub fn walls(&self) -> Result<Option<Walls>, String> {
+        if self.settings.walls.is_none() {
+            return Ok(None);
+        }
+        Ok(self.walls_with(self.code()?))
+    }
+
+    /// The same walls, in a project with these sources, each a path from the root.
+    pub fn walls_with(&self, sources: impl IntoIterator<Item = PathBuf>) -> Option<Walls> {
         let Folders { syncs, shared } = self.settings.walls.as_ref()?;
         let folders = |proposed: bool| {
             let concepts = self.concepts.iter().filter(move |found| found.written.is_none() == proposed);
