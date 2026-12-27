@@ -72,7 +72,7 @@ At 44 of 49 duplicates from real sessions on that project, the original stood in
 
 - **In the eight entries of four-loops itself, four sentences broke in one night**: each said something that the rest of its entry denied.
 
-- **Claims that several concepts keep together found three faults in a running program**, which none of its 502 tests had noticed. Each was then seen on the program itself, and mended the
+- **Claims [across several concepts](../how-to/state-a-claim.md#claim-what-several-concepts-keep) found three faults in a running program**, which none of its 502 tests had noticed. Each was then seen on the program itself, and mended the
   same day. Writing the claims also gave three false alarms, all of them slips of the claims.
 
 - **con: a claim that holds may ask little.**

@@ -11,7 +11,8 @@ again after every compaction.
 By concept, not by layer. A concept's folder, `src/<concept>/`, holds its entry `CONCEPT.md`; its claims in
 Alloy, `CONCEPT.als`, where it has some; its code with its unit tests; and a `CLAUDE.md`, which `four-loops
 page` writes and which imports the entry. `src/syncs/` alone may import every concept, and `src/main.rs` only
-calls it.
+calls it. A sentence that several concepts keep together is claimed in `src/syncs/TIES.als`, which opens their
+claims; there is none yet. Agents write it, as they write tests.
 
 The folders are filled one plan after another: *Layout*, at the end, gives the tree as it is. A folder
 that holds its entry alone still waits for its code.
@@ -176,8 +177,8 @@ src/journal/         Journal: an event a line, appended and read, the owner's ma
                      end yet, the counts by part
 src/syncs/           the synchronizations, one file per reaction: `check.rs`, all that is wrong
                      with a project's concepts and what awaits the owner; `project.rs`, its
-                     settings, its concepts as proposed and as accepted, and its questions, read
-                     once, and its walls and its sources; `entry_revised.rs`, `page`, all that is
+                     settings, its concepts as proposed and as accepted, the claims across them, and its
+                     questions, read once, and its walls and its sources; `entry_revised.rs`, `page`, all that is
                      made from the entries, written or found out of step; `entry_accepted.rs`, `accept` and `decline`, and all that
                      follows from an acceptance; `kept_in_git.rs`, what git is asked, and the line that
                      keeps there what the owner accepted; `claim_broken.rs`, what the check says of a

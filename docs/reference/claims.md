@@ -2,7 +2,8 @@
 
 A claim states a sentence of an entry in Alloy, so that a solver can try to break it. The claims of
 a concept are the file `CONCEPT.als` of its folder, beside its [entry](entry.md); a concept may have
-none. [`four-loops check`](commands.md#check) checks them.
+none. [`four-loops check`](commands.md#check) checks them. A sentence that several concepts keep together
+is claimed in one more file, `TIES.als`, of which [the claims across concepts](#claims-across-concepts) say more.
 
 ```mermaid
 flowchart LR
@@ -22,6 +23,7 @@ flowchart LR
 | what a `CONCEPT.als` may hold | [The file](#the-file), [the sentence of a claim](#the-sentence-of-a-claim), [actions, over two moments](#actions-over-two-moments) |
 | what is checked, and at which scope | [The checks](#the-checks) |
 | what a line of `check` says | [How a finding is written](#how-a-finding-is-written), [a claim that breaks](#a-claim-that-breaks), [no verdict](#no-verdict) |
+| how to claim what several concepts keep | [Claims across concepts](#claims-across-concepts) |
 | what runs, and what is kept | [The solver](#the-solver), [the cache](#the-cache) |
 | what a claim that holds is worth | [What a claim is worth](../why/what-a-claim-is-worth.md) |
 
@@ -64,7 +66,7 @@ run Story {
 
 ## The file
 
-- The file is written for Alloy 6.2, one module per concept. It opens no other file of the project:
+- The file is written for Alloy 6.2, one module per concept. It opens no other file of the project, as [`TIES.als`](#claims-across-concepts) alone does:
   Alloy reads it alone, so that only the modules of Alloy's own library, such as `util/ordering`,
   can be opened. Claims that open a file found elsewhere on the disk are refused.
 - A line ends at `\n` or `\r\n`. A carriage return alone is an error, for which Alloy is not needed: it ends a line,
@@ -298,6 +300,73 @@ awaiting the owner: claim: src/run/CONCEPT.als:23: EndsOnce breaks: "A run ends 
 
 Once the question is answered or withdrawn, a claim that still breaks is an error again.
 
+## Claims across concepts
+
+Some sentences cannot be kept by one concept alone. The entry of *Trash* says "What is restored is as it was", and
+whether the albums of a restored picture are as they were depends on what the code that joins *Trash* to *Album* does
+with them. Such a sentence is claimed in the file `TIES.als`, named after what ties the concepts together, in the folder
+that [the settings](settings.md) name `syncs`, beside that code. A project has one such file or none, and a `TIES.als` that
+lies anywhere else is not read; a project [without walls](settings.md#words-without-walls) names no such folder, and so has
+none. The file awaits nobody's acceptance: only the sentences that it quotes are the owner's. All that this page says of a
+file of claims holds for it too, but for what follows.
+
+- **It opens the claims of the concepts**, each by its folder below `concepts`. Each part of that path begins with a
+  capital there, and `_` stands for `-`: the claims of `src/album` are opened by `open Album as A`, which then calls their
+  signature `Picture` `A/Picture`, and those of `src/kept/trash-can` by `open Kept/Trash_can as T`. So the
+  folder `run` can be opened, though `run` is a word that Alloy keeps for itself. A folder cannot where this gives no
+  name of Alloy's, as for `int`, `string` and `2024`. Of two folders that give one name, such as `kept-trash` and
+  `kept_trash`, only one is opened, without a word. A concept without claims has nothing to open.
+- Where a `CONCEPT.proposed.als` waits for the owner, it opens that one. `four-loops accept` tries the claims of the
+  concept alone, and `check` those of `TIES.als` too.
+- **The checks are those of any claims**, made of what the file itself declares. What it opens is not checked again there: its
+  own concept is. The facts of what it opens hold in it, so that it may be at odds with one of them. The finding then names
+  the facts of `TIES.als` that conflict or, where none of them is needed for it, says where else to look:
+
+  ```console
+  error: claim: src/syncs/TIES.als: consistent: the claims: no instance satisfies every fact of this file and of those that it opens up to scope 5; the declarations allow none, or a fact of what it opens
+  ```
+
+- **The sentence of a claim stands in the entry of some concept**, and nothing says in which. One that no entry holds is an
+  error, and one that only a proposal changes is a note:
+
+  ```console
+  error: claim: src/syncs/TIES.als:21: AsItWas states "What is restored is as it once was.", which no entry holds: the claims and the entries have drifted apart
+  note: claim: src/syncs/TIES.als:21: AsItWas states "What is restored is as it was.", which src/trash/CONCEPT.proposed.md changes: state the new sentence in TIES.als
+  ```
+
+- **A claim that breaks is an error until it holds.** No question is asked of it, since the code that joins the concepts may be
+  wrong where each entry is right: `question ask --claim` takes the claims of a concept alone. The case shows the
+  things of each concept, under the name by which the file opens it, and its last line says where to look:
+
+  ```console
+  error: claim: src/syncs/TIES.als:21: AsItWas breaks: "What is restored is as it was."
+    a = A/State$2, b = A/State$1, c = A/State$1, x = T/State$2, y = T/State$1, z = T/State$2, i = T/Item$2
+    A/State$2: holds A/Album$0 -> A/Picture$0, ...
+    ...
+    look first at the code that joins these concepts, then at what this file says of that code; where the doubt is what one of them means, ask the owner about that one
+  ```
+
+- A `run` that finds nothing has no case, and blames no code. Its scope may be too small. Where it leaves out what the
+  code does, to show that a promise then breaks, nothing in the file needs what was left out:
+
+  ```console
+  error: claim: src/syncs/TIES.als:29: WithoutLeaves breaks
+    nothing satisfies it at its scope, `for 1`
+    raise the scope, to at least one atom for each thing that it names; where it leaves out what the code does, to see a promise break, no promise here needs that, or something else in this file says it too
+  ```
+
+- What it cannot open is refused, with the names that it can. A word that is gone from a concept's claims is an error at the line of `TIES.als`
+  that uses it; claims that Alloy refuses are an error of their concept, and of `TIES.als` where it opens them:
+
+  ```console
+  error: claim: src/syncs/TIES.als:3:1: claims open no module but `Album`, `Trash` and those of Alloy's own library, and `trash` is not one of them
+  error: claim: src/syncs/TIES.als:31:20: The name "T/delete" cannot be found.
+  error: claim: src/syncs/TIES.als: in `Trash`, which it opens: The name "Itme" cannot be found.
+  ```
+
+Nothing compares the file with the code of which it speaks: whoever changes that code changes the file. [How to write
+one](../how-to/state-a-claim.md#claim-what-several-concepts-keep) is shown on *Album* and *Trash*.
+
 ## No verdict
 
 Some claims are neither kept nor broken: the check then says `undecided`, and [its exit
@@ -323,7 +392,8 @@ status](commands.md#exit-statuses) is 3 when it finds no error.
 ## The cache
 
 The verdicts on a file are kept in [the user's cache](environment.md), under a digest of all that
-decides them: the text of the claims, the settings, the code of the checks, the jar and the solver.
+decides them: the text of the claims, the settings, the code of the checks, the jar and the solver; for `TIES.als`,
+the claims of the concepts that it names too.
 They hold lines and no path, so that the same text has the same verdicts wherever it lies. A check in
 which nothing of this changed starts no JVM, in any worktree or clone. `four-loops check --fresh` asks
 Alloy again. The verdicts on a file are not kept when a command that passed its deadline left one of them

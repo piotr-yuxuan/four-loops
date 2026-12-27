@@ -127,8 +127,10 @@ You choose which sentences to state. Four other questions can be put to any set 
   passages that a holding claim quotes](what-it-brings.md#claims-find-what-reading-misses-and-miss-what-reading-finds) could be false without the claim breaking.
   So a claim should be read once by somebody who tries to break it by hand.
 - **Whether the sentence is what you meant.** A definition that is clear, consistent and wrong passes everything.
-- **One idea under two names in two entries.** Each concept's claims are checked by themselves.
+- **One idea under two names in two entries.** Nothing compares *Run* with another entry which, in other words, describes the same thing.
 - **The code.** The code may let a run end five times while every claim holds. A counterexample is often a good test to write.
+  The claims [across concepts](../reference/claims.md#claims-across-concepts), in `TIES.als`, come nearer: they say what the code that joins the concepts does, and ask whether a sentence survives it. But somebody
+  wrote down what that code does. Where they misread it, or where it has changed since, the claim holds and the program does not.
 - **A long history.** A claim knows two moments, or the few that a story names. It cannot say *sooner or later*, and four-loops refuses the operators of time.
 
 ## When a sentence deserves a claim

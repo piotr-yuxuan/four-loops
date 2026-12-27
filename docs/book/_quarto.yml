@@ -73,6 +73,7 @@ book:
   appendices:
     - docs/decisions/0001-keep-decisions-about-the-tool-in-madr.md
     - docs/decisions/0002-behaviour-in-a-second-alloy-file.md
+    - docs/decisions/0003-claim-across-concepts-beside-the-code.md
 
 filters: [filter.lua]
 syntax-definitions: [alloy.xml]

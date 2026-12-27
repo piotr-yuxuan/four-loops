@@ -40,7 +40,7 @@ The project had 58 kinds of things, too few to gain by the first change. For sma
 
 ## Starting Java as seldom as possible
 
-- **A Java machine needs a quarter to half a second to wake.** `check` starts at most one, and puts to it all the questions of one concept, then those of the next.
+- **A Java machine needs a quarter to half a second to wake.** `check` starts at most one, and puts to it all the questions of one concept, then those of the next, and at last those [across concepts](../reference/claims.md#claims-across-concepts).
 - **Verdicts are kept under a digest of all that could alter them**: the text, the settings, the jar, the solver, the code of the checks. The place of the file is not in it, so
   that a claim checked in one worktree need not be checked again in the next.
 - **An answer that was not reached in time is never kept.**
