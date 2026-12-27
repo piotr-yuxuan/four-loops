@@ -23,6 +23,7 @@ use std::fmt::Write;
 
 use serde::{Deserialize, Serialize};
 
+use super::Item;
 use super::alloy::{Failure, Formula, Runner, Setup, Solution};
 use super::counterexample;
 use super::description::{Assertion, Description, Warning};
@@ -204,8 +205,7 @@ pub fn alike(pairs: &BTreeSet<(usize, usize)>, values: &[String]) -> BTreeSet<(u
 /// What a run of the checks needs from its caller.
 pub struct Context<'a> {
     pub setup: &'a Setup,
-    /// What the file says.
-    pub text: &'a str,
+    pub item: &'a Item,
     pub description: &'a Description,
 }
 
@@ -314,7 +314,7 @@ impl<'a> Checks<'a> {
             return Err(Failure::Stopped(reason.into()));
         }
         *self.runner = Runner::start(self.context.setup)?;
-        self.runner.load(self.context.text)?;
+        self.runner.load(self.context.item)?;
         self.load_probes()
     }
 
@@ -525,7 +525,7 @@ impl<'a> Checks<'a> {
             let stated =
                 description.assertions.iter().find(|a| command.check && command.names.as_ref() == Some(&a.name));
             let line = stated.map_or(command.line, |assertion| assertion.line);
-            let sentence = sentence::above(self.context.text, line);
+            let sentence = sentence::above(&self.context.item.text, line);
             let claim = |counterexample| Some(Claim { check: command.check, sentence, counterexample });
             *self.report.runs.entry(Kind::Asserted.word().to_owned()).or_default() += 1;
             let answer = self.runner.command(index);
@@ -542,7 +542,8 @@ impl<'a> Checks<'a> {
             let scope = &command.scope;
             let (detail, counterexample) = match (answer.found, wanted, command.check) {
                 (true, false, _) => {
-                    (String::new(), answer.case.map(|case| counterexample::lines(&case, &description.sigs)))
+                    let shown = || description.sigs.iter().chain(&description.opened);
+                    (String::new(), answer.case.map(|case| counterexample::lines(&case, shown())))
                 }
                 (false, true, false) => (format!("nothing satisfies it at its scope, `{scope}`"), None),
                 (false, true, true) => {

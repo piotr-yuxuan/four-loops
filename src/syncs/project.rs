@@ -127,7 +127,11 @@ impl Found {
             folder,
             entry: entry(&proposed).expect("the folder holds an entry"),
             file: given[concept::FILE].clone(),
-            claims: proposed.remove(claim::FILE).map(|text| claim::Item { path: given[claim::FILE].clone(), text }),
+            claims: proposed.remove(claim::FILE).map(|text| claim::Item {
+                path: given[claim::FILE].clone(),
+                text,
+                opens: BTreeMap::new(),
+            }),
             written: entry(&item.files),
             item,
             accepted: None,
