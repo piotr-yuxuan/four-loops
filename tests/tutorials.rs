@@ -7,7 +7,8 @@
 //! - `$ cd <folder>` moves the reader there, for all that follows;
 //! - in an output, a line `...` stands for any lines, and `...` within a line for any text, such as a time;
 //! - a line `> yes` is what the owner types when the command, one of four-loops, prompts for it. One command may
-//!   prompt several times.
+//!   prompt several times;
+//! - a block of `mermaid` is a drawing, which nobody runs.
 
 mod common;
 
@@ -31,6 +32,9 @@ fn steps(page: &str) -> Vec<Step> {
             continue;
         };
         let body: Vec<&str> = lines.by_ref().take_while(|line| *line != "```").collect();
+        if info == "mermaid" {
+            continue;
+        }
         let named = std::mem::take(&mut above).strip_prefix('`').and_then(|line| line.strip_suffix("`:"));
         if info != "console" {
             let path = named.unwrap_or_else(|| panic!("a block of {info} under no name of a file: {body:?}"));
@@ -146,6 +150,13 @@ shared = \"src/shared\"
 
 ```markdown
 {entry}```
+
+What becomes of it, drawn:
+
+```mermaid
+flowchart LR
+entry --> accepted
+```
 
 What awaits, then what is said twice at the terminal:
 
