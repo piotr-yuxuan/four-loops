@@ -406,3 +406,54 @@ fn no_file_is_written_beside_an_entry_without_walls() {
     assert_eq!(said(&project, 0), Vec::<String>::new());
     assert!(!project.root().join("docs/words/shelf/CLAUDE.md").exists());
 }
+
+/// A page of one's own, which nobody else is given: no other file of the project says anything of it.
+#[test]
+fn the_page_stands_in_the_file_that_the_settings_name() {
+    let project = words("page = \"CLAUDE.local.md\"\n");
+    assert!(!project.root().join(HOST).exists());
+    let whole = project.read("CLAUDE.local.md");
+    assert!(whole.contains("- **Shelf** (`docs/words/shelf/`): keep books"), "{whole}");
+    assert_eq!(said(&project, 0), Vec::<String>::new());
+    edit(&project, "CLAUDE.local.md", "keep books", "keep papers");
+    assert_eq!(said(&project, 1), [stale("CLAUDE.local.md")]);
+    let written = "written: CLAUDE.local.md\nThis is made from the entries: commit it. What you wrote around it in \
+                   `CLAUDE.local.md` stays.\n";
+    assert_eq!(project.ok(&["page"]), written);
+    assert_eq!(project.read("CLAUDE.local.md"), whole);
+}
+
+#[test]
+fn a_page_outside_the_project_is_refused() {
+    let project = words("");
+    for (page, said) in [
+        ("../ours.md", "is no path from the project's root to a place in it"),
+        ("/tmp/ours.md", "is no path from the project's root to a place in it"),
+        ("", "names no file"),
+        (".", "names no file"),
+    ] {
+        project.write("four-loops.toml", &format!("concepts = \"docs/words\"\npage = \"{page}\"\n"));
+        for command in ["check", "page"] {
+            let run = project.run(&[command], "");
+            assert_eq!((run.code(), run.stdout().as_str()), (2, ""), "{page}");
+            assert_eq!(run.stderr(), format!("error: four-loops.toml: page = {page:?} {said}\n"));
+        }
+    }
+}
+
+/// Agents go on reading them, and nothing writes them again.
+#[test]
+fn lines_left_in_agents_md_are_named() {
+    let project = words("");
+    let left = "error: page: AGENTS.md still holds a page, while four-loops.toml names CLAUDE.local.md for it: take out all \
+                that stands from one marker to the other, which agents go on reading";
+    project.write("four-loops.toml", "concepts = \"docs/words\"\npage = \"CLAUDE.local.md\"\n");
+    project.ok(&["page"]);
+    assert_eq!(said(&project, 1), [left]);
+    project.write(HOST, "# A library\n");
+    assert_eq!(said(&project, 0), Vec::<String>::new());
+    // One file, by whichever name.
+    remove(&project, HOST);
+    project.shell("ln -s CLAUDE.local.md AGENTS.md").lines(0);
+    assert_eq!(said(&project, 0), Vec::<String>::new());
+}

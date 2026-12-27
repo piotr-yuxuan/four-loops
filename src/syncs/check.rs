@@ -169,8 +169,21 @@ impl Checked {
         }
     }
 
-    /// The page and the folders' files that are not what the entries give.
+    /// The page and the folders' files that are not what the entries give, and a page that is left in another file.
     fn page(&mut self, project: &Project) {
+        match entry_revised::is_left_behind(project) {
+            Ok(false) => {}
+            Ok(true) => {
+                let message = format!(
+                    "{} still holds a page, while {SETTINGS} names {} for it: take out all that stands from one marker \
+                     to the other, which agents go on reading",
+                    crate::page::HOST,
+                    project.settings.page
+                );
+                self.found(Level::Error, "page", message);
+            }
+            Err(reason) => self.found(Level::Error, "page", reason),
+        }
         let files = match entry_revised::pages(project) {
             Ok(files) => files,
             Err(Stop::Refused(reason) | Stop::Unable(reason)) => return self.found(Level::Error, "page", reason),

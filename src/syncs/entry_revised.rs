@@ -30,9 +30,11 @@ pub fn page(project: &Project) -> Result<u8, Stop> {
     for file in mended {
         terminal::show(&format!("written: {file}\n"));
     }
-    terminal::show(
-        "This is made from the entries: commit it. What you wrote around it in `AGENTS.md` or in a `CLAUDE.md` stays.\n",
-    );
+    let around = if project.settings.walls.is_some() { " or in a `CLAUDE.md`" } else { "" };
+    let host = &project.settings.page;
+    terminal::show(&format!(
+        "This is made from the entries: commit it. What you wrote around it in `{host}`{around} stays.\n"
+    ));
     Ok(0)
 }
 
@@ -73,7 +75,7 @@ pub fn out_of_step(project: &Project) -> Result<Vec<(String, String)>, Stop> {
 /// The page and the folders' files that are not what the entries give, but for the line and the file of an entry that
 /// does not read; or why one of these files has no place.
 pub fn pages(project: &Project) -> Result<Vec<OutOfStep>, Stop> {
-    let host = host(&project.root).map_err(Stop::Refused)?;
+    let host = host(&project.root, &project.settings.page).map_err(Stop::Refused)?;
     let (written, page) = (project.text(&host)?.unwrap_or_default(), words(project));
     let unpaired = |marker: page::Unpaired| Stop::Refused(format!("{host}:{}: {marker}", marker.line));
     let differs = page.verify(&written).map_err(unpaired)?;
@@ -131,16 +133,24 @@ fn words(project: &Project) -> page::Page {
     proposed.fold(page, |page, found| page.proposing(&found.name, &found.folder))
 }
 
-/// The file that holds the page, from the root: that to which `AGENTS.md` leads, where it is a link to another
-/// file of the project, so that the link stays; or why there is none: what a link out of it leads to serves others.
-pub fn host(root: &Path) -> Result<String, String> {
-    let host = root.join(page::HOST);
+/// Whether `AGENTS.md` holds a page while the settings name another file for it: agents would go on reading its lines.
+pub fn is_left_behind(project: &Project) -> Result<bool, String> {
+    let place = |file: &str| project.root.join(file).canonicalize().ok();
+    let moved = place(page::HOST) != place(&project.settings.page);
+    Ok(moved && project.text(page::HOST)?.is_some_and(|text| page::text(&text).is_some()))
+}
+
+/// The file that holds the page, from the root: that to which the one that the settings name leads, where it is a link
+/// to another file of the project, so that the link stays; or why there is none: what a link out of it leads to serves
+/// others.
+pub fn host(root: &Path, named: &str) -> Result<String, String> {
+    let host = root.join(named);
     if !host.is_symlink() {
-        return Ok(page::HOST.into());
+        return Ok(named.into());
     }
     let linked = host.canonicalize().ok().zip(root.canonicalize().ok());
     let within = linked.and_then(|(file, root)| Some(path::relative(Path::new(""), file.strip_prefix(root).ok()?)));
-    within.ok_or_else(|| format!("{} is a link out of the project: put a file in its place", page::HOST))
+    within.ok_or_else(|| format!("{named} is a link out of the project: put a file in its place"))
 }
 
 /// Whether a concept awaits the owner for its entry, which, whatever is proposed, is not as they last accepted it.

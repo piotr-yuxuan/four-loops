@@ -14,7 +14,7 @@ use crate::question::{self, Question};
 use crate::shared::source::Language;
 use crate::shared::{file, path};
 use crate::wall::Walls;
-use crate::{claim, concept};
+use crate::{claim, concept, page};
 
 /// The settings' file, which marks the root of a project of four-loops.
 pub const SETTINGS: &str = "four-loops.toml";
@@ -26,6 +26,8 @@ pub struct Settings {
     pub concepts: String,
     /// What the walls need beside the concepts' folders; none in a project that has words and no walls.
     pub walls: Option<Folders>,
+    /// The file that holds the page.
+    pub page: String,
     pub claims: claim::Settings,
 }
 
@@ -45,6 +47,7 @@ struct Written {
     concepts: String,
     syncs: Option<String>,
     shared: Option<String>,
+    page: Option<String>,
     #[serde(default)]
     claims: claim::Settings,
 }
@@ -169,7 +172,7 @@ impl Settings {
             let given = Path::new(folder);
             if !given.components().all(|part| matches!(part, Component::Normal(_) | Component::CurDir)) {
                 return Err(format!(
-                    "{SETTINGS}: {key} = {folder:?} is no path from the project's root to a folder in it"
+                    "{SETTINGS}: {key} = {folder:?} is no path from the project's root to a place in it"
                 ));
             }
             Ok(path::relative(Path::new(""), &path::normalize(given)))
@@ -189,7 +192,12 @@ impl Settings {
             (Some(_), None) => return Err(lacks("syncs", "shared")),
             (None, Some(_)) => return Err(lacks("shared", "syncs")),
         };
-        Ok(Settings { concepts, walls, claims: written.claims })
+        let page = written.page.as_deref().unwrap_or(page::HOST);
+        if Path::new(page).file_name().is_none() {
+            return Err(format!("{SETTINGS}: page = {page:?} names no file"));
+        }
+        let page = within("page", page)?;
+        Ok(Settings { concepts, walls, page, claims: written.claims })
     }
 
     /// Whether a file, a path from the root, is a source of the project's: in one of these folders, or beside it as

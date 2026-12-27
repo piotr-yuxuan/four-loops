@@ -89,6 +89,8 @@ type Completion<'a> = &'a dyn Fn(&str) -> Result<String, String>;
 /// What a project is given.
 struct Given {
     root: PathBuf,
+    /// The file that holds the page.
+    host: String,
     /// By their paths from the root.
     files: BTreeMap<String, Fate>,
     /// Why some file lacks what four-loops needs there.
@@ -109,9 +111,15 @@ pub fn init(language: Language) -> Result<u8, Stop> {
     let package = named(language, &name, "_");
     let verb = language.to_possible_value().expect("each language is a value of the command line");
     let verb = verb.get_name();
-    let (concepts, folders) = match taken_up {
-        true => (Settings::read(&root)?.concepts, String::new()),
-        false => concepts(language, verb, new, &package, &files),
+    let (concepts, folders, host) = match taken_up {
+        true => {
+            let settings = Settings::read(&root)?;
+            (settings.concepts, String::new(), settings.page)
+        }
+        false => {
+            let (concepts, folders) = concepts(language, verb, new, &package, &files);
+            (concepts, folders, page::HOST.to_owned())
+        }
     };
     let within = if concepts.is_empty() { String::new() } else { format!("{concepts}/") };
     // A Makefile that was there may hold no such target.
@@ -121,7 +129,7 @@ pub fn init(language: Language) -> Result<u8, Stop> {
         let text = text.replace("{{name}}", &named(language, &name, "-"));
         text.replace("{{package}}", &package).replace("{{check}}", CHECK).replace("{{make}}", make)
     };
-    let mut given = Given { root, files: BTreeMap::new(), problems: Vec::new() };
+    let mut given = Given { root, host, files: BTreeMap::new(), problems: Vec::new() };
     if new {
         given.template(&["new", verb], fill);
         // With half of them there, the next run would find sources, and take the project for one that has code.
@@ -133,7 +141,7 @@ pub fn init(language: Language) -> Result<u8, Stop> {
         }
         // Instructions that somebody wrote say nothing of the example, which the page will show beside their own ideas.
         if given.files.get(page::HOST) == Some(&Fate::Left)
-            && let Ok(host) = entry_revised::host(&given.root)
+            && let Ok(host) = entry_revised::host(&given.root, &given.host)
         {
             let text = TEMPLATE.get_file("new/AGENTS.md.tmpl").and_then(File::contents_utf8);
             let list = text.and_then(|text| text.find("\n- ").map(|start| fill(text[start..].trim())));
@@ -232,7 +240,8 @@ impl Given {
     }
 
     /// Gives an agent the skills and the agents that two of them start; the page and the folders' files, made from the
-    /// entries that are there; and `CLAUDE.md`, through which Claude Code reads the page.
+    /// entries that are there; and `CLAUDE.md`, through which Claude Code reads the page of an `AGENTS.md`. Who reads a
+    /// page that lies elsewhere is for the owner to say, who may keep it from the others.
     fn instructions(&mut self) {
         for skill in embedded(&SKILLS) {
             let place = format!(".claude/skills/{}", path::relative(Path::new(""), skill.path()));
@@ -243,6 +252,9 @@ impl Given {
         }
         if let Err(Stop::Refused(reason) | Stop::Unable(reason)) = self.page() {
             self.problems.push(reason);
+        }
+        if self.host != page::HOST {
+            return;
         }
         let place = |file: &str| self.root.join(file).canonicalize().ok();
         if place(page::FOLDER_FILE).is_some_and(|file| Some(file) == place(page::HOST)) {
@@ -263,7 +275,7 @@ impl Given {
                 self.files.insert(file, written);
             }
         }
-        self.files.entry(page::HOST.into()).or_insert(Fate::Left);
+        self.files.entry(self.host.clone()).or_insert(Fate::Left);
         Ok(())
     }
 

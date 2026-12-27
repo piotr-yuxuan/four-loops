@@ -31,7 +31,7 @@ Paths are from the project's root. A command that is not here writes nothing in 
 | Command | Writes | Removes |
 |---|---|---|
 | `init` | [the files of the template](template.md#the-files), none in the place of another | |
-| `page` | `AGENTS.md`, the `CLAUDE.md` of each concept's folder, `.four-loops/walls/` | |
+| `page` | `AGENTS.md` or [the file that the settings name](page.md#in-another-file), the `CLAUDE.md` of each concept's folder, `.four-loops/walls/` | |
 | `accept` | `CONCEPT.md` and `CONCEPT.als` from their proposals, `.four-loops/accepted/`, the day on which an answer was followed, and all that `page` writes | the proposals accepted or declined; the record of a concept that is gone, the former one of a concept that a proposal renames, and a copy of a record |
 | `decline` | for a concept that was only proposed, all that `page` writes | the proposals of the concept |
 | `question ask`, `question answer` | `.four-loops/questions/<id>.toml` | |

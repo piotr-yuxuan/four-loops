@@ -1,7 +1,7 @@
 # The page of concepts
 
 The page gives every agent the project's words before it writes. It stands in `AGENTS.md`, at the
-project's root, which coding agents read when a session starts. Beside it, a `CLAUDE.md` in each
+project's root, which coding agents read when a session starts, or in [another file](#in-another-file). Beside it, a `CLAUDE.md` in each
 concept's folder gives an agent the concept's whole [entry](entry.md) when it opens a file there.
 
 `four-loops page` writes both from the entries, and `four-loops check` compares them with what it would
@@ -28,6 +28,24 @@ the line `<!-- /four-loops:page -->`.
 | is a link to another file of the project | does the same in that file, and the link stays |
 | is a link that leads out of the project, or nowhere | writes nothing, since other projects may read what it leads to; `check` gives an error, until a file stands in its place |
 | holds one marker without the other, or more than one pair | writes nothing, and names the line of the marker that is out of place; `check` gives an error |
+
+### In another file
+
+[The settings](settings.md) may name another file for the page, such as `page = "CLAUDE.local.md"`, which Claude Code reads and
+which a person keeps out of git. All that the table says of `AGENTS.md` then holds for that file. four-loops writes the page
+there and nothing in `AGENTS.md`, and [`init`](template.md) adds no import of it to `CLAUDE.md`: whoever names the file sees to
+it that agents read it.
+
+Lines that an earlier page left in `AGENTS.md` are an error of the check, since agents go on reading them and nothing
+writes them again:
+
+```text
+error: page: AGENTS.md still holds a page, while four-loops.toml names CLAUDE.local.md for it: take out all that stands from one marker to the other, which agents go on reading
+```
+
+The check looks for them in `AGENTS.md` alone. A page left in a file that the settings named before is for you to remove.
+
+### When nothing is written
 
 When a `CONCEPT.md` does not read, `four-loops page` writes nothing at all, and gives what is wrong with it.
 `check` then compares every line but that one's, and every folder's file but its own.

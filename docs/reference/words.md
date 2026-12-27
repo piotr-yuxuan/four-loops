@@ -27,7 +27,7 @@ into layers](../how-to/in-a-project-cut-into-layers.md).
 | folder | the one place of a concept in the code, where its entry lies | [Wall](walls.md) |
 | journal | the record of what the tool did and what came of it | [Journal](journal.md) |
 | mark | what the owner notes on a line of the journal | [Journal](journal.md) |
-| page | the part of `AGENTS.md`, between two markers, that gives every agent the project's words | [Page](page.md) |
+| page | the part of `AGENTS.md`, or of the file that the settings name instead, between two markers, that gives every agent the project's words | [Page](page.md) |
 | proposal | the whole new text of an entry or of its claims, in a file beside it, until the owner accepts or declines it | [Acceptance](acceptance.md) |
 | question | a decision put to the owner, as one case with two endings | [Question](questions.md) |
 | remark | one advice given, which stands until the name is mended or the agent says why it stays | [Advice](advice.md) |
