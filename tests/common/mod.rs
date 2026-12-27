@@ -69,6 +69,14 @@ impl Project {
         self.ok(&["page"]);
     }
 
+    /// Writes the settings of a project that has words and no walls, its entries below `docs/words/`, with more of their
+    /// text after that; and the page.
+    pub fn configure_words(&self, more: &str) {
+        self.write("four-loops.toml", &format!("concepts = \"docs/words\"\n{more}"));
+        self.write("docs/words/README.md", "Ada answers for these words.\n");
+        self.ok(&["page"]);
+    }
+
     /// Writes a concept's folder, `src/<folder>/`: its entry and, when it has some, its claims.
     pub fn concept(&self, folder: &str, entry: &str, claims: Option<&str>) {
         self.write(&format!("src/{folder}/CONCEPT.md"), entry);

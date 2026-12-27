@@ -31,6 +31,7 @@ first](explanation/concepts-first.md).
 - [Bring existing code under its concepts, one at a time](how-to/bring-existing-code-under-its-concepts.md)
 - [In a project cut into layers](how-to/in-a-project-cut-into-layers.md): when your project has rules of its own on where
   code goes.
+- [Take the words alone](how-to/take-the-words-alone.md): when the code is not yours to arrange, as at work.
 - [Mend an import that crosses a wall](how-to/mend-an-import-that-crosses-a-wall.md)
 - [Change what a concept means](how-to/change-what-a-concept-means.md)
 - [Answer a question](how-to/answer-a-question.md)

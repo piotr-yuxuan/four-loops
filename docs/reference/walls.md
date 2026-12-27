@@ -5,7 +5,8 @@ to the imports of the project's sources in Rust (`.rs`) and in Python (`.py`) by
 
 ## Where a file lies
 
-[The settings](settings.md) name the folder of the synchronizations and that of the shared values. A
+[The settings](settings.md) name the folder of the synchronizations and that of the shared values. Where they [name
+neither](settings.md#words-without-walls), the project has no walls, and nothing below applies to it. A
 concept's folder is one that holds a `CONCEPT.md`. A file lies in one place, the first of these that fits:
 
 1. the nearest concept's folder above it;

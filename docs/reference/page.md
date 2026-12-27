@@ -1,7 +1,7 @@
 # The page of concepts
 
 The page gives every agent the project's words before it writes. It stands in `AGENTS.md`, at the
-project's root, which coding agents read when a session starts. Beside it, a `CLAUDE.md` in each
+project's root, which coding agents read when a session starts, or in [another file](#in-another-file). Beside it, a `CLAUDE.md` in each
 concept's folder gives an agent the concept's whole [entry](entry.md) when it opens a file there.
 
 `four-loops page` writes both from the entries, and `four-loops check` compares them with what it would
@@ -29,6 +29,24 @@ the line `<!-- /four-loops:page -->`.
 | is a link that leads out of the project, or nowhere | writes nothing, since other projects may read what it leads to; `check` gives an error, until a file stands in its place |
 | holds one marker without the other, or more than one pair | writes nothing, and names the line of the marker that is out of place; `check` gives an error |
 
+### In another file
+
+[The settings](settings.md) may name another file for the page, such as `page = "CLAUDE.local.md"`, which Claude Code reads and
+which a person keeps out of git. All that the table says of `AGENTS.md` then holds for that file. four-loops writes the page
+there and nothing in `AGENTS.md`, and [`init`](template.md) adds no import of it to `CLAUDE.md`: whoever names the file sees to
+it that agents read it.
+
+Lines that an earlier page left in `AGENTS.md` are an error of the check, since agents go on reading them and nothing
+writes them again:
+
+```text
+error: page: AGENTS.md still holds a page, while four-loops.toml names CLAUDE.local.md for it: take out all that stands from one marker to the other, which agents go on reading
+```
+
+The check looks for them in `AGENTS.md` alone. A page left in a file that the settings named before is for you to remove.
+
+### When nothing is written
+
 When a `CONCEPT.md` does not read, `four-loops page` writes nothing at all, and gives what is wrong with it.
 `check` then compares every line but that one's, and every folder's file but its own.
 
@@ -40,6 +58,38 @@ type or a function with it; keep to [the walls](walls.md); propose a
 change of an entry rather than make it, and go on from a proposal that is there already; run `four-loops check` before each commit. The folders that it
 names, that of the synchronizations and that of the shared values, come from [the settings](settings.md). Its last
 sentence, `The concepts, each with its folder:`, stands there only when a line follows it.
+
+## The page of a project without walls
+
+Where [the settings](settings.md) name no folder for the walls, no code lies beside an entry. The page then says nothing of
+where code goes, and what a concept does and no other stands after `Done by it alone:`. This is the whole of it for a project
+whose entries are below `docs/words/`:
+
+```markdown
+<!-- four-loops:page: written by `four-loops page` from the CONCEPT.md files; edit those, not this -->
+## The words of this project
+
+Each word below names one idea of this project. Its entry, the `CONCEPT.md` in the folder named beside it, says
+what it means.
+
+- Use each word for what it means here, in names, comments and conversation. For a word to avoid, say what
+  stands beside it.
+- Before you name a type or a function after one of them, or change what it does, read its entry.
+- Before you add a type or a function, look for the one that already holds the idea, and extend it.
+- Where `four-loops` is installed, `four-loops ask <word>` says what a word means here and which names hold it.
+- Only whoever answers for the words, whom `docs/words/README.md` names, changes an entry. To propose a change, write
+  the whole new text to `CONCEPT.proposed.md` in the same folder, and tell them. Where such a file is there
+  already, go on from it.
+
+The words, each with the folder of its entry:
+
+- **Shelf** (`docs/words/shelf/`): keep books where a reader finds them. Avoid: rack (say shelf). Done by it alone: deciding where a book stands.
+<!-- /four-loops:page -->
+```
+
+four-loops does not write that `README.md`, which is the project's own: [the guide](../how-to/take-the-words-alone.md) gives one
+to copy, and `check` notes that it is missing. No `CLAUDE.md` is written beside an entry either, since
+no agent works in that folder.
 
 ## The line of a concept
 
@@ -112,6 +162,8 @@ error: page: src/run/CLAUDE.md is a link, and it lacks what four-loops needs the
 error: page: AGENTS.md is out of step with the entries: run `four-loops page`, then commit what it writes
 note: page: AGENTS.md is out of step with an entry that awaits the owner, whose `accept` writes it again. For a new concept, run `four-loops page` now and commit what it writes, so that other agents find it
 ```
+
+Where git ignores the file, neither line speaks of a commit.
 
 A concept whose entry awaits the owner, because it is new, only proposed, was edited in place or is gone, may put its own line and
 its folder's file out of step. That is one note for all such files, and fails nothing; but one whose proposal does not

@@ -18,7 +18,8 @@ Which sources are read depends on who asks:
   concepts in one of its layers and hold names of theirs in the others, or in a script.
 - [The hook](hook.md) speaks of an edit below the folders of the settings, `concepts`, `syncs` and `shared`, or beside
   one of them: of the files that [the walls](walls.md#the-counts) read. It does not ask git: an edit of a file there that
-  git ignores, such as generated code, is told of its names all the same.
+  git ignores, such as generated code, is told of its names all the same. In a project [without
+  walls](settings.md#words-without-walls) it says nothing of names.
 
 | Language | Types | Others |
 |---|---|---|

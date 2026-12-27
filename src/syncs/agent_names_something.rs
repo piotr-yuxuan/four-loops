@@ -19,11 +19,12 @@ use crate::wall;
 pub fn ask(project: &Project, phrase: &str) -> Result<u8, Stop> {
     let items = items(project);
     // In every folder: a project may keep its concepts in one of its layers, and its other names elsewhere.
-    let walls = project.walls()?;
-    let sources = project.sources(&walls, |file| !is_test(file))?;
+    let code = project.code()?;
+    let sources = project.sources(&code, |file| !is_test(file))?;
+    let walls = project.walls_with(code);
     let mut holders = Vec::new();
     for (file, text) in &sources {
-        let item = item(&items, &walls.moved(file)).map(|item| item.name.clone());
+        let item = walls.as_ref().and_then(|walls| item(&items, &walls.moved(file))).map(|item| item.name.clone());
         let names = Language::of(file).into_iter().flat_map(|language| language.names(text));
         let holder = |name| Holder { file: path::relative(Path::new(""), file), item: item.clone(), name };
         holders.extend(Name::of(file).into_iter().chain(names).map(holder));
@@ -67,7 +68,9 @@ pub fn edited(file: &Path, before: &str, given: &Event) -> Option<String> {
     let items: Vec<Item> = items(&project).into_iter().filter(|item| item.proposed.is_none()).collect();
     // Python loads the file beside a folder only while that is no package.
     let package = Some(place.with_extension("").join("__init__.py")).filter(|package| root.join(package).exists());
-    let walls = project.walls_with(package.into_iter().chain([place.to_owned()]));
+    // Without walls, no folder is where a name of the code belongs, and nothing is said of it.
+    let walls = project.walls_with(package.into_iter().chain([place.to_owned()]))?;
+    let syncs = &project.settings.walls.as_ref()?.syncs;
     // A file that stands for a declared folder bears that folder's name, and adds none.
     added.retain(|name| name.kind != Kind::File || !walls.declares(&module(place)));
     let lies = walls.moved(place);
@@ -77,7 +80,7 @@ pub fn edited(file: &Path, before: &str, given: &Event) -> Option<String> {
         (None, wall::Place::Shared) => advice::Place::Shared,
         (None, _) => advice::Place::Elsewhere,
     };
-    let advice = advice::advise(&items, Edited { file: &within, syncs: &project.settings.syncs, place }, &added);
+    let advice = advice::advise(&items, Edited { file: &within, syncs, place }, &added);
     let remark = |remark: &advice::Remark| Event {
         file: Some(within.clone()),
         line: added.iter().find(|name| name.name == remark.name).map(|name| name.line),

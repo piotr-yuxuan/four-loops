@@ -1225,3 +1225,50 @@ fn two_branches_that_accept_different_concepts_merge() {
     project.git(&["merge", "-q", "--no-edit", "shelf"]);
     assert_eq!(project.check(0), ["claims: none", PASSED]);
 }
+
+/// Somebody tries the words alone in a repository that they share, and keeps all of it to themselves.
+#[test]
+fn words_that_git_ignores_stay_unseen() {
+    let project = Project::new();
+    project.write("src/billing.py", "class Bill: pass\n");
+    project.commit("Years of code");
+    project.write(".git/info/exclude", "/four-loops.toml\n/CLAUDE.local.md\n/docs/words/\n/.four-loops/\n");
+    project.configure_words("page = \"CLAUDE.local.md\"\n");
+    let mut said = String::new();
+    project.write("docs/words/invoice/CONCEPT.proposed.md", &entry("Invoice"));
+    said += &project.run(&["check"], "").stdout();
+    said += &project.ok(&["page"]);
+    said += &project.ok(&["check"]);
+    let asked = common::QUESTION.replace("about = \"Shelf\"", "about = \"Invoice\"");
+    said += &project.run(&["question", "ask", "sent-twice"], &asked).stdout();
+    assert!(exists(&project, ".four-loops/questions/sent-twice.toml"));
+    said += &accept(&project, &[], "yes").stdout();
+    assert!(exists(&project, ".four-loops/accepted/invoice.toml"));
+    project.write("docs/words/invoice/CONCEPT.md", &entry("Invoice").replace("Keep books", "Ask for money"));
+    said += &project.run(&["check"], "").stdout();
+    said += &accept(&project, &[], "yes").stdout();
+    let page = project.read("CLAUDE.local.md");
+    project.write("CLAUDE.local.md", &page.replace("ask for money", "ask for praise"));
+    let stale = project.run(&["check"], "").stdout();
+    assert!(stale.contains("CLAUDE.local.md is out of step with the entries: run `four-loops page`\n"), "{stale}");
+    said += &stale;
+    said += &project.ok(&["page"]);
+    let held = project.ok(&["ask", "invoice"]);
+    assert!(held.starts_with("*Invoice* (docs/words/invoice/)"), "{held}");
+    assert_eq!(changes(&project), "");
+    assert!(!said.contains("commit") && !said.contains("git -C"), "{said}");
+    assert!(said.contains("\nGit ignores .four-loops/accepted/invoice.toml, "), "{said}");
+}
+
+/// What the line cannot keep is told, and the rest is kept as ever.
+#[test]
+fn the_line_leaves_out_what_git_ignores_and_says_so() {
+    let project = project();
+    project.write(".git/info/exclude", "/.four-loops/\n");
+    let shown = accept(&project, &[], "yes");
+    let told = format!("Git ignores {RECORD}: no other worktree and no clone will have it.");
+    assert!(shown.stdout().contains(&told), "{}", shown.stdout());
+    let line = shown.lines(0).pop().unwrap();
+    assert_eq!(project.shell(&line).code(), 0, "{line}");
+    assert_eq!(changes(&project), "");
+}

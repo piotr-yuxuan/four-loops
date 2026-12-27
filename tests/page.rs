@@ -375,3 +375,96 @@ fn an_acceptance_stands_while_another_entry_does_not_read() {
     assert!(run.stdout().contains("src/loan/CONCEPT.md:1: no section \"State\""), "{}", run.stdout());
     assert!(run.stdout().lines().last().unwrap().contains("commit -m 'Accept Shelf'"), "{}", run.stdout());
 }
+
+/// A project that has words and no walls, whose concept *Shelf* the owner accepted.
+fn words(more: &str) -> Project {
+    let project = Project::new();
+    project.configure_words(more);
+    let shelf =
+        entry("Shelf").replace("\n## What it is not", "\n## Words to avoid\n\n- rack: say shelf\n\n## What it is not");
+    project.write("docs/words/shelf/CONCEPT.md", &shelf);
+    accept(&project, &["yes"]);
+    project
+}
+
+/// The whole of it: whatever it says of folders, no line sends an agent's code into the documentation.
+#[test]
+fn the_page_without_walls_is_this_text() {
+    let project = words("");
+    let reference = include_str!("../docs/reference/page.md");
+    let example = reference.split("```markdown\n").find(|text| text.contains("The words, each with")).unwrap();
+    assert_eq!(project.read(HOST), example.split("```").next().unwrap());
+    assert_eq!(said(&project, 0), Vec::<String>::new());
+    edit(&project, HOST, "Done by it alone: ", "Done only there: ");
+    assert_eq!(said(&project, 1), [stale(HOST)]);
+}
+
+#[test]
+fn no_file_is_written_beside_an_entry_without_walls() {
+    let project = words("");
+    project.ok(&["page"]);
+    assert_eq!(said(&project, 0), Vec::<String>::new());
+    assert!(!project.root().join("docs/words/shelf/CLAUDE.md").exists());
+}
+
+/// Its agents would look for the file in vain.
+#[test]
+fn words_that_nobody_answers_for_are_noted() {
+    let project = words("");
+    remove(&project, "docs/words/README.md");
+    let note =
+        "note: page: docs/words/README.md is missing, where the page sends agents to know who answers for the words";
+    assert_eq!(said(&project, 0), [note]);
+}
+
+/// A page of one's own, which nobody else is given: no other file of the project says anything of it.
+#[test]
+fn the_page_stands_in_the_file_that_the_settings_name() {
+    let project = words("page = \"CLAUDE.local.md\"\n");
+    assert!(!project.root().join(HOST).exists());
+    let whole = project.read("CLAUDE.local.md");
+    assert!(whole.contains("- **Shelf** (`docs/words/shelf/`): keep books"), "{whole}");
+    assert_eq!(said(&project, 0), Vec::<String>::new());
+    edit(&project, "CLAUDE.local.md", "keep books", "keep papers");
+    assert_eq!(said(&project, 1), [stale("CLAUDE.local.md")]);
+    let written = "written: CLAUDE.local.md\nThis is made from the entries: commit it. What you wrote around it in \
+                   `CLAUDE.local.md` stays.\n";
+    assert_eq!(project.ok(&["page"]), written);
+    assert_eq!(project.read("CLAUDE.local.md"), whole);
+}
+
+#[test]
+fn a_page_outside_the_project_is_refused() {
+    let project = words("");
+    for (page, said) in [
+        ("../ours.md", "is no path from the project's root to a place in it"),
+        ("/tmp/ours.md", "is no path from the project's root to a place in it"),
+        ("", "names no file that can hold it"),
+        (".", "names no file that can hold it"),
+        ("four-loops.toml", "names no file that can hold it"),
+    ] {
+        project.write("four-loops.toml", &format!("concepts = \"docs/words\"\npage = \"{page}\"\n"));
+        for command in ["check", "page"] {
+            let run = project.run(&[command], "");
+            assert_eq!((run.code(), run.stdout().as_str()), (2, ""), "{page}");
+            assert_eq!(run.stderr(), format!("error: four-loops.toml: page = {page:?} {said}\n"));
+        }
+    }
+}
+
+/// Agents go on reading them, and nothing writes them again.
+#[test]
+fn lines_left_in_agents_md_are_named() {
+    let project = words("");
+    let left = "error: page: AGENTS.md still holds a page, while four-loops.toml names CLAUDE.local.md for it: take out all \
+                that stands from one marker to the other, which agents go on reading";
+    project.write("four-loops.toml", "concepts = \"docs/words\"\npage = \"CLAUDE.local.md\"\n");
+    project.ok(&["page"]);
+    assert_eq!(said(&project, 1), [left]);
+    project.write(HOST, "# A library\n");
+    assert_eq!(said(&project, 0), Vec::<String>::new());
+    // One file, by whichever name.
+    remove(&project, HOST);
+    project.shell("ln -s CLAUDE.local.md AGENTS.md").lines(0);
+    assert_eq!(said(&project, 0), Vec::<String>::new());
+}
