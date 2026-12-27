@@ -1,11 +1,32 @@
 # The page of concepts
 
 The page gives every agent the project's words before it writes. It stands in `AGENTS.md`, at the
-project's root, which coding agents read when a session starts, or in [another file](#in-another-file). Beside it, a `CLAUDE.md` in each
-concept's folder gives an agent the concept's whole [entry](entry.md) when it opens a file there.
+project's root, which coding agents read when a session starts, or in [another file](#in-another-file). `four-loops page` writes it from
+the [entries](entry.md), with two other things:
 
-`four-loops page` writes both from the entries, and `four-loops check` compares them with what it would
-write, so that neither can drift from the entries. Nobody edits the page by hand.
+```mermaid
+flowchart LR
+  entry["CONCEPT.md<br/>of each concept"]
+  entry -->|"in one line"| page["the page,<br/>in AGENTS.md"]
+  entry -->|"imported whole"| folder["CLAUDE.md,<br/>beside the entry"]
+  entry -->|"by its folder"| walls["the walls, for<br/>import-linter"]
+  page --> every["every agent,<br/>as it starts"]
+  folder --> there["an agent that<br/>opens a file there"]
+  walls --> server["a server without<br/>four-loops"]
+```
+
+The [walls for import-linter](walls.md#the-walls-on-a-server-without-four-loops) are for a project in Python.
+
+`four-loops check` compares each with what `four-loops page` would write. Nobody edits the page by hand. A project [without
+walls](#the-page-of-a-project-without-walls) gets the page alone.
+
+| To know | Read |
+|---|---|
+| in which file and between which markers the page stands | [Where the page stands](#where-the-page-stands) |
+| what it tells an agent to do | [The opening](#the-opening), and [the page of a project without walls](#the-page-of-a-project-without-walls) |
+| what it says of a concept | [The line of a concept](#the-line-of-a-concept), and [of one that is only proposed](#the-line-of-a-concept-that-is-only-proposed) |
+| what the `CLAUDE.md` of a concept's folder holds | [The file of a folder](#the-file-of-a-folder) |
+| when `check` finds them out of step | [Out of step](#out-of-step) |
 
 ## Where the page stands
 
@@ -52,11 +73,16 @@ When a `CONCEPT.md` does not read, `four-loops page` writes nothing at all, and 
 
 ## The opening
 
-The page opens with what an agent does with the words: use each for what it means here; look for the
-concept that already holds an idea before adding to the code; [ask what a word means](advice.md#asking) before naming a
-type or a function with it; keep to [the walls](walls.md); propose a
-change of an entry rather than make it, and go on from a proposal that is there already; run `four-loops check` before each commit. The folders that it
-names, that of the synchronizations and that of the shared values, come from [the settings](settings.md). Its last
+The page opens with what an agent does with the words:
+
+- use each for what it means here;
+- look for the concept that already holds an idea before adding to the code;
+- [ask what a word means](advice.md#asking) before naming a type or a function with it;
+- keep to [the walls](walls.md);
+- propose a change of an entry rather than make it, and go on from a proposal that is there already;
+- run `four-loops check` before each commit.
+
+The folders that it names, that of the synchronizations and that of the shared values, come from [the settings](settings.md). Its last
 sentence, `The concepts, each with its folder:`, stands there only when a line follows it.
 
 ## The page of a project without walls
@@ -131,7 +157,8 @@ error. A proposal that changes an entry changes nothing on the page before it is
 
 ## The file of a folder
 
-The `CLAUDE.md` of each concept's folder imports the entry; a concept that is only proposed has none yet. Where there is none, `four-loops page` writes one
+The `CLAUDE.md` of each concept's folder imports the entry, which an agent then has whole when it opens a file there; a concept that is
+only proposed has none yet. Where there is none, `four-loops page` writes one
 of two lines, a comment that says who wrote it and the import:
 
 ```markdown

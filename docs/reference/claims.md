@@ -4,6 +4,27 @@ A claim states a sentence of an entry in Alloy, so that a solver can try to brea
 a concept are the file `CONCEPT.als` of its folder, beside its [entry](entry.md); a concept may have
 none. [`four-loops check`](commands.md#check) checks them.
 
+```mermaid
+flowchart LR
+  file["CONCEPT.als"] --> reads{"Alloy reads it,<br/>and it holds no<br/>word of time"}
+  reads -->|yes| consistent{"some instance<br/>satisfies<br/>every fact"}
+  consistent -->|yes| rest{"each other check<br/>finds what<br/>it looks for"}
+  rest -->|yes| pass["passed"]
+  rest -->|"no answer in time"| undecided["undecided"]
+  consistent -->|"no answer in time"| undecided
+  rest -->|no| error["error"]
+  consistent -->|"no: the rest<br/>is not tried"| error
+  reads -->|"no: nothing<br/>else is tried"| error
+```
+
+| To know | Read |
+|---|---|
+| what a `CONCEPT.als` may hold | [The file](#the-file), [the sentence of a claim](#the-sentence-of-a-claim), [actions, over two moments](#actions-over-two-moments) |
+| what is checked, and at which scope | [The checks](#the-checks) |
+| what a line of `check` says | [How a finding is written](#how-a-finding-is-written), [a claim that breaks](#a-claim-that-breaks), [no verdict](#no-verdict) |
+| what runs, and what is kept | [The solver](#the-solver), [the cache](#the-cache) |
+| what a claim that holds is worth | [What a claim is worth](../why/what-a-claim-is-worth.md) |
+
 These are the claims of the concept *Run*, whose entry stands whole in [the entry of a concept](entry.md):
 
 ```alloy
@@ -283,7 +304,7 @@ Some claims are neither kept nor broken: the check then says `undecided`, and [i
 status](commands.md#exit-statuses) is 3 when it finds no error.
 
 - A command passed its deadline, `timeout` in [the settings](settings.md). The other commands still
-  run; after the fourth that passes it, four-loops gives up on the file, and says so in place of its
+  run, unless it is that of the check *consistent*, which ends the others; after the fourth that passes it, four-loops gives up on the file, and says so in place of its
   verdicts. The other concepts are checked all the same.
 - Java stopped before it answered. The note quotes the last lines that it wrote.
 - There is no Alloy to ask: no jar of Alloy 6.2, no Java, or a folder of the optimised solver that is none
@@ -297,7 +318,7 @@ status](commands.md#exit-statuses) is 3 when it finds no error.
   Alloy](../how-to/speed-up-alloy.md)). When the solver of the settings does not load, SAT4J,
   slower, runs in its place, and a note says so.
 - Pardinus's symbolic bounds, which Alloy 6.2 adds to every field and which make it quadratic in the
-  number of relations, are off.
+  number of relations, are off ([why Alloy is slow or fast](../why/why-alloy-is-slow-or-fast.md)).
 
 ## The cache
 

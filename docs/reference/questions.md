@@ -3,6 +3,33 @@
 A decision that is the owner's reaches them as a question: one small case with two endings. They choose
 one, and only then see what the asker recommends. Their answer is kept.
 
+```mermaid
+stateDiagram-v2
+  state "open" as Open
+  state "answered through an agent" as Relayed
+  state "answered by the owner" as Answered
+  state "followed" as Followed
+  [*] --> Open: question ask
+  Open --> Answered: the owner answers
+  Open --> Relayed: an agent records<br/>what they said
+  Relayed --> Answered: the owner confirms it,<br/>or answers otherwise
+  Answered --> Open: not yet
+  Relayed --> Open: not yet
+  Answered --> Followed: an accepted entry<br/>holds its sentence
+  Relayed --> Followed: the owner accepts<br/>a text with its sentence
+```
+
+`question withdraw` removes a question in any of these states; only the owner removes one that holds an answer.
+
+| To know | Read |
+|---|---|
+| how to ask one | [What is asked](#what-is-asked), and [of a claim that breaks](#a-claim-that-breaks) |
+| what its file holds | [The file](#the-file) |
+| how the owner reads and answers it | [show](#show), [answer](#answer), and [in Claude's dialog](#in-claudes-dialog) |
+| how to be rid of it | [withdraw](#withdraw) |
+| what `check` says of it, and what is still to be done | [What follows from an answer](#what-follows-from-an-answer) |
+| what a command exits with | [Exit statuses](#exit-statuses) |
+
 ## What is asked
 
 `four-loops question ask <id>` reads the question on standard input, in TOML:

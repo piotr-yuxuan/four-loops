@@ -1,8 +1,14 @@
 # Advice on names
 
-four-loops tells an agent what a word means in the project: when the agent asks, and when an edit adds a
-name that holds a word of some concept. It gives the meaning, never a name to write, and it refuses nothing.
-What it says comes from [the entries](entry.md) of the concepts.
+Advice is what an agent is told of a word at the moment it names something. It comes from [the entries](entry.md) of the concepts, gives
+the meaning and never a name to write, and refuses nothing.
+
+| When | The agent is told | By |
+|---|---|---|
+| it asks | what the word means, and which names hold it already | [`four-loops ask`](#asking) |
+| its edit added the name of a type, of a module or of a file | [a remark](#a-remark-on-a-name), where the name holds a word of some concept | [the hook](hook.md#what-an-editing-tool-is-told) |
+| its edit added a type | [the entries nearest to it](#the-nearest-entries-of-a-new-type) | the hook |
+| it ends its turn | [which remarks still stand](#at-the-end-of-a-turn), to mend each name or say why it stays | the hook |
 
 The examples below are those of a project with the concept *Run*, whose entry is
 [the example of the entry's page](entry.md), in `src/run/`.
@@ -39,13 +45,22 @@ Which sources are read depends on who asks:
 ## When a name holds a word
 
 A name is split into words where its case changes, at its underscores and around its digits:
-`ImportResult`, `import_result` and `IMPORT_RESULT` hold *import* and *result*. A name holds a word when
-that word is one of its own, whatever the case, and each of the two may be in the singular or in the plural; it holds a
-phrase when the words of the phrase follow one another in it, the last in either number. So `run_results`
-holds *result*, `ImportResult` holds *results*, and `resulting` holds neither. A plural ends in `s`; in `es` after `s`, `x`,
-`z`, `ch`, `sh` or `o`; or in `ies` for a `y`: `NotFound` does not hold *notes*. An acronym is one word, in
-the plural too: `JobIDs` holds *ID*. An acronym right before `As` or `Is` is therefore read as a plural: `JOBAsText` holds
-*text* and not *JOB*. `JobAsText` holds *job*.
+`ImportResult`, `import_result` and `IMPORT_RESULT` hold *import* and *result*.
+
+- **It holds a word** when that word is one of its own, whatever the case, and each of the two may be in the singular or in the plural.
+- **It holds a phrase** when the words of the phrase follow one another in it, the last in either number.
+- **A plural** ends in `s`; in `es` after `s`, `x`, `z`, `ch`, `sh` or `o`; or in `ies` for a `y`.
+- **An acronym** is one word, in the plural too. One right before `As` or `Is` is therefore read as a plural.
+
+| Name | Holds | Does not hold |
+|---|---|---|
+| `run_results` | *result* | |
+| `ImportResult` | *results* | |
+| `resulting` | | *result*, *results* |
+| `NotFound` | | *notes* |
+| `JobIDs` | *ID* | |
+| `JobAsText` | *job* | |
+| `JOBAsText` | *text* | *JOB* |
 
 A concept **avoids** the words that its entry lists under *Words to avoid*. It **owns** its own name and
 the words that its entry lists under *Words to use*.
@@ -55,14 +70,14 @@ the words that its entry lists under *Words to use*.
 `four-loops ask <word or phrase>` says what the word means and which names hold it already. Ask before
 naming a new type or a new function.
 
-First comes one line for each concept that avoids or owns the word:
+**First comes one line for each concept that avoids or owns the word:**
 
 ```text
 *Run* (src/run/) avoids *result*, says *outcome*: carry out a piece of work and say how it ended, so that nobody has to guess whether it was done
 *Run* (src/run/) owns *outcome*: carry out a piece of work and say how it ended, so that nobody has to guess whether it was done
 ```
 
-Then come the names of the code that hold it, each with its file, its line, what it is, and the concept in
+**Then come the names of the code that hold it**, each with its file, its line, what it is, and the concept in
 whose folder, or [beside it](walls.md#code-beside-its-folder), it lies, if there is one. Twenty are shown at most, and then how many more there are:
 
 ```text
@@ -72,7 +87,7 @@ src/report.py:3: outcome_of (function)
 and 14 more
 ```
 
-When no concept and no name holds the word, the entries that are nearest to it follow, three at most:
+**When no concept and no name holds the word**, the entries that are nearest to it follow, three at most:
 
 ```text
 no concept and no name holds *schedule of work* (methods and constants are not read), so the words are free, unless your idea is one of the concepts nearest to it:
@@ -81,13 +96,13 @@ no concept and no name holds *schedule of work* (methods and constants are not r
 
 Where none is near, the line ends after the parenthesis.
 
-An entry that does not read, with whose words nothing can be answered, is named at the end:
+**An entry that does not read**, with whose words nothing can be answered, is named at the end:
 
 ```text
 src/album/CONCEPT.proposed.md does not read, and nothing of it is said here
 ```
 
-A concept that is [only proposed](entry.md#a-concept-proposed-for-the-first-time) is answered in the same way, and
+**A concept that is [only proposed](entry.md#a-concept-proposed-for-the-first-time)** is answered in the same way, and
 marked: its text is not the owner's word yet, but a name chosen without it may have to change once they accept it. Its
 line begins with `only proposed:` and ends with the file that waits, whether the concept holds the word or is near to it:
 
@@ -196,6 +211,18 @@ Of several it says `<number> remarks still stand. For each, rename it, or say wh
 <number> more`, which are asked about when the turn ends again. The command begins with a `cd` to the project where the session
 is in no folder of that project.
 
+```mermaid
+stateDiagram-v2
+  direction LR
+  [*] --> open: a remark is given
+  open --> mended: the name is gone
+  open --> kept: somebody said why
+  open --> asked: the turn ends,<br/>and the name stands
+  asked --> mended: the name is gone
+  asked --> kept: somebody said why
+  asked --> unanswered: the turn<br/>ends again
+```
+
 What became of a remark is read in its file, as that is at the end of the turn, in whatever worktree it lies, committed or
 not. [The journal](journal.md#what-is-recorded) keeps it:
 
@@ -242,9 +269,7 @@ a turn that ended with the remark unanswered; when the reason is empty; and when
 
 ### How often a remark is right
 
-A remark is a meaning to weigh, not an order. On the histories of four-loops itself and of static-sql-lineage, [one in four
-was right](../explanation/how-good-it-is.md#how-often-is-a-remark-right), of four remarks in all; on that of kb-mcp, [one in
-ten](../explanation/what-reaches-agents.md#how-often-is-it-worth-hearing), of 192.
+A remark is a meaning to weigh, not an order: most were wrong on the histories that were tried ([What it brings](../why/what-it-brings.md)).
 
 ## The nearest entries of a new type
 

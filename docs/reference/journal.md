@@ -1,8 +1,16 @@
 # The journal
 
-four-loops keeps a journal of what each of its parts did and of what came of it, so that the owner can tell, after
-some weeks, which parts help. An agent is told what a word means: did it rename the type, or say why the name stays? A
-claim broke: did its entry change? The owner reads the journal, and marks an event right or wrong.
+The journal is the record of what each part of four-loops did and of what came of it. The owner reads it with `four-loops journal`, and
+marks an event right or wrong, to [find out whether four-loops helps](../how-to/find-out-whether-it-helps.md).
+
+| To know | Read |
+|---|---|
+| in which file it is, and who shares it | [Where it lies](#where-it-lies) |
+| what the keys of a line hold | [A line](#a-line), and [the keys of an answer and of a mark](#the-keys-of-an-answer-and-of-a-mark) |
+| which events are recorded, and when | [What is recorded](#what-is-recorded) |
+| what `four-loops journal` prints, and what each count holds | [What the owner reads](#what-the-owner-reads) |
+| how an event is marked | [A mark](#a-mark), by [its number](#the-number-of-an-event) |
+| how the file is written, and what of it is passed over | [How a line is written](#how-a-line-is-written), [a line that does not read](#a-line-that-does-not-read) |
 
 ## Where it lies
 

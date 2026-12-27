@@ -3,6 +3,30 @@
 Each concept has one folder, and no concept's folder imports another's. The walls are that rule, applied
 to the imports of the project's sources in Rust (`.rs`) and in Python (`.py`) by `four-loops check`.
 
+```mermaid
+flowchart TB
+  syncs["synchronizations<br/>src/syncs/"]
+  subgraph concepts["the concepts"]
+    direction LR
+    run["src/run/"] x--x|"never"| importing["src/importing/"]
+  end
+  shared["shared folder<br/>src/shared/"]
+  syncs -->|"may import"| concepts
+  syncs -->|"may import"| shared
+  concepts -->|"may import"| shared
+```
+
+What lies elsewhere may import all of these, and they may import it, but for what [the root](#what-may-import-what) of a crate or of a
+package holds, which only the synchronizations may.
+
+| To know | Read |
+|---|---|
+| in which of these places a file lies | [Where a file lies](#where-a-file-lies) |
+| whether an import may be, in full | [What may import what](#what-may-import-what) |
+| which imports are found, and which are not | [What is read](#what-is-read) |
+| what an error or a note of `check` says | [What a crossing says](#what-a-crossing-says), [what will cross a wall](#what-will-cross-a-wall), [code beside its folder](#code-beside-its-folder), [the counts](#the-counts) |
+| how a server applies the walls | [The walls on a server without four-loops](#the-walls-on-a-server-without-four-loops), [out of step](#out-of-step) |
+
 ## Where a file lies
 
 [The settings](settings.md) name the folder of the synchronizations and that of the shared values. Where they [name
