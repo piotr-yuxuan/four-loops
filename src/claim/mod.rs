@@ -113,8 +113,10 @@ impl Checker {
     /// for: the right one may load tomorrow.
     fn report(&mut self, item: &Item, fresh: bool) -> Result<Report, Failure> {
         let setup = &self.setup;
-        // A text that the claims never name is none that they open.
-        let opened: Vec<_> = item.opens.iter().filter(|(name, _)| item.text.contains(name.as_str())).collect();
+        // A text of which the claims never write each part of the name is none that they open: `open Kept / Shelf` opens
+        // `Kept/Shelf` too.
+        let named = |name: &str| name.split('/').all(|part| item.text.contains(part));
+        let opened: Vec<_> = item.opens.iter().filter(|(name, _)| named(name)).collect();
         let decided =
             digest(format!("{}\n{}\n{}\n{opened:?}", setup.fingerprint(), CODE.concat(), item.text).as_bytes());
         let kept = setup.cache.join(format!("report-{}.json", &decided[7..23]));
@@ -239,16 +241,20 @@ mod tests {
         let folder = tempfile::tempdir().unwrap();
         let setup = Setup::from_environment(&Settings::default()).expect("run in `nix develop`");
         let mut checker = Checker { setup: Setup { cache: folder.path().join("cache"), ..setup }, runner: None };
-        let ties = "open Shelf as S\nassert Few { all s: S/Shelf | lone s.on }\ncheck Few for 2\n";
         let few = SHELF.replace("set Book", "lone Book");
-        let mut checked = |shelf: &str, loan: &str| {
-            let report = opening(&mut checker, ties, &[("Shelf", shelf), ("Loan", loan)]).unwrap();
-            (report.cached, failed(&report).len())
-        };
-        assert_eq!(checked(SHELF, "sig Loan {}\n"), (false, 1));
-        assert_eq!(checked(&few, "sig Loan {}\n"), (false, 0), "the shelf changed");
-        assert_eq!(checked(&few, "sig Loan {}\nsig Reader {}\n"), (true, 0), "the file never names the loan");
-        assert_eq!(checked(SHELF, "sig Loan {}\n"), (true, 1));
+        // Alloy opens the second by the same name as if it were written without the spaces.
+        for (name, written) in [("Shelf", "Shelf"), ("Kept/Shelf", "Kept / Shelf")] {
+            let ties = format!("open {written} as S\nassert Few {{ all s: S/Shelf | lone s.on }}\ncheck Few for 2\n");
+            let mut checked = |shelf: &str, loan: &str| {
+                let report = opening(&mut checker, &ties, &[(name, shelf), ("Kept/Loan", loan)]).unwrap();
+                (report.cached, failed(&report).len())
+            };
+            assert_eq!(checked(SHELF, "sig Loan {}\n"), (false, 1), "{written}");
+            assert_eq!(checked(&few, "sig Loan {}\n"), (false, 0), "{written}: the shelf changed");
+            let reader = "sig Loan {}\nsig Reader {}\n";
+            assert_eq!(checked(&few, reader), (true, 0), "{written}: the file never names the loan");
+            assert_eq!(checked(SHELF, "sig Loan {}\n"), (true, 1), "{written}");
+        }
     }
 
     /// The checks that failed, each with its subject.
