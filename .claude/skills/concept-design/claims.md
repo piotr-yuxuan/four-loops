@@ -207,14 +207,15 @@ run WithoutEnded {
 } for 4
 ```
 
-- **One predicate for each thing handed over**, a *tie*, with the function and its file above it. Say what that code does, its
-  conditions and what it leaves alone included, never what an entry wishes: `o != R/Done` would hide that an interrupted run is told to nobody.
+- **One predicate for each thing handed over**, a *tie*, under its function and file. Say what that code does, with its conditions
+  and what it leaves alone, never what an entry wishes: `o != R/Done` would hide that nobody is told of an interrupted run.
+- **An action may ask what the code does not**, as `R/finish` asks that the run has not ended. Where nobody sees to it, that is
+  a fault which no claim here will show.
 - **`Same` pairs what the code pairs, as strictly**: a looser pairing gives cases that cannot happen.
-- **What you take for granted of a concept** is one of its own predicates, `R/finish`, or one of yours under the sentence of its
-  entry that says so. Never above a claim, where all that is quoted is the claim's sentence.
-- **For each tie, a `run` without it**, in which a promise breaks. Where it finds nothing, that tie is not tried.
-- **When a claim breaks**, look for your own slip first. Else the code is wrong: show it with a test on the program, and leave the tie as it is
-  until the code is mended. Change the tie with the code: nothing else compares them.
+- **What you take for granted of a concept** is a predicate under the sentence of its entry; above a claim, quote only its own.
+- **For each tie, a `run` without it**, what it changes left free, in which a promise breaks. Then [spoil](#try-each-claim) the tie.
+- **When a claim breaks**, look for your own slip first. Else the code is wrong: show it with a test on the program, and leave
+  the tie as it is until the code is mended. Change the tie with the code: nothing else compares them.
 
 ## What the check asks of the file itself
 
