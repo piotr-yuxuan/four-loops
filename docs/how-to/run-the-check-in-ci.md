@@ -1,26 +1,25 @@
 # Run the check in CI and before each commit
 
-This guide makes `four-loops check` a part of your project's own checks: on your machine before each
-commit, and in continuous integration (CI), where four-loops may not be installed.
+At the end of this guide `four-loops check` is a part of your project's own checks: on your machine before each
+commit, and in continuous integration (CI), where four-loops may not be installed. You need it once agents or people commit to a
+project that has entries, so that an import across a wall, or a page out of step, stops there.
 
-## Know what the check answers
+What CI can judge depends on what you install there:
 
-A script reads the exit status, not the text:
-
-| Status | Meaning | The build |
-|---|---|---|
-| 0 | It passed, even if something awaits the owner | goes on |
-| 1 | There is an error to mend | fails |
-| 2 | The check could not run: no `four-loops.toml` above this folder, or settings that do not read | fails |
-| 3 | Undecided: there are claims, and no Alloy to check them, or not enough time | your choice |
-
-An entry that waits for a yes never fails a build. An agent can therefore finish its work while the
-owner sleeps.
+```mermaid
+flowchart TD
+  F{"Is four-loops installed in CI?"} -->|"yes"| J{"Java and Alloy too?"}
+  J -->|"yes"| A["It judges entries, walls and claims"]
+  J -->|"no"| U["It judges entries and walls, and leaves claims undecided: status 3"]
+  F -->|"no"| L{"Which language?"}
+  L -->|"Python"| I["import-linter judges the walls"]
+  L -->|"Rust"| N["CI judges none of it, and your machine does"]
+```
 
 ## Add it to the project's own check
 
-`four-loops init` gives a new project a `Makefile` that does this already. In a project that has code, it prints the line
-to add. Where the project has one command that checks everything, add that line to it. With `make`:
+Add one line to the command that checks everything in your project. `four-loops init` gives a new project a `Makefile` that has it
+already, and prints it for a project that has code. With `make`:
 
 ```make
 check:
@@ -44,22 +43,32 @@ $ make check
 four-loops is not installed: entries and walls not checked
 ```
 
-If you install four-loops in CI but not Java and Alloy, the claims are undecided and the status is 3.
-To let that pass there, and nothing else, write `four-loops check || [ $? -eq 3 ]`.
+<details><summary>Every file of your project must carry a licence line</summary>
 
-## Where every file must carry a licence line
+In `four-loops.toml`, put it at the top, as a comment: `# SPDX-License-Identifier: MIT`. Leave `.four-loops/` out of the check that
+wants the line: four-loops alone writes there, and would not keep it.
 
-Some projects check that each file opens with a line on its licence. In `four-loops.toml`, put it at the top, as a
-comment: `# SPDX-License-Identifier: MIT`. Leave `.four-loops/` out of that check: four-loops alone writes there, and
-would not keep the line.
+</details>
+
+## Choose what fails the build
+
+Let a script read the exit status, not the text:
+
+| Status | Meaning | The build |
+|---|---|---|
+| 0 | It passed, even if something awaits the owner | goes on |
+| 1 | There is an error to mend | fails |
+| 2 | The check could not run: no `four-loops.toml` above this folder, or settings that do not read | fails |
+| 3 | Undecided: there are claims, and no Alloy to check them, or not enough time | your choice |
+
+- **An entry that waits for a yes never fails a build.** An agent can finish its work while the owner sleeps.
+- **To let the undecided claims pass**, and nothing else, where CI has four-loops but not Java and Alloy, write
+  `four-loops check || [ $? -eq 3 ]`.
 
 ## Check the walls in CI without four-loops
 
-In Python, `four-loops page` writes the walls a second time, for a tool that CI can install in seconds. The file is in
-`.four-loops/walls/` and is committed like the rest. Run `four-loops page` before the commit: `check` only notes that the
-file is out of step, and CI would judge by the former walls.
-
-The tool is [import-linter](https://import-linter.readthedocs.io), here for packages that lie in `src/`:
+In Python, have CI install [import-linter](https://import-linter.readthedocs.io) and run it on the file that `four-loops page` writes
+in `.four-loops/walls/`, here for packages that lie in `src/`:
 
 ```console
 $ pip install import-linter
@@ -68,8 +77,10 @@ $ PYTHONPATH=src lint-imports .four-loops/walls/import-linter.ini
 Contracts: 8 kept, 0 broken.
 ```
 
-It sees [a little less](../reference/walls.md#the-walls-on-a-server-without-four-loops) than `four-loops check`, which
-remains the judge on your machine.
+- **Run `four-loops page` before the commit, and commit the file like the rest.** `check` only notes that the
+  file is out of step, and CI would judge by the former walls.
+- **It sees [a little less](../reference/walls.md#the-walls-on-a-server-without-four-loops) than `four-loops check`**, which
+  remains the judge on your machine.
 
 In Rust there is no such file: to check the walls in CI, install four-loops there.
 
@@ -104,9 +115,9 @@ error: wall: src/importing/mod.rs:5: `crate::run::Run` crosses the wall between 
 failed: 1 error
 ```
 
-The hook costs little. When no claim has changed, Alloy is not started, and the check takes a fraction
-of a second. It reads the files as they lie in the folder, and not as they are staged: an error in a
-file that you left out of the commit stops it too.
+- **It takes a fraction of a second** when no claim has changed, since Alloy is then not started.
+- **It reads the files as they lie in the folder**, and not as they are staged: an error in a
+  file that you left out of the commit stops it too.
 
 ## See also
 

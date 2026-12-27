@@ -1,15 +1,17 @@
 # Mend an import that crosses a wall
 
-No concept's folder may import another's. When one does, `four-loops check` fails and names the import.
-This guide mends it. There are three cases, by what was imported: a reaction, a name, or a value with a
-meaning. Two more are told after them: an import that stands in [a test](#a-test), and [a type that most of a concept
-takes](#a-type-that-most-of-a-concept-takes).
+At the end of this guide `four-loops check` finds no import from one concept's folder into another's, and each thing that was
+imported lies where it belongs. You need it when the check fails with a line `error: wall:`. When a note counts the imports that
+*will* cross a wall, begin with [bring existing code under its concepts](bring-existing-code-under-its-concepts.md), which says when
+to mend them.
 
 The example is a small program that imports folders of pictures and puts them in albums. It has three
 concepts: *Importing*; *Album*; and *Run*, which carries out a piece of work and says how it ended.
-Each mending is shown in Python, then in Rust.
+Each mending is shown in Python, and folded under it in Rust.
 
 ## See what crosses
+
+Run the check. It names each import, and the two concepts:
 
 ```console
 $ four-loops check
@@ -21,15 +23,36 @@ failed: 2 errors
 
 Of each import, ask what it brings in:
 
-| It brings in | Example | Go to |
-|---|---|---|
-| something to call: when this happens here, that happens there | `runs` | [a reaction](#a-reaction) |
-| a name, a path, an identity, which means the same everywhere | `picture_id` | [a name](#a-name) |
-| a value that only one concept can explain | `Outcome` | [a value with a meaning](#a-value-with-a-meaning) |
+```mermaid
+flowchart TD
+  I{"Is it something to call?"}
+  I -->|"yes"| R["A reaction, when this happens here, that happens there: a synchronization makes the call"]
+  I -->|"no"| N{"Does it mean the same everywhere?"}
+  N -->|"yes"| H["A name, a path or an identity: it moves to the shared folder"]
+  N -->|"no"| M{"Do most functions of this concept need it?"}
+  M -->|"no"| V["A value with a meaning: it stays, and a synchronization hands it over"]
+  M -->|"yes"| O["Move nothing: the owner decides on the edge"]
+```
+
+In the example, `runs` is [a reaction](#a-reaction), `picture_id` [a name](#a-name) and `Outcome` [a value with a
+meaning](#a-value-with-a-meaning). An import that stands in a test has [a section of its own](#a-test).
 
 ## A reaction
 
-*Importing* starts a run, and ends it:
+Move the call to a synchronization, a file that may import both concepts:
+
+```mermaid
+flowchart LR
+  subgraph after["After"]
+    s["syncs/import_is_a_run"] --> i2["importing/"]
+    s --> r2["run/"]
+  end
+  subgraph before["Before"]
+    i1["importing/"] --x r1["run/"]
+  end
+```
+
+Here *Importing* starts a run, and ends it:
 
 ```python
 # src/photos/importing/session.py
@@ -71,8 +94,11 @@ def import_pictures(folder: Path) -> None:
         runs.finish(run, "done")
 ```
 
-In Rust the import was `use crate::run::Run;`, and the mending is the same. `bring_in` returns a
-`Vec<String>`, and the rest moves:
+Whoever called `bring_in`, the command line for instance, now calls `import_pictures`.
+
+<details><summary>A reaction in Rust</summary>
+
+The import was `use crate::run::Run;`. `bring_in` returns a `Vec<String>`, and the rest moves:
 
 ```rust
 // src/syncs/import_is_a_run.rs
@@ -93,11 +119,12 @@ in this file, as the one in Python does: `Outcome::Done` when the list is empty,
 otherwise. If this is the first synchronization, declare it too: `mod syncs;` in the crate's root, and
 `pub mod import_is_a_run;` in `src/syncs/mod.rs`.
 
-Whoever called `bring_in`, the command line for instance, now calls `import_pictures`.
+</details>
 
 ## A name
 
-*Album* keeps the identity of each picture, and *Importing* had written the function that computes it:
+Move its file to the shared folder, and import it from there. *Album* keeps the identity of each picture, and *Importing* had
+written the function that computes it:
 
 ```python
 # src/photos/album/album.py
@@ -105,8 +132,7 @@ from photos.importing.picture_id import picture_id
 ```
 
 Does one need to know what an import is, to understand it? No. The same picture has the same identity,
-wherever its copies lie. So it is no more *Importing*'s than *Album*'s. Move its file to the shared
-folder, and import it from there:
+wherever its copies lie. So it is no more *Importing*'s than *Album*'s:
 
 ```console
 $ git mv src/photos/importing/picture_id.py src/photos/shared/picture_id.py
@@ -117,7 +143,12 @@ $ git mv src/photos/importing/picture_id.py src/photos/shared/picture_id.py
 from photos.shared.picture_id import picture_id
 ```
 
-In Rust, `use crate::importing::PictureId;` becomes, once the type is in `src/shared/picture_id.rs`:
+Take care that nothing with a meaning slips in with it. If you would have to look in an entry to explain
+a value, it is not for the shared folder.
+
+<details><summary>A name in Rust</summary>
+
+`use crate::importing::PictureId;` becomes, once the type is in `src/shared/picture_id.rs`:
 
 ```rust
 // src/album/mod.rs
@@ -127,11 +158,11 @@ use crate::shared::picture_id::PictureId;
 If it is the first file there, declare the two modules: `mod shared;` in the crate's root, and `pub mod picture_id;` in
 `src/shared/mod.rs`.
 
-Take care that nothing with a meaning slips in with it. If you would have to look in an entry to explain
-a value, it is not for the shared folder.
+</details>
 
 ## A value with a meaning
 
+Leave the value where it is. Have this concept ask for a plain text, a number or a list, and a synchronization hand it over.
 *Importing* shows one line about an import, with the way in which it ended:
 
 ```python
@@ -145,8 +176,7 @@ def line(folder: str, outcome: Outcome) -> str:
 
 `Outcome` means something: a piece of work is done, failed or interrupted, and *Run* alone decides
 which. In the shared folder, it would belong to nobody. Copied into *Importing* under another name, it
-would be a second answer to the same question. So it stays where it is. *Importing* asks for a plain
-text, which is all that it uses, and a synchronization hands it over:
+would be a second answer to the same question. *Importing* uses its text alone, so it asks for that:
 
 ```python
 # src/photos/importing/screen.py
@@ -168,7 +198,14 @@ def last_import() -> str:
     return screen.line(run.work.removeprefix("import "), ending)
 ```
 
-In Rust, `use crate::run::Outcome;` goes in the same way. `line` takes `ending: &str`, and *Run*, which
+- **If one function or two need so much of the value that no plain text or number will do**, they are
+  probably in the wrong folder. Move them whole into the synchronizations.
+- **If most of the concept would have to move so**, no move of code mends that: see [the last
+  case](#a-type-that-most-of-a-concept-takes).
+
+<details><summary>A value with a meaning in Rust</summary>
+
+`use crate::run::Outcome;` goes in the same way. `line` takes `ending: &str`, and *Run*, which
 knows its outcomes, says how each is written, by an `impl Display for Outcome`:
 
 ```rust
@@ -182,35 +219,32 @@ pub fn last_import(folder: &str, run: &Run) -> String {
 }
 ```
 
-If the concept needs so much of the other's value that no plain text or number will do, the function is
-probably in the wrong folder. Move it whole into the synchronizations.
-
-One function or two may go so. If most of the concept would have to, no move of code mends that: see [the last
-case](#a-type-that-most-of-a-concept-takes).
+</details>
 
 ## A test
 
 Test code counts as any other. Ask what the test needs of the other concept:
 
-- **a helper that knows no concept**, such as one that writes a scratch folder: move it to the shared folder, in Rust under
-  `#[cfg(test)]`;
-- **a value of the other concept, to try this one with**: since the mending above, this concept takes a plain text, a
-  number or a list. Write that value in the test;
-- **both concepts at work**: then it tests what ties them. Move it to the project's `tests/` or, in Rust, to the foot of
+- **A helper that knows no concept**, such as one that writes a scratch folder: move it to the shared folder, in Rust under
+  `#[cfg(test)]`.
+- **A value of the other concept, to try this one with**: since the mending above, this concept takes a plain text, a
+  number or a list. Write that value in the test.
+- **Both concepts at work**: then it tests what ties them. Move it to the project's `tests/` or, in Rust, to the foot of
   that synchronization's file.
 
 ## A type that most of a concept takes
 
-*Importing* takes the `Outcome` of a run in one function. Suppose that *Report* took it in nine functions out of ten. Handing
-over a text nine times would only hide that *Report* is about runs.
+Move nothing, and put the edge to the owner. *Importing* takes the `Outcome` of a run in one function. Suppose that *Report* took it
+in nine functions out of ten: handing over a text nine times would only hide that *Report* is about runs.
 
-Do not count imports to see this, since one `use` may stand above seventeen lines that need it. Count the functions that
-name the type in what they take or give. Where they are most of the concept, stop, move nothing, and put the edge to the
-owner, with that count. There are three ways out, and each changes what a concept means:
+To see this, count the functions that name the type in what they take or give, and give the owner that count. The number of imports
+does not tell, since one `use` may stand above seventeen lines that need it.
 
-- the two are one concept, and their folders become one;
-- the type is what the first concept is about, and the edge between them moves: the type, or the functions, change sides;
-- the first concept does its work on anything of a certain kind, and its entry says so under *Generic over*. It then takes any
+There are three ways out, and each changes what a concept means:
+
+- **The two are one concept**, and their folders become one.
+- **The type is what the first concept is about**, and the edge between them moves: the type, or the functions, change sides.
+- **The first concept does its work on anything of a certain kind**, and its entry says so under *Generic over*. It then takes any
   such thing, and a synchronization gives it runs.
 
 Never move a type with a meaning to the shared folder to be rid of the errors. The check would pass, and the concept that
@@ -218,8 +252,8 @@ owned it would be an entry without code.
 
 ## Check again
 
-In Python, a new folder that holds code, such as `shared/` with its first file, changes the walls' configuration,
-and the check notes it until `four-loops page` writes it again:
+Run the check. In Python, run `four-loops page` before it where a new folder holds code, such as `shared/` with its first file: that
+changes the walls' configuration, which the check notes until it is written again.
 
 ```console
 $ four-loops page
@@ -236,5 +270,5 @@ Commit that file with the code.
 ## See also
 
 - [The walls between concepts](../reference/walls.md): which imports are read, and which are not.
-- [How the parts work together](../explanation/how-the-parts-work-together.md): why reactions have a
+- [How the parts work together](../why/how-the-parts-work-together.md): why reactions have a
   folder of their own.
