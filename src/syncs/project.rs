@@ -59,6 +59,9 @@ pub struct Project {
     pub settings: Settings,
     /// Sorted by folder.
     pub concepts: Vec<Found>,
+    /// The claims that several concepts keep together, which may open those of each, as proposed; none in a project
+    /// without walls, which names no folder for them.
+    pub ties: Option<claim::Item>,
     /// What the owner accepted and no concept bears the name of any more, sorted by record.
     pub gone: Vec<Gone>,
     /// By id, answered or not; an error in one line for a file that does not read.
@@ -147,7 +150,11 @@ impl Found {
             folder,
             entry: entry(&proposed).expect("the folder holds an entry"),
             file: given[concept::FILE].clone(),
-            claims: proposed.remove(claim::FILE).map(|text| claim::Item { path: given[claim::FILE].clone(), text }),
+            claims: proposed.remove(claim::FILE).map(|text| claim::Item {
+                path: given[claim::FILE].clone(),
+                text,
+                opens: BTreeMap::new(),
+            }),
             written: entry(&item.files),
             item,
             accepted: None,
@@ -233,6 +240,23 @@ impl Project {
         let folders = folders.into_iter().filter(|folder| *folder != concepts);
         let mut concepts =
             folders.map(|folder| Found::read(root, folder, &files)).collect::<Result<Vec<Found>, String>>()?;
+        let ties = settings.walls.as_ref().map(|folders| Path::new(&folders.syncs).join(claim::TIES));
+        let ties = ties.map(|file| path::relative(Path::new(""), &file)).filter(|file| root.join(file).is_file());
+        // The claims of a concept are opened by its folder, whose parts begin with a capital: `run` is a word that Alloy
+        // keeps for itself.
+        let capital = |part: &str| {
+            let mut letters = part.chars();
+            let first = letters.next();
+            first.into_iter().flat_map(char::to_uppercase).chain(letters).collect::<String>()
+        };
+        let opened = concepts.iter().filter_map(|found| {
+            let folder = path::relative(Path::new(&settings.concepts), Path::new(&found.folder)).replace('-', "_");
+            Some((folder.split('/').map(capital).collect::<Vec<_>>().join("/"), found.claims.as_ref()?.text.clone()))
+        });
+        let ties = match ties {
+            Some(path) => Some(claim::Item { text: file::read(&root.join(&path))?, path, opens: opened.collect() }),
+            None => None,
+        };
         let mut records = kept(root, acceptance::FOLDER, Acceptance::read)?;
         for found in &mut concepts {
             found.accepted = records.get(&acceptance::key(&found.name)).cloned();
@@ -256,7 +280,7 @@ impl Project {
                 "it may be a copy, since its name is no id: `four-loops question withdraw {withdraw}` removes it"
             ));
         }
-        Ok(Project { root: root.to_owned(), settings, concepts, gone: gone.collect(), questions })
+        Ok(Project { root: root.to_owned(), settings, concepts, ties, gone: gone.collect(), questions })
     }
 
     /// The concept in this folder, else the one of this name, else the one in a folder whose path ends with this

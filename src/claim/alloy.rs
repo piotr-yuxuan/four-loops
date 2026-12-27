@@ -18,6 +18,7 @@ use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 
+use super::Item;
 use super::counterexample::Case;
 use super::description::Description;
 use super::settings::Settings;
@@ -313,10 +314,13 @@ impl Runner {
         }
     }
 
-    /// Parses a text of claims, in place of the former, and describes it.
-    pub fn load(&mut self, text: &str) -> Result<Description, Failure> {
-        let line = text.replace('\\', "\\\\").replace('\n', "\\n").replace('\r', "\\r").replace('\t', "\\t");
-        self.request(&["load", &line])
+    /// Parses the claims of an item, in place of the former, with the texts that they may open, and describes them.
+    pub fn load(&mut self, item: &Item) -> Result<Description, Failure> {
+        let line =
+            |text: &String| text.replace('\\', "\\\\").replace('\n', "\\n").replace('\r', "\\r").replace('\t', "\\t");
+        let opened = item.opens.iter().flat_map(|(name, text)| [name.clone(), line(text)]);
+        let words: Vec<String> = ["load".into(), line(&item.text)].into_iter().chain(opened).collect();
+        self.request(&words.iter().map(String::as_str).collect::<Vec<_>>())
     }
 
     /// Sets the expressions whose values are given for every instance that [`Runner::run`] finds.

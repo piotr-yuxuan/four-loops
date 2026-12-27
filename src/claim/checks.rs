@@ -24,6 +24,7 @@ use std::fmt::Write;
 
 use serde::{Deserialize, Serialize};
 
+use super::Item;
 use super::alloy::{Failure, Formula, Runner, Setup, Solution};
 use super::counterexample;
 use super::description::{Assertion, Description, Warning};
@@ -205,8 +206,7 @@ pub fn alike(pairs: &BTreeSet<(usize, usize)>, values: &[String]) -> BTreeSet<(u
 /// What a run of the checks needs from its caller.
 pub struct Context<'a> {
     pub setup: &'a Setup,
-    /// What the file says.
-    pub text: &'a str,
+    pub item: &'a Item,
     pub description: &'a Description,
 }
 
@@ -315,7 +315,7 @@ impl<'a> Checks<'a> {
             return Err(Failure::Stopped(reason.into()));
         }
         *self.runner = Runner::start(self.context.setup)?;
-        self.runner.load(self.context.text)?;
+        self.runner.load(self.context.item)?;
         self.load_probes()
     }
 
@@ -354,6 +354,15 @@ impl<'a> Checks<'a> {
     /// the scope gives. When there is none, the facts that conflict.
     fn consistent(&mut self) -> Result<(), Failure> {
         let found = self.confirmed(Kind::Consistent, Formula::Expression("some univ or no univ"))?;
+        // The facts of what is opened hold throughout, as the declarations do, and are not named.
+        let (every, without) = if self.context.item.opens.is_empty() {
+            ("every fact", "; the declarations alone allow none")
+        } else {
+            (
+                "every fact of this file and of those that it opens",
+                "; the declarations allow none, or a fact of what it opens",
+            )
+        };
         let mut conflicts = Vec::new();
         let detail = match found {
             Some(true) => String::new(),
@@ -365,11 +374,11 @@ impl<'a> Checks<'a> {
                 self.report.cut_short = conflict.as_ref().is_none_or(|conflict| conflict.cut_short);
                 let why = match &conflict {
                     None => "; which facts conflict was not found in time",
-                    Some(conflict) if conflict.facts.is_empty() => "; the declarations alone allow none",
+                    Some(conflict) if conflict.facts.is_empty() => without,
                     Some(_) => "",
                 };
                 conflicts = conflict.map(|conflict| conflict.facts).unwrap_or_default();
-                format!("no instance satisfies every fact up to scope {}{why}", self.reached())
+                format!("no instance satisfies {every} up to scope {}{why}", self.reached())
             }
         };
         self.verdict(Kind::Consistent, "the claims", Outcome::confirmed(found), detail).conflicts = conflicts;
@@ -526,7 +535,7 @@ impl<'a> Checks<'a> {
             let stated =
                 description.assertions.iter().find(|a| command.check && command.names.as_ref() == Some(&a.name));
             let line = stated.map_or(command.line, |assertion| assertion.line);
-            let sentence = sentence::above(self.context.text, line);
+            let sentence = sentence::above(&self.context.item.text, line);
             let claim = |counterexample| Some(Claim { check: command.check, sentence, counterexample });
             *self.report.runs.entry(Kind::Asserted.word().to_owned()).or_default() += 1;
             let answer = self.runner.command(index);
@@ -543,7 +552,8 @@ impl<'a> Checks<'a> {
             let scope = &command.scope;
             let (detail, counterexample) = match (answer.found, wanted, command.check) {
                 (true, false, _) => {
-                    (String::new(), answer.case.map(|case| counterexample::lines(&case, &description.sigs)))
+                    let shown = || description.sigs.iter().chain(&description.opened);
+                    (String::new(), answer.case.map(|case| counterexample::lines(&case, shown())))
                 }
                 (false, true, false) => (format!("nothing satisfies it at its scope, `{scope}`"), None),
                 (false, true, true) => {

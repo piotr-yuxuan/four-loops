@@ -78,7 +78,7 @@ as above: the system blocks an unsigned program that a browser has downloaded. T
 
 ## Give it Alloy, if you will state claims
 
-four-loops asks Alloy about the claims of a concept, and needs Java for nothing else. The words, the page, the walls and the hook
+four-loops asks Alloy about the claims of a project, and needs Java for nothing else. The words, the page, the walls and the hook
 do without. If they are all that you want, go on to [see that it works](#see-that-it-works).
 
 1. Have a JDK of version 17 or later. If `java -version` does not name one, install it, for instance with `sudo apt install

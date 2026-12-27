@@ -169,6 +169,23 @@ fn a_second_check_of_the_same_claim_adds_no_line() {
     assert_eq!(project.whats(), [&mended[..], &["claim broken"]].concat());
 }
 
+/// A claim that several concepts keep is of none of them, and not the claim of the same name of one.
+#[test]
+fn a_break_across_concepts_is_recorded_without_a_concept() {
+    common::alloy();
+    let project = project();
+    project.write("src/shelf/CONCEPT.als", HOLDS);
+    project.write("src/syncs/TIES.als", BREAKS);
+    let checked = project.run(&["check"], "").lines(1);
+    let case = checked.iter().skip_while(|line| !line.contains("OneShelf breaks")).skip(1);
+    let case: Vec<&str> = case.map_while(|line| line.strip_prefix("  ")).collect();
+    let broken = json!({ "what": "claim broken", "name": "OneShelf", "said": case.split_last().unwrap().1.join("\n") });
+    assert_eq!(lines(&project), std::slice::from_ref(&broken));
+    project.write("src/syncs/TIES.als", HOLDS);
+    project.run(&["check"], "");
+    assert_eq!(lines(&project), [broken, json!({ "what": "claim holds", "name": "OneShelf" })]);
+}
+
 /// The journal calls every check without a name the same: one that holds does not say that another holds again.
 #[test]
 fn a_check_without_a_name_that_breaks_is_recorded_beside_one_that_holds() {
