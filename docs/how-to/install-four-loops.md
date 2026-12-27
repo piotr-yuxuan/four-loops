@@ -81,9 +81,9 @@ as above: the system blocks an unsigned program that a browser has downloaded. T
 four-loops asks Alloy about the claims of a project, and needs Java for nothing else. The words, the page, the walls and the hook
 do without. If they are all that you want, go on to [see that it works](#see-that-it-works).
 
-1. Have a JDK of version 17 or later. If `java -version` does not name one, install it, for instance with `sudo apt install
+1. Have a JDK of version 17 or later. If `javac -version` does not name one, install it, for instance with `sudo apt install
    openjdk-21-jdk-headless` on Ubuntu, `sudo apt install openjdk-17-jdk-headless` on Debian 12, or `brew install --cask temurin`
-   on macOS.
+   on macOS. Java alone, without `javac`, does not do.
 
 2. Fetch Alloy 6.2, of 21 MB, to the place where four-loops looks for it:
 
@@ -94,7 +94,7 @@ do without. If they are all that you want, go on to [see that it works](#see-tha
 3. Link your JDK beside it:
 
    ```sh
-   ln -sfn "$(java -XshowSettings:properties -version 2>&1 | sed -n 's/^ *java.home = //p')" ~/.local/share/four-loops/jdk
+   ln -sfn "$(javac -J-XshowSettings:properties -version 2>&1 | sed -n 's/^ *java.home = //p')" ~/.local/share/four-loops/jdk
    ```
 
 To be sure of the file that the second step fetched, compare its digest, which `sha256sum` gives on Linux and `shasum -a 256` on
@@ -154,6 +154,6 @@ clone, run `git pull`, then `make install`. Then [update what `init` gave](updat
 To remove it, delete the program, and the two folders that hold Alloy and the verdicts:
 
 ```sh
-rm ~/.local/bin/four-loops
+rm "$(command -v four-loops)"
 rm -rf ~/.local/share/four-loops ~/.cache/four-loops
 ```

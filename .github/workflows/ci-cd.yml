@@ -21,7 +21,10 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
+  # A branch of the repository is checked at its push, a pull request only when it comes from a
+  # fork, so that no branch is checked twice.
   check:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork
     strategy:
       fail-fast: false
       matrix:
@@ -50,6 +53,7 @@ jobs:
           TMPDIR: ${{ runner.temp }}
 
   build:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork
     strategy:
       fail-fast: false
       matrix:
@@ -75,14 +79,17 @@ jobs:
           cp target/${{ matrix.target }}/release/four-loops .
           tar -czf "$ARCHIVE" four-loops LICENSE
       # The archive as a stranger takes it, without Nix: the install guide's own commands give it
-      # Alloy and the runner's JDK, and it checks the claims of a new project.
+      # Alloy and the runner's JDK, and it checks the claims of a new project.  The second check
+      # takes the verdicts of the first, and says that there were some.
       - run: |
           mkdir -p ~/.local/bin
           tar -xzf "$ARCHIVE" -C ~/.local/bin four-loops
           grep -E '^ *(curl .*/alloy6\.jar|ln -sfn) ' docs/how-to/install-four-loops.md | bash -ex
           cd "$(mktemp -d)"
+          unset JAVA_HOME
           ~/.local/bin/four-loops init rust
-          env -u JAVA_HOME ~/.local/bin/four-loops check
+          ~/.local/bin/four-loops check
+          ~/.local/bin/four-loops check | grep '^claims: .* checks passed'
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: ${{ env.ARCHIVE }}

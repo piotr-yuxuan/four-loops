@@ -12,6 +12,7 @@ guide](install-four-loops.md) has everybody fetch the program. You raise the ver
 2. Have cargo write it in `Cargo.lock`, then run the checks:
 
    ```console
+   $ nix develop
    $ cargo update --workspace
    $ make check
    ```
@@ -21,11 +22,13 @@ guide](install-four-loops.md) has everybody fetch the program. You raise the ver
 Once the run has ended, [the releases](https://github.com/piotr-yuxuan/four-loops/releases) show the new version, with a tag of the
 same name on the commit that you pushed. Its notes link to the changes since the release before.
 
-A push that leaves the version as it is releases nothing.
+A version is released once. As long as `main` holds one that has its tag, a push releases nothing. A version that has none yet, since a
+check failed for instance, is released by the next push that passes, whatever that push changes.
 
 ## Publish the first version
 
-GitHub starts no run when a private repository becomes public. So the first release waits for a run that you start by hand:
+GitHub starts no run when a private repository becomes public. So the first release waits for the next push to `main`, or for a run that
+you start by hand:
 
 1. While the repository is still private, push `main`, and wait until the run is green on Linux and on macOS. It publishes nothing.
 2. Make the repository public.
@@ -41,7 +44,7 @@ GitHub starts no run when a private repository becomes public. So the first rele
 
 | Job | What it does | When |
 |---|---|---|
-| `check` | `make check` in `nix develop`, on Linux and on macOS | at each push to any branch, and for a pull request |
+| `check` | `make check` in `nix develop`, on Linux and on macOS | at each push to any branch, and for a pull request from a fork |
 | `build` | the program for Linux and for macOS; each one then follows the install guide, and checks the claims of a new project | likewise |
 | `release` | the release, with both archives, where the version has no tag | on `main` of the public repository, once the others have passed |
 
