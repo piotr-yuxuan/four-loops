@@ -26,8 +26,8 @@ dashes:
 # none, and lies in template/ and .claude/.  build-native-solvers.sh bears none either: its digest names the solver that
 # each machine has built.
 license:
-	@sources=$$(git ls-files '*.rs' '*.java' '*.sh' '*.nix' '*.toml' '*.yml' Makefile ':!template' ':!.claude' \
-		':!.four-loops' ':!docs' ':!trials' ':!tests/fixtures' ':!scripts/build-native-solvers.sh'); \
+	@sources=$$(git ls-files Makefile ':(glob)*.nix' ':(glob)*.rs' ':(glob)*.toml' '.config/*.toml' '.github/*.yml' \
+		'scripts/*.sh' 'src/*.rs' 'src/*.java' 'tests/*.rs' ':!scripts/build-native-solvers.sh'); \
 	[ -n "$$sources" ] || { echo "no source to read"; exit 1; }; \
 	bare=0; for source in $$sources; do \
 		head -n 2 "$$source" | grep -q 'SPDX-License-Identifier: EUPL-1.2$$' || { echo "$$source: no SPDX line"; bare=1; }; \
