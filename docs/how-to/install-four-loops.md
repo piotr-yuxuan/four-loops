@@ -1,94 +1,107 @@
 # Install four-loops
 
-This guide puts `four-loops` on your `PATH`, with the Java and the Alloy that it needs to check
-claims in any folder of your machine. It supposes a clone of this repository.
+One command puts `four-loops` on a machine that runs Linux or macOS. If your project is to [state claims](state-a-claim.md),
+which Alloy checks, two more commands give it Alloy. You need neither Nix nor a clone of the repository.
 
-## If you have the former version
-
-Ask the `four-loops` that you have, if there is one:
-
-```console
-$ four-loops --version
-four-loops 0.1.0
+```mermaid
+flowchart TD
+    machine{"Which machine?"}
+    machine -->|"Linux on x86-64, or macOS on Apple silicon"| binary["Fetch the program"]
+    machine -->|"another processor"| source["Build it with Rust"]
+    binary --> claims{"Will you state claims?"}
+    source --> claims
+    claims -->|"no"| done["Nothing more to install"]
+    claims -->|"yes"| alloy["Give it a JDK and Alloy"]
 ```
 
-If it says 0.1.0, know what you are about to replace. Version 0.2 reads nothing of what 0.1 kept in a project. In each
-project that 0.1 set up, from the moment when 0.2 is installed:
+## Get the program
 
-- **nothing guards the old concepts any more, and nothing says so**: the hook of 0.2 lets an agent change their files,
-  without a word;
-- `four-loops check` ends with `error: no four-loops.toml`, and most of the commands that the project's instructions
-  name are gone.
+On Linux, with an x86-64 processor:
 
-So keep a copy of the old one first:
-
-```console
-$ cp "$(command -v four-loops)" "$(command -v four-loops)-0.1.0"
+```sh
+mkdir -p ~/.local/bin
+curl -fsSL https://github.com/piotr-yuxuan/four-loops/releases/latest/download/four-loops-x86_64-unknown-linux-musl.tar.gz | tar -xz -C ~/.local/bin four-loops
 ```
 
-Install the new one as below. Then, for each of these projects, either bring it over or go back:
+On macOS, with Apple silicon:
 
-- **To bring it over**, run `four-loops init rust` or `four-loops init python` there, and [find its
-  concepts](find-a-projects-concepts.md) again, with the old ones to begin from. The guard holds for each entry, `CONCEPT.md`,
-  as soon as `init` has run; for the old files, never again. `init` adds its page to the project's `AGENTS.md` and takes
-  nothing out: remove by hand what still tells an agent to use the former commands.
-- **To go on with 0.1 until you have the time**, put the copy back, for every project at once. `make install` brings 0.2
-  again on the day when you want it:
+```sh
+mkdir -p ~/.local/bin
+curl -fsSL https://github.com/piotr-yuxuan/four-loops/releases/latest/download/four-loops-aarch64-apple-darwin.tar.gz | tar -xz -C ~/.local/bin four-loops
+```
 
-  ```console
-  $ cp "$(command -v four-loops)-0.1.0" "$(command -v four-loops)"
+The program is one file, `~/.local/bin/four-loops`. Its folder must be on your `PATH`, where Claude Code looks for it too. If your
+shell does not find `four-loops`, add this line to your shell's configuration, then open a new terminal:
+
+```sh
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+On Linux the program is static, so that it does not depend on the C library of your distribution. On macOS, fetch it in a terminal,
+as above: the system blocks an unsigned program that a browser has downloaded. There is no program for Windows.
+
+### Other ways to get it
+
+- **With [`cargo-binstall`](https://github.com/cargo-bins/cargo-binstall)**, which puts the same file in `~/.cargo/bin`:
+
+  ```sh
+  cargo-binstall --git https://github.com/piotr-yuxuan/four-loops four-loops
   ```
 
-## Build and install it
+- **With Rust 1.99 or later, and a C compiler**, on any processor. It builds the last commit of `main`, also into `~/.cargo/bin`:
 
-With [Nix](https://nixos.org), the repository's shell brings Rust, a JDK and Alloy:
+  ```sh
+  cargo install --locked --git https://github.com/piotr-yuxuan/four-loops
+  ```
 
-```console
-$ nix develop
-$ make natives
-$ make install
-...
-linked: /home/me/.local/share/four-loops
-checked without a development shell: claims: 14 of 14 checks passed in 427 ms, minisat with optimised natives, ...
-```
+- **With [Nix](https://nixos.org)**, from a clone. The repository's shell brings Rust, a JDK and Alloy, so that the next section
+  is done for you:
 
-`make natives` may be left out. It builds an optimised solver for Alloy, on Linux, in about a minute,
-once for each machine. With it, a check of small claims, such as those of the example, takes [some tenths of a second
-less](../explanation/alloy-measurements.md#small-claims-22-december-2026), and one of large claims is several times
-faster ([speed up Alloy](speed-up-alloy.md)).
+  ```console
+  $ git clone https://github.com/piotr-yuxuan/four-loops
+  $ cd four-loops
+  $ nix develop
+  $ make natives
+  $ make install
+  ...
+  linked: /home/me/.local/share/four-loops
+  checked without a development shell: claims: 14 of 14 checks passed in 427 ms, minisat with optimised natives, ...
+  ```
 
-`make install` does two things:
+  `make natives` may be left out. It builds an optimised solver for Alloy, on Linux, in about a minute, once for each machine; a
+  check of large claims is then several times faster ([speed up Alloy](speed-up-alloy.md)).
 
-1. It replaces the `four-loops` that is first on your `PATH`, if there is one. Otherwise cargo puts it
-   in `~/.cargo/bin`, which must then be on your `PATH`.
-2. It links Alloy, a JDK and the optimised solver in your data folder, `~/.local/share/four-loops/`,
-   where `four-loops` finds them. The links to Alloy and to the JDK also keep Nix from collecting the two as
-   garbage, and a link beside them, `needed`, does the same for the C library that `four-loops` was built with,
-   without which it would not start. It then checks the claims of a new project, which `four-loops init` makes in a temporary folder, with
-   nothing set in the environment, and fails if that does not pass.
+  `make install` replaces the `four-loops` that is first on your `PATH`, or else puts it in `~/.cargo/bin`. It also links Alloy, a
+  JDK and that solver in `~/.local/share/four-loops/`, where Nix does not collect them as garbage, then checks the claims of a new
+  project. If you gave four-loops its Alloy by the next section, remove that folder first: Nix does not replace what it did not
+  link.
 
-Where the solver is not built, it says so, and Alloy runs with its own: run `make natives`, then
-`make install` again.
+## Give it Alloy, if you will state claims
 
-Without Nix, you need Rust, a C compiler for tree-sitter, and the same `make install`. It then links
-nothing and says so, and the next section is yours to do. With Nix, go on to [see that it
-works](#see-that-it-works).
+four-loops asks Alloy about the claims of a concept, and needs Java for nothing else. The words, the page, the walls and the hook
+do without. If they are all that you want, go on to [see that it works](#see-that-it-works).
 
-## Without Nix, tell it where Alloy is
+1. Have a JDK of version 17 or later. If `java -version` does not name one, install it, for instance with `sudo apt install
+   openjdk-21-jdk-headless` on Ubuntu, `sudo apt install openjdk-17-jdk-headless` on Debian 12, or `brew install --cask temurin`
+   on macOS.
 
-`four-loops check` asks Alloy about the concepts that have claims. Nothing else needs Java or Alloy. Set two
-variables, in your shell's configuration or in your project's own development shell:
+2. Fetch Alloy 6.2, of 21 MB, to the place where four-loops looks for it:
 
-```bash
-export FOUR_LOOPS_ALLOY_JAR=/path/to/alloy6.jar
-export JAVA_HOME=/path/to/a/jdk
-```
+   ```sh
+   curl -fsSL --create-dirs -o ~/.local/share/four-loops/alloy/share/alloy/alloy6.jar https://github.com/AlloyTools/org.alloytools.alloy/releases/download/v6.2.0/org.alloytools.alloy.dist.jar
+   ```
 
-The jar is that of Alloy 6.2, from [its
-releases](https://github.com/AlloyTools/org.alloytools.alloy/releases) or from nixpkgs' `alloy6`.
-The JDK is version 17 or later, and must have `javac`. A variable comes before the link that `make
-install` made, so with Nix these two serve to try another Alloy or another JDK.
-[Environment](../reference/environment.md) lists every variable.
+3. Link your JDK beside it:
+
+   ```sh
+   ln -sfn "$(java -XshowSettings:properties -version 2>&1 | sed -n 's/^ *java.home = //p')" ~/.local/share/four-loops/jdk
+   ```
+
+To be sure of the file that the second step fetched, compare its digest, which `sha256sum` gives on Linux and `shasum -a 256` on
+macOS, with `6b8c1cb5bc93bedfc7c61435c4e1ab6e688a242dc702a394628d9a9801edb78d`.
+
+A variable comes before these two places: where `JAVA_HOME` is set, it must name a JDK of version 17 or later, and the third step
+may be left out. [Environment](../reference/environment.md) lists every variable, among them the one that names another Alloy.
 
 ## See that it works
 
@@ -97,9 +110,19 @@ $ four-loops --version
 four-loops 0.2.0
 ```
 
-Then give it a project, as below: a new one comes with an example concept, whose claims the first `four-loops check`
-runs. If a check says `undecided`, because the jar or a JDK is missing, run `make install` again or, without Nix, set the
-variable that it names where you run the check.
+If you gave it Alloy, have it check the example of a new project, in a folder of its own:
+
+```console
+$ cd "$(mktemp -d)"
+$ four-loops init rust
+$ four-loops check
+...
+claims: 14 of 14 checks passed in ...
+...
+```
+
+If the last command says that the claims are `undecided`, it names what it did not find, the jar of Alloy or a JDK. Where it
+suggests `make install`, which is for a clone, do the step above that gives it.
 
 ## Next, give it a project
 
@@ -121,5 +144,16 @@ left for you to do. [The template](../reference/template.md) lists the files, am
 Then start Claude Code in that folder and ask for the skill `concept-design`, which leads you to [the project's own
 concepts](find-a-projects-concepts.md).
 
-After each update of your clone, run `make install` again, then [update what `init` gave](update-what-init-gave.md) each
-project.
+If you want the project's words and nothing else of four-loops, [take the words alone](take-the-words-alone.md) instead.
+
+## Update it, or remove it
+
+To update it, run again the command by which you got the program; in a
+clone, run `git pull`, then `make install`. Then [update what `init` gave](update-what-init-gave.md) each project.
+
+To remove it, delete the program, and the two folders that hold Alloy and the verdicts:
+
+```sh
+rm ~/.local/bin/four-loops
+rm -rf ~/.local/share/four-loops ~/.cache/four-loops
+```

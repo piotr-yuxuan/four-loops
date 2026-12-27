@@ -115,13 +115,11 @@ fn an_existing_project_in_rust_runs_as_written() {
     follow(include_str!("../docs/tutorials/an-existing-project-in-rust.md"));
 }
 
-/// It is how the reader of the install guide tells this build from the one that it replaces.
+/// By it the reader of the install guide sees that the program runs, and a new version is written there too.
 #[test]
 fn the_install_guide_shows_the_version_of_this_build() {
     let shown = format!("$ four-loops --version\n{}", Project::new().ok(&["--version"]));
-    // Above that heading, the guide shows the version that this one replaces.
-    let (_, after) = include_str!("../docs/how-to/install-four-loops.md").split_once("## See that it works").unwrap();
-    assert!(after.contains(&shown), "{shown}");
+    assert!(include_str!("../docs/how-to/install-four-loops.md").contains(&shown), "{shown}");
 }
 
 #[test]

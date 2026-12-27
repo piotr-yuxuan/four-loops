@@ -15,7 +15,7 @@
 # against Nix's collection of garbage: without its C library the binary does not start. It ends by
 # checking the claims of a new project, as `four-loops init` gives it, with the installed binary, in
 # an environment that names no Alloy, and fails when that does not pass. Without nix it links
-# nothing, says so, and succeeds: the binary works, and the variables can still name an Alloy.
+# nothing, says so, and succeeds: the binary works, and the install guide gives it an Alloy.
 set -euo pipefail
 
 if [[ $# -ne 1 ]]; then
@@ -31,8 +31,8 @@ base="${XDG_DATA_HOME:-}"
 data="$base/four-loops"
 
 if ! command -v nix >/dev/null; then
-  echo "nix is missing, so Alloy is not linked: to check claims, name an Alloy 6.2 jar in" \
-    "FOUR_LOOPS_ALLOY_JAR and a JDK in JAVA_HOME (docs/reference/environment.md)"
+  echo "nix is missing, so Alloy is not linked: to check claims, give it to four-loops by the two" \
+    "commands of docs/how-to/install-four-loops.md"
   exit 0
 fi
 
