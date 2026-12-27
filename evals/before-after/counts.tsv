@@ -1,0 +1,34 @@
+what	before	after	a day later	command or program
+files of Rust, src/	16	37	43	counts.py
+lines of Rust, src/	5970	7953	11206	wc -l
+files of Rust, tests/	15	16	18	counts.py
+lines of Rust, tests/	5330	6857	8624	wc -l
+lines of code, src/ without workaround.rs	3562	4664	7749	make size (tokei)
+lines of code, workaround.rs	740	873	353	make size (tokei)
+lines of code, src/	4302	5537	8102	make size (tokei), the two added
+lines of code, tests/	4260	5513	7170	make size (tokei)
+lines of the entries and their claims, src/**/CONCEPT.*	0	906	1650	wc -l
+words of comments, src/	16451	22336	29111	counts.py
+words of comments, tests/	9592	11949	12849	counts.py
+types, src/	50	82	122	counts.py
+functions with a body, src/	240	445	706	counts.py
+functions that a trait only declares, src/	0	17	42	counts.py
+lines of the longest function, src/	116: write/reach paths	43: format marks	79: answer/deciding clauses	counts.py
+lines of a function, median and 90th percentile, src/	11, 30	8, 20	7, 18	counts.py
+functions over 60 lines, src/	7	0	1	counts.py
+functions scored	234	436	696	cargo clippy, cognitive_complexity forced on, threshold 0
+closures scored, each apart from its function	690	761	1179	cargo clippy, cognitive_complexity forced on, threshold 0
+functions and closures with a complexity over 10	0	0	0	cargo clippy, cognitive_complexity forced on, threshold 0
+complexity of a function, median and 90th percentile	1, 5	1, 4	1, 4	cargo clippy, cognitive_complexity forced on, threshold 0
+highest complexity of a function	9 src/graph.rs:113 of	7 src/write/graph.rs:80 order	7 src/write/queries.rs:387 join	cargo clippy, cognitive_complexity forced on, threshold 0
+modules, src/ (a file each)	16	37	43	counts.py
+imports between modules, exported names followed	68	167	204	counts.py
+cycles of modules, exported names followed	1; 14: answer, catalog, command, describe, dialect, edge, graph, lineage, main, relation, request, script, workaround, write	2; 5: answer, answer::edge, answer::reach, answer::routes, engine::workaround; 2: engine::naming, engine::sql	4; 5: engine::grammar, engine::query, engine::sql, engine::words, engine::workaround; 3: answer::deciding, answer::uses, answer::ways; 2: write, write::reading; 2: format, names	counts.py
+imports between modules, as written	69	155	183	counts.py
+cycles of modules, as written	1; 16: answer, catalog, command, describe, dialect, edge, graph, lineage, main, relation, request, script, workaround, write, write::naming, write::reach	3; 5: answer, answer::edge, answer::reach, answer::routes, engine::workaround; 5: write, write::graph, write::location, write::reading, write::script; 2: engine::naming, engine::sql	4; 6: write, write::graph, write::location, write::queries, write::reading, write::script; 5: engine::grammar, engine::query, engine::sql, engine::words, engine::workaround; 4: answer, answer::deciding, answer::uses, answer::ways; 2: format, names	counts.py
+imports between the folders and files at the top of src/	65	44	57	counts.py
+cycles of these folders and files	1; 14: answer, catalog, command, describe, dialect, edge, graph, lineage, main, relation, request, script, workaround, write	1; 2: answer, engine	1; 2: format, names	counts.py
+cycles of these folders and files, without main.rs	2; 7: answer, catalog, dialect, edge, relation, workaround, write; 3: command, graph, lineage	1; 2: answer, engine	1; 2: format, names	counts.py
+tests passed	507	591	861	cargo test --locked --no-fail-fast
+tests failed	1	0	0	cargo test --locked --no-fail-fast
+tests ignored	55	66	42	cargo test --locked --no-fail-fast

@@ -1,0 +1,407 @@
+# The faults of static-sql-lineage at 600a372, each a case that runs on a build: `args` its command line,
+# `files` what stands in its folder, `stdin` what it is sent, `runs` how often (20 unless said).
+# A right answer ends with `status` (0 unless said), holds each text of `holds` and none of `lacks`.
+# Above each case, why that answer is right.
+#
+# The command line changed on 27 December, in version 0.1.27: `later` holds what differs from then on.  A
+# step is named after its relation, not after its write; `--fail-on-refusal` is gone, so that a refusal
+# is told and does not change the status.
+
+# t.id is raw_orders.id, passed as it is by orders, paid and final; and README.md promises the same
+# output for the same input.
+[[case]]
+fault = "1a same command, other answers"
+case = "uses of a step's column, steps that take *"
+runs = 200
+args = ["uses", "--json", "--dialect", "snowflake", "usual.sql:2:1/orders.id", "usual.sql"]
+later.args = ["uses", "--json", "--dialect", "snowflake", "t/orders.id", "usual.sql"]
+holds = ['{"child":{"column":"id","relation":"t"},"depth":1,"kind":"copy","parent":{"column":"id","relation":"raw_orders"}']
+files."usual.sql" = '''
+create table raw_orders (id int, status varchar, amount int);
+create view t as
+with orders as (select * from raw_orders),
+     paid   as (select * from orders where status = 'paid'),
+     final  as (select * from paid)
+select id, amount from final;
+'''
+
+# The same view, with the steps that the value goes through: orders, paid and final, 0 to 2.
+[[case]]
+fault = "1a same command, other answers"
+case = "the steps of an edge, in a request, steps that take *"
+runs = 200
+args = ["-"]
+stdin = '''{"protocol": 1, "dialect": "snowflake", "catalog": [{"relation": "raw_orders", "columns": ["id", "status", "amount"]}], "writes": [{"id": "w", "target": "t", "sql": "with orders as (select * from raw_orders), paid as (select * from orders where status = 'paid'), final as (select * from paid) select id, amount from final"}]}'''
+holds = ['"kind":"copy","paths":[[{"step":0,"column":"id","kind":"copy"},{"step":1,"column":"id","kind":"copy"},{"step":2,"column":"id","kind":"copy"}]]']
+lacks = ['"paths":null']
+
+# The same view with its columns named.
+[[case]]
+fault = "1a same command, other answers"
+case = "control: uses, the columns written out"
+runs = 200
+args = ["uses", "--json", "--dialect", "snowflake", "usual.sql:2:1/orders.id", "usual.sql"]
+later.args = ["uses", "--json", "--dialect", "snowflake", "t/orders.id", "usual.sql"]
+holds = ['{"child":{"column":"id","relation":"t"},"depth":1,"kind":"copy","parent":{"column":"id","relation":"raw_orders"}']
+files."usual.sql" = '''
+create table raw_orders (id int, status varchar, amount int);
+create view t as
+with orders as (select id, status, amount from raw_orders),
+     paid   as (select id, status, amount from orders where status = 'paid'),
+     final  as (select id, status, amount from paid)
+select id, amount from final;
+'''
+
+# m.a is c.a, which is u.a; the join only decides the rows.
+[[case]]
+fault = "1b step within a step, join with using"
+case = "trace, the step inside"
+args = ["trace", "--json", "--dialect", "duckdb", "t.a", "inner.sql"]
+holds = [
+    '{"child":{"column":"a","relation":"t"},"depth":1,"kind":"copy","parent":{"column":"a","relation":"u"}',
+    '"gaps":[]',
+]
+files."inner.sql" = '''
+create table u (k int, a int);
+create table v (k int, b int);
+create view t as
+with m as (with c as (select k, a from u) select k, a from c join v using (k))
+select k, a from m;
+'''
+
+# The same query, its two steps in one WITH.
+[[case]]
+fault = "1b step within a step, join with using"
+case = "control: trace, the steps side by side"
+args = ["trace", "--json", "--dialect", "duckdb", "t.a", "beside.sql"]
+holds = [
+    '{"child":{"column":"a","relation":"t"},"depth":1,"kind":"copy","parent":{"column":"a","relation":"u"}',
+    '"gaps":[]',
+]
+files."beside.sql" = '''
+create table u (k int, a int);
+create table v (k int, b int);
+create view t as
+with c as (select k, a from u), m as (select k, a from c join v using (k))
+select k, a from m;
+'''
+
+# The inner c hides the outer one, so that nothing reads s.
+[[case]]
+fault = "1c two steps of one name"
+case = "trace, the inner step hides the outer"
+args = ["trace", "--json", "--dialect", "duckdb", "t.a", "one.sql"]
+holds = ['{"child":{"column":"a","relation":"t"},"depth":1,"kind":"copy","parent":{"column":"a","relation":"u"}']
+lacks = ['"relation":"s"']
+files."one.sql" = '''
+create table s (a int, b int);
+create table u (a int);
+create view t as with c as (select a from s where b > 0) select a from (with c as (select a from u) select a from c) d;
+'''
+
+# The same query, the inner step renamed.
+[[case]]
+fault = "1c two steps of one name"
+case = "control: trace, two names"
+args = ["trace", "--json", "--dialect", "duckdb", "t.a", "two.sql"]
+holds = ['{"child":{"column":"a","relation":"t"},"depth":1,"kind":"copy","parent":{"column":"a","relation":"u"}']
+lacks = ['"relation":"s"']
+files."two.sql" = '''
+create table s (a int, b int);
+create table u (a int);
+create view t as with c as (select a from s where b > 0) select a from (with e as (select a from u) select a from e) d;
+'''
+
+# README.md and docs/protocol.md count ALTER VIEW as a write with AS alone: nothing here is refused.
+[[case]]
+fault = "2 a line that writes nothing"
+case = "set secure"
+args = ["lineage", "--json", "--dialect", "snowflake", "--fail-on-refusal", "views.sql"]
+later.args = ["lineage", "--json", "--dialect", "snowflake", "views.sql"]
+holds = [
+    '{"child":{"column":"a","relation":"v"},"depth":1,"kind":"copy","parent":{"column":"a","relation":"s"}',
+    '"refusals":[]',
+]
+files."views.sql" = '''
+create table s (a int);
+create view v as select a from s;
+alter view v set secure;
+'''
+
+# README.md and docs/protocol.md count ALTER VIEW as a write with AS alone: nothing here is refused.
+[[case]]
+fault = "2 a line that writes nothing"
+case = "set comment"
+args = ["lineage", "--json", "--dialect", "snowflake", "--fail-on-refusal", "views.sql"]
+later.args = ["lineage", "--json", "--dialect", "snowflake", "views.sql"]
+holds = [
+    '{"child":{"column":"a","relation":"v"},"depth":1,"kind":"copy","parent":{"column":"a","relation":"s"}',
+    '"refusals":[]',
+]
+files."views.sql" = '''
+create table s (a int);
+create view v as select a from s;
+alter view v set comment = 'x';
+'''
+
+# README.md and docs/protocol.md count ALTER VIEW as a write with AS alone: nothing here is refused.
+[[case]]
+fault = "2 a line that writes nothing"
+case = "set tag"
+args = ["lineage", "--json", "--dialect", "snowflake", "--fail-on-refusal", "views.sql"]
+later.args = ["lineage", "--json", "--dialect", "snowflake", "views.sql"]
+holds = [
+    '{"child":{"column":"a","relation":"v"},"depth":1,"kind":"copy","parent":{"column":"a","relation":"s"}',
+    '"refusals":[]',
+]
+files."views.sql" = '''
+create table s (a int);
+create view v as select a from s;
+alter view v set tag cost = 'x';
+'''
+
+# README.md and docs/protocol.md count ALTER VIEW as a write with AS alone: nothing here is refused.
+[[case]]
+fault = "2 a line that writes nothing"
+case = "masking policy"
+args = ["lineage", "--json", "--dialect", "snowflake", "--fail-on-refusal", "views.sql"]
+later.args = ["lineage", "--json", "--dialect", "snowflake", "views.sql"]
+holds = [
+    '{"child":{"column":"a","relation":"v"},"depth":1,"kind":"copy","parent":{"column":"a","relation":"s"}',
+    '"refusals":[]',
+]
+files."views.sql" = '''
+create table s (a int);
+create view v as select a from s;
+alter view v modify column a set masking policy p;
+'''
+
+# README.md and docs/protocol.md count ALTER VIEW as a write with AS alone: nothing here is refused.
+[[case]]
+fault = "2 a line that writes nothing"
+case = "set tags, Databricks"
+args = ["lineage", "--json", "--dialect", "databricks", "--fail-on-refusal", "views.sql"]
+later.args = ["lineage", "--json", "--dialect", "databricks", "views.sql"]
+holds = [
+    '{"child":{"column":"a","relation":"v"},"depth":1,"kind":"copy","parent":{"column":"a","relation":"s"}',
+    '"refusals":[]',
+]
+files."views.sql" = '''
+create table s (a int);
+create view v as select a from s;
+alter view v set tags ('cost' = 'x');
+'''
+
+# README.md and docs/protocol.md count ALTER VIEW as a write with AS alone: nothing here is refused.
+[[case]]
+fault = "2 a line that writes nothing"
+case = "control: rename"
+args = ["lineage", "--json", "--dialect", "snowflake", "--fail-on-refusal", "views.sql"]
+later.args = ["lineage", "--json", "--dialect", "snowflake", "views.sql"]
+holds = [
+    '{"child":{"column":"a","relation":"v"},"depth":1,"kind":"copy","parent":{"column":"a","relation":"s"}',
+    '"refusals":[]',
+]
+files."views.sql" = '''
+create table s (a int);
+create view v as select a from s;
+alter view v rename to w;
+'''
+
+# A write that does not parse has to be told, and to fail the check where there is one.
+[[case]]
+fault = "2 a line that writes nothing"
+case = "control: alter view ... as, broken"
+args = ["lineage", "--json", "--dialect", "snowflake", "--fail-on-refusal", "views.sql"]
+status = 1
+later.args = ["lineage", "--json", "--dialect", "snowflake", "views.sql"]
+later.status = 0
+holds = ['"place":"views.sql:3:1"']
+lacks = ['"refusals":[]']
+files."views.sql" = '''
+create table s (a int);
+create view v as select a from s;
+alter view v as select from where;
+'''
+
+# A comment changes nothing of what a view reads: s.a and u.a reach t.a, copied.
+[[case]]
+fault = "3 a comment decides whether a view is read"
+case = "/*+ x */ in a request, snowflake"
+args = ["-"]
+stdin = '{"protocol": 1, "dialect": "snowflake", "catalog": [{"relation": "s", "columns": ["a"]}, {"relation": "u", "columns": ["a"]}], "writes": [{"id": "w", "target": "t", "sql": "create view t as /*+ x */ (select a from s) union all (select a from u)"}]}'
+holds = [
+    '"refusal":null',
+    '{"parent":{"relation":"s","column":"a"},"child":{"relation":"t","column":"a"},"kind":"copy"',
+    '{"parent":{"relation":"u","column":"a"},"child":{"relation":"t","column":"a"},"kind":"copy"',
+]
+
+# A comment changes nothing of what a view reads: s.a and u.a reach t.a, copied.
+[[case]]
+fault = "3 a comment decides whether a view is read"
+case = "/*+ x */ in a request, tsql"
+args = ["-"]
+stdin = '{"protocol": 1, "dialect": "tsql", "catalog": [{"relation": "s", "columns": ["a"]}, {"relation": "u", "columns": ["a"]}], "writes": [{"id": "w", "target": "t", "sql": "create view t as /*+ x */ (select a from s) union all (select a from u)"}]}'
+holds = [
+    '"refusal":null',
+    '{"parent":{"relation":"s","column":"a"},"child":{"relation":"t","column":"a"},"kind":"copy"',
+    '{"parent":{"relation":"u","column":"a"},"child":{"relation":"t","column":"a"},"kind":"copy"',
+]
+
+# A comment changes nothing of what a view reads: s.a and u.a reach t.a, copied.
+[[case]]
+fault = "3 a comment decides whether a view is read"
+case = "/*+ x */ in a request, duckdb"
+args = ["-"]
+stdin = '{"protocol": 1, "dialect": "duckdb", "catalog": [{"relation": "s", "columns": ["a"]}, {"relation": "u", "columns": ["a"]}], "writes": [{"id": "w", "target": "t", "sql": "create view t as /*+ x */ (select a from s) union all (select a from u)"}]}'
+holds = [
+    '"refusal":null',
+    '{"parent":{"relation":"s","column":"a"},"child":{"relation":"t","column":"a"},"kind":"copy"',
+    '{"parent":{"relation":"u","column":"a"},"child":{"relation":"t","column":"a"},"kind":"copy"',
+]
+
+# A comment changes nothing of what a view reads: s.a and u.a reach t.a, copied.
+[[case]]
+fault = "3 a comment decides whether a view is read"
+case = "/*+ x */ in a request, postgresql"
+args = ["-"]
+stdin = '{"protocol": 1, "dialect": "postgresql", "catalog": [{"relation": "s", "columns": ["a"]}, {"relation": "u", "columns": ["a"]}], "writes": [{"id": "w", "target": "t", "sql": "create view t as /*+ x */ (select a from s) union all (select a from u)"}]}'
+holds = [
+    '"refusal":null',
+    '{"parent":{"relation":"s","column":"a"},"child":{"relation":"t","column":"a"},"kind":"copy"',
+    '{"parent":{"relation":"u","column":"a"},"child":{"relation":"t","column":"a"},"kind":"copy"',
+]
+
+# A comment changes nothing of what a view reads: s.a and u.a reach t.a, copied.
+[[case]]
+fault = "3 a comment decides whether a view is read"
+case = "/*+ x */ in a request, redshift"
+args = ["-"]
+stdin = '{"protocol": 1, "dialect": "redshift", "catalog": [{"relation": "s", "columns": ["a"]}, {"relation": "u", "columns": ["a"]}], "writes": [{"id": "w", "target": "t", "sql": "create view t as /*+ x */ (select a from s) union all (select a from u)"}]}'
+holds = [
+    '"refusal":null',
+    '{"parent":{"relation":"s","column":"a"},"child":{"relation":"t","column":"a"},"kind":"copy"',
+    '{"parent":{"relation":"u","column":"a"},"child":{"relation":"t","column":"a"},"kind":"copy"',
+]
+
+# A comment changes nothing of what a view reads: s.a and u.a reach t.a, copied.
+[[case]]
+fault = "3 a comment decides whether a view is read"
+case = "/*+ x */ in a request, databricks"
+args = ["-"]
+stdin = '{"protocol": 1, "dialect": "databricks", "catalog": [{"relation": "s", "columns": ["a"]}, {"relation": "u", "columns": ["a"]}], "writes": [{"id": "w", "target": "t", "sql": "create view t as /*+ x */ (select a from s) union all (select a from u)"}]}'
+holds = [
+    '"refusal":null',
+    '{"parent":{"relation":"s","column":"a"},"child":{"relation":"t","column":"a"},"kind":"copy"',
+    '{"parent":{"relation":"u","column":"a"},"child":{"relation":"t","column":"a"},"kind":"copy"',
+]
+
+# A comment changes nothing of what a view reads: s.a and u.a reach t.a, copied.
+[[case]]
+fault = "3 a comment decides whether a view is read"
+case = "/*+++ orders +++*/ in a request, snowflake"
+args = ["-"]
+stdin = '{"protocol": 1, "dialect": "snowflake", "catalog": [{"relation": "s", "columns": ["a"]}, {"relation": "u", "columns": ["a"]}], "writes": [{"id": "w", "target": "t", "sql": "create view t as /*+++ orders +++*/ (select a from s) union all (select a from u)"}]}'
+holds = [
+    '"refusal":null',
+    '{"parent":{"relation":"s","column":"a"},"child":{"relation":"t","column":"a"},"kind":"copy"',
+    '{"parent":{"relation":"u","column":"a"},"child":{"relation":"t","column":"a"},"kind":"copy"',
+]
+
+# A comment changes nothing of what a view reads: s.a and u.a reach t.a, copied.
+[[case]]
+fault = "3 a comment decides whether a view is read"
+case = "a banner before create, with tag, in a request, snowflake"
+args = ["-"]
+stdin = '''{"protocol": 1, "dialect": "snowflake", "catalog": [{"relation": "s", "columns": ["a"]}, {"relation": "u", "columns": ["a"]}], "writes": [{"id": "w", "target": "t", "sql": "/*+++ orders +++*/ create view t with tag (cost = 'x') as select a from s union all select a from u"}]}'''
+holds = [
+    '"refusal":null',
+    '{"parent":{"relation":"s","column":"a"},"child":{"relation":"t","column":"a"},"kind":"copy"',
+    '{"parent":{"relation":"u","column":"a"},"child":{"relation":"t","column":"a"},"kind":"copy"',
+]
+
+# A comment changes nothing of what a view reads: s.a and u.a reach t.a, copied.
+[[case]]
+fault = "3 a comment decides whether a view is read"
+case = "control: /* x */ in a request, snowflake"
+args = ["-"]
+stdin = '{"protocol": 1, "dialect": "snowflake", "catalog": [{"relation": "s", "columns": ["a"]}, {"relation": "u", "columns": ["a"]}], "writes": [{"id": "w", "target": "t", "sql": "create view t as /* x */ (select a from s) union all (select a from u)"}]}'
+holds = [
+    '"refusal":null',
+    '{"parent":{"relation":"s","column":"a"},"child":{"relation":"t","column":"a"},"kind":"copy"',
+    '{"parent":{"relation":"u","column":"a"},"child":{"relation":"t","column":"a"},"kind":"copy"',
+]
+
+# A comment changes nothing of what a view reads: s.a and u.a reach t.a, copied.
+[[case]]
+fault = "3 a comment decides whether a view is read"
+case = "control: /*+ x */ from a file, snowflake"
+args = ["lineage", "--json", "--dialect", "snowflake", "view.sql"]
+holds = [
+    '{"child":{"column":"a","relation":"t"},"depth":1,"kind":"copy","parent":{"column":"a","relation":"s"}',
+    '{"child":{"column":"a","relation":"t"},"depth":1,"kind":"copy","parent":{"column":"a","relation":"u"}',
+    '"refusals":[]',
+]
+files."view.sql" = '''
+create table s (a int);
+create table u (a int);
+create view t as /*+ x */ (select a from s) union all (select a from u);
+'''
+
+# Parentheses compute nothing: j is the key, that of both sides of an inner join.
+[[case]]
+fault = "4a a key in parentheses"
+case = "select (k) as j, joined with using"
+args = ["trace", "--json", "--dialect", "duckdb", "t.j", "key.sql"]
+holds = [
+    '{"child":{"column":"j","relation":"t"},"depth":1,"kind":"copy","parent":{"column":"k","relation":"s"}',
+    '{"child":{"column":"j","relation":"t"},"depth":1,"kind":"copy","parent":{"column":"k","relation":"u"}',
+]
+lacks = ['derive']
+files."key.sql" = '''
+create table s (k int, a int);
+create table u (k int, b int);
+create view t as select (k) as j from s join u using (k);
+'''
+
+# Parentheses compute nothing: j is the key, that of both sides of an inner join.
+[[case]]
+fault = "4a a key in parentheses"
+case = "control: select k as j"
+args = ["trace", "--json", "--dialect", "duckdb", "t.j", "key.sql"]
+holds = [
+    '{"child":{"column":"j","relation":"t"},"depth":1,"kind":"copy","parent":{"column":"k","relation":"s"}',
+    '{"child":{"column":"j","relation":"t"},"depth":1,"kind":"copy","parent":{"column":"k","relation":"u"}',
+]
+lacks = ['derive']
+files."key.sql" = '''
+create table s (k int, a int);
+create table u (k int, b int);
+create view t as select k as j from s join u using (k);
+'''
+
+# docs/protocol.md refuses a dialect that is not spelled as the build spells it: the names that the
+# message lists have to be those that a request may give, and not the one that it refuses.
+[[case]]
+fault = "4b the names of the dialects"
+case = "a request for Snowflake"
+args = ["-"]
+status = 2
+stdin = '{"protocol": 1, "dialect": "Snowflake", "catalog": [], "writes": []}'
+holds = [
+    'snowflake',
+    'tsql',
+    'duckdb',
+    'postgresql',
+    'redshift',
+    'databricks',
+]
+lacks = ['[Snowflake', 'Tsql']
+
+# The name as the build spells it.
+[[case]]
+fault = "4b the names of the dialects"
+case = "control: a request for snowflake"
+args = ["-"]
+stdin = '{"protocol": 1, "dialect": "snowflake", "catalog": [], "writes": []}'
+holds = ['"answers":[]']
