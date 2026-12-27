@@ -4,8 +4,12 @@ name = "four-loops"
 version = "0.2.0"
 edition = "2024"
 rust-version = "1.99"
-description = "Keep a project's concepts clean while coding agents write its code"
+description = "Gives coding agents a project's own words, finds the code that strays, and leaves each meaning to its owner"
 license = "EUPL-1.2"
+repository = "https://github.com/piotr-yuxuan/four-loops"
+documentation = "https://github.com/piotr-yuxuan/four-loops/blob/main/docs/index.md"
+keywords = ["agents", "claude-code", "concepts", "architecture", "alloy"]
+categories = ["command-line-utilities", "development-tools"]
 publish = false
 
 [dependencies]
