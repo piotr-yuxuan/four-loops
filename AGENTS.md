@@ -93,15 +93,13 @@ To find code, after the entries and before you add or change a symbol:
 
 To measure, `make measure`: the hook and the check, their time and their memory beside their budgets, on the
 release build. For anything else, `cargo build --release --locked`, then one of these; give the command and its
-result on a dated page of `docs/explanation/`:
+result, with the date, in `docs/why/what-it-brings.md`:
 
 - **hyperfine**, for time.
 - **heaptrack**, for memory: `heaptrack --record-only -o target/heaptrack <command>`, then
   `heaptrack_print target/heaptrack.zst`. Without `--record-only` it opens a window and waits.
   Valgrind's **massif** does the same more slowly:
   `valgrind --tool=massif --massif-out-file=target/massif.out <command>`. Linux only.
-
-After a change of what agents are told, run both programs of `trials/`, whose heads say how, and mark what is new.
 
 To judge the tests of a concept:
 
@@ -204,13 +202,10 @@ template/            what `four-loops init` gives a project, embedded in the bin
                      one without sources. A name ends in `.tmpl`, and `dot-` begins one that begins
                      with a dot, so that no tool here takes the file for its own. The skills and
                      their agents are those of `.claude/`, embedded too
-docs/                tutorials, how-to guides, reference, explanation (Diátaxis), and the
-                     decisions about the tool; `book/` is the design of the three books
+docs/                tutorials, how-to guides, reference and `why/`, the explanation (Diátaxis), and the
+                     decisions about the tool; `book/` makes a book of them, whose first page is README.md
 tests/               integration tests, and as fixtures the claims of a real project and the names that
                      two histories added, each remark on them judged
-trials/              what agents would have been told over a history, `replay.py`, with the entries and the marked
-                     sheets of kb-mcp; what reached them, `reached.py`; and the trials with paid sessions, whose
-                     `README.md` says what each asks, how it is judged and what decides
 scripts/             the build of the optimised native solver, the links to Alloy, a JDK and this
                      solver that `make install` makes beside the binary, and what `make measure` runs
 ```

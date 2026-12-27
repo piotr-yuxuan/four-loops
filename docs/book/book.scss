@@ -1,0 +1,94 @@
+/*-- scss:defaults --*/
+$body-bg: $paper; $body-color: $ink; $link-color: $link; $primary: $accent;
+$headings-color: $strong; $border-color: $rule;
+$font-family-sans-serif: "Literata", Charter, Georgia, serif;
+$font-family-monospace: "JetBrains Mono", ui-monospace, Menlo, "DejaVu Sans Mono", monospace;
+$interface: "Source Sans 3", system-ui, "Noto Sans", sans-serif;
+$headings-font-weight: 600;
+$font-size-root: 18px; $line-height-base: 1.62;
+$sidebar-bg: $paper; $sidebar-fg: $muted; $sidebar-hl: $accent; $sidebar-border: true;
+$footer-bg: $paper; $footer-border: false;
+$code-bg: $code; $code-color: $ink; $code-block-bg: $code;
+$toc-color: $accent;
+
+/*-- scss:rules --*/
+
+:root { color-scheme: $scheme; --card: #{$card}; --ink: #{$ink}; --strong: #{$strong}; --muted: #{$muted};
+  --rule: #{$rule}; --accent: #{$accent}; }
+
+/* The page: a column of some ninety letters */
+main.content, .page-navigation { max-width: 46rem; margin-left: max(0px, (100vw - 1310px) / 3); }
+main > section, main > p { max-width: none; }
+body { font-optical-sizing: auto; font-kerning: normal; }
+main p, main li { text-wrap: pretty; hyphens: manual; }
+main a { text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+h2, h3 { text-wrap: balance; border: 0; padding: 0; opacity: 1; }
+h2 { font-size: 1.42rem; margin: 2.7rem 0 0.9rem; }
+h3 { font-size: 1.12rem; margin: 2rem 0 0.6rem; }
+a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+/* The head of a page */
+#title-block-header { margin: 2rem 0 1.4rem; }
+#title-block-header h1.title { font-size: 2.2rem; font-weight: 500; line-height: 1.16; letter-spacing: -0.018em; margin: 0; }
+.quarto-title-breadcrumbs { display: none !important; }
+nav#TOC { border-block: 1px solid var(--rule); padding: 0.9rem 0 0.8rem; margin: 0 0 2.2rem; font: 0.92rem/1.5 $interface; }
+nav#TOC > h2 { font: 600 0.86rem $interface; color: var(--muted); margin: 0 0 0.5rem; }
+nav#TOC ul { list-style: none; padding: 0; margin: 0; columns: 2; column-gap: 2.2rem; }
+nav#TOC li { break-inside: avoid; padding: 0.14rem 0; }
+nav#TOC a { color: var(--ink); text-decoration: none; }
+nav#TOC a:hover { color: var(--accent); }
+
+/* Code and tables */
+pre { font-size: 0.74rem; line-height: 1.58; border-radius: 6px; padding: 0.9rem 1.1rem; background: $code; }
+div.sourceCode { border: 0; border-radius: 6px; margin: 1.4rem 0; }
+div.sourceCode pre, div.sourceCode pre.sourceCode { margin: 0; padding: 0.9rem 1.1rem; }
+pre.console, pre.text { background: none; border: 1px solid var(--rule); }
+pre code { white-space: pre-wrap; overflow-wrap: anywhere; }
+code { font-variant-ligatures: none; }
+code span.kw, code span.cf { color: var(--accent); font-weight: 500; }
+code span.dt, code span.dv, code span.cn { color: $link; }
+code span.st { color: $string; }
+code span.co { color: var(--muted); font-style: italic; }
+code span.op, code span.fu, code span.at, code span.va, code span.ot, code span.pp { color: inherit; }
+:not(pre) > code { white-space: normal; font-size: 0.82em; padding: 0.1em 0.32em; border-radius: 4px; overflow-wrap: anywhere; }
+/* In a table, a column is as wide as its longest name, which is then not cut. */
+:is(td, th) code { overflow-wrap: break-word; }
+table { font: 0.88rem/1.45 $interface; margin: 0; }
+.wide-table { overflow-x: auto; margin: 1.5rem 0 1.8rem; }
+th { color: var(--strong); font-weight: 600; vertical-align: bottom; }
+.table > :not(caption) > * > * { padding: 0.55rem 0.9rem 0.55rem 0; background: none; color: inherit; }
+td { font-variant-numeric: tabular-nums; vertical-align: top; }
+
+/* An answer folded beneath its question, or what only some readers need */
+details { border: 1px solid var(--rule); border-radius: 6px; padding: 0.55rem 1rem; margin: 1.1rem 0 1.5rem; }
+details[open] { background: var(--card); }
+summary { cursor: pointer; font: 600 0.95rem/1.5 $interface; color: var(--accent); }
+
+/* Drawings, in the colors of the page; `!important`, since Mermaid gives each drawing rules of its own */
+:root { --mermaid-font-family: #{$interface}; --mermaid-bg-color: #{$paper}; --mermaid-edge-color: #{$muted};
+  --mermaid-node-fg-color: #{$ink}; --mermaid-label-fg-color: #{$ink}; --mermaid-label-bg-color: #{$paper};
+  --mermaid-fg-color: #{$ink}; --mermaid-fg-color--lighter: #{$soft}; --mermaid-fg-color--lightest: #{$tint}; }
+.mermaid-js .labelBkg, .mermaid-js .edgeLabel p { background-color: $paper !important; }
+.mermaid-js :is(.loopText, .messageText, .noteText, .actor > tspan) { fill: $ink !important; }
+
+/* The end of a page, and the sidebar */
+.page-navigation { font: 0.95rem/1.35 $interface; border-top: 1px solid var(--rule); padding-top: 1.2rem; margin-top: 3rem; }
+.page-navigation a { color: var(--ink); }
+.page-navigation a:hover { color: var(--accent); }
+#quarto-sidebar { font: 0.88rem/1.4 $interface; }
+#quarto-sidebar .sidebar-title { font: 600 1.16rem/1.25 $font-family-sans-serif; }
+#quarto-sidebar .sidebar-title a { color: var(--strong); text-decoration: none; }
+#quarto-sidebar .sidebar-item { margin-top: 0.42rem; }
+#quarto-sidebar .sidebar-item-section > .sidebar-item-container { font-weight: 600; color: var(--strong); margin-top: 1rem; }
+#quarto-sidebar .sidebar-link.active, #quarto-sidebar .sidebar-link:hover { color: var(--accent) !important; }
+#quarto-sidebar .sidebar-link.active { font-weight: 600; }
+
+/* Without the list of sections, which a narrow page has no room for, the text needs the space. */
+@media (max-width: 991.98px) {
+  nav#TOC { display: block !important; margin-top: 1.7rem; }
+}
+@media (max-width: 767.98px) {
+  :root { font-size: 17px; }
+  nav#TOC ul { columns: 1; }
+  #title-block-header h1.title { font-size: 1.8rem; }
+}

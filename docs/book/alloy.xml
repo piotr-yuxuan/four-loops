@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE language>
+<!-- Alloy 6 for Pandoc's highlighter, as far as the book quotes it. -->
+<language name="Alloy" section="Sources" version="1" kateversion="5.0" extensions="*.als">
+  <highlighting>
+    <list name="declarations">
+      <item>module</item><item>open</item><item>as</item><item>sig</item><item>enum</item>
+      <item>abstract</item><item>extends</item><item>in</item><item>var</item><item>private</item>
+      <item>fact</item><item>pred</item><item>fun</item><item>assert</item><item>let</item>
+      <item>run</item><item>check</item><item>for</item><item>but</item><item>exactly</item>
+      <item>expect</item><item>steps</item>
+    </list>
+    <list name="logic">
+      <item>all</item><item>no</item><item>some</item><item>one</item><item>lone</item>
+      <item>set</item><item>disj</item><item>and</item><item>or</item><item>not</item>
+      <item>implies</item><item>else</item><item>iff</item><item>always</item>
+      <item>eventually</item><item>after</item><item>before</item><item>until</item>
+      <item>historically</item><item>once</item>
+    </list>
+    <list name="constants">
+      <item>univ</item><item>none</item><item>iden</item><item>Int</item>
+    </list>
+    <contexts>
+      <context name="Normal" attribute="Normal" lineEndContext="#stay">
+        <keyword attribute="Keyword" context="#stay" String="declarations"/>
+        <keyword attribute="Control" context="#stay" String="logic"/>
+        <keyword attribute="Constant" context="#stay" String="constants"/>
+        <Detect2Chars attribute="Comment" context="Line" char="-" char1="-"/>
+        <Detect2Chars attribute="Comment" context="Line" char="/" char1="/"/>
+        <Detect2Chars attribute="Comment" context="Block" char="/" char1="*"/>
+        <RegExpr attribute="Type" context="#stay" String="\b[A-Z][A-Za-z0-9_]*\b"/>
+        <Int attribute="Number" context="#stay"/>
+      </context>
+      <context name="Line" attribute="Comment" lineEndContext="#pop"/>
+      <context name="Block" attribute="Comment" lineEndContext="#stay">
+        <Detect2Chars attribute="Comment" context="#pop" char="*" char1="/"/>
+      </context>
+    </contexts>
+    <itemDatas>
+      <itemData name="Normal" defStyleNum="dsNormal"/>
+      <itemData name="Keyword" defStyleNum="dsKeyword"/>
+      <itemData name="Control" defStyleNum="dsControlFlow"/>
+      <itemData name="Constant" defStyleNum="dsConstant"/>
+      <itemData name="Type" defStyleNum="dsDataType"/>
+      <itemData name="Number" defStyleNum="dsDecVal"/>
+      <itemData name="Comment" defStyleNum="dsComment"/>
+    </itemDatas>
+  </highlighting>
+  <general><keywords casesensitive="1"/></general>
+</language>

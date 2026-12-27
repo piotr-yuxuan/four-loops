@@ -54,7 +54,7 @@
       # The shell of `make book`, apart from the everyday one, which it would weigh down:
       # Quarto without the R and the Python that it runs in documents, for none here does.
       book = pkgs: pkgs.mkShellNoCC {
-        packages = [ (pkgs.quarto.override { rWrapper = null; python3 = null; }) ];
+        packages = [ pkgs.lychee (pkgs.quarto.override { rWrapper = null; python3 = null; }) ];
         BOOK_FONTS = pkgs.runCommand "book-fonts" { } ''
           mkdir $out
           cp "${pkgs.literata}/share/fonts/truetype/Literata[opsz,wght].ttf" $out/Literata.ttf
