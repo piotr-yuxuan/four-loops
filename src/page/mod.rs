@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! The page: the project's words, given to every agent before it writes. Its form is that of
 //! `docs/reference/page.md`. An item is whatever has a line: its name, its folder, what it is for.
 

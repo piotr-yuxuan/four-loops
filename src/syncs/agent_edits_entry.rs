@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! When an agent edits an entry, its claims or what four-loops keeps, the edit is refused, and the agent
 //! is told how to propose instead: only the owner accepts. `docs/reference/hook.md` says what is refused.
 

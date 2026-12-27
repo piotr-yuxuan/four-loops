@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! The verbs of the command line, one per reaction.
 
 use std::process::ExitCode;

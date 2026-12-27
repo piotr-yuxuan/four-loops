@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! Lines that a person types: a short answer, then words of their own if they like.
 
 /// The words after an answer, none when there are none, when a line begins with that answer, whole and in

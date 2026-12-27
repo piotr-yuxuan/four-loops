@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! What an agent is told of the names that it adds, by the hook, and of a word that it asks. What is expected is
 //! that of `docs/reference/advice.md`, whose examples are held word for word, and of `docs/reference/hook.md`.
 

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: EUPL-1.2
 # Links what an installed four-loops needs to start, and what Alloy needs beside it, so that
 # `four-loops check` runs in any folder of the machine without a development shell.
 # docs/reference/environment.md says how four-loops finds the links to Alloy.

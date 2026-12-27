@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! Sentences, cut from a text that a person wrote.
 
 /// A text on one line, each run of spaces and ends of lines one space.

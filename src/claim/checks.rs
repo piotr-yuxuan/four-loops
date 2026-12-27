@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! The Alloy checks of a file of claims, derived from its structure:
 //!
 //! - consistent: an instance of every fact exists; when none does, the facts that conflict;

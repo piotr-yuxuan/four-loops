@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! The tutorials, each run as a reader follows it, from an empty folder: every file that the page shows is
 //! written, every command of its console blocks is run, in order, and what each prints is compared with what the
 //! page shows under it. The page is the contract, and `docs/CLAUDE.md` says how to write one:

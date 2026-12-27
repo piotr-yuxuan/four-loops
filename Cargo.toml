@@ -1,9 +1,11 @@
+# SPDX-License-Identifier: EUPL-1.2
 [package]
 name = "four-loops"
 version = "0.2.0"
 edition = "2024"
 rust-version = "1.99"
 description = "Keep a project's concepts clean while coding agents write its code"
+license = "EUPL-1.2"
 publish = false
 
 [dependencies]

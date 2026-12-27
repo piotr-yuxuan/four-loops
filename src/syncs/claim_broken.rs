@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! When a claim breaks, the owner is asked: its counterexample is the case of a question. Until somebody asks it,
 //! the claim fails the check; while the question is open, it awaits the owner.
 

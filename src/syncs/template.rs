@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! When a project takes four-loops up, whether it is new or has years of code, it is given the files that it
 //! lacks, and those that it has are completed, never replaced. `docs/reference/template.md` lists them.
 

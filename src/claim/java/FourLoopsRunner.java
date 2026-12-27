@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 import edu.mit.csail.sdg.alloy4.A4Reporter;
 import edu.mit.csail.sdg.alloy4.Err;
 import edu.mit.csail.sdg.alloy4.ErrorFatal;

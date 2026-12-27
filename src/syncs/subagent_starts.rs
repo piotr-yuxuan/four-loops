@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! When a subagent starts without the project's instructions, it is given the page that they hold, as
 //! `docs/reference/hook.md` says. The page is read as it stands, and nothing of it is written again.
 

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! Questions to the owner: asked from standard input, shown without their recommendation, answered at a
 //! terminal of the tests' own or relayed by an agent, and what `check` says of them until something follows.
 //! Expectations come from `docs/reference/questions.md`.

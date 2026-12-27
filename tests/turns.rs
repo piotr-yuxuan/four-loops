@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! The end of an agent's turn: the remarks that still stand are asked about once, then mended, kept or left
 //! unanswered. Expectations come from `docs/reference/advice.md`, whose request is held word for word, from
 //! `docs/reference/hook.md` and from `docs/reference/journal.md`.

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! The claims of a concept, `CONCEPT.als`, checked by `four-loops check`: each file plants the
 //! defect that Alloy must find, a contradiction, a vacuous signature, an idea declared twice, a
 //! derivable field beside a free one, a subset signature that a fact fixes, an action that can never

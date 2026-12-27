@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: EUPL-1.2
 # How long the hook and the check take, and how much memory they need, on the release build, each beside its
 # budget: on a scratch copy of this repository's last commit, and on a made project of 40 concepts and 400
 # sources. Run it in `nix develop`, on Linux, as `make measure` does; `--quick` measures each a few times only.

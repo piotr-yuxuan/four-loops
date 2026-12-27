@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! The imports of a file of Rust: the paths that begin with `crate`, `self` or `super`, in `use` trees, in
 //! types and expressions, and among the tokens of macros.
 

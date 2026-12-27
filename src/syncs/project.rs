@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! The project that a command works on: its settings, `four-loops.toml`, its concepts, each with what the
 //! owner accepted of it, and the questions to the owner, each file read once; then its walls and its sources, for
 //! the commands that need them.

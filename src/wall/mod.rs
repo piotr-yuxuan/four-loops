@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! The walls: each concept has one folder, and no concept's folder imports another's. Whether one file
 //! may import another is decided here and nowhere else, as `docs/reference/walls.md` says it.
 
