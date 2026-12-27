@@ -10,8 +10,8 @@ sentence has no claims.
 
 ## The pattern
 
-One file for each concept, which opens no other concept's file. These are the claims of the entry *Run*, of
-[criteria.md](criteria.md):
+One file for each concept, which opens no other concept's file: [`TIES.als`](#what-several-concepts-keep) alone does. These are
+the claims of the entry *Run*, of [criteria.md](criteria.md):
 
 ```alloy
 -- Run: the sentences of its entry, each stated so that it can break.
@@ -176,6 +176,46 @@ check CoverIsItsOwn for 4
 To find the case that parts two readings of one sentence, write each as a predicate of a moment and claim that
 they agree: the counterexample is the case. Take that claim out once the owner has answered.
 
+## What several concepts keep
+
+A sentence may hang on the code that joins its concept to others, in the folder of the synchronizations. Claim it there, in the
+one file `TIES.als`, which opens the claims of each concept by its folder with a capital, `-` written `_`. It is yours, as tests
+are: no proposal. Read each function that hands something over, and ask what it leaves out: most faults show then, before
+Alloy runs. Write no such file for a sentence that one concept keeps alone, or where a test of one call says as much.
+
+```alloy
+open Run as R
+open Report as P
+
+-- One run, as each concept knows it.
+one sig Same { of: P/Entry one -> one R/Run }
+
+-- `when_run_ends`, in syncs/run_ended.py: `if outcome is FAILED: report.tell(run)`, and else nothing.
+pred ended[pre, post: P/State, r: R/Run, o: R/Outcome] {
+  o = R/Failed implies P/tell[pre, post, Same.of.r] else post.open_ones = pre.open_ones
+}
+
+-- "What did not end well stays open until somebody has looked at it."
+assert AllTold {
+  all a, b: R/State, x, y: P/State, r: R/Run, o: R/Outcome - R/Done |
+    (R/finish[a, b, r, o] and ended[x, y, r, o]) implies Same.of.r in y.open_ones
+}
+check AllTold for 4
+-- Without `ended`, it breaks.
+run WithoutEnded {
+  some a, b: R/State, y: P/State, r: R/Run | R/finish[a, b, r, R/Failed] and Same.of.r not in y.open_ones
+} for 4
+```
+
+- **One predicate for each thing handed over**, a *tie*, with the function and its file above it. Say what that code does, its
+  conditions and what it leaves alone included, never what an entry wishes: `o != R/Done` would hide that an interrupted run is told to nobody.
+- **`Same` pairs what the code pairs, as strictly**: a looser pairing gives cases that cannot happen.
+- **What you take for granted of a concept** is one of its own predicates, `R/finish`, or one of yours under the sentence of its
+  entry that says so. Never above a claim, where all that is quoted is the claim's sentence.
+- **For each tie, a `run` without it**, in which a promise breaks. Where it finds nothing, that tie is not tried.
+- **When a claim breaks**, look for your own slip first. Else the code is wrong: show it with a test on the program, and leave the tie as it is
+  until the code is mended. Change the tie with the code: nothing else compares them.
+
 ## What the check asks of the file itself
 
 Beside your claims, `four-loops check` asks four questions of the file. An error among them is yours to mend.
@@ -203,6 +243,7 @@ Beside your claims, `four-loops check` asks four questions of the file. An error
 | a parameter with the name of a field | "This cannot be a legal relational join" | another name |
 | `some failed: set Failure \| ...`, for an action that takes a set of things | "higher-order quantification that could not be skolemized", and no claim is checked | a signature that holds the set, `sig Build { failed: set Failure }`, and `some b: Build \| ...` |
 | a story of five moments `for 4` | it finds nothing: moments count too | `for 4 but 5 State` |
+| `one sig Now { at: one Moment }`, and a `check` with `0 Moment` in its scope | no world is left, so the claim holds for nothing | one of each at least, or `lone sig` |
 | `#s.on > 7` | never true: numbers go from -8 to 7 | `some`, `lone`, or sets compared |
 | `a or b implies c` | it is read as `a or (b implies c)`, so that the claim holds for nothing wherever `a` does | `(a or b) implies c` |
 | a parameter with a narrower bound, such as `who: Owner` in `pred accept[...]` | the bound is not enforced: whoever calls `accept` with another person is not stopped | the condition in the body, `who = Owner` |

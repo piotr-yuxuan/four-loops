@@ -333,7 +333,8 @@ it quotes are the owner's. All that this page says of a file of claims holds for
   error: claim: src/syncs/TIES.als: in `Trash`, which it opens: The name "Itme" cannot be found.
   ```
 
-Nothing compares the file with the code of which it speaks: whoever changes that code changes the file.
+Nothing compares the file with the code of which it speaks: whoever changes that code changes the file. [How to write
+one](../how-to/state-a-claim.md#claim-what-several-concepts-keep) is shown on *Album* and *Trash*.
 
 ## No verdict
 
