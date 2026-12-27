@@ -28,11 +28,13 @@ If you are in doubt, begin for yourself. [Giving it to the project](#give-it-to-
 ## Set it up for yourself
 
 From the project's root, tell git to leave four places alone. The file that this writes is yours, and nobody else sees it.
-Its lines begin at the root of the repository, which may lie above your project:
+Its lines begin at the root of the repository, which may lie above your project, and the empty one keeps them apart from a last
+line of yours that has no end:
 
 ```bash
-here="/$(git rev-parse --show-prefix)"
+here="/$(git rev-parse --show-prefix | sed 's/[][*?\\]/\\&/g')"
 cat >> "$(git rev-parse --git-path info/exclude)" <<END
+
 ${here}four-loops.toml
 ${here}CLAUDE.local.md
 ${here}docs/words/

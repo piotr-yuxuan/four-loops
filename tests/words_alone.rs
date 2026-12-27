@@ -34,19 +34,25 @@ fn state(project: &Project) -> [String; 2] {
     [project.git(&["status", "--porcelain", "-uall"]), project.shell(&files).stdout()]
 }
 
-/// Where the project of the tests lies in its repository, with what its owner had in `CLAUDE.local.md` before.
-const STATES: [(&str, &str); 2] = [("", ""), ("services/billing", "Speak French.\n")];
+/// A project before the guide: its folder in the repository, what its owner had in `CLAUDE.local.md`, and in git's
+/// `info/exclude`.
+type State = (&'static str, &'static str, &'static str);
 
-/// What was in git's `info/exclude` before.
-const OURS: &str = "# Ours.\nCLAUDE.local.md\n";
+/// The last has a folder whose name git would take for a pattern, and a rule without the end of its line.
+const STATES: [State; 3] = [
+    ("", "", "# Ours.\nsecret.env\n"),
+    ("services/billing", "Speak French.\n", "CLAUDE.local.md\nsecret.env\n"),
+    ("apps/[id]", "", "secret.env"),
+];
 
 /// The project of a team, which has instructions of its own for agents. Each command runs in its folder.
-fn billing((folder, own): (&str, &str)) -> Project {
+fn billing((folder, own, exclude): State) -> Project {
     let mut project = Project::new();
     project.within = folder.into();
     write(&project, "AGENTS.md", "# Billing\n\nRun `make check`.\n");
     write(&project, "src/billing/__init__.py", "\nclass Bill:\n    pass\n");
-    project.write(".git/info/exclude", OURS);
+    write(&project, "secret.env", "KEY=1\n");
+    project.write(".git/info/exclude", exclude);
     if !own.is_empty() {
         write(&project, "CLAUDE.local.md", own);
     }
@@ -85,8 +91,8 @@ fn take_the_page_out(project: &Project, own: &str) {
 
 #[test]
 fn the_guide_gives_an_agent_the_words_and_shows_nobody_else() {
-    for (folder, own) in STATES {
-        let project = billing((folder, own));
+    for (folder, own, exclude) in STATES {
+        let project = billing((folder, own, exclude));
         let before = state(&project);
         let shown = set_up(&project);
         let console = &blocks("## Write the first word", "console")[0];
@@ -106,15 +112,15 @@ fn the_guide_gives_an_agent_the_words_and_shows_nobody_else() {
 
 #[test]
 fn the_guide_takes_it_all_out_again() {
-    for (folder, own) in STATES {
-        let project = billing((folder, own));
+    for (folder, own, exclude) in STATES {
+        let project = billing((folder, own, exclude));
         let before = state(&project);
         set_up(&project);
         project.ok(&["ask", "bill"]);
         assert!(project.root().join(".git/four-loops").exists(), "the journal");
         assert_eq!(project.shell(&blocks("## Take it out", "bash")[0]).code(), 0);
         take_the_page_out(&project, own);
-        project.write(".git/info/exclude", OURS);
+        project.write(".git/info/exclude", exclude);
         assert_eq!(state(&project), before);
         assert!(!project.root().join(".git/four-loops").exists());
     }
@@ -122,11 +128,11 @@ fn the_guide_takes_it_all_out_again() {
 
 #[test]
 fn the_guide_gives_it_to_the_project() {
-    for (folder, own) in STATES {
-        let project = billing((folder, own));
+    for (folder, own, exclude) in STATES {
+        let project = billing((folder, own, exclude));
         set_up(&project);
         take_the_page_out(&project, own);
-        project.write(".git/info/exclude", OURS);
+        project.write(".git/info/exclude", exclude);
         write(&project, "four-loops.toml", "concepts = \"docs/words\"\n");
         assert!(project.ok(&["page"]).contains("written: AGENTS.md\nThis is made from the entries: commit it."));
         let agents = read(&project, "AGENTS.md");
