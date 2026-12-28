@@ -68,6 +68,7 @@ book:
         - docs/reference/environment.md
     - part: "Understand why"
       chapters:
+        - docs/why/four-loops.md
         - docs/why/one-idea-one-name.md
         - docs/why/concept-design.md
         - docs/why/written-again-from-seven-ideas.md

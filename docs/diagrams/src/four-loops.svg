@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 640" width="880" height="640" role="img" aria-labelledby="four-loops-title four-loops-desc">
+<title id="four-loops-title">Four loops, and the effort goes both ways</title>
+<desc id="four-loops-desc">A ring of four: you, your words, the agents, the code. Between each two runs a loop, one way from you and one way back. Decide: you say what an idea means, and a small case tests it. Tell: agents read it first, and propose where they would have guessed. Check: they write in your words, and the check names what strays. Understand: you look for an idea in the code, and find it in your own words.</desc>
+<!-- style -->
+<rect class="mask" width="880" height="640" rx="14"/>
+<path class="line" d="M530 56H660Q676 56 676 72V262"/>
+<path class="line-hot" d="M612 268V100Q612 84 596 84H537"/>
+<path class="line" d="M676 332V528Q676 544 660 544H536"/>
+<path class="line-hot" d="M530 516H596Q612 516 612 500V339"/>
+<path class="line" d="M350 544H220Q204 544 204 528V338"/>
+<path class="line-hot" d="M268 332V500Q268 516 284 516H343"/>
+<path class="line-hot" d="M204 268V72Q204 56 220 56H343"/>
+<path class="line" d="M350 84H284Q268 84 268 100V262"/>
+<rect x="350" y="36" width="180" height="68" rx="8" class="bar"/>
+<text x="440" y="78" class="big middle on-bar">You</text>
+<rect x="545" y="268" width="190" height="64" rx="8" class="box"/>
+<text x="640" y="297" class="name middle">Your words</text>
+<text x="640" y="318" class="sub middle">what each idea means</text>
+<rect x="350" y="496" width="180" height="68" rx="8" class="box"/>
+<text x="440" y="527" class="name middle">Agents</text>
+<text x="440" y="548" class="sub middle">who write for you</text>
+<rect x="145" y="268" width="190" height="64" rx="8" class="box"/>
+<text x="240" y="297" class="name middle">Code</text>
+<text x="240" y="318" class="sub middle">what the program does</text>
+<rect x="355" y="258" width="170" height="84" rx="10" class="hub"/>
+<text x="440" y="298" class="big middle on-hub">One meaning</text>
+<text x="440" y="322" class="sub middle on-hub">held at both ends</text>
+<text x="700" y="112" class="name">Decide</text>
+<text x="700" y="133" class="label">when in doubt</text>
+<text x="700" y="160" class="sub">you say what it means</text>
+<text x="700" y="181" class="sub hot">a small case tests it</text>
+<text x="700" y="438" class="name">Tell</text>
+<text x="700" y="459" class="label">at every session</text>
+<text x="700" y="486" class="sub">agents read it first</text>
+<text x="700" y="507" class="sub hot">they propose, not guess</text>
+<text x="180" y="438" class="name end">Check</text>
+<text x="180" y="459" class="label end">at every edit</text>
+<text x="180" y="486" class="sub end">they write in your words</text>
+<text x="180" y="507" class="sub hot end">what strays is named</text>
+<text x="180" y="112" class="name end">Understand</text>
+<text x="180" y="133" class="label end">whenever you look</text>
+<text x="180" y="160" class="sub end">you look for an idea</text>
+<text x="180" y="181" class="sub hot end">you find your own words</text>
+<circle cx="644" cy="170" r="15" class="hub"/>
+<text x="644" y="176" class="name middle on-hub">1</text>
+<circle cx="644" cy="430" r="15" class="hub"/>
+<text x="644" y="436" class="name middle on-hub">2</text>
+<circle cx="236" cy="430" r="15" class="hub"/>
+<text x="236" y="436" class="name middle on-hub">3</text>
+<circle cx="236" cy="170" r="15" class="hub"/>
+<text x="236" y="176" class="name middle on-hub">4</text>
+<path class="line" d="M220 608H256"/>
+<text x="266" y="613" class="sub">what you mean, on its way out</text>
+<path class="line-hot" d="M476 608H512"/>
+<text x="522" y="613" class="sub hot">what came of it, on its way back</text>
+</svg>
