@@ -1,0 +1,8 @@
+.PHONY: check test
+
+# What passes before each commit, and in CI.
+check: test
+	@{{check}}
+
+test:
+	@clojure -M:test

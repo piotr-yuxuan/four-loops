@@ -16,8 +16,6 @@ use tree_sitter::{InputEdit, Node, Parser, Point, Tree};
 pub enum Language {
     Rust,
     Python,
-    /// `four-loops init` offers it once it has an example to give.
-    #[value(skip)]
     Clojure,
 }
 

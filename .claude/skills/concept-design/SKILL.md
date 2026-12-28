@@ -57,7 +57,7 @@ ideas with two names (two types with the same fields, one made from the other); 
 
 **Read where the project's own rules say that code goes, before you write any proposal**: `AGENTS.md`, the rules of its
 linter, a test of its layers. Where they give the domain a layer, and no entry is there yet, set the three paths of
-`four-loops.toml` by them, then run `four-loops init <rust or python>` again:
+`four-loops.toml` by them, then run `four-loops init <rust, python or clojure>` again:
 
 - `concepts`: the layer of the domain;
 - `syncs`: the layer of the use cases;

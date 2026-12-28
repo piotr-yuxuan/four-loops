@@ -1,6 +1,6 @@
 # The template
 
-`four-loops init rust` and `four-loops init python` give the current folder, which becomes the root of the project,
+`four-loops init rust`, `four-loops init python` and `four-loops init clojure` give the current folder, which becomes the root of the project,
 all that four-loops needs. The project may be new or have years of code.
 
 `init` replaces nothing. It creates a file that is missing, completes four files that it knows how to complete, and
@@ -36,21 +36,29 @@ Paths are from the project's root. `<concepts>` is the folder of [the settings](
 | `Makefile`, `.gitignore` | a new project | left |
 | `Cargo.toml`, `src/lib.rs`, `src/order/mod.rs`, `src/syncs/mod.rs`, `src/shared/mod.rs`, `tests/order.rs` | a new project in Rust | left |
 | `pyproject.toml`, `src/<package>/__init__.py`, the `__init__.py` of `order/`, `syncs/` and `shared/` there, `tests/test_order.py` | a new project in Python | left |
+| `deps.edn`, `src/<package>/order/core.clj`, `test/<package>/order_test.clj`, `test/<package>/tests.clj` | a new project in Clojure | left |
 
 The skills are left even when a later four-loops brings others: remove one, then run `init` again, to have its new text.
+
+In Clojure, `make test` runs `clojure -M:test`: `tests.clj` loads each file below `test/` whose name ends in `_test`, `.clj` or `.cljc`, then runs
+every test that it finds. It uses the `clojure` of your machine, and `deps.edn` names no version of Clojure. `init` fetches nothing. That command fetches Clojure
+itself at its first run, where your machine does not have it yet.
 
 ### Names
 
 The name of a new project is that of its folder in lower case, where each run of characters other than ASCII letters
 and digits becomes one `-`, or one `_` in the name of the package. `project` comes first when a digit would:
 `2026 Groceries` gives `project-2026-groceries` and `project_2026_groceries`. A name with no such letter or digit is `project`.
+In Clojure, the folders bear the name with `_` and the namespaces that with `-`: `src/project_2026_groceries/order/core.clj` holds
+`project-2026-groceries.order.core`.
 
 `project` also comes before a name that the language keeps for itself, since the new project would not build, or would
 hide a part of the language from its own code:
 
 - in Rust, a keyword, or one of `alloc`, `core`, `proc_macro`, `std` and `test`: a folder `test` gives `project-test`;
 - in Python, a keyword, or a module of the standard library of Python 3.14: a folder `calendar` gives `project-calendar`
-  and the package `project_calendar`.
+  and the package `project_calendar`;
+- in Clojure, one of `clojure`, `cljs` and `java`: a folder `java` gives `project-java`.
 
 ### four-loops.toml
 
@@ -60,6 +68,9 @@ hide a part of the language from its own code:
 | in Python, new | `src/<package>` |
 | in Python, with one package in `src/` | that package, such as `src/groceries` |
 | in Python, with none there or several | `src`, and `init` says which three paths to set |
+| in Clojure, new | `src/<package>` |
+| in Clojure, with code in one folder of `src/` | the first folder below `src/` that holds more than one name, such as `src/groceries` or `src/com/groceries`; `order.clj` and `order/` are one name |
+| in Clojure, with none there or several | `src`, and `init` says which three paths to set |
 
 `syncs` and `shared` are the folders of these names in `concepts`.
 
@@ -149,7 +160,7 @@ Then, each when there is something to say:
   ```
 
 - in its place, the three paths to set in `four-loops.toml`, when it cannot be told which folder holds the code, for a folder such as
-  this project may have: `src/groceries` or, where nothing is in `src/`, `crates/groceries/src` in Rust and `groceries` in Python;
+  this project may have: `src/groceries` or, where nothing is in `src/`, `crates/groceries/src` in Rust and `groceries` in Python; in Clojure, always `src/groceries`;
 - the first time, the next step: a new session of Claude Code, since one that runs already has no hook, and the skill
   `concept-design`;
 - in a folder that is not the root of its git repository, where to start: `Claude Code reads .claude/settings.json only

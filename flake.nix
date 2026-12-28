@@ -18,6 +18,8 @@
           pkgs.python3
           # Alloy runs on the JVM: four-loops compiles its runner with this JDK's javac.
           pkgs.jdk21_headless
+          # The tests of the project that `four-loops init clojure` gives run on it.
+          pkgs.clojure
           # To search and rewrite the source by its structure.
           pkgs.ast-grep
           # To read the workflow of GitHub.

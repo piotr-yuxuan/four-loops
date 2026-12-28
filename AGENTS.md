@@ -204,7 +204,7 @@ src/shared/source/rust.rs
                      the names of a source in Rust; `python.rs`, of one in Python; `clojure.rs`, of one in Clojure,
                      and the forms that it holds
 template/            what `four-loops init` gives a project, embedded in the binary by `build.rs` and
-                     `src/syncs/template.rs`: `common/` to each; `new/`, and `rust/` or `python/`, to
+                     `src/syncs/template.rs`: `common/` to each; `new/`, and `rust/`, `python/` or `clojure/`, to
                      one without sources. A name ends in `.tmpl`, and `dot-` begins one that begins
                      with a dot, so that no tool here takes the file for its own. The skills and
                      their agents are those of `.claude/`, embedded too

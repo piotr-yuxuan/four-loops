@@ -37,7 +37,18 @@ const COMMON: [&str; 19] = [
 
 /// Runs a command in a folder of the project, `four-loops` on its `PATH`.
 fn at(project: &Project, folder: &str, command: &str) -> Run {
-    project.shell(&format!("mkdir -p '{folder}' && cd '{folder}' && {command}"))
+    project.shell(&format!("mkdir -p '{folder}' && cd '{folder}' && PATH=\"$HOME/bin:$PATH\" && {command}"))
+}
+
+/// Gives the project a `clojure` that is the one on the `PATH`, told what its class path is. That one would ask Maven,
+/// which would fetch Clojure from the network into the user's own `~/.m2`: the JVM heeds no `HOME`.
+fn with_clojure(project: &Project) {
+    let run = project.shell(
+        r#"real="$(readlink -f "$(command -v clojure)")" && jar="$(ls "${real%/bin/*}"/libexec/clojure-tools-*.jar)" &&
+        mkdir -p "$HOME/bin" && cd "$HOME/bin" &&
+        printf '#!/bin/sh\nexec "%s" -Scp "src:test:%s" "$@"\n' "$real" "$jar" >clojure && chmod +x clojure"#,
+    );
+    assert_eq!(run.code(), 0, "`nix develop` brings clojure: {}", run.stderr());
 }
 
 /// Every file of the project but those of git, of its home and of a build, with its bytes or where the link leads, by its
@@ -161,12 +172,47 @@ fn a_new_python_project_passes_and_checks() {
     assert!(read(SETTINGS).contains(&format!("\"Edit(**/{package}/*/CONCEPT.md)\"")));
 }
 
+#[test]
+fn a_new_clojure_project_passes_and_checks() {
+    let more = [
+        ".gitignore",
+        "Makefile",
+        "deps.edn",
+        "src/project_2026_groceries/order/CLAUDE.md",
+        "src/project_2026_groceries/order/CONCEPT.als",
+        "src/project_2026_groceries/order/CONCEPT.md",
+        "src/project_2026_groceries/order/core.clj",
+        "test/project_2026_groceries/order_test.clj",
+        "test/project_2026_groceries/tests.clj",
+    ];
+    let project = new_project("clojure", &more);
+    with_clojure(&project);
+    passes_its_own_check(&project, "Ran 2 tests containing 6 assertions.");
+    let read = |file: &str| project.read(&format!("2026 Groceries/{file}"));
+    let package = "src/project_2026_groceries";
+    let [concepts, syncs, shared] = folders(&read("four-loops.toml"));
+    assert_eq!([concepts, syncs, shared], [package, &format!("{package}/syncs"), &format!("{package}/shared")]);
+    assert!(!read("deps.edn").contains(":deps") && !read("deps.edn").contains("version"));
+    // Nothing names this file but the folder that it lies in.
+    let wrong = "(ns wrong-test (:require [clojure.test :refer [deftest is]]))\n(deftest wrong (is (= 1 2)))\n";
+    for file in ["2026 Groceries/test/wrong_test.clj", "2026 Groceries/test/deep/wrong_test.cljc"] {
+        project.write(file, wrong);
+        let check = at(&project, "2026 Groceries", "make check 2>&1");
+        assert!(check.code() != 0 && check.stdout().contains("1 failures, 0 errors."), "{file}: {}", check.stdout());
+        std::fs::remove_file(project.root().join(file)).unwrap();
+    }
+}
+
 /// Each of these names would shadow what the example's own tests use, or be no name in a `use` or an `import`.
 #[test]
 fn a_name_that_the_language_keeps_still_gives_a_project_that_passes_its_tests() {
     let (rust, python) = (("rust", "test an_order_is_paid_once ... ok"), ("python", "Ran 2 tests in "));
-    for ((language, tests), folder) in [(rust, "test"), (rust, "Type"), (python, "async"), (python, "types")] {
+    let clojure = ("clojure", "Ran 2 tests containing 6 assertions.");
+    let names =
+        [(rust, "test"), (rust, "Type"), (python, "async"), (python, "types"), (clojure, "java"), (clojure, "test")];
+    for ((language, tests), folder) in names {
         let project = Project::new();
+        with_clojure(&project);
         at(&project, folder, &format!("four-loops init {language}")).lines(0);
         let run = at(&project, folder, "make test 2>&1");
         assert_eq!(run.code(), 0, "{language}, {folder}: {}", run.stdout());

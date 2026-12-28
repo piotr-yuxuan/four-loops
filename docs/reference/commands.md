@@ -6,7 +6,7 @@ commands, `four-loops <command> --help` gives the options of one, and `four-loop
 
 | Command | Does | Described in |
 |---|---|---|
-| `init <rust\|python>` | Gives the current folder, a new project or one that has code, all that four-loops needs. | [the template](template.md) |
+| `init <rust\|python\|clojure>` | Gives the current folder, a new project or one that has code, all that four-loops needs. | [the template](template.md) |
 | `check [--fresh]` | Says what is wrong with the project's concepts, and what awaits the owner. `--fresh` asks Alloy again what the cache already knows. | [below](#check) |
 | `ask [<word or phrase>]` | Says what a word means here, and which names of the code hold it; without a word, lists every name. | [advice on names](advice.md#asking) |
 | `keep <name> '<why>'` | Says why a name stays, on which a remark was given. | [advice on names](advice.md#saying-why-a-name-stays) |
