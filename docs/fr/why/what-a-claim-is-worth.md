@@ -1,6 +1,6 @@
 # Ce que vaut une assertion
 
-**Une assertion<sup>[📚](../lexicon.md#assertion "claim")</sup> vaut le cas qui la mettrait en défaut.** C’est une phrase d’une notice<sup>[📚](../lexicon.md#notice "entry")</sup>, énoncée une seconde fois en [Alloy](https://alloytools.org), afin qu’un programme puisse chercher un monde où la phrase est fausse. Tant qu’elle tient, aucun petit monde ne contredit cette phrase, les actions étant telles qu’on les a consignées. Elle ne dit rien de votre code. Comment en écrire une, c’est l’affaire de [la référence](../reference/claims.md).
+**Une assertion<sup>[📚](../lexicon.md#assertion "claim")</sup> vaut ce que vaut le cas qui la mettrait en défaut.** C’est une phrase d’une notice<sup>[📚](../lexicon.md#notice "entry")</sup>, énoncée une seconde fois en [Alloy](https://alloytools.org), afin qu’un programme puisse chercher un monde où cette phrase soit fausse. Tant que l’assertion tient, aucun petit monde ne contredit la phrase, étant admises les actions telles qu’on les a consignées. Elle ne dit rien de votre code. La manière d’en écrire une est l’affaire de [la référence](../reference/claims.md).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../diagrams/a-sentence-that-breaks-dark.svg">
@@ -9,9 +9,9 @@
 
 ## Une phrase qui pourrait être fausse
 
-*Order* (la commande) fixe ce que quelqu’un achète et ce qu’il en a payé. Sa notice dit *An order is paid once* (une commande ne se paie qu’une fois) et donne deux actions : une commande est passée ; une commande est payée, par carte ou par bon d’achat. Si rien n’empêche qu’une commande soit payée une seconde fois, la phrase est un vœu. Un lecteur attentif s’en apercevrait peut-être. Alloy, lui, cherche le cas.
+*Order* (la commande) fixe ce que quelqu’un achète et le prix qu’il en a payé. Sa notice dit *An order is paid once* (une commande ne se paie qu’une fois) et énumère deux actions : on passe une commande ; on paie une commande, par carte ou par bon d’achat. Si rien n’empêche de payer une commande une seconde fois, la phrase n’est qu’un vœu. Un lecteur attentif s’en apercevrait peut-être. Alloy, lui, cherche le cas.
 
-Pour le demander, on écrit ce que le concept<sup>[📚](../lexicon.md#concept "concept")</sup> garde en mémoire et ce que chaque action y fait :
+Pour l’interroger, on écrit ce que le concept<sup>[📚](../lexicon.md#concept "concept")</sup> garde en mémoire et ce qu’y change chaque action :
 
 ```alloy
 sig Item {}
@@ -29,9 +29,9 @@ pred pay[pre, post: State, o: Order, p: Payment] {
 ```
 
 - **`sig` veut dire « il y a des choses de cette sorte ».** Un `State` est un moment : les commandes qui ont été passées et, pour chacune, un paiement tout au plus (`lone`).
-- **Une action compare deux moments.** La première ligne de `pay` dit quand elle peut avoir lieu : la commande a été passée et n’a pas encore de paiement. La seconde dit ce qui est alors différent.
+- **Une action compare deux moments.** La première ligne de `pay` dit à quelle condition l’action peut avoir lieu : la commande a été passée et n’a pas encore de paiement. La seconde dit ce qui change alors.
 
-La phrase tient en une ligne de plus, sous les mots qu’elle énonce. `step` désigne l’une ou l’autre action :
+La phrase demande une ligne de plus, placée sous les mots qu’elle énonce. `step` désigne l’une ou l’autre action :
 
 ```alloy
 -- "An order is paid once."
@@ -42,7 +42,7 @@ assert PaidOnce {
 check PaidOnce for 4
 ```
 
-En français : quelle que soit l’action qui nous mène d’un moment au suivant, une commande qui avait un paiement a toujours le même.
+En français : quelle que soit l’action qui nous mène d’un moment au suivant, une commande qui avait un paiement garde le même.
 
 ## Les trois réponses
 
@@ -58,43 +58,43 @@ error: claim: src/groceries/order/CONCEPT.als:23: PaidOnce breaks: "An order is 
   ...
 ```
 
-- **Cette réponse est certaine.** Suivez `Order$2` : au premier moment, elle est payée par carte ; au suivant, la même commande est payée par bon d’achat. Vous pouvez le vérifier à la main.
-- **Elle dit que deux de vos textes ne peuvent subsister ensemble** : la phrase en dit trop, ou les actions n’en disent pas assez. Lequel des deux est affaire de sens ; cela devient donc une question qui vous est posée.
+- **Cette réponse est certaine.** Suivez `Order$2` : au premier moment, elle est payée par carte ; au suivant, la même commande est payée par bon d’achat. Vous pouvez le vérifier vous-même, le crayon à la main.
+- **Elle établit que deux de vos textes sont inconciliables** : la phrase en dit trop, ou les actions n’en disent pas assez. Savoir lequel corriger est affaire de sens ; la question vous est donc posée.
 
 ### *Il n’y en a pas, jusqu’à quatre*
 
-- **Cette réponse aussi est certaine, pour des mondes de cette taille**, que l’on nomme l’**étendue**<sup>[📚](../lexicon.md#étendue "scope")</sup>. Ce n’est pas une preuve pour de plus grands.
+- **Cette réponse aussi est certaine, pour des mondes de cette taille**, que l’on nomme l’**étendue**<sup>[📚](../lexicon.md#étendue "scope")</sup>. Elle ne prouve rien pour de plus grands.
 - **Une étendue trop petite n’éprouve rien.** Laissez l’erreur en place et demandez `check PaidOnce for 1` : l’assertion tient, puisqu’un seul moment n’a ni avant ni après.
-- **La plupart des défauts de cette sorte se montrent dans de très petits mondes.** C’est une croyance bien étayée, non une loi : sur des structures de données en Java, des cas de taille trois au plus ont débusqué 91 % des défauts introduits à dessein dans une structure et 61 % dans une autre ([Marinov et coll.](https://www.cs.columbia.edu/~andoni/papers/TR921.pdf)).
+- **La plupart des défauts de cette sorte se révèlent dans de très petits mondes.** C’est là une conviction bien étayée, non une loi : sur des structures de données en Java, des cas de taille trois au plus ont débusqué 91 % des défauts introduits à dessein dans une structure et 61 % dans une autre ([Marinov et coll.](https://www.cs.columbia.edu/~andoni/papers/TR921.pdf)).
 
-Donnez donc à une assertion la place de son histoire et une ou deux choses de plus. Une étendue plus grande [coûte bientôt fort cher en temps](why-alloy-is-slow-or-fast.md).
+Donnez donc à une assertion de quoi loger le cas qui la mettrait en défaut et une ou deux choses de plus. Une étendue plus grande [coûte bientôt fort cher en temps](why-alloy-is-slow-or-fast.md).
 
 ### *Je n’ai pas fini*
 
-La question était trop ardue pour le temps qui lui était accordé. `check` dit `undecided` (indécis) et sort avec un code qui n’est qu’à lui : ce n’est ni un succès ni un défaut.
+La question était trop ardue pour le temps qui lui était accordé. `check` affiche `undecided` (indécis) et rend un code de sortie réservé à cette réponse : ce n’est ni un succès ni un défaut.
 
 ## Énoncée pour être mise en défaut, non pour être obéie
 
-On peut aussi énoncer une phrase sous forme de `fact`, une règle à laquelle chaque monde doit obéir. Cela paraît plus fort et cela cache le défaut : l’erreur étant toujours dans `pay`, Alloy laisse de côté chacun des mondes où elle se montrerait, comme on le lui a prescrit.
+On peut aussi énoncer une phrase sous la forme d’un `fact`, règle à laquelle tout monde doit obéir. Le procédé paraît plus fort, mais il cache le défaut : l’erreur étant toujours dans `pay`, Alloy écarte tous les mondes où elle se montrerait, comme on le lui a prescrit.
 
 - **Une règle dit au solveur<sup>[📚](../lexicon.md#solveur "solver")</sup> ce qu’il doit croire. Une assertion lui demande ce qui s’ensuit.** C’est pourquoi four-loops parle d’assertions.
 - **Une assertion que rien ne pourrait mettre en défaut ne dit rien.** Celle qui répète la condition même d’une action tient, quoi que veuille dire la notice.
-- **Éprouvez chacune d’elles** : gâtez une action à dessein, [dans une copie](../how-to/state-a-claim.md#éprouver-une-assertion-qui-tient), et voyez l’assertion mise en défaut.
+- **Éprouvez-les une à une** : faussez une action à dessein, [dans une copie](../how-to/state-a-claim.md#éprouver-une-assertion-qui-tient), et constatez que l’assertion est mise en défaut.
 
-Une assertion mise en défaut est une bonne nouvelle : elle a trouvé, avant qu’aucun code ne fût bâti dessus, l’endroit où deux de vos phrases ne peuvent être vraies ensemble.
+Une assertion mise en défaut est une bonne nouvelle : elle a désigné deux de vos phrases qui ne sauraient être vraies ensemble, avant qu’aucun code ne fût bâti sur elles.
 
-## Ce que four-loops demande sans qu’on le lui dise
+## Ce que four-loops demande de lui-même
 
-Vous choisissez les phrases à énoncer. Quatre autres questions peuvent être posées à n’importe quel ensemble de définitions et four-loops les pose de lui-même.
+Le choix des phrases à énoncer vous appartient. Quatre autres questions valent pour tout ensemble de définitions et four-loops les pose de lui-même.
 
 | Question | Ce que veut dire un échec | Exemple |
 |---|---|---|
-| L’ensemble est-il **cohérent** (*consistent*) ? | aucun monde ne satisfait tous les faits, de sorte que chaque assertion tient faute de cas | un fait dit qu’une certaine commande n’est jamais payée, un autre que toutes le sont |
-| Chaque chose, chaque action est-elle **possible** ? | ce qui ne peut jamais arriver fait tenir à vide chaque assertion qui en parle | `pay` demande une commande qui a un paiement et n’en a pas |
+| L’ensemble est-il **cohérent** (*consistent*) ? | aucun monde ne satisfait tous les faits, de sorte que toute assertion tient, faute de cas | un fait dit qu’une certaine commande n’est jamais payée, un autre que toutes le sont |
+| Chaque chose, chaque action est-elle **possible** ? | toute assertion qui porte sur ce qui ne peut jamais arriver tient à vide | `pay` exige une commande qui ait un paiement et n’en ait pas |
 | Deux choses sont-elles **distinctes** (*distinct*) ? | une même idée a été définie deux fois | les commandes *payées* et les commandes *réglées* |
 | Chacune est-elle **indépendante** (*independent*) ? | ce qui est gardé en deux endroits peut un jour se contredire | `State` garde `closed`, qu’un fait lie à `payment` |
 
-- **Les deux dernières voient moins dans les assertions qui portent sur deux moments.** *Distinct* ne compare rien de ce qui prend un moment, comme `fun paid[s: State]: set Order`. *Independent* voit ce qu’un fait fixe, non ce que les actions maintiennent. Quand vous soupçonnez une seule idée sous deux noms, énoncez que les deux désignent la même chose et souhaitez que l’assertion soit mise en défaut :
+- **Les deux dernières sont moins clairvoyantes quand les assertions portent sur deux moments.** *Distinct* ne compare rien de ce qui prend un moment pour argument, comme `fun paid[s: State]: set Order`. *Independent* voit ce qu’un fait impose, non ce que les actions préservent. Quand vous soupçonnez qu’une seule idée se cache sous deux noms, énoncez que l’un et l’autre désignent la même chose et souhaitez que l’assertion soit mise en défaut :
 
   ```alloy
   assert PaidIsSettled { all s: State | paid[s] = settled[s] }
@@ -103,35 +103,35 @@ Vous choisissez les phrases à énoncer. Quatre autres questions peuvent être p
 
 - **L’une et l’autre comparent ce que dit le fichier, non ce que ses mots veulent dire.**
 
-- **Un échec est confirmé avant d’être annoncé**, avec cinq choses de chaque sorte au lieu de trois, puisqu’un petit monde peut manquer de ce qu’il lui faut.
+- **Un échec est confirmé avant d’être annoncé**, avec cinq choses de chaque sorte au lieu de trois, car un petit monde peut manquer du nécessaire.
 
 ## Ce qu’elle ne peut voir
 
-- **Si l’Alloy dit ce que dit la phrase.** `check` vérifie que la citation se trouve dans la notice, mot pour mot, et non si la formule placée dessous veut dire la même chose : une assertion peut tenir et demander peu. Il convient donc qu’elle soit lue une fois par quelqu’un qui s’efforce de la mettre en défaut à la main.
-- **Si la phrase est ce que vous vouliez dire.** Une définition claire, cohérente et fausse passe toutes les épreuves.
-- **Une seule idée sous deux noms, dans deux notices.** Rien ne compare *Basket* (le panier) à une autre notice, mettons *Cart*, qui décrit en d’autres mots la même chose.
-- **Le code.** Le code peut faire payer cinq fois une commande tandis que chaque assertion tient. Un contre-exemple<sup>[📚](../lexicon.md#contre-exemple "counterexample")</sup> est souvent un bon test à écrire. Les assertions [entre plusieurs concepts](../reference/claims.md#les-assertions-entre-concepts), dans `TIES.als`, s’en approchent davantage : elles disent ce que fait le code qui relie les concepts et demandent si une phrase y survit. Mais c’est quelqu’un qui a consigné ce que fait ce code. Où il l’a mal lu, où le code a changé depuis, l’assertion tient et le programme, non.
-- **Une longue histoire.** Une assertion connaît deux moments, ou les quelques-uns que nomme une histoire. Elle ne peut dire *tôt ou tard* et four-loops refuse les opérateurs du temps.
+- **Si l’Alloy dit ce que dit la phrase.** `check` vérifie que la citation figure mot pour mot dans la notice, non que la formule placée dessous ait le même sens : une assertion peut tenir et n’exiger que peu de chose. Il convient donc que quelqu’un la lise une fois en s’efforçant, sans le secours du solveur, de la mettre en défaut.
+- **Si la phrase est ce que vous vouliez dire.** Une définition claire, cohérente et fausse satisfait à toutes les épreuves.
+- **Une seule idée sous deux noms, dans deux notices.** Rien ne compare *Basket* (le panier) à une autre notice, mettons *Cart*, qui décrirait la même chose en d’autres termes.
+- **Le code.** Il peut faire payer cinq fois une commande alors que toutes les assertions tiennent. Un contre-exemple<sup>[📚](../lexicon.md#contre-exemple "counterexample")</sup> fournit souvent la matière d’un bon test. Les assertions [entre plusieurs concepts](../reference/claims.md#les-assertions-entre-concepts), dans `TIES.als`, le serrent de plus près : elles disent ce que fait le code qui relie les concepts et demandent si une phrase y résiste. Encore a-t-il fallu que quelqu’un consignât ce que fait ce code. S’il l’a mal lu, ou si le code a changé depuis, l’assertion tient et le programme, non.
+- **Une longue suite d’événements.** Une assertion ne connaît que deux moments, ou les quelques-uns que nomme un récit. Elle ne saurait dire *tôt ou tard* et four-loops refuse les opérateurs temporels.
 
 ## Quand une phrase mérite une assertion
 
-Un concept n’est pas tenu d’en avoir. Une phrase en mérite une quand trois choses sont vraies :
+Un concept n’est pas tenu d’en avoir. Une phrase en mérite une quand trois conditions sont réunies :
 
 1. Elle pourrait être fausse ;
-2. Quelque chose irait mal si elle l’était ;
+2. Si elle l’était, cela tirerait à conséquence ;
 3. Quelqu’un pourrait un jour la changer sans s’en apercevoir.
 
-**La moitié de cette valeur vient avant que le solveur ne tourne.** Pour écrire `pay`, il a fallu que quelqu’un décidât si une commande qui n’a jamais été passée peut être payée et ce qu’il advient de son premier paiement. Les mots de tous les jours permettent d’enjamber de telles questions.
+**La moitié du profit est acquise avant que le solveur n’entre en jeu.** Pour écrire `pay`, il a fallu que quelqu’un décidât si l’on peut payer une commande qui n’a jamais été passée et ce qu’il advient de son premier paiement. Le langage de tous les jours permet d’éluder de telles questions.
 
-**Elle s’ajoute à la lecture et ne la remplace pas.** Des personnes qui lisaient des textes ordinaires, dans chacun desquels on avait glissé une contradiction, en remarquèrent 36 % ([ContraDoc](https://arxiv.org/abs/2311.09182)).
+**Une assertion complète la lecture sans la remplacer.** Des lecteurs de textes ordinaires, dans chacun desquels on avait glissé une contradiction, en remarquèrent 36 % ([ContraDoc](https://arxiv.org/abs/2311.09182)).
 
 ## Pourquoi Alloy
 
 Les autres voies répondent à d’autres questions :
 
 - **Un raisonneur sur une ontologie**, tels ceux d’OWL 2, n’a pas de limite de taille, mais n’offre aucune manière naturelle d’énoncer une action ;
-- **Un assistant de preuve**, tel Lean, donne une preuve qui vaut à toute taille, mais il faut que quelqu’un la trouve ; une recherche qui n’en trouve pas ne dit pas que la phrase est fausse.
+- **Un assistant de preuve**, tel Lean, fournit une preuve qui vaut pour toutes les tailles, mais encore faut-il que quelqu’un la trouve ; n’en point trouver ne prouve pas que la phrase soit fausse.
 
-Alloy cherche par lui-même et répond par un cas. Pour un outil dont le but est de vous apporter une décision que vous puissiez prendre, le cas importe plus que la preuve. La limite de taille en est le prix.
+Alloy cherche seul et répond par un cas. Pour un outil dont le but est de vous soumettre une décision que vous puissiez prendre, le cas importe plus que la preuve. La limite de taille en est le prix.
 
 <!-- translates effd04fa394448ef4f1072bcf3ded499edfed23d -->

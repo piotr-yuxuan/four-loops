@@ -1,6 +1,6 @@
 # Changer le sens d’un concept
 
-Au terme de ce guide, une [notice](../reference/entry.md) que vous aviez acceptée<sup>[📚](../lexicon.md#accepter "accept")</sup> dit autre chose, avec votre oui, dans git. Ce guide vous sert quand une idée du projet a changé. Pour une idée qui n’a pas encore de notice<sup>[📚](../lexicon.md#notice "entry")</sup>, [ajoutez un concept](add-a-concept.md) ; quand un agent demande lequel de deux sens vous voulez, [répondez à sa question](answer-a-question.md).
+Au terme de ce guide, une [notice](../reference/entry.md) que vous aviez acceptée<sup>[📚](../lexicon.md#accepter "accept")</sup> dira autre chose, avec votre assentiment, et le tout sera conservé dans git. Suivez ce guide quand une idée du projet a changé. Pour une idée qui n’a pas encore de notice<sup>[📚](../lexicon.md#notice "entry")</sup>, [ajoutez un concept](add-a-concept.md) ; si un agent vous demande lequel de deux sens vous voulez, [répondez à sa question](answer-a-question.md).
 
 Un agent propose le nouveau texte et vous l’acceptez ou le déclinez<sup>[📚](../lexicon.md#décliner "decline")</sup> dans un terminal :
 
@@ -9,7 +9,7 @@ sequenceDiagram
   actor You as Vous
   participant Agent
   participant T as Votre terminal
-  You->>Agent: ce qui devrait être vrai, dans vos propres mots
+  You->>Agent: ce que vous voulez désormais, avec vos mots
   Agent->>You: une proposition attend à côté de la notice
   Note over You,Agent: tant que vous n’acceptez pas, la notice compte telle qu’elle était
   You->>T: four-loops accept
@@ -21,17 +21,17 @@ sequenceDiagram
   end
 ```
 
-Vous pouvez aussi [modifier la notice vous-même](#modifier-plutôt-la-notice-vous-même), sans agent.
+Vous pouvez aussi [modifier la notice vous-même](#modifier-vous-même-la-notice), sans agent.
 
-L’exemple est le concept<sup>[📚](../lexicon.md#concept "concept")</sup> *Basket*, le panier, d’un petit programme, `groceries` : il contient ce que vous êtes sur le point d’acheter. Le magasin n’avait plus de coriandre mercredi et votre panier, à la commande suivante, vient de la perdre sans un mot.
+L’exemple est le concept<sup>[📚](../lexicon.md#concept "concept")</sup> *Basket*, le panier, d’un petit programme, `groceries` : il contient ce que vous allez acheter. Mercredi, le magasin n’avait plus de coriandre et votre panier, à la commande suivante, vient de la perdre sans un mot.
 
 ## Faire proposer le changement
 
-Dites à l’agent ce qui devrait être vrai, dans vos propres mots :
+Dites à l’agent, avec vos mots, ce que vous voulez désormais :
 
-> Un article que le magasin n’a plus est encore une chose que je veux. Laissez-le dans le panier et que la prochaine commande le prenne.
+> Un article que le magasin n’a plus, je le veux encore. Laissez-le dans le panier, afin que la prochaine commande le prenne.
 
-Il écrit tout le nouveau texte à côté de la notice, dans `src/groceries/basket/CONCEPT.proposed.md`. Si le concept a des [assertions](../reference/claims.md) et que le changement les touche, il écrit aussi `CONCEPT.proposed.als`. La notice elle-même, il n’a pas le droit de la modifier : Claude Code le lui refuse, par les réglages et par [le guichet (*hook*)](../reference/hook.md) que `four-loops init` a donnés au projet. Il lance ensuite le contrôle<sup>[📚](../lexicon.md#contrôle "check")</sup> :
+Il écrit le nouveau texte tout entier à côté de la notice, dans `src/groceries/basket/CONCEPT.proposed.md`. Si le concept a des [assertions](../reference/claims.md) et que le changement les touche, il écrit aussi `CONCEPT.proposed.als`. La notice elle-même, il n’a pas le droit de la modifier : Claude Code le lui refuse, par les réglages et par [le guichet (*hook*)](../reference/hook.md) que `four-loops init` a donnés au projet. Il lance ensuite le contrôle<sup>[📚](../lexicon.md#contrôle "check")</sup> :
 
 ```console
 $ four-loops check
@@ -40,11 +40,11 @@ awaiting the owner: acceptance: Basket has a proposal: src/groceries/basket/CONC
 passed; 1 awaits the owner: `cd '/home/me/groceries' && four-loops accept`
 ```
 
-Le contrôle réussit : une proposition<sup>[📚](../lexicon.md#proposition "proposal")</sup> ne compte encore pour rien et tous les autres agents continuent avec la notice telle qu’elle était.
+Le contrôle réussit : une proposition<sup>[📚](../lexicon.md#proposition "proposal")</sup> ne compte encore pour rien et tous les autres agents s’en tiennent à la notice telle qu’elle était.
 
 ## Lire ce qui changerait
 
-Lancez la commande que donne la dernière ligne, dans un terminal à vous. Elle montre les lignes qui changent, chacune sous sa section :
+Lancez, dans votre propre terminal, la commande que donne la dernière ligne. Elle montre les lignes qui changent, chacune sous sa section :
 
 ```console
 $ cd '/home/me/groceries' && four-loops accept
@@ -65,7 +65,7 @@ A proposal waits, CONCEPT.proposed.md: these are the lines that it changes.
 >
 ```
 
-Est-ce là ce que vous vouliez dire, et est-ce là tout ce qui change ? Ce sont les deux questions. Si le concept a des assertions<sup>[📚](../lexicon.md#assertion "claim")</sup>, la commande dit aussi si elles tiennent.
+Est-ce là ce que vous vouliez dire, et est-ce là tout ce qui change ? Voilà les deux questions à vous poser. Si le concept a des assertions<sup>[📚](../lexicon.md#assertion "claim")</sup>, la commande dit aussi si elles tiennent.
 
 ## L’accepter ou la décliner
 
@@ -91,7 +91,7 @@ Sans vous la faire relire, `four-loops decline basket` fait de même.
 
 ## La valider dans git
 
-Copiez la ligne par laquelle la commande se termine et lancez-la. Aucun autre arbre de travail n’a votre acceptation tant qu’elle n’est pas validée. La ligne valide ce que la commande a écrit, avec les nouveaux concepts que nomme la page, et rien d’autre de ce que vous avez pu indexer :
+Copiez la dernière ligne qu’affiche la commande et lancez-la. Tant que votre acceptation n’est pas validée, aucun autre arbre de travail ne la reçoit. La ligne valide ce que la commande a écrit, ainsi que les nouveaux concepts que nomme la page, et rien d’autre de ce que vous avez pu indexer :
 
 ```console
 This line keeps it in git, without which no other worktree has it:
@@ -101,15 +101,15 @@ git -C '/home/me/groceries' add -- '.four-loops/accepted/basket.toml' 'src/groce
 
 Demandez ensuite à l’agent d’accorder le code au nouveau sens : rien n’y a encore changé.
 
-## Modifier plutôt la notice vous-même
+## Modifier vous-même la notice
 
-Écrivez directement dans `CONCEPT.md`, puisqu’il est à vous. Supposez que vous soyez las de lire `CheckoutManager` dans le code et que vous ajoutiez une ligne aux mots qu’évite *Order*, la commande :
+Écrivez directement dans `CONCEPT.md`, puisqu’il est à vous. Supposez que vous soyez las de lire `CheckoutManager` dans le code et que vous ajoutiez une ligne aux mots à éviter dans la notice d’*Order*, la commande :
 
 ```markdown
 - checkout: say order
 ```
 
-Le contrôle voit que le texte n’est plus celui que vous avez accepté. Il ne peut savoir qui l’a changé ; aussi le demande-t-il :
+Le contrôle voit que le texte n’est plus celui que vous avez accepté. Il ne peut savoir qui l’a changé ; aussi vous interroge-t-il :
 
 ```console
 $ four-loops check

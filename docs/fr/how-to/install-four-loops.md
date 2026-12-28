@@ -1,6 +1,6 @@
 # Installer four-loops
 
-Une seule commande met `four-loops` sur une machine qui fonctionne sous Linux ou macOS. Si votre projet doit [énoncer des assertions](state-a-claim.md), que vérifie Alloy, deux commandes de plus lui donnent Alloy. Vous n’avez besoin ni de Nix ni d’un clone du dépôt.
+Une seule commande installe `four-loops` sur une machine sous Linux ou macOS. Si votre projet doit [énoncer des assertions](state-a-claim.md), que vérifie Alloy, il en faut deux de plus pour ajouter Alloy. Vous n’avez besoin ni de Nix ni d’un clone du dépôt.
 
 ```mermaid
 flowchart TD
@@ -63,7 +63,7 @@ Sous Linux, le programme est statique, de sorte qu’il ne dépend pas de la bib
   cargo install --locked --git https://github.com/piotr-yuxuan/four-loops
   ```
 
-- **Avec [Nix](https://nixos.org)**, depuis un clone. Le shell du dépôt apporte Rust, un JDK et Alloy, si bien que ce que demande la section suivante est déjà fait :
+- **Avec [Nix](https://nixos.org)**, depuis un clone. Le shell du dépôt fournit Rust, un JDK et Alloy, si bien que ce que demande la section suivante est déjà fait :
 
   ```console
   $ git clone https://github.com/piotr-yuxuan/four-loops
@@ -78,13 +78,13 @@ Sous Linux, le programme est statique, de sorte qu’il ne dépend pas de la bib
 
   `make natives` est facultatif. Cette commande construit un solveur<sup>[📚](../lexicon.md#solveur "solver")</sup> optimisé pour Alloy, sous Linux, en une minute environ, une fois pour chaque machine ; la vérification de grandes assertions<sup>[📚](../lexicon.md#assertion "claim")</sup> en devient plusieurs fois plus rapide ([accélérer Alloy](speed-up-alloy.md)).
 
-  `make install` remplace le `four-loops` qui vient en premier dans votre `PATH` ou, à défaut, le met dans `~/.cargo/bin`. Cette commande place aussi des liens vers Alloy, un JDK et ce solveur dans `~/.local/share/four-loops/`, où le ramasse-miettes de Nix ne les emporte pas, puis vérifie les assertions d’un nouveau projet. Si vous avez donné son Alloy à four-loops par la section suivante, supprimez d’abord ce dossier : Nix ne remplace pas ce qu’il n’a pas lié.
+  `make install` remplace le `four-loops` qui vient en premier dans votre `PATH` ou, à défaut, le met dans `~/.cargo/bin`. Cette commande place aussi des liens vers Alloy, un JDK et ce solveur dans `~/.local/share/four-loops/`, où le ramasse-miettes de Nix ne les emporte pas, puis vérifie les assertions d’un nouveau projet. Si vous avez déjà donné Alloy à four-loops d’après la section suivante, supprimez d’abord ce dossier : Nix ne remplace pas ce qu’il n’a pas lié.
 
 ## Lui donner Alloy, si vous énoncez des assertions
 
-four-loops interroge Alloy sur les assertions d’un projet et n’a besoin de Java pour rien d’autre. Les mots, la page des mots, les cloisons<sup>[📚](../lexicon.md#cloison "wall")</sup> et le guichet<sup>[📚](../lexicon.md#guichet "hook")</sup> (*hook*) s’en passent. Si c’est là tout ce que vous voulez, passez à [Voir qu’il fonctionne](#voir-quil-fonctionne).
+four-loops interroge Alloy sur les assertions d’un projet et n’a besoin de Java que pour cela. Les mots, la page des mots, les cloisons<sup>[📚](../lexicon.md#cloison "wall")</sup> et le guichet<sup>[📚](../lexicon.md#guichet "hook")</sup> (*hook*) s’en passent. Si c’est là tout ce que vous voulez, passez à [Vérifier qu’il fonctionne](#vérifier-quil-fonctionne).
 
-1. Ayez un JDK de version 17 ou ultérieure. Si `javac -version` n’en nomme aucun, installez-le, par exemple avec `sudo apt install openjdk-21-jdk-headless` sous Ubuntu, `sudo apt install openjdk-17-jdk-headless` sous Debian 12 ou `brew install --cask temurin` sous macOS. Java seul, sans `javac`, ne suffit pas.
+1. Il vous faut un JDK de version 17 ou ultérieure. Si `javac -version` n’en nomme aucun, installez-le, par exemple avec `sudo apt install openjdk-21-jdk-headless` sous Ubuntu, `sudo apt install openjdk-17-jdk-headless` sous Debian 12 ou `brew install --cask temurin` sous macOS. Java seul, sans `javac`, ne suffit pas.
 
 2. Téléchargez Alloy 6.2, qui pèse 21 Mo, à l’endroit où four-loops le cherche :
 
@@ -102,7 +102,7 @@ Pour être sûr du fichier que la deuxième étape a téléchargé, comparez son
 
 Une variable passe avant ces deux emplacements : si `JAVA_HOME` est définie, elle doit nommer un JDK de version 17 ou ultérieure et la troisième étape devient facultative. [Environnement](../reference/environment.md) énumère toutes les variables, parmi lesquelles celle qui nomme un autre Alloy.
 
-## Voir qu’il fonctionne
+## Vérifier qu’il fonctionne
 
 ```console
 $ four-loops --version
@@ -120,22 +120,22 @@ claims: 14 of 14 checks passed in ...
 ...
 ```
 
-Si la dernière commande dit que les assertions sont `undecided` (indécises), elle nomme ce qu’elle n’a pas trouvé, le jar d’Alloy ou un JDK. Où elle propose `make install`, qui vaut pour un clone, faites l’étape ci-dessus qui donne ce qui manque.
+Si la dernière commande dit que les assertions sont `undecided` (indécises), elle nomme ce qu’elle n’a pas trouvé, le jar d’Alloy ou un JDK. Si elle propose `make install`, qui vaut pour un clone, suivez plutôt l’étape ci-dessus qui fournit ce qui manque.
 
-## Lui donner ensuite un projet
+## L’employer dans un projet
 
-Pour l’apprendre d’abord sur un exemple, suivez une leçon : [Un nouveau projet en Python](../tutorials/a-new-project-in-python.md) ou [Un projet existant en Rust](../tutorials/an-existing-project-in-rust.md).
+Pour en apprendre d’abord l’usage sur un exemple, suivez une leçon : [Un nouveau projet en Python](../tutorials/a-new-project-in-python.md) ou [Un projet existant en Rust](../tutorials/an-existing-project-in-rust.md).
 
-Pour un projet à vous, allez dans le dossier qui en est, ou en sera, la racine et nommez son langage, `rust`, `python` ou `clojure` :
+Pour l’un de vos projets, allez dans le dossier qui en est, ou en sera, la racine et nommez son langage, `rust`, `python` ou `clojure` :
 
 ```console
 $ cd ~/groceries
 $ four-loops init rust
 ```
 
-Le projet peut être neuf ou avoir des années de code : `init` ne remplace aucun fichier. Elle dit ce qu’il est advenu de chacun, puis ce qu’il vous reste à faire. [Le gabarit](../reference/template.md) énumère les fichiers, parmi lesquels les réglages qui installent [le guichet](../reference/hook.md) dans Claude Code et par lesquels vous seul changez le sens d’un concept<sup>[📚](../lexicon.md#concept "concept")</sup>.
+Le projet peut être neuf ou compter des années de code : `init` ne remplace aucun fichier. Elle dit ce qu’il est advenu de chacun, puis ce qu’il vous reste à faire. [Le gabarit](../reference/template.md) énumère les fichiers, parmi lesquels les réglages qui installent [le guichet](../reference/hook.md) dans Claude Code et par lesquels vous seul changez le sens d’un concept<sup>[📚](../lexicon.md#concept "concept")</sup>.
 
-Lancez ensuite Claude Code dans ce dossier et demandez la compétence `concept-design`, qui vous conduit aux [concepts propres du projet](find-a-projects-concepts.md).
+Lancez ensuite Claude Code dans ce dossier et demandez la compétence `concept-design`, qui vous conduit aux [concepts du projet lui-même](find-a-projects-concepts.md).
 
 Si vous voulez les mots du projet et rien d’autre de four-loops, [prenez plutôt les mots seuls](take-the-words-alone.md).
 

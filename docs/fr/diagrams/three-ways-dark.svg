@@ -47,7 +47,7 @@
 <text x="192" y="273" class="sub middle">ce qu’est une idée</text>
 <rect x="340" y="216" width="200" height="76" rx="8" class="box"/>
 <text x="440" y="251" class="name middle">Vous acceptez</text>
-<text x="440" y="273" class="sub middle">oui, dans un terminal</text>
+<text x="440" y="273" class="sub middle">dans un terminal</text>
 <rect x="588" y="216" width="200" height="76" rx="8" class="box"/>
 <text x="688" y="251" class="name middle">Les agents lisent</text>
 <text x="688" y="273" class="sub middle">avant d’écrire</text>

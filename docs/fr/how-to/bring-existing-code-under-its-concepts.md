@@ -1,13 +1,13 @@
 # Ranger du code existant sous ses concepts, un à la fois
 
-Au terme de ce guide, le code de chaque concept<sup>[📚](../lexicon.md#concept "concept")</sup> se trouve dans son dossier, derrière ses cloisons<sup>[📚](../lexicon.md#cloison "wall")</sup>, et le programme a fonctionné après chaque commit du parcours. Ce guide vous sert quand votre projet avait du code avant d’avoir des concepts.
+Au terme de ce guide, le code de chaque concept<sup>[📚](../lexicon.md#concept "concept")</sup> se trouvera dans son dossier, derrière ses cloisons<sup>[📚](../lexicon.md#cloison "wall")</sup>, et le programme aura fonctionné après chaque commit. Suivez ce guide si votre projet avait du code avant d’avoir des concepts.
 
-Deux choses le précèdent :
+Deux conditions sont d’abord à remplir :
 
 - **Les notices<sup>[📚](../lexicon.md#notice "entry")</sup> sont là et vous les avez acceptées**<sup>[📚](../lexicon.md#accepter "accept")</sup> : [trouvez les concepts du projet](find-a-projects-concepts.md) ;
-- **Les dossiers des concepts se trouvent où les règles propres de votre projet les admettent.** S’il garde ses idées dans un dossier, ses cas d’utilisation dans un autre et ses fichiers ou sa base de données dans un troisième, commencez par [Dans un projet découpé en strates](in-a-project-cut-into-layers.md).
+- **Les dossiers des concepts se trouvent là où les règles de votre projet les admettent.** S’il garde ses idées dans un dossier, ses cas d’utilisation dans un autre et ses fichiers ou sa base de données dans un troisième, commencez par [Dans un projet découpé en strates](in-a-project-cut-into-layers.md).
 
-L’exemple est une petite crate en Rust, `groceries`, faite de trois fichiers à plat. On y a trouvé deux concepts : *Basket*, le panier, contient ce que quelqu’un est sur le point d’acheter ; *Order*, la commande, fixe ce qu’il a acheté et ce qui l’a payé. Les dossiers contiennent leurs notices et le code se trouve encore à côté d’eux :
+L’exemple est une petite crate en Rust, `groceries`, faite de trois fichiers de même niveau. On y a trouvé deux concepts : *Basket*, le panier, contient ce que quelqu’un va acheter ; *Order*, la commande, fixe ce qu’il a acheté et par quoi il l’a payé. Les dossiers contiennent leurs notices et le code se trouve encore à côté d’eux :
 
 ```text
 src/main.rs
@@ -17,7 +17,7 @@ src/order.rs
 src/order/CONCEPT.md
 ```
 
-C’est un état fort convenable. Rust lit `src/order.rs` comme il l’a toujours fait et rien ne franchit encore de cloison, puisque aucun code ne se trouve derrière. En Python, l’ordre est le même et [une section, vers la fin](#en-python), dit ce qui diffère. En Clojure, rien n’est à déplacer et [les cloisons valent aussitôt](#en-clojure).
+C’est un état fort convenable. Rust lit `src/order.rs` comme il l’a toujours fait et rien ne franchit encore de cloison, puisque aucun code ne se trouve derrière. En Python, la marche est la même et [une section, vers la fin](#en-python), dit ce qui diffère. En Clojure, rien n’est à déplacer et [les cloisons valent aussitôt](#en-clojure).
 
 Vous prenez un fichier à la fois et vous vous arrêtez quand il vous plaît :
 
@@ -66,7 +66,7 @@ $ git mv src/order.rs src/order/mod.rs
 $ cargo check --all-targets
 ```
 
-Aucune importation qui mène au fichier n’a besoin de changer, puisque `crate::order` le désigne toujours. Il en va autrement d’un chemin que le fichier donne comme texte, tel `include_str!("../tests/a.sql")`, qui part du dossier du fichier. Un autre fichier peut aussi nommer celui-ci de la sorte, souvent dans un test.
+Aucune importation qui mène au fichier n’est à changer, puisque `crate::order` le désigne toujours. Il en va autrement d’un chemin que le fichier donne sous forme de texte, tel `include_str!("../tests/a.sql")`, qui part du dossier du fichier. Un autre fichier peut aussi nommer celui-ci de la sorte, souvent dans un test.
 
 Contrôlez à présent :
 
@@ -99,7 +99,7 @@ error: wall: src/basket/mod.rs:3: 2 imports cross the wall between basket and or
 failed: 1 error
 ```
 
-Ce sont les deux que la note avait promises. *Basket* payait lui-même une commande et en écrivait le paiement. L’une et l’autre reviennent aux synchronisations<sup>[📚](../lexicon.md#synchronisation "synchronization")</sup> : [Réparer une importation qui franchit une cloison](mend-an-import-that-crosses-a-wall.md) traite ces deux-là précisément. Une fois qu’elles sont réparées, l’arborescence devient :
+Ce sont les deux importations que la note avait annoncées. *Basket* payait lui-même une commande et en écrivait le paiement. L’une et l’autre reviennent aux synchronisations<sup>[📚](../lexicon.md#synchronisation "synchronization")</sup> : [Réparer une importation qui franchit une cloison](mend-an-import-that-crosses-a-wall.md) traite précisément de ces deux-là. Une fois ces importations réparées, l’arborescence devient :
 
 ```text
 src/main.rs
@@ -142,14 +142,14 @@ written: .four-loops/walls/import-linter.ini
 ```
 
 - **Validez la configuration avec le déplacement** : `git add -A src .four-loops`. `four-loops page` met le nouveau dossier derrière sa cloison dans [le fichier qu’un serveur peut lire](run-the-check-in-ci.md#contrôler-les-cloisons-en-intégration-continue-sans-four-loops) ;
-- **Ajoutez un point à chaque importation relative du fichier**, puisqu’il se trouve maintenant un dossier plus bas : `from .config import LIMIT` devient `from ..config import LIMIT` et `from . import config` devient `from .. import config`. Une importation absolue, telle que `from groceries.config import LIMIT`, reste comme elle est, ainsi que toute importation de `groceries.order` ;
+- **Ajoutez un point à chaque importation relative du fichier**, puisqu’il se trouve maintenant un dossier plus bas : `from .config import LIMIT` devient `from ..config import LIMIT` et `from . import config` devient `from .. import config`. Une importation absolue, par exemple `from groceries.config import LIMIT`, reste telle quelle, ainsi que toute importation de `groceries.order` ;
 - **Jusqu’au déplacement, ne mettez aucun `__init__.py` dans `src/groceries/order/`** : Python chargerait ce dossier au lieu d’`order.py`.
 
 ## En Clojure
 
-`src/groceries/order.clj` est déjà réputé se trouver dans `src/groceries/order/`, puisque l’espace de noms `groceries.order` ne peut être chargé d’ailleurs. Les cloisons valent pour lui dès que vous acceptez la notice d’*Order* et aucune note ne compte ce qui attend. On répare donc ici les importations avant d’accepter et l’on ne déplace rien ensuite.
+`src/groceries/order.clj` est déjà réputé se trouver dans `src/groceries/order/`, puisque la place qu’il occupe est la seule d’où l’espace de noms `groceries.order` puisse être chargé. Les cloisons valent pour lui dès que vous acceptez la notice d’*Order* et aucune note ne compte ce qui attend. On répare donc ici les importations avant d’accepter et l’on ne déplace rien ensuite.
 
-- **Proposez les notices et n’en acceptez encore aucune.** Le contrôle signale par une note chaque importation qui franchira une cloison une fois la notice acceptée et ne fait échouer rien.
+- **Proposez les notices et n’en acceptez encore aucune.** Le contrôle signale par une note chaque importation qui franchira une cloison une fois la notice acceptée, sans rien faire échouer.
 - **Acceptez un concept à la fois**, lorsque [les importations entre lui et les concepts déjà acceptés sont réparées](mend-an-import-that-crosses-a-wall.md).
 - **Ne déplacez un fichier que s’il se trouve ailleurs**, tel `src/groceries/util/orders.clj` : il va dans `src/groceries/order/`, avec son `ns` et chaque `require` qui le nomme.
 

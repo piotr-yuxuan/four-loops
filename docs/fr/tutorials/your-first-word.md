@@ -1,8 +1,8 @@
 # Votre premier mot
 
-Dans cette leçon, vous prenez un petit programme où une seule idée a cinq types, vous écrivez ce qu’est cette idée et vous voyez ce que lira chaque agent avant de toucher de nouveau au code. C’est la première des [trois voies](../../../README.fr.md#choisir-votre-voie) qu’offre four-loops, les mots seuls : aucun code ne change de place et il ne faut rien d’autre que le binaire `four-loops`.
+Dans cette leçon, vous partez d’un petit programme où une seule idée a cinq types, vous écrivez ce qu’est cette idée et vous voyez ce que lira chaque agent avant de toucher de nouveau au code. C’est la première des [trois voies](../../../README.fr.md#choisir-votre-voie) qu’offre four-loops, les mots seuls : le code ne change pas de place et le binaire `four-loops` suffit.
 
-Elle demande dix minutes environ. Il vous faut `git` et [`four-loops`](../how-to/install-four-loops.md) ; ni Java, ni Python, ni, pour aujourd’hui, le moindre agent.
+Comptez dix minutes environ. Munissez-vous de `git` et de [`four-loops`](../how-to/install-four-loops.md) ; il ne vous faut ni Java, ni Python, ni, pour aujourd’hui, le moindre agent.
 
 ```mermaid
 flowchart LR
@@ -11,7 +11,7 @@ flowchart LR
   d --> e["5. Voir ce que<br/>lisent les agents"] --> f["6. Trouver les autres noms :<br/><b>ask</b>"]
 ```
 
-Tapez chaque commande qui suit un `$`. Ce qu’elle affiche est montré au-dessous, où `...` tient lieu de ce qui est omis ou qui diffère sur votre machine. Quand un fichier est montré, enregistrez-le en entier, sous le chemin inscrit au-dessus de lui.
+Tapez chaque commande qui suit un `$`. Ce qu’elle affiche figure au-dessous, où `...` tient lieu de ce que l’on omet ou qui diffère sur votre machine. Quand la page donne un fichier, enregistrez-le en entier, sous le chemin inscrit au-dessus.
 
 ## 1. Découvrir le programme
 
@@ -87,19 +87,19 @@ $ git add -A
 $ git commit -q -m "Do the shopping"
 ```
 
-**Question 1.** Rien n’est cassé ici. Combien de ces types répondent à la question *que suis-je sur le point d’acheter ?* Et que paierez-vous, le jour où vous mettrez du lait dans votre panier, puis presserez le nouveau bouton ?
+**Question 1.** Ici, tout fonctionne. Combien de ces types répondent à la question *que suis-je sur le point d’acheter ?* Et le jour où vous mettrez du lait dans votre panier, puis presserez le nouveau bouton, que paierez-vous ?
 
 <details><summary>Réponse</summary>
 
-Trois d’entre eux : `Basket`, `Cart` et `TrolleyV2`. `CartManager` et `CartItemDTO` vinrent dans leur sillage, de même que `items`, `products` et `lines` pour la même liste.
+Trois : `Basket`, `Cart` et `TrolleyV2`. `CartManager` et `CartItemDTO` vinrent dans leur sillage, de même que `items`, `products` et `lines` pour la même liste.
 
-Le lait est dans le `Basket`, les œufs de la semaine passée sont dans le `Cart`. Vous payez celui des deux que quelqu’un change en `TrolleyV2` et personne n’a décidé lequel. Tous les tests passent, puisque chaque type fait ce que voulait son auteur.
+Le lait est dans le `Basket`, les œufs de la semaine passée sont dans le `Cart`. Vous paierez celui des deux que l’on changera en `TrolleyV2`, sans que personne ait décidé lequel. Tous les tests réussissent, puisque chaque type fait ce que voulait son auteur.
 
 </details>
 
 ## 2. Dire à four-loops où sont les mots
 
-Il faut un lieu aux mots du projet. Une seule ligne de réglages le nomme :
+Il faut bien loger quelque part les mots du projet. Une seule ligne de réglages dit où :
 
 `four-loops.toml` :
 
@@ -107,7 +107,7 @@ Il faut un lieu aux mots du projet. Une seule ligne de réglages le nomme :
 concepts = "docs/words"
 ```
 
-Elle ne nomme rien d’autre : le projet a donc des mots, sans aucune règle sur l’endroit où va son code. Quelqu’un doit répondre des mots. Dites qui, dans le fichier auquel on renvoie les agents :
+Elle ne dit rien d’autre : le projet a donc des mots, mais aucune règle sur la place de son code. De ces mots, quelqu’un doit répondre. Dites qui, dans le fichier auquel on renvoie les agents :
 
 `docs/words/README.md` :
 
@@ -121,7 +121,7 @@ Le temps de cette leçon, vous êtes Ada.
 
 ## 3. Dire ce qu’est l’idée
 
-four-loops nomme **concept**<sup>[📚](../lexicon.md#concept "concept")</sup> l’idée et **notice**<sup>[📚](../lexicon.md#notice "entry")</sup> le fichier qui dit ce qu’elle veut dire. Lisez celle-ci en l’enregistrant. Elle ne contient aucun code, ni rien dont seul un programmeur puisse juger :
+four-loops appelle l’idée un **concept**<sup>[📚](../lexicon.md#concept "concept")</sup> et le fichier qui en dit le sens, une **notice**<sup>[📚](../lexicon.md#notice "entry")</sup>. Lisez celle-ci en l’enregistrant. Elle ne contient ni code, ni rien dont seul un programmeur puisse juger :
 
 `docs/words/basket/CONCEPT.md` :
 
@@ -169,14 +169,14 @@ Deciding what somebody is about to pay for.
 ```
 
 - **Le but** (*Purpose*) dit à quoi sert l’idée, à l’intention de qui n’a jamais vu le programme.
-- **Le principe de fonctionnement** (*Operational principle*) est une courte histoire où elle fait son office.
-- **Les mots à éviter** (*Words to avoid*) sont ceux vers lesquels un agent tendrait la main.
+- **Le principe de fonctionnement** (*Operational principle*) est un bref récit où on la voit à l’œuvre.
+- **Les mots à éviter** (*Words to avoid*) sont ceux qui viendraient d’eux-mêmes à un agent.
 
-**Question 2.** Quelle phrase de cette notice décide une chose qu’aucun des cinq types ne dit nulle part ?
+**Question 2.** Quelle phrase de cette notice décide d’un point dont aucun des cinq types ne dit mot ?
 
 <details><summary>Réponse</summary>
 
-*When last week’s shopping is bought again, its items join those that are there* : quand on rachète les commissions de la semaine passée, leurs articles rejoignent ceux qui s’y trouvent déjà. Le deuxième agent dut deviner et son `Cart` part de rien. Un autre eût commencé par vider votre panier. La notice est l’endroit où vous le dites avant que quiconque ne devine.
+*When last week’s shopping is bought again, its items join those that are there* : quand on rachète les commissions de la semaine passée, leurs articles rejoignent ceux qui s’y trouvent déjà. Le deuxième agent en fut réduit à deviner et son `Cart` part de rien. Un autre eût commencé par vider votre panier. C’est dans la notice que vous le dites, avant que quiconque n’ait à deviner.
 
 </details>
 
@@ -184,7 +184,7 @@ La notice est écrite, mais elle n’est pas encore vôtre : four-loops ne peut
 
 ## 4. La faire vôtre
 
-`four-loops accept` vous montre le texte entier, puis attend devant un `>`. En tapant `yes`, vous dites que ces phrases sont bien ce que vous voulez dire. Les mots qui suivent le *yes* sont conservés avec lui :
+`four-loops accept` vous montre le texte entier, puis attend devant un `>`. En tapant `yes`, vous dites que ces phrases rendent bien votre pensée. Ce que vous ajoutez après le *yes* est conservé avec lui :
 
 ```console
 $ four-loops accept
@@ -196,7 +196,7 @@ Accepted: Basket.
 ...
 ```
 
-Gardez-la dans git, avec ce qui a été écrit en même temps qu’elle :
+Confiez la notice à git, avec tout ce qui l’accompagne :
 
 ```console
 $ git add -A
@@ -209,37 +209,37 @@ passed; nothing awaits the owner
 
 C’est la dernière ligne qu’il faut regarder. *Claims*, les assertions<sup>[📚](../lexicon.md#assertion "claim")</sup>, et *walls*, les cloisons<sup>[📚](../lexicon.md#cloison "wall")</sup>, relèvent des deux autres voies et ce projet n’a ni les unes ni les autres.
 
-**Question 3.** Le mois prochain, un agent change *its items join those that are there* en *they take the place of those that are there* (ils prennent la place de ceux qui s’y trouvent) et valide ce changement avec un message fort clair. Par quoi en serez-vous averti ?
+**Question 3.** Le mois prochain, un agent change *its items join those that are there* en *they take the place of those that are there* (ils prennent la place de ceux qui s’y trouvent) et valide ce changement avec un message fort clair. Comment l’apprendrez-vous ?
 
 <details><summary>Réponse</summary>
 
-Par `four-loops check`, dès sa prochaine exécution. Votre acceptation<sup>[📚](../lexicon.md#accepter "accept")</sup> conserve une empreinte<sup>[📚](../lexicon.md#empreinte "digest")</sup> du texte auquel vous avez dit oui, de sorte que tout autre texte paraît comme `Basket changed since` (Basket a changé depuis), suivi de ce jour-là, et vous attend. Le contrôle<sup>[📚](../lexicon.md#contrôle "check")</sup> n’en passe pas moins, puisque vous seul pouvez dire si le changement est bon. [Pourquoi vous seul acceptez un sens](../why/why-only-you-accept.md) raconte le reste.
+Par `four-loops check`, dès sa prochaine exécution. Votre acceptation<sup>[📚](../lexicon.md#accepter "accept")</sup> conserve l’empreinte<sup>[📚](../lexicon.md#empreinte "digest")</sup> du texte auquel vous avez acquiescé, de sorte que tout autre paraît sous la mention `Basket changed since` (Basket a changé depuis), suivie de la date de ce jour-là, et vous attend. Le contrôle<sup>[📚](../lexicon.md#contrôle "check")</sup> n’en passe pas moins, puisque vous seul pouvez dire si le changement est bon. [Pourquoi vous seul acceptez un sens](../why/why-only-you-accept.md) en dit davantage.
 
 </details>
 
 ## 5. Voir ce que lisent les agents
 
-Votre oui a aussi écrit une ligne dans `AGENTS.md`, le fichier que lisent les agents en commençant :
+En acquiesçant, vous avez aussi fait inscrire une ligne dans `AGENTS.md`, le fichier que lisent les agents en commençant :
 
 ```console
 $ grep "Basket" AGENTS.md
 - **Basket** (`docs/words/basket/`): hold what somebody is about to buy, so that they pay for what they see and for nothing else. Avoid: cart (say basket), trolley (say basket), bag (say basket), product (say item). Done by it alone: deciding what somebody is about to pay for.
 ```
 
-Au-dessus de cette ligne se tiennent quelques règles, les mêmes dans tout projet qui prend les mots seuls. Peut-être l’une d’elles eût-elle arrêté le deuxième agent ainsi que le troisième :
+Au-dessus de cette ligne figurent quelques règles, les mêmes dans tout projet qui s’en tient aux mots seuls. L’une d’elles eût peut-être arrêté le deuxième agent, ainsi que le troisième :
 
 ```console
 $ grep "Before you add" AGENTS.md
 - Before you add a type or a function, look for the one that already holds the idea, and extend it.
 ```
 
-Nul ne modifie à la main cette page des mots : elle est écrite d’après les notices et le contrôle dit quand elle n’est plus à jour.
+On ne modifie pas à la main cette page des mots : four-loops l’écrit d’après les notices et le contrôle avertit quand elle n’est plus à jour.
 
-Là où un `CLAUDE.md`, un `.claude/CLAUDE.md` ou un `CLAUDE.local.md` se trouve dans le projet ou dans un dossier qui le contient, Claude Code lit celui-là et non `AGENTS.md`, à moins qu’une de ses lignes ne dise `@AGENTS.md`. `groceries` n’en a aucun à lui.
+Si le projet, ou un dossier qui le contient, renferme un `CLAUDE.md`, un `.claude/CLAUDE.md` ou un `CLAUDE.local.md`, c’est ce fichier que lit Claude Code et non `AGENTS.md`, à moins qu’on n’y trouve la ligne `@AGENTS.md`. `groceries` n’en a aucun en propre.
 
 ## 6. Trouver les autres noms
 
-Les mots sont justes, le code ne l’est pas encore. Demandez où il dit encore les autres :
+Les mots sont justes, le code ne l’est pas encore. Demandez où il emploie encore les autres :
 
 ```console
 $ four-loops ask cart
@@ -254,17 +254,17 @@ names that hold it (methods and constants are not read):
 src/groceries/checkout.py:13: TrolleyV2 (class)
 ```
 
-La réponse donne le sens, puis chaque endroit du code où un nom contient le mot. Un agent peut demander la même chose avant de nommer quoi que ce soit.
+La réponse donne le sens, puis chaque endroit du code où un nom contient le mot. Un agent peut en demander autant avant de nommer quoi que ce soit.
 
 **Question 4.** Vous pourriez renommer `Cart` et `TrolleyV2` en `Basket`, chacun dans son fichier. Pourquoi cela ne suffirait-il pas ?
 
 <details><summary>Réponse</summary>
 
-Il resterait trois types pour une seule idée, désormais sous un seul nom, ce qui se voit moins bien. Le bouton et la caisse doivent se servir du `Basket` qui est là.
+Il resterait trois types pour une seule idée, désormais sous un seul nom, ce qui se voit moins bien. Le bouton et la caisse doivent se servir du `Basket` qui existe déjà.
 
 </details>
 
-Quatre des cinq types s’en vont donc. Le bouton met dans le panier les articles de la semaine passée, comme le dit la notice :
+Quatre des cinq types disparaissent donc. Le bouton met dans le panier les articles de la semaine passée, comme le dit la notice :
 
 `src/groceries/again.py` :
 
@@ -298,18 +298,18 @@ $ four-loops ask cart
 $ git commit -q -a -m "Buy and pay for what is in the basket"
 ```
 
-Plus aucun nom ne contient ce mot. Vous payez désormais le lait et les œufs, qui sont tous deux dans le panier que montre votre écran.
+Plus aucun nom ne contient ce mot. Vous payez désormais le lait et les œufs, qui figurent tous deux dans le panier affiché à votre écran.
 
 ## Ce que vous savez faire désormais
 
-- **Donner à n’importe quel projet son premier mot** : une ligne de réglages, une notice, votre oui.
+- **Donner à n’importe quel projet son premier mot** : une ligne de réglages, une notice, votre assentiment.
 - **Lire ce que lisent vos agents** et trouver où le code dit autre chose.
 - **Tout retirer** : `four-loops.toml`, `docs/words/`, `.four-loops/`, la page qui est dans `AGENTS.md`, d’un repère<sup>[📚](../lexicon.md#repère "marker")</sup> à l’autre, et le journal<sup>[📚](../lexicon.md#journal "journal")</sup>, `.git/four-loops/`. Rien d’autre n’a été écrit.
 
-Dans un projet à vous, prenez le seul mot sur lequel vos agents se trompent aujourd’hui, sans aller au-delà. Ensuite :
+Dans l’un de vos projets, prenez le mot sur lequel vos agents se trompent aujourd’hui et tenez-vous-en là. Ensuite :
 
 - [Prendre les mots seuls](../how-to/take-the-words-alone.md) dit comment les garder pour vous, hors de git, quand le projet appartient aussi à d’autres.
-- [Un nouveau projet en Python](a-new-project-in-python.md) passe à la deuxième voie, où chaque idée a aussi une seule place dans le code.
-- [Ce qu’il apporte](../why/what-it-brings.md) dit ce qui fut mesuré de tout cela.
+- [Un nouveau projet en Python](a-new-project-in-python.md) passe à la deuxième voie, où chaque idée a aussi sa place dans le code, et une seule.
+- [Ce qu’il apporte](../why/what-it-brings.md) dit ce que l’on a mesuré de tout cela.
 
 <!-- translates eb458161f6b8afadf462fd710cf2d5b1de2d56bd -->

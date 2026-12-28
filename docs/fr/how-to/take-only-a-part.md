@@ -1,6 +1,6 @@
 # N’en prendre qu’une partie et garder vos dossiers
 
-Il n’est besoin ni de déplacer un seul fichier pour employer four-loops, ni de le prendre tout entier. Commencez par un mot, ajoutez une partie quand elle vous manque et arrêtez-vous où il vous sert. Au terme de ce guide, vous savez quelle partie prendre d’abord, où vont ses fichiers dans *votre* arborescence et comment vous défaire d’une partie.
+Il n’est besoin ni de déplacer un seul fichier pour employer four-loops, ni de le prendre tout entier. Commencez par un mot, ajoutez une partie quand elle vous manque et arrêtez-vous là où vous trouvez votre compte. Au terme de ce guide, vous saurez quelle partie prendre d’abord, où placer ses fichiers dans *votre* arborescence et comment vous défaire d’une partie.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../diagrams/your-folders-dark.svg">
@@ -11,22 +11,22 @@ Il n’est besoin ni de déplacer un seul fichier pour employer four-loops, ni d
 
 Aucune de ces parties n’a besoin d’une autre, si ce n’est des mots, et aucune ne vous demande de déplacer du code qu’elle ne concerne pas.
 
-| Vous remarquez que | Prenez | Ce qu’on vous demande | Rien d’autre ne change |
+| Vous remarquez que | Prenez | Ce qu’il vous en coûte | Rien d’autre ne change |
 |---|---|---|---|
 | des agents donnent plusieurs noms à une seule idée | **les mots** : un court texte pour chaque idée | dix minutes pour le premier mot | aucun code ne se déplace ; tout langage ; ni Java ni guichet (*hook*) |
 | les règles d’une idée se contredisent | **des assertions** pour cette seule idée | quelques lignes d’Alloy, qu’un agent écrit, chacune à côté de la phrase qu’elle s’efforce de mettre en défaut ; Java | les autres idées n’en ont pas besoin et nulle cloison n’est nécessaire |
-| deux idées s’appuient sur les entrailles l’une de l’autre | **des cloisons**, en Rust, en Python ou en Clojure | le code des deux, déplacé à côté de leurs textes | le code qui n’a pas de texte à côté de lui reste où il est et n’est pas jugé |
+| deux idées dépendent chacune des rouages de l’autre | **des cloisons**, en Rust, en Python ou en Clojure | déplacer le code de chacune à côté de son texte | le code qui n’a pas de texte à côté de lui reste où il est et n’est pas jugé |
 | un agent modifie un sens sans vous, ou vous voulez de l’aide pour trouver vos idées | **le guichet et les compétences**, pour Claude Code | `four-loops init` | les autres agents lisent la même page des mots qu’avant |
 
-*Les mots et les assertions<sup>[📚](../lexicon.md#assertion "claim")</sup>, sans cloisons*<sup>[📚](../lexicon.md#cloison "wall")</sup> est donc une manière fort saine d’en rester là, tout comme *des cloisons autour des deux idées qui importent le plus et le reste du code tel qu’il est*.
+On peut donc fort bien s’en tenir *aux mots et aux assertions<sup>[📚](../lexicon.md#assertion "claim")</sup>, sans cloisons*<sup>[📚](../lexicon.md#cloison "wall")</sup>, ou encore dresser *des cloisons autour des deux idées qui importent le plus et laisser le reste du code tel qu’il est*.
 
 ## Lui dire où se trouvent vos idées
 
-Quelques lignes de `four-loops.toml` l’ajustent à votre arborescence. `concepts` est l’endroit où se trouvent les textes. `syncs` est le dossier de ce qui relie deux idées et `shared`, celui des valeurs simples, telles qu’une date ou un chemin : un projet nomme l’un et l’autre dès qu’il veut des cloisons. Les noms des dossiers sont à vous.
+Quelques lignes de `four-loops.toml` adaptent four-loops à votre arborescence. `concepts` est l’endroit où se trouvent les textes. `syncs` est le dossier de ce qui relie deux idées et `shared`, celui des valeurs simples, telles qu’une date ou un chemin : un projet nomme l’un et l’autre dès qu’il veut des cloisons. Le nom des dossiers est à votre choix.
 
 ### Rien ne bouge
 
-Les mots se trouvent dans un dossier à eux et votre code reste où il est. Il n’y a pas de cloisons :
+Les mots ont leur propre dossier et votre code reste où il est. Il n’y a pas de cloisons :
 
 ```toml
 concepts = "docs/words"
@@ -36,7 +36,7 @@ concepts = "docs/words"
 
 ### À l’intérieur des strates que vous avez
 
-Votre projet garde ses idées dans une strate et ses cas d’utilisation dans une autre. Les idées reçoivent leurs dossiers à l’intérieur de la première :
+Votre projet range ses idées dans une strate et ses cas d’utilisation dans une autre. C’est à l’intérieur de la première que les idées reçoivent leurs dossiers :
 
 ```toml
 concepts = "src/groceries/domain"
@@ -44,7 +44,7 @@ syncs = "src/groceries/use_cases"
 shared = "src/groceries/domain/shared"
 ```
 
-Vos strates et votre propre test de ces strates demeurent ce qu’ils étaient : [Dans un projet découpé en strates](in-a-project-cut-into-layers.md).
+Vos strates demeurent ce qu’elles étaient, de même que le test par lequel vous les surveillez : [Dans un projet découpé en strates](in-a-project-cut-into-layers.md).
 
 ### Un dossier pour chaque idée
 
@@ -74,7 +74,7 @@ La ligne `walls:` du contrôle<sup>[📚](../lexicon.md#contrôle "check")</sup>
 walls: 40 files and 212 imports read, 31 files in no concept's folder
 ```
 
-[Ranger du code existant sous ses concepts](bring-existing-code-under-its-concepts.md) vous conduit à travers les deux premiers déplacements.
+[Ranger du code existant sous ses concepts](bring-existing-code-under-its-concepts.md) vous guide dans les deux premiers déplacements.
 
 ## Deux projets qui prirent des chemins opposés
 
@@ -85,7 +85,7 @@ walls: 40 files and 212 imports read, 31 files in no concept's folder
 
 ## Se défaire d’une partie
 
-| Pour quitter | Faites ceci | Ce qui reste |
+| Pour abandonner | Faites ceci | Ce qui reste |
 |---|---|---|
 | les cloisons | ôtez `syncs` et `shared` de `four-loops.toml`, puis lancez `four-loops page` | les mots, leurs assertions, vos dossiers |
 | les assertions d’une idée | supprimez son `CONCEPT.als`, puis lancez `four-loops accept` pour cette idée : l’un et l’autre vous reviennent | son texte et sa cloison |
@@ -95,6 +95,6 @@ walls: 40 files and 212 imports read, 31 files in no concept's folder
 ## Voir aussi
 
 - [Votre premier mot](../tutorials/your-first-word.md), pour essayer la plus petite partie sur un exemple ;
-- [Comment les parties œuvrent ensemble](../why/how-the-parts-work-together.md), pour voir ce que chacune relève.
+- [Comment les parties œuvrent ensemble](../why/how-the-parts-work-together.md), pour voir ce que chacune décèle.
 
 <!-- translates 56519ac2441ff7ced75a2378543bc5f4acbf55fc -->

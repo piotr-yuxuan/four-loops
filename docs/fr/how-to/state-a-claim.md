@@ -1,20 +1,20 @@
 # Énoncer une assertion
 
-Au terme de ce guide, une phrase d’une [notice](../reference/entry.md) est énoncée en Alloy, un programme s’est efforcé de la mettre en défaut et vous avez vu qu’il pouvait y parvenir. Ce guide vous sert quand une notice<sup>[📚](../lexicon.md#notice "entry")</sup> contient une phrase qui pourrait être fausse. Il s’adresse à quiconque écrit les assertions<sup>[📚](../lexicon.md#assertion "claim")</sup>, un agent ou vous-même. Il vous faut [Java et Alloy](install-four-loops.md). Si vous n’avez jamais lu d’Alloy, commencez par [la leçon qui n’en suppose aucune connaissance](../tutorials/an-existing-project-in-rust.md). Si une assertion est déjà mise en défaut, allez à [Chercher à qui est l’erreur](#chercher-à-qui-est-lerreur).
+Au terme de ce guide, vous aurez énoncé en Alloy une phrase d’une [notice](../reference/entry.md), un programme se sera efforcé de la mettre en défaut et vous aurez vu qu’il pouvait y parvenir. Ce guide vous est utile quand une notice<sup>[📚](../lexicon.md#notice "entry")</sup> contient une phrase qui pourrait être fausse. Il s’adresse à quiconque écrit les assertions<sup>[📚](../lexicon.md#assertion "claim")</sup>, un agent ou vous-même. Il vous faut [Java et Alloy](install-four-loops.md). Si vous n’avez jamais lu d’Alloy, commencez par [la leçon qui n’en suppose aucune connaissance](../tutorials/an-existing-project-in-rust.md). Si une assertion est déjà mise en défaut, allez à [Chercher d’où vient l’erreur](#chercher-doù-vient-lerreur).
 
-L’exemple est le concept<sup>[📚](../lexicon.md#concept "concept")</sup> *Basket* (le panier) d’un petit programme, `groceries` (les commissions). Sa notice donne trois actions : un article est mis dans un panier, en est ôté, ou en est choisi pour cadeau, que le magasin emballe.
+L’exemple est le concept<sup>[📚](../lexicon.md#concept "concept")</sup> *Basket* (le panier) d’un petit programme, `groceries` (les commissions). Sa notice prévoit trois actions : mettre un article dans un panier, l’en ôter, ou l’y choisir pour cadeau, que le magasin emballe.
 
 ## Choisir la phrase
 
-Cherchez-en une qui pourrait être fausse : ce qui reste vrai quoi qu’il arrive, ou ce à quoi aboutissent deux actions. Un but ne peut être faux ; un mot à employer ne le peut pas non plus. La notice de *Basket* dit :
+Cherchez-en une qui pourrait être fausse : ce qui reste vrai quoi qu’il arrive, ou ce à quoi aboutissent deux actions. Un but ne peut être faux ; un mot à employer, pas davantage. On lit dans la notice de *Basket* :
 
 > The gift in a basket is one of its own items. (Le cadeau d’un panier est l’un de ses propres articles.)
 
-En est-il ainsi après chaque action ? Voilà qui mérite d’être demandé.
+Est-ce vrai après chaque action ? La question mérite d’être posée.
 
 ## Consigner ce que sait le concept et ce que fait chaque action
 
-Écrivez `CONCEPT.proposed.als`, à côté de la notice. Viennent d’abord les choses dont il parle, puis ce que l’on sait à un moment donné :
+Écrivez `CONCEPT.proposed.als`, à côté de la notice. Déclarez-y d’abord les choses dont il est question, puis ce que l’on sait à un moment donné :
 
 ```alloy
 -- Basket: the sentences of its entry, each stated so that it can break.
@@ -25,9 +25,9 @@ sig Basket {}
 sig State { holds: Basket -> Item, gift: Basket -> lone Item }
 ```
 
-`lone` veut dire un tout au plus : un panier peut être sans cadeau.
+`lone` veut dire un tout au plus : un panier peut n’avoir pas de cadeau.
 
-Puis chaque action, comme une relation entre le moment qui la précède, `pre`, et le moment qui la suit, `post`. Dites quand elle peut avoir lieu, puis ce que devient chaque champ, y compris ceux qui restent les mêmes. Écrivez ce que dit la notice et rien qu’elle ne dise pas :
+Donnez ensuite à chaque action la forme d’une relation entre le moment qui la précède, `pre`, et le moment qui la suit, `post`. Dites quand elle peut avoir lieu, puis ce que devient chaque champ, même s’il ne change pas. Écrivez ce que dit la notice et rien de plus :
 
 ```alloy
 pred put[pre, post: State, i: Item, b: Basket] {
@@ -67,7 +67,7 @@ check GiftIsItsOwn for 3
 
 N’oubliez pas la dernière ligne. C’est elle qui pose la question, ici parmi tous les mondes d’au plus trois articles, trois paniers et trois moments.
 
-## Laisser Alloy s’efforcer de la mettre en défaut
+## Mettre la phrase à l’épreuve d’Alloy
 
 Lancez le contrôle<sup>[📚](../lexicon.md#contrôle "check")</sup> :
 
@@ -82,25 +82,25 @@ error: claim: src/groceries/basket/CONCEPT.proposed.als:31: GiftIsItsOwn breaks:
   four-loops question ask <id> --claim basket.GiftIsItsOwn
 ```
 
-Comparez les deux moments et laissez de côté ce qui ne change pas. Au premier, `Basket$2` contient trois articles et `Item$2` est son cadeau. Au second, `Item$2` n’est plus parmi eux et il est toujours le cadeau. Quelqu’un a ôté le cadeau du panier et paiera pour le faire emballer.
+Comparez les deux moments et laissez de côté ce qui ne change pas. Au premier, `Basket$2` contient trois articles et `Item$2` est son cadeau. Au second, `Item$2` n’y est plus et demeure pourtant le cadeau. Quelqu’un a ôté le cadeau du panier et paiera pour le faire emballer.
 
 Si la vôtre tient du premier coup, allez à [Éprouver une assertion qui tient](#éprouver-une-assertion-qui-tient).
 
-## Chercher à qui est l’erreur
+## Chercher d’où vient l’erreur
 
-Contez le cas comme une histoire, dans les mots de la notice, puis jugez l’histoire :
+Faites le récit du cas, dans les termes de la notice, puis jugez ce récit :
 
 ```mermaid
 flowchart TD
-  B["Une assertion est mise en défaut : contez son cas comme une histoire"] --> Q{"Que dit la notice de cette histoire ?"}
+  B["Une assertion est mise en défaut : faites le récit de son cas"] --> Q{"Que dit la notice de ce récit ?"}
   Q -->|"elle l’interdit"| M["Vos assertions sont fautives : corrigez-les"]
-  Q -->|"elle la permet, se tait ou se contredit"| A["Demandez au propriétaire"]
+  Q -->|"elle le permet, se tait ou se contredit"| A["Demandez au propriétaire"]
   A -->|"il répond"| W["Écrivez sa phrase dans la proposition et corrigez l’action"]
   M --> C["Contrôlez de nouveau"]
   W --> C
 ```
 
-Ici, la notice dit qu’un article peut être ôté et ne dit rien du cadeau. Ne faites pas disparaître l’erreur en ajoutant une condition à `take_out` : ce serait décider à la place du propriétaire<sup>[📚](../lexicon.md#propriétaire "owner")</sup>. Posez-lui la question, par la commande sur laquelle l’erreur se termine :
+Ici, la notice dit que l’on peut ôter un article, mais ne dit rien du cadeau. Ne faites pas disparaître l’erreur en ajoutant une condition à `take_out` : ce serait décider à la place du propriétaire<sup>[📚](../lexicon.md#propriétaire "owner")</sup>. Posez-lui la question, par la commande qui termine le message d’erreur :
 
 ```sh
 four-loops question ask gift-taken-out --claim basket.GiftIsItsOwn <<'EOF'
@@ -122,7 +122,7 @@ because = "Somebody who takes an item out of the basket expects not to pay for i
 EOF
 ```
 
-La recommandation n’est montrée au propriétaire qu’une fois qu’il a répondu, quoique le fichier de la question, dans `.four-loops/questions/`, la contienne en clair. Tant que la question est ouverte, l’assertion attend avec elle et ne fait plus échouer le contrôle :
+Le propriétaire ne voit la recommandation qu’une fois qu’il a répondu, quoique le fichier de la question, dans `.four-loops/questions/`, la contienne en clair. Tant que la question est ouverte, l’assertion attend avec elle et ne fait plus échouer le contrôle :
 
 ```console
 $ four-loops check
@@ -135,7 +135,7 @@ passed; 2 await the owner: `cd '/home/me/groceries' && four-loops question answe
 
 ## Consigner la réponse
 
-Écrivez la phrase du propriétaire dans `CONCEPT.proposed.md` une fois qu’il a [répondu](answer-a-question.md) : dès lors, l’assertion est de nouveau une erreur, jusqu’à ce que vous donniez suite à la réponse. Ici, il a dit que le panier n’a plus de cadeau. Corrigez donc l’action dont parle la phrase, qui ôte désormais aussi le cadeau :
+Une fois que le propriétaire a [répondu](answer-a-question.md), l’assertion redevient une erreur, jusqu’à ce que vous donniez suite à la réponse : écrivez sa phrase dans `CONCEPT.proposed.md`. Ici, il a répondu que le panier n’avait plus de cadeau. Corrigez donc l’action dont parle la phrase, qui ôte désormais aussi le cadeau :
 
 ```alloy
 pred take_out[pre, post: State, i: Item, b: Basket] {
@@ -156,7 +156,7 @@ assert NoGiftLeft {
 check NoGiftLeft for 3
 ```
 
-Les deux tiennent à présent et ce qui reste attend le oui du propriétaire :
+Les deux tiennent à présent et ce qui reste attend l’assentiment du propriétaire :
 
 ```console
 $ four-loops check
@@ -170,7 +170,7 @@ Le compte dépasse deux, parce qu’il comprend les assertions des autres concep
 
 ## Éprouver une assertion qui tient
 
-Gâtez une action à dessein et voyez l’assertion mise en défaut : celle qui tient n’a dit quelque chose que si elle peut l’être. Faites-le dans une copie hors de git, à laquelle il faut les réglages et le dossier du concept. [Le journal](find-out-whether-it-helps.md) du projet consigne chaque assertion mise en défaut comme une chose qu’il a trouvée ; un essai y compterait pour l’une d’elles :
+Faussez une action à dessein et voyez l’assertion mise en défaut : celle qui tient ne vous apprend quelque chose que si elle peut l’être. Faites-le dans une copie hors de git, avec les réglages et le dossier du concept. [Le journal](find-out-whether-it-helps.md) du projet consigne chaque assertion mise en défaut comme une trouvaille ; votre essai y passerait pour l’une d’elles :
 
 ```console
 $ copy="$(mktemp -d)"
@@ -178,7 +178,7 @@ $ tar -cf - four-loops.toml src/groceries/basket | tar -xf - -C "$copy"
 $ cd "$copy"
 ```
 
-Là, ôtez `b -> i in pre.holds` de `choose`, de sorte que n’importe quel article puisse être choisi, puis lancez le contrôle. La page des mots n’est pas dans la copie : ne lisez donc que ce qui est dit des assertions :
+Là, ôtez `b -> i in pre.holds` de `choose`, de sorte que l’on puisse choisir n’importe quel article, puis lancez le contrôle. La page des mots n’est pas dans la copie : ne lisez donc que ce qui concerne les assertions :
 
 ```console
 $ four-loops check
@@ -192,20 +192,20 @@ error: claim: src/groceries/basket/CONCEPT.proposed.als:30: GiftIsItsOwn breaks:
 
 L’assertion est mise en défaut, comme il se doit : elle veille sur cette condition. Retournez au projet, où rien n’a changé.
 
-- **Si l’assertion avait tenu malgré tout**, elle ne vous aurait rien appris de `choose` et vous auriez cherché la phrase qui a besoin de la condition, ou renoncé à la condition.
-- **Choisissez l’erreur qui rend fausse la phrase elle-même.** Qu’une erreur mette une assertion en défaut ne montre pas qu’une autre le ferait : [Ce que vaut une assertion](../why/what-a-claim-is-worth.md) dit ce qui reste inaperçu.
+- **Si l’assertion avait tenu malgré tout**, elle ne vous aurait rien appris sur `choose` et il vous aurait fallu chercher la phrase qui exige cette condition, ou renoncer à celle-ci.
+- **Choisissez l’erreur qui rend fausse la phrase elle-même.** Qu’une erreur mette une assertion en défaut ne prouve pas qu’une autre le ferait : [Ce que vaut une assertion](../why/what-a-claim-is-worth.md) dit ce qui passe inaperçu.
 
-## Énoncer ce que plusieurs concepts gardent ensemble
+## Énoncer ce que plusieurs concepts garantissent ensemble
 
-`groceries` a un autre concept, *Later* (plus tard), pour les articles que quelqu’un met de côté afin de les acheter un autre jour. Sa notice dit :
+`groceries` a un autre concept, *Later* (plus tard), pour les articles que l’on met de côté afin de les acheter un autre jour. On lit dans sa notice :
 
-> What is brought back is as it was. (Ce que l’on fait revenir est tel qu’il était.)
+> What is brought back is as it was. (Ce que l’on reprend est tel qu’il était.)
 
-En est-il ainsi d’un article qui se trouvait dans un panier ? *Later* ne peut le dire. Il sait quels articles attendent chez lui et ne sait rien des paniers. *Basket* ne le peut pas davantage, qui ne sait rien de ce qui est mis de côté. La réponse se trouve dans le code qui relie les deux, dans `src/groceries/syncs/`, et c’est là que la phrase est énoncée en assertion, dans un fichier nommé `TIES.als`. Un agent l’écrit, comme il écrit un test : ce n’est pas une proposition<sup>[📚](../lexicon.md#proposition "proposal")</sup> et cela n’attend le oui de personne.
+Est-ce vrai d’un article qui se trouvait dans un panier ? *Later* ne peut le dire. Il sait quels articles attendent chez lui, mais ignore tout des paniers. *Basket* ne le peut pas davantage, qui ignore tout de ce que l’on met de côté. La réponse se trouve dans le code qui relie les deux, dans `src/groceries/syncs/`, et c’est là que l’on énonce la phrase en assertion, dans un fichier nommé `TIES.als`. Un agent écrit ce fichier, comme il écrit un test : le fichier n’est pas une proposition<sup>[📚](../lexicon.md#proposition "proposal")</sup> et n’attend l’assentiment de personne.
 
-*Later* a des assertions qui lui sont propres, avec un `State` qui contient ce qui est en attente, `waiting`, et les actions `set_aside` et `bring_back`. Le nouveau fichier [les ouvre](../reference/claims.md#les-assertions-entre-concepts), ainsi que celles de *Basket*, chacune par le nom de son dossier, avec une capitale.
+*Later* a ses propres assertions, avec un `State` qui contient ce qui attend, `waiting`, et les actions `set_aside` et `bring_back`. Le nouveau fichier [les ouvre](../reference/claims.md#les-assertions-entre-concepts), ainsi que celles de *Basket*, en nommant chaque fois le dossier du concept, avec une capitale.
 
-Commencez par le code et non par les notices. Lisez chaque fonction qui passe quelque chose d’un concept à l’autre et écrivez un prédicat qui dise ce qu’elle fait, avec son nom au-dessus. Dites aussi ce à quoi elle ne touche pas :
+Commencez par le code et non par les notices. Lisez chaque fonction qui transmet quelque chose d’un concept à l’autre et écrivez un prédicat qui dise ce qu’elle fait, en inscrivant au-dessus le nom de cette fonction. Dites aussi ce à quoi elle ne touche pas :
 
 ```alloy
 -- What Basket and Later keep together, through the code of this folder.
@@ -236,7 +236,7 @@ assert AsItWas {
 check AsItWas for 3
 ```
 
-`Same` dit que l’article de *Basket* et l’article de *Later* sont une seule chose. `B/sound[a]` part d’un moment que *Basket* permet : c’est le prédicat des assertions ci-dessus. Laissez Alloy s’y essayer :
+`Same` dit que l’article de *Basket* et l’article de *Later* sont une seule et même chose. Avec `B/sound[a]`, on part d’un moment que *Basket* permet : c’est le prédicat des assertions ci-dessus. Laissez Alloy s’y essayer :
 
 ```console
 $ four-loops check
@@ -252,15 +252,15 @@ error: claim: src/groceries/syncs/TIES.als:21: AsItWas breaks: "What is brought 
 ...
 ```
 
-Contée comme une histoire : Ada met par erreur les chocolats de côté et les fait revenir une minute plus tard. Ils n’attendent plus et son panier ne les contient plus.
+En voici le récit : Ada met par erreur les chocolats de côté et les reprend une minute plus tard. Ils n’attendent plus, mais son panier ne les contient plus.
 
-Trois choses peuvent être fautives ; vous les regardez ici dans un autre ordre que plus haut :
+L’erreur peut venir de trois endroits ; examinez-les ici dans un autre ordre que plus haut :
 
-1. **Le fichier.** `when_set_aside` fait-elle ce que dit `leaves` ? Une méprise à cet endroit est la plus probable et la moins coûteuse à corriger.
-2. **Le code.** Ici, `when_set_aside` ôte bien l’article et `when_brought_back` ne le remet nulle part. Chaque concept tient parole, le programme non. Écrivez un test qui le montre, puis corrigez le code.
-3. **La phrase.** La notice aurait-elle dû promettre moins ? C’est au propriétaire de le dire, par une question sur *Later*.
+1. **Le fichier.** `when_set_aside` fait-elle ce que dit `leaves` ? Une méprise à cet endroit est ce qu’il y a de plus probable et de moins coûteux à corriger.
+2. **Le code.** Ici, `when_set_aside` ôte bien l’article, mais `when_brought_back` ne le remet nulle part. Chaque concept tient parole, le programme non. Écrivez un test qui le montre, puis corrigez le code.
+3. **La phrase.** La notice aurait-elle dû promettre moins ? C’est au propriétaire de le dire, en réponse à une question sur *Later*.
 
-Mettons que le code soit corrigé, de sorte que les paniers gardent un article mis de côté et n’en tiennent pas compte tant qu’il attend. Le prédicat dit alors ce que le code fait à présent :
+Supposons le code corrigé, de sorte que les paniers conservent un article mis de côté, mais n’en tiennent pas compte tant qu’il attend. Le prédicat dit alors ce que le code fait à présent :
 
 ```alloy
 -- `when_set_aside`, in item_set_aside.py, leaves the baskets as they are: they pass over what waits.
@@ -270,7 +270,7 @@ pred leaves[pre, post: B/State, i: L/Item] {
 }
 ```
 
-L’assertion tient. Comme auparavant, cela ne dit quelque chose que si elle peut être mise en défaut ; il est aisé ici de le demander dans le fichier même : contez la même histoire sans `leaves` et laissez Alloy trouver la promesse rompue.
+L’assertion tient. Là encore, cela n’apprend quelque chose que si elle peut être mise en défaut ; il est aisé ici de s’en assurer dans le fichier même : reprenez le même récit sans `leaves` et laissez Alloy trouver la promesse rompue.
 
 ```alloy
 -- Without `leaves`, it breaks.
@@ -280,9 +280,9 @@ run WithoutLeaves {
 } for 3
 ```
 
-`WithoutLeaves` laisse ouvert ce que deviennent les paniers de `a` à `b` et trouve la promesse rompue : l’assertion regarde donc bien ce que fait `when_set_aside`. Écrivez-en un autre pour `returns`. Si le premier n’avait rien trouvé, le contrôle aurait échoué et vous aurait dit qu’aucune promesse n’a besoin de ce prédicat. Pour savoir si l’assertion remarquerait telle erreur particulière de `when_set_aside`, on procède comme [ci-dessus](#éprouver-une-assertion-qui-tient), en gâtant `leaves` dans une copie, qui contient ici `src/groceries/later` et `src/groceries/syncs` en plus.
+`WithoutLeaves` ne dit pas ce que deviennent les paniers de `a` à `b` et trouve la promesse rompue : l’assertion tient donc bien compte de ce que fait `when_set_aside`. Écrivez-en un autre pour `returns`. Si le premier n’avait rien trouvé, le contrôle aurait échoué et vous aurait dit qu’aucune promesse n’avait besoin de ce prédicat. Pour savoir si l’assertion décèlerait telle erreur particulière de `when_set_aside`, procédez comme [ci-dessus](#éprouver-une-assertion-qui-tient), en faussant `leaves` dans une copie, qui doit ici contenir aussi `src/groceries/later` et `src/groceries/syncs`.
 
-Rien ne compare le fichier au code. Quiconque change `when_set_aside` change `leaves` dans le même commit et Alloy éprouve de nouveau l’assertion. N’écrivez pas un tel fichier pour une phrase qu’un concept garde à lui seul. N’attendez pas non plus le meilleur de son exécution : la plus grande part de ce qu’il trouve, vous le trouvez en lisant le code pour le consigner.
+Rien ne compare le fichier au code. Quiconque change `when_set_aside` change `leaves` dans le même commit et Alloy éprouve de nouveau l’assertion. N’écrivez pas de tel fichier pour une phrase dont un seul concept répond. N’attendez pas non plus de son exécution le plus grand profit : l’essentiel de ce qu’il trouve, vous le découvrez en lisant le code afin d’écrire le fichier.
 
 ## Voir aussi
 

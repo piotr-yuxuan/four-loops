@@ -45,10 +45,10 @@
 <rect x="32" y="96" width="140" height="240" rx="8" class="box"/>
 <text x="102" y="222" class="name middle">ouverte</text>
 <rect x="352" y="96" width="208" height="72" rx="8" class="bar"/>
-<text x="456" y="129" class="name middle on-bar">répondue</text>
+<text x="456" y="129" class="name middle on-bar">réponse donnée</text>
 <text x="456" y="151" class="sub middle on-bar">par le propriétaire</text>
 <rect x="352" y="264" width="208" height="72" rx="8" class="box"/>
-<text x="456" y="297" class="name middle">répondue</text>
+<text x="456" y="297" class="name middle">réponse donnée</text>
 <text x="456" y="319" class="sub middle">par un agent interposé</text>
 <rect x="740" y="96" width="108" height="240" rx="8" class="box"/>
 <text x="794" y="222" class="name middle">suivie</text>

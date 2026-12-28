@@ -1,6 +1,6 @@
 # Prendre les mots seuls
 
-Votre projet a du code que four-loops ne range pas, comme celui que vous partagez au travail. Vous voulez que les agents y emploient les mots du projet et rien d’autre de four-loops : pas de règle sur la place du code, pas d’assertion<sup>[📚](../lexicon.md#assertion "claim")</sup> à énoncer, pas de guichet<sup>[📚](../lexicon.md#guichet "hook")</sup> (*hook*), pas de compétence. Ce guide leur donne cela, pour vous seul ou pour tout le monde, et dit comment tout retirer ensuite.
+Votre projet a du code que four-loops ne range pas, comme il arrive quand on le partage au travail. Vous voulez que les agents y emploient les mots du projet, sans rien prendre d’autre à four-loops : ni règle sur la place du code, ni assertion<sup>[📚](../lexicon.md#assertion "claim")</sup> à énoncer, ni guichet<sup>[📚](../lexicon.md#guichet "hook")</sup> (*hook*), ni compétence. Ce guide vous y conduit, pour vous seul ou pour tout le monde, et dit comment tout retirer ensuite.
 
 C’est la première des [trois voies](../../../README.fr.md#choisir-votre-voie) pour employer four-loops. Pour l’apprendre d’abord sur un exemple, suivez [Votre premier mot](../tutorials/your-first-word.md), en dix minutes.
 
@@ -16,7 +16,7 @@ L’exemple est `groceries`, un programme en Python. Ses agents appellent une m�
 ## Savoir ce qu’il vous faut
 
 - `four-loops` dans votre propre `PATH` : [installez-le](install-four-loops.md). Java et Alloy ne sont pas nécessaires. Vos collègues n’ont besoin de rien ;
-- Le droit de le faire. Au travail, demandez si vous pouvez lancer sur cette machine un programme à vous et écrire les mots du projet dans un fichier que lisent les agents.
+- Le droit de le faire. Au travail, demandez si vous pouvez lancer sur cette machine un programme personnel et écrire les mots du projet dans un fichier que lisent les agents.
 
 ## Choisir qui les voit
 
@@ -32,7 +32,7 @@ Dans le doute, commencez pour vous-même. [Les donner au projet](#les-donner-au-
 
 ## Les mettre en place pour vous-même
 
-Depuis la racine du projet, dites à git de laisser quatre endroits en paix. Le fichier que ceci écrit est à vous et personne d’autre ne le voit. Ses lignes partent de la racine du dépôt, qui peut se trouver au-dessus de votre projet, et la ligne vide les sépare d’une dernière ligne de vous qui n’aurait pas de fin :
+Depuis la racine du projet, demandez à git d’ignorer quatre emplacements. Le fichier qu’écrivent les commandes que voici est à vous et personne d’autre ne le voit. Ses lignes partent de la racine du dépôt, qui peut se trouver au-dessus de votre projet, et la ligne vide les sépare de votre dernière ligne, au cas où celle-ci n’aurait pas de saut de ligne à la fin :
 
 ```bash
 here="/$(git rev-parse --show-prefix | sed 's/[][*?\\]/\\&/g')"
@@ -45,7 +45,7 @@ ${here}.four-loops/
 END
 ```
 
-Si vous les écrivez à la main, écrivez `docs/words/` et non `docs/words/*`. four-loops cherche les notices<sup>[📚](../lexicon.md#notice "entry")</sup> comme git voit l’arborescence et, avec le second, il n’en trouverait aucune.
+Si vous écrivez ces lignes à la main, mettez `docs/words/` et non `docs/words/*`. four-loops cherche les notices<sup>[📚](../lexicon.md#notice "entry")</sup> dans l’arborescence telle que git la voit et, avec la seconde forme, il n’en trouverait aucune.
 
 Écrivez ensuite `four-loops.toml` :
 
@@ -72,13 +72,13 @@ Claude Code ne lit de lui-même un `AGENTS.md` que si nul `CLAUDE.md`, `.claude/
 printf '\n@AGENTS.md\n' >> CLAUDE.local.md
 ```
 
-four-loops écrit la page au-dessous de cette ligne et garde la ligne. Si votre équipe écrit un `AGENTS.md` plus tard, ajoutez la ligne à ce moment-là.
+four-loops écrit la page au-dessous de cette ligne, qu’il conserve. Si votre équipe écrit un `AGENTS.md` plus tard, ajoutez la ligne à ce moment-là.
 
-Quand vous avez suivi le reste de ce guide, `git status` ne montre rien de nouveau. Regardez-le avant votre prochain commit.
+Une fois que vous avez suivi le reste de ce guide, `git status` ne montre rien de nouveau. Vérifiez-le avant votre prochain commit.
 
 ## Écrire le premier mot
 
-Prenez un mot sur lequel vos agents se trompent et pas davantage. Copiez ceci dans `docs/words/basket/CONCEPT.md` et faites-lui dire ce que le mot veut dire dans votre projet. Toutes les sections sont [obligatoires](../reference/entry.md#le-nom-et-les-sections), hormis les deux qui portent sur les mots :
+Prenez un mot sur lequel vos agents se trompent, un seul. Copiez ce qui suit dans `docs/words/basket/CONCEPT.md`, puis récrivez-le pour qu’il dise ce que le mot signifie dans votre projet. Toutes les sections sont [obligatoires](../reference/entry.md#le-nom-et-les-sections), hormis les deux qui portent sur les mots :
 
 ```markdown
 # Basket
@@ -121,7 +121,7 @@ A record of what was bought.
 Deciding what somebody is about to pay for.
 ```
 
-Un agent peut l’écrire pour vous, sous le nom de `CONCEPT.proposed.md`, dans le même dossier. Dans un cas comme dans l’autre, lisez-le et acceptez-le, ce qui écrit aussi la page :
+Un agent peut écrire ce texte pour vous, sous le nom de `CONCEPT.proposed.md`, dans le même dossier. Dans un cas comme dans l’autre, lisez-le, puis acceptez-le, ce qui écrit aussi la page :
 
 ```console
 $ four-loops accept
@@ -134,13 +134,13 @@ Git ignores .four-loops/accepted/basket.toml, CLAUDE.local.md, docs/words/basket
 
 ## Voir ce que reçoit un agent
 
-Commencez une nouvelle session, puisqu’un agent lit la page quand sa session commence. `CLAUDE.local.md` contient maintenant [la page](../reference/page.md#la-page-dun-projet-sans-cloisons), dont la dernière ligne est celle de votre mot :
+Ouvrez une nouvelle session, puisqu’un agent lit la page au début de la sienne. `CLAUDE.local.md` contient maintenant [la page](../reference/page.md#la-page-dun-projet-sans-cloisons), dont la dernière ligne est celle de votre mot :
 
 ```markdown
 - **Basket** (`docs/words/basket/`): hold what somebody is about to buy, so that they pay for what they see and for nothing else. Avoid: cart (say basket), trolley (say basket), bag (say basket). Done by it alone: deciding what somebody is about to pay for.
 ```
 
-Un agent, ou vous-même, peut demander où le code porte l’autre mot :
+Un agent, comme vous-même, peut demander où l’autre mot figure dans le code :
 
 ```console
 $ four-loops ask cart
@@ -155,15 +155,15 @@ Après avoir changé une notice à la main, lancez `four-loops check` : il dit 
 
 ## Savoir ce qui manque
 
-- **Rien n’empêche un agent de changer une notice**, hormis la phrase de la page qui dit qui en répond. Le contrôle<sup>[📚](../lexicon.md#contrôle "check")</sup> dit après coup qu’une notice a changé depuis que vous l’avez acceptée<sup>[📚](../lexicon.md#accepter "accept")</sup>. Le guichet qui refuse une telle modification vient avec `four-loops init` et, ici, il ne surveillerait que `docs/words/`.
-- **Aucun agent n’est averti d’un nom qu’il ajoute.** Même avec le guichet, un projet sans cloisons<sup>[📚](../lexicon.md#cloison "wall")</sup> n’apprend rien de ses noms.
+- **Rien n’empêche un agent de changer une notice**, hormis la phrase de la page qui dit qui en répond. Le contrôle<sup>[📚](../lexicon.md#contrôle "check")</sup> dit après coup qu’une notice a changé depuis que vous l’avez acceptée<sup>[📚](../lexicon.md#accepter "accept")</sup>. C’est `four-loops init` qui donne le guichet, lequel refuse une telle modification et, ici, ne surveillerait que `docs/words/`.
+- **On ne dit rien à un agent du nom qu’il ajoute.** Même avec le guichet, il en va ainsi dans un projet sans cloisons<sup>[📚](../lexicon.md#cloison "wall")</sup>.
 - **Rien ne dit si cela est utile.** Au bout de deux semaines, cherchez le mot à éviter dans ce que vos agents ont écrit. S’il est aussi fréquent qu’avant, retirez les mots.
 
 ## Les donner au projet
 
 Une fois que vos collègues sont d’accord et que les notices disent qui en répond :
 
-1. Ôtez la page de `CLAUDE.local.md`, d’un repère<sup>[📚](../lexicon.md#repère "marker")</sup> à l’autre. Le contrôle ne vous avertirait pas d’une page laissée là. Si le fichier ne contient rien d’autre de vous, supprimez-le.
+1. Ôtez la page de `CLAUDE.local.md`, d’un repère<sup>[📚](../lexicon.md#repère "marker")</sup> à l’autre. Le contrôle ne vous avertirait pas d’une page laissée là. Si ce fichier ne contient rien d’autre qui soit à vous, supprimez-le.
 2. Ôtez les quatre lignes de l’`info/exclude` de git, hormis celle de `CLAUDE.local.md` si vous gardez ce fichier. Ôtez la ligne `page` de `four-loops.toml`.
 3. Lancez `four-loops page`, qui l’écrit dans `AGENTS.md`.
 4. Si le projet a un `CLAUDE.md`, ajoutez-y la ligne `@AGENTS.md`, à moins qu’elle n’y soit déjà.

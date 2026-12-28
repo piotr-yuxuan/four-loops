@@ -1,8 +1,8 @@
 # Réparer une importation qui franchit une cloison
 
-Au terme de ce guide, `four-loops check` ne trouve aucune importation du dossier d’un concept<sup>[📚](../lexicon.md#concept "concept")</sup> vers celui d’un autre et chaque chose importée se trouve où elle a sa place. Ce guide vous sert quand le contrôle<sup>[📚](../lexicon.md#contrôle "check")</sup> échoue avec une ligne `error: wall:`. Quand une note compte les importations qui *franchiront* une cloison<sup>[📚](../lexicon.md#cloison "wall")</sup>, commencez par [Ranger du code existant sous ses concepts](bring-existing-code-under-its-concepts.md), qui dit quand les réparer.
+Au terme de ce guide, `four-loops check` ne trouvera aucune importation du dossier d’un concept<sup>[📚](../lexicon.md#concept "concept")</sup> vers celui d’un autre et chaque chose importée se trouvera à sa place. Suivez ce guide quand le contrôle<sup>[📚](../lexicon.md#contrôle "check")</sup> échoue sur une ligne `error: wall:`. Si une note compte les importations qui *franchiront* une cloison<sup>[📚](../lexicon.md#cloison "wall")</sup>, commencez par [Ranger du code existant sous ses concepts](bring-existing-code-under-its-concepts.md), qui dit quand les réparer.
 
-L’exemple est un petit programme qui fait les commissions, `groceries`. Il a trois concepts : *Basket*, le panier, ce que quelqu’un est sur le point d’acheter ; *Order*, la commande, ce qu’il a acheté et ce qui l’a payé ; et *Pantry*, le garde-manger, ce qu’il y a déjà à la maison. Chaque réparation est montrée en Python et, repliée au-dessous, en Rust. En Clojure, les déplacements sont les mêmes, sur ce que nomment `:require` et `:import`.
+L’exemple est un petit programme qui fait les commissions, `groceries`. Il a trois concepts : *Basket*, le panier, ce que quelqu’un va acheter ; *Order*, la commande, ce qu’il a acheté et par quoi il l’a payé ; et *Pantry*, le garde-manger, ce qu’il y a déjà à la maison. Chaque réparation est donnée en Python et, dans un volet replié au-dessous, en Rust. En Clojure, les déplacements sont les mêmes, sur ce que nomment `:require` et `:import`.
 
 ## Voir ce qui franchit une cloison
 
@@ -16,20 +16,20 @@ error: wall: src/groceries/pantry/shelves.py:3: `groceries.basket.item_id.item_i
 failed: 2 errors
 ```
 
-De chaque importation, demandez-vous ce qu’elle fait entrer :
+Demandez-vous, pour chaque importation, ce qu’elle fait entrer :
 
 ```mermaid
 flowchart TD
-  I{"Fait-elle arriver quelque chose là-bas, quand ceci arrive ici ?"}
+  I{"Quand ceci a lieu ici, provoque-t-elle quelque chose là-bas ?"}
   I -->|"oui"| R["Une réaction : une synchronisation fait l’appel"]
-  I -->|"non"| N{"Veut-elle dire la même chose partout ?"}
+  I -->|"non"| N{"A-t-elle partout le même sens ?"}
   N -->|"oui"| H["Un nom, un chemin, une identité ou ce qui les calcule : cela passe au dossier partagé"]
   N -->|"non"| M{"La plupart des fonctions de ce concept en ont-elles besoin ?"}
   M -->|"non"| V["Une valeur qui a un sens : elle reste et une synchronisation la transmet"]
   M -->|"oui"| O["Ne déplacez rien : le propriétaire décide de la frontière"]
 ```
 
-Dans l’exemple, `orders` est [une réaction](#une-réaction), `item_id` [un nom](#un-nom) et `Payment` [une valeur qui a un sens](#une-valeur-qui-a-un-sens). L’importation qui se trouve dans un test a [une section à elle](#un-test).
+Dans l’exemple, `orders` est [une réaction](#une-réaction), `item_id` [un nom](#un-nom) et `Payment` [une valeur qui a un sens](#une-valeur-qui-a-un-sens). L’importation qui se trouve dans un test a [sa propre section](#un-test).
 
 ## Une réaction
 
@@ -37,7 +37,7 @@ Déplacez l’appel dans une synchronisation<sup>[📚](../lexicon.md#synchronis
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../diagrams/a-wall-and-its-door-dark.svg">
-  <img alt="Les dossiers de Basket et d’Order ne peuvent s’importer l’un l’autre. Une synchronisation, paying_empties_it, se trouve dans un dossier à elle et peut importer les deux." src="../diagrams/a-wall-and-its-door-light.svg">
+  <img alt="Les dossiers de Basket et d’Order ne peuvent s’importer l’un l’autre. Une synchronisation, paying_empties_it, a son propre dossier et peut importer les deux." src="../diagrams/a-wall-and-its-door-light.svg">
 </picture>
 
 Ici, *Basket* passe une commande et la paie :
@@ -53,7 +53,7 @@ def check_out(basket: Basket, pence: dict[str, int]) -> None:
     basket.empty()
 ```
 
-Dites-le en une phrase : *quand une commande est payée, le panier est vidé*. Cette phrase n’appartient à aucun des deux concepts. Elle reçoit un fichier à elle parmi les synchronisations, qui porte son nom. Laissez à *Basket* ce qu’il est seul à savoir, ce qu’il montre et comment on le vide, puis déplacez le reste :
+Dites-le en une phrase : *quand on paie une commande, le panier se vide*. Cette phrase n’appartient à aucun des deux concepts. Donnez-lui, parmi les synchronisations, un fichier qui porte son nom. Laissez à *Basket* ce qu’il est seul à savoir, ce qu’il montre et comment on le vide, puis déplacez le reste :
 
 ```python
 # src/groceries/syncs/paying_empties_it.py
@@ -85,20 +85,20 @@ pub fn pay_for(basket: &Basket, voucher: bool) -> Order {
 }
 ```
 
-Ici, la fonction `pay` apprend quelle est la somme et s’il y a un bon d’achat ; *Order* décide de ce qui a payé. Si la vôtre reçoit un `Payment`, choisissez-le dans ce fichier : `Payment::Voucher` s’il y a un bon, `Payment::Card` s’il n’y en a pas. Si c’est la première synchronisation, déclarez-la aussi : `mod syncs;` à la racine de la crate et `pub mod paying_for_it;` dans `src/syncs/mod.rs`.
+Ici, la fonction `pay` reçoit la somme et la présence ou l’absence d’un bon d’achat ; *Order* décide du moyen de paiement. Si la vôtre reçoit un `Payment`, choisissez-le dans ce fichier : `Payment::Voucher` s’il y a un bon, `Payment::Card` s’il n’y en a pas. Si c’est la première synchronisation, déclarez-la aussi : `mod syncs;` à la racine de la crate et `pub mod paying_for_it;` dans `src/syncs/mod.rs`.
 
 </details>
 
 ## Un nom
 
-Déplacez son fichier dans le dossier partagé et importez-le de là. *Pantry* conserve l’identité de chaque article et *Basket* avait écrit la fonction qui la calcule :
+Déplacez son fichier dans le dossier partagé et importez-le de là. *Pantry* conserve l’identité de chaque article et la fonction qui la calcule fut écrite dans *Basket* :
 
 ```python
 # src/groceries/pantry/shelves.py
 from groceries.basket.item_id import item_id
 ```
 
-Faut-il savoir ce qu’est un panier pour la comprendre ? Non. Le même article a la même identité, de quelque nom que le magasin l’appelle cette semaine. Elle n’est donc pas plus à *Basket* qu’à *Pantry* :
+Faut-il savoir ce qu’est un panier pour la comprendre ? Non. Le même article a la même identité, de quelque nom que le magasin l’appelle cette semaine. Elle n’appartient donc pas plus à *Basket* qu’à *Pantry* :
 
 ```console
 $ git mv src/groceries/basket/item_id.py src/groceries/shared/item_id.py
@@ -126,7 +126,7 @@ Si c’est le premier fichier à y entrer, déclarez les deux modules : `mod sh
 
 ## Une valeur qui a un sens
 
-Laissez la valeur où elle est. Faites que ce concept demande un simple texte, un nombre ou une liste et qu’une synchronisation le lui transmette. *Basket* montre une ligne sur la dernière commande, avec ce qui l’a payée :
+Laissez la valeur où elle est. Faites en sorte que ce concept demande un simple texte, un nombre ou une liste et qu’une synchronisation le lui transmette. *Basket* affiche une ligne sur la dernière commande, avec son paiement :
 
 ```python
 # src/groceries/basket/screen.py
@@ -164,7 +164,7 @@ def last_order() -> str:
 
 <details><summary>Une valeur qui a un sens, en Rust</summary>
 
-`use crate::order::Payment;` s’en va de la même manière. `line` reçoit `paid: &str` et *Order*, qui connaît ses paiements, dit comment chacun s’écrit, par un `impl Display for Payment` :
+`use crate::order::Payment;` disparaît de la même manière. `line` reçoit `paid: &str` et *Order*, qui connaît ses paiements, dit comment chacun s’écrit, par un `impl Display for Payment` :
 
 ```rust
 // src/syncs/receipt.rs
@@ -181,11 +181,11 @@ pub fn receipt(basket: &Basket, order: &Order) -> String {
 
 ## Un test
 
-Le code des tests compte comme tout autre. Demandez ce dont le test a besoin dans l’autre concept :
+Le code des tests compte comme tout autre. Demandez-vous ce dont le test a besoin dans l’autre concept :
 
 - **Une fonction auxiliaire qui ne connaît aucun concept**, comme celle qui écrit un dossier provisoire : déplacez-la dans le dossier partagé, en Rust sous `#[cfg(test)]` ;
 - **Une valeur de l’autre concept, pour mettre celui-ci à l’essai** : depuis la réparation ci-dessus, ce concept reçoit un simple texte, un nombre ou une liste. Écrivez cette valeur dans le test ;
-- **Les deux concepts à l’œuvre** : c’est alors ce qui les relie qu’il éprouve. Déplacez-le dans le `tests/` du projet ou, en Rust, au pied du fichier de cette synchronisation.
+- **Les deux concepts à l’œuvre** : le test éprouve alors ce qui les relie. Déplacez-le dans le `tests/` du projet ou, en Rust, au pied du fichier de cette synchronisation.
 
 ## Un type que reçoit la plus grande part d’un concept
 
@@ -197,7 +197,7 @@ Il y a trois manières d’en sortir et chacune change le sens d’un concept :
 
 - **Les deux sont un seul concept** et leurs dossiers n’en font plus qu’un ;
 - **Le type est ce sur quoi porte le premier concept** et la frontière entre eux se déplace : le type, ou les fonctions, changent de côté ;
-- **Le premier concept fait son travail sur n’importe quelle chose d’une certaine sorte** et sa notice le dit sous *Generic over*. Il reçoit alors toute chose de cette sorte et une synchronisation lui donne des commandes.
+- **Le premier concept s’applique à toute chose d’une certaine sorte** et sa notice le dit sous *Generic over*. Il reçoit alors toute chose de cette sorte et une synchronisation lui donne des commandes.
 
 Ne déplacez jamais dans le dossier partagé un type qui a un sens, à seule fin de vous délivrer des erreurs. Le contrôle réussirait et le concept auquel ce type appartenait serait une notice sans code.
 
@@ -220,6 +220,6 @@ Validez ce fichier avec le code.
 ## Voir aussi
 
 - [Les cloisons entre les concepts](../reference/walls.md) : quelles importations sont lues et lesquelles ne le sont pas ;
-- [Comment les parties œuvrent ensemble](../why/how-the-parts-work-together.md) : pourquoi les réactions ont un dossier à elles.
+- [Comment les parties œuvrent ensemble](../why/how-the-parts-work-together.md) : pourquoi les réactions ont leur propre dossier.
 
 <!-- translates 62cfb7ea2eadc5427bc0373a6cc83517875e41d2 -->

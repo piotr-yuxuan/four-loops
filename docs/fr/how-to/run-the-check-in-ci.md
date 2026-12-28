@@ -1,6 +1,6 @@
 # Lancer le contrôle en intégration continue et avant chaque commit
 
-Au terme de ce guide, `four-loops check` fait partie des contrôles propres de votre projet : sur votre machine avant chaque commit et en intégration continue (CI), où four-loops n’est pas nécessairement installé. Ce guide vous sert dès que des agents ou des personnes valident des changements dans un projet qui a des notices<sup>[📚](../lexicon.md#notice "entry")</sup>, afin qu’une importation qui franchit une cloison<sup>[📚](../lexicon.md#cloison "wall")</sup>, ou une page des mots qui n’est plus à jour, s’arrête là.
+Au terme de ce guide, `four-loops check` fera partie des contrôles de votre projet : sur votre machine avant chaque commit et en intégration continue (CI), où four-loops n’est pas nécessairement installé. Suivez ce guide dès que des agents ou des personnes valident des changements dans un projet qui a des notices<sup>[📚](../lexicon.md#notice "entry")</sup>, afin qu’une importation qui franchit une cloison<sup>[📚](../lexicon.md#cloison "wall")</sup>, ou une page des mots qui n’est plus à jour, n’aille pas plus loin.
 
 Ce que l’intégration continue peut juger dépend de ce que vous y installez :
 
@@ -14,7 +14,7 @@ flowchart TD
   L -->|"Rust ou Clojure"| N["L’intégration continue ne juge rien de tout cela, votre machine le fait"]
 ```
 
-## L’ajouter au contrôle propre du projet
+## L’ajouter au contrôle du projet
 
 Ajoutez une ligne à la commande qui contrôle tout dans votre projet. `four-loops init` donne à un nouveau projet un `Makefile` qui contient déjà cette ligne ; pour un projet qui a du code, elle l’affiche. Avec `make` :
 
@@ -41,13 +41,13 @@ four-loops is not installed: entries and walls not checked
 
 <details><summary>Chaque fichier de votre projet doit porter une ligne de licence</summary>
 
-Dans `four-loops.toml`, mettez-la en tête, comme commentaire : `# SPDX-License-Identifier: MIT`. Laissez `.four-loops/` hors du contrôle<sup>[📚](../lexicon.md#contrôle "check")</sup> qui exige cette ligne : four-loops est seul à y écrire et ne la garderait pas.
+Dans `four-loops.toml`, mettez-la en tête, en commentaire : `# SPDX-License-Identifier: MIT`. Laissez `.four-loops/` hors du contrôle<sup>[📚](../lexicon.md#contrôle "check")</sup> qui exige cette ligne : four-loops est seul à y écrire et ne la garderait pas.
 
 </details>
 
 ## Choisir ce qui fait échouer la construction
 
-Qu’un script lise le code de sortie et non le texte :
+Faites lire à vos scripts le code de sortie et non le texte :
 
 | Code de sortie | Sens | La construction |
 |---|---|---|
@@ -56,12 +56,12 @@ Qu’un script lise le code de sortie et non le texte :
 | 2 | Le contrôle n’a pu avoir lieu : pas de `four-loops.toml` au-dessus de ce dossier, ou des réglages illisibles | échoue |
 | 3 | Indécis : il y a des assertions et pas d’Alloy pour les vérifier, ou pas assez de temps | à votre choix |
 
-- **Une notice qui attend un oui ne fait jamais échouer une construction.** Un agent peut achever son travail pendant que le propriétaire<sup>[📚](../lexicon.md#propriétaire "owner")</sup> dort.
-- **Pour laisser passer les assertions<sup>[📚](../lexicon.md#assertion "claim")</sup> indécises**, et rien d’autre, où l’intégration continue a four-loops mais ni Java ni Alloy, écrivez `four-loops check || [ $? -eq 3 ]`.
+- **Une notice qui attend un assentiment ne fait jamais échouer une construction.** Un agent peut achever son travail pendant que le propriétaire<sup>[📚](../lexicon.md#propriétaire "owner")</sup> dort.
+- **Pour laisser passer les assertions<sup>[📚](../lexicon.md#assertion "claim")</sup> indécises**, et rien d’autre, quand l’intégration continue dispose de four-loops mais non de Java ni d’Alloy, écrivez `four-loops check || [ $? -eq 3 ]`.
 
 ## Contrôler les cloisons en intégration continue sans four-loops
 
-En Python, que l’intégration continue installe [import-linter](https://import-linter.readthedocs.io) et le lance sur le fichier que `four-loops page` écrit dans `.four-loops/walls/`, ici pour des paquets qui se trouvent dans `src/` :
+En Python, faites installer [import-linter](https://import-linter.readthedocs.io) par l’intégration continue, qui le lancera sur le fichier que `four-loops page` écrit dans `.four-loops/walls/`, ici pour des paquets qui se trouvent dans `src/` :
 
 ```console
 $ pip install import-linter
@@ -73,7 +73,7 @@ Contracts: 8 kept, 0 broken.
 - **Lancez `four-loops page` avant le commit et validez le fichier comme le reste.** `check` se borne à noter que le fichier n’est plus à jour et l’intégration continue jugerait d’après les anciennes cloisons.
 - **Il voit [un peu moins](../reference/walls.md#les-cloisons-sur-un-serveur-sans-four-loops) que `four-loops check`**, qui demeure le juge sur votre machine.
 
-En Rust, il n’y a pas de tel fichier : pour contrôler les cloisons en intégration continue, installez-y four-loops.
+En Rust, ce fichier n’existe pas : pour contrôler les cloisons en intégration continue, installez-y four-loops.
 
 ## Contrôler avant chaque commit
 
@@ -89,7 +89,7 @@ else
 fi
 ```
 
-Rendez-le ensuite exécutable et dites à git où il est. Chaque clone a besoin, une fois, de la seconde ligne :
+Rendez-le ensuite exécutable et indiquez à git où il se trouve. La seconde ligne est à lancer une fois dans chaque clone :
 
 ```console
 $ chmod +x .githooks/pre-commit

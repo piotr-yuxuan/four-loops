@@ -1,26 +1,26 @@
 # Un projet existant en Rust
 
-Au terme de cette leçon, vous saurez trouver, dans un programme qui existe déjà, une idée qui porte deux noms. Vous saurez dire en quelques lignes ce qu’elle veut dire, laisser un solveur<sup>[📚](../lexicon.md#solveur "solver")</sup> chercher une lacune dans ce que vous avez dit et déplacer le code là où loge désormais l’idée. Vous l’apprenez sur un petit programme qui marche et qui a commencé à se contredire.
+Au terme de cette leçon, vous saurez trouver, dans un programme qui existe déjà, une idée qui porte deux noms. Vous saurez en dire le sens en quelques lignes, faire chercher par un solveur<sup>[📚](../lexicon.md#solveur "solver")</sup> une lacune dans ce que vous avez dit et déplacer le code là où loge désormais l’idée. Vous l’apprendrez sur un petit programme qui marche, mais qui a commencé à se contredire.
 
-four-loops conserve un court texte pour chaque idée d’un programme, que les agents lisent avant d’écrire. Il offre [trois voies](../../../README.fr.md#choisir-votre-voie), dont chacune contient la précédente :
+Pour chaque idée d’un programme, four-loops conserve un court texte que les agents lisent avant d’écrire. Il offre [trois voies](../../../README.fr.md#choisir-votre-voie), dont chacune contient la précédente :
 
 - **Les mots** : les textes seuls. [Votre premier mot](your-first-word.md) enseigne cette voie ; c’est la leçon la plus courte.
-- **Les mots et les cloisons**<sup>[📚](../lexicon.md#cloison "wall")</sup> : chaque idée a aussi son dossier et le contrôle<sup>[📚](../lexicon.md#contrôle "check")</sup> trouve toute importation qui mène de l’un dans un autre. [Un nouveau projet en Python](a-new-project-in-python.md) l’enseigne.
-- **Les mots, les cloisons et les assertions**<sup>[📚](../lexicon.md#assertion "claim")</sup> : un solveur s’efforce en outre de mettre en défaut quelques phrases des textes. **Cette leçon enseigne cette voie.**
+- **Les mots et les cloisons**<sup>[📚](../lexicon.md#cloison "wall")</sup> : chaque idée a aussi son dossier et le contrôle<sup>[📚](../lexicon.md#contrôle "check")</sup> trouve toute importation qui mène de l’un à l’autre. [Un nouveau projet en Python](a-new-project-in-python.md) l’enseigne.
+- **Les mots, les cloisons et les assertions**<sup>[📚](../lexicon.md#assertion "claim")</sup> : un solveur s’efforce en outre de mettre en défaut quelques phrases des textes. **C’est la voie qu’enseigne cette leçon.**
 
-Elle demande quarante minutes environ. Il vous faut Rust, git et `four-loops`, avec son Java et son Alloy ([Installer four-loops](../how-to/install-four-loops.md)). Il vous faut savoir un peu de Rust, mais rien d’Alloy.
+Comptez quarante minutes environ. Il vous faut Rust, git et `four-loops`, accompagné de Java et d’Alloy ([Installer four-loops](../how-to/install-four-loops.md)). Quelques notions de Rust vous seront nécessaires, mais aucune d’Alloy.
 
 Voici le chemin :
 
 ```mermaid
 flowchart LR
   see["Voir un programme<br/>se contredire"] --> say["Dire ce que sont<br/>ses deux idées"]
-  say --> solve["Laisser un solveur<br/>trouver un cas oublié"]
+  say --> solve["Faire trouver<br/>par un solveur<br/>un cas oublié"]
   solve --> decide["Le trancher<br/>et accepter<br/>les textes"]
   decide --> move["Déplacer le code<br/>sous les textes"]
 ```
 
-Tapez chaque commande qui suit un `$`. Ce qu’elle affiche est montré au-dessous, où `...` tient lieu de ce qui est omis ou qui diffère sur votre machine. Quand un fichier est montré, enregistrez-le en entier, sous le chemin inscrit au-dessus de lui. Sept questions jalonnent le chemin : répondez à chacune par vous-même avant d’en ouvrir la réponse, car l’étape suivante repose sur elle.
+Tapez chaque commande qui suit un `$`. Ce qu’elle affiche figure au-dessous, où `...` tient lieu de ce que l’on omet ou qui diffère sur votre machine. Quand la page donne un fichier, enregistrez-le en entier, sous le chemin inscrit au-dessus. Sept questions jalonnent le chemin : répondez à chacune par vous-même avant d’en déplier la réponse, car l’étape suivante en dépend.
 
 ## Le programme
 
@@ -31,7 +31,7 @@ $ mkdir groceries
 $ cd groceries
 ```
 
-Il faut à une crate son manifeste :
+Toute crate a besoin d’un manifeste :
 
 `Cargo.toml` :
 
@@ -42,7 +42,7 @@ version = "0.1.0"
 edition = "2024"
 ```
 
-Le code tient en trois fichiers. Le premier sait ce qu’est une commande et avec quoi elle a été payée :
+Le code tient en trois fichiers. Le premier dit ce qu’est une commande et avec quoi on l’a payée :
 
 `src/order.rs` :
 
@@ -80,7 +80,7 @@ fn an_order_says_what_paid_for_it() {
 }
 ```
 
-Le deuxième additionne les commissions et les mène à la caisse. Un bon d’achat les paie en totalité :
+Le deuxième fait le total des commissions et les mène à la caisse. Un bon d’achat règle le tout :
 
 `src/basket.rs` :
 
@@ -159,7 +159,7 @@ fn main() {
 }
 ```
 
-Ce que fabrique le programme reste hors de git :
+Ce que produit le programme reste hors de git :
 
 `.gitignore` :
 
@@ -167,7 +167,7 @@ Ce que fabrique le programme reste hors de git :
 /target/
 ```
 
-Faites maintenant quelques commissions. On vous a donné un bon d’achat, servez-vous-en donc :
+Faites maintenant quelques commissions, avec le bon d’achat que l’on vous a donné :
 
 ```console
 $ cargo run --quiet -- milk eggs voucher
@@ -177,15 +177,15 @@ Trolley: paid by voucher, 0p left to pay
 
 Relisez les deux lignes. Le bon n’a rien laissé à payer et votre carte n’en a pas moins été débitée.
 
-**Question 1.** Le programme se compile et son test passe. La première ligne vient du type `Payment`, la seconde du type `TrolleyTotals`. Lequel des deux types a tort ?
+**Question 1.** Le programme se compile et son test réussit. La première ligne vient du type `Payment`, la seconde du type `TrolleyTotals`. Lequel des deux types a tort ?
 
 <details><summary>Réponse</summary>
 
-Aucun, pris isolément : chacun d’eux peut dire avec quoi vos commissions ont été payées. La faute est qu’il y en ait deux. Chacun est rempli par une ligne à lui, rien ne tient ces deux lignes ensemble, si bien que l’un en est venu à dire *card*, la carte, et l’autre *voucher*, le bon. Si vous réparez la ligne qui se trompe, les deux peuvent se séparer de nouveau au prochain changement.
+Aucun, pris isolément : chacun d’eux peut dire avec quoi l’on a payé vos commissions. La faute est qu’il y en ait deux. Une ligne différente remplit chacun d’eux et rien ne lie ces deux lignes, si bien que l’un en est venu à dire *card*, la carte, et l’autre *voucher*, le bon. Si vous réparez la ligne fautive, les deux pourront diverger de nouveau au prochain changement.
 
 </details>
 
-Mettez le programme dans git tel qu’il est, puisque c’est de là que vous partez :
+Confiez à git le programme tel qu’il est, puisque c’est de là que vous partez :
 
 ```console
 $ git init --quiet
@@ -193,7 +193,7 @@ $ git add .
 $ git commit --quiet -m "Pay for the shopping"
 ```
 
-## Lui donner ce dont four-loops a besoin
+## Le préparer pour four-loops
 
 ```console
 $ four-loops init rust
@@ -209,11 +209,11 @@ created: four-loops.toml
 ...
 ```
 
-`init` a vu que la crate a du code ; il n’a donc fait qu’ajouter des fichiers à côté : vos trois sources, votre `Cargo.toml` et votre `.gitignore` sont tels que vous les avez laissés. Quatre des nouveaux fichiers importent aujourd’hui :
+`init` a vu que la crate contenait du code ; il n’a donc fait qu’ajouter des fichiers à côté : vos trois sources, votre `Cargo.toml` et votre `.gitignore` sont tels que vous les avez laissés. Quatre des nouveaux fichiers vous intéressent aujourd’hui :
 
 - `four-loops.toml` dit que vos concepts<sup>[📚](../lexicon.md#concept "concept")</sup> logeront sous `src/` ;
 - `AGENTS.md` contient la page des mots, où chaque agent lit les concepts en commençant. Elle n’en nomme encore aucun ;
-- `CLAUDE.md` conduit Claude Code à cette page ;
+- `CLAUDE.md` renvoie Claude Code à cette page ;
 - `.claude/settings.json` permet à un agent de lancer le contrôle et lui refuse les actes qui n’appartiennent qu’à vous.
 
 ```console
@@ -225,40 +225,40 @@ walls: 3 files and 2 imports read, 3 files in no concept's folder: src/basket.rs
 passed; nothing awaits the owner
 ```
 
-La première ligne compte les *claims*, ou assertions, ces phrases qu’un solveur s’est efforcé de mettre en défaut. Vous en écrirez une plus bas. La deuxième parle des *walls*, ou cloisons, qui se dresseront entre les idées du programme et arrêteront une importation de l’une dans une autre.
+La première ligne compte les *claims*, ou assertions, ces phrases qu’un solveur s’est efforcé de mettre en défaut. Vous en écrirez une plus bas. La deuxième parle des *walls*, ou cloisons, qui se dresseront entre les idées du programme et arrêteront toute importation de l’une à l’autre.
 
-**Question 2.** Le programme se contredit toujours. Pourquoi le contrôle passe-t-il ?
+**Question 2.** Le programme se contredit toujours. Pourquoi le contrôle réussit-il ?
 
 <details><summary>Réponse</summary>
 
-Il confronte le code à ce que vous avez dit, or vous n’avez encore rien dit. Aucune idée n’a de dossier, il n’y a donc pas de cloison ; aucune phrase n’est énoncée, il n’y a donc rien à mettre en défaut. four-loops ne cherche pas les contradictions dans le code : trouver les idées revient à quelqu’un qui le lise. C’est l’étape suivante.
+Il confronte le code à ce que vous avez dit, or vous n’avez encore rien dit. Comme aucune idée n’a de dossier, il n’y a pas de cloison ; comme aucune phrase n’est énoncée, il n’y a rien à mettre en défaut. four-loops ne cherche pas les contradictions dans le code : il revient à qui le lit d’y trouver les idées. C’est l’étape suivante.
 
 </details>
 
 ## Trouver les idées
 
-Relisez les trois fichiers et demandez-vous de chacun ce qu’il fait pour vous, non ce qu’il conserve.
+Relisez les trois fichiers et demandez-vous, pour chacun, quel service il vous rend, non ce qu’il conserve.
 
-`basket.rs` contient ce que vous êtes sur le point d’acheter et dit à combien cela se monte. C’est une idée. Nommez-la *Basket*, le panier, comme le fait le fichier. Son code dit aussi *cart*, dans `CartItemDto`, et *trolley*, dans `TrolleyTotals` : trois noms ; personne n’a dit qu’ils désignent une seule et même idée.
+`basket.rs` contient ce que vous êtes sur le point d’acheter et dit à combien cela se monte. C’est une première idée. Nommez-la *Basket*, le panier, comme le fait le fichier. Son code dit aussi *cart*, dans `CartItemDto`, et *trolley*, dans `TrolleyTotals` : trois noms ; personne n’a dit qu’ils désignaient une seule et même idée.
 
-`order.rs` garde ce que quelqu’un a acheté et avec quoi cela a été payé. C’est une deuxième idée, *Order*, la commande. Ce qui l’a payée est un `Payment`.
+`order.rs` conserve ce que l’on a acheté et avec quoi on l’a payé. C’est une deuxième idée, *Order*, la commande. Ce qui a servi à la payer est un `Payment`.
 
-Cherchez maintenant la même question ailleurs : *avec quoi ces commissions ont-elles été payées ?* `basket.rs` y répond aussi, dans un type à lui, `TrolleyTotals`, avec `paid_by_voucher` (payé par bon) et ce qui reste à payer, `left_to_pay`. `Payment` et `TrolleyTotals` sont donc, eux aussi, **une seule idée sous deux noms** :
+Cherchez maintenant ailleurs la même question : *avec quoi a-t-on payé ces commissions ?* `basket.rs` y répond aussi, dans un type à lui, `TrolleyTotals`, avec `paid_by_voucher` (payé par bon) et ce qui reste à payer, `left_to_pay`. `Payment` et `TrolleyTotals` sont donc, eux aussi, **une seule idée sous deux noms** :
 
 ```mermaid
 flowchart LR
-  question["Avec quoi les commissions<br/>ont-elles été payées ?"]
+  question["Avec quoi a-t-on<br/>payé les commissions ?"]
   question --> payment["<b>Payment</b><br/>dans order.rs"]
   question --> totals["<b>TrolleyTotals</b><br/>dans basket.rs"]
   payment --> card["<i>la carte</i>"]
   totals --> voucher["<i>le bon d’achat</i>"]
 ```
 
-Dans un projet de taille réelle, vous le feriez avec un agent : la compétence `/concept-design`, que vient d’ajouter `init`, lit le code et vous soumet un petit cas à la fois ([Trouver les concepts d’un projet](../how-to/find-a-projects-concepts.md)).
+Dans un projet de quelque ampleur, vous le feriez avec un agent : la compétence `/concept-design`, que vient d’ajouter `init`, lit le code et vous soumet un petit cas à la fois ([Trouver les concepts d’un projet](../how-to/find-a-projects-concepts.md)).
 
-## Dire ce qu’elles veulent dire
+## En dire le sens
 
-Chaque idée reçoit maintenant sa *notice*<sup>[📚](../lexicon.md#notice "entry")</sup>, un fichier `CONCEPT.md` dans un dossier à elle. Vous êtes le propriétaire<sup>[📚](../lexicon.md#propriétaire "owner")</sup> de ce projet ; c’est donc vous qui l’écrivez, dans vos propres mots. Voici celle d’*Order* :
+Dotez maintenant chaque idée de sa *notice*<sup>[📚](../lexicon.md#notice "entry")</sup>, un fichier `CONCEPT.md` dans un dossier à elle. Vous êtes le propriétaire<sup>[📚](../lexicon.md#propriétaire "owner")</sup> de ce projet ; c’est donc à vous de l’écrire, avec vos mots. Voici celle d’*Order* :
 
 `src/order/CONCEPT.md` :
 
@@ -302,7 +302,7 @@ What somebody is still choosing.
 Deciding what paid for an order.
 ```
 
-Le *principe de fonctionnement* (*Operational principle*) est une courte histoire où l’idée fait son office. Deux autres lignes parlent de ce que vous venez de trouver : un *total* doit s’appeler un paiement et nul autre qu’*Order* ne décide avec quoi une commande a été payée.
+Le *principe de fonctionnement* (*Operational principle*) est un bref récit où l’on voit l’idée à l’œuvre. Deux autres lignes touchent à ce que vous venez de découvrir : un *total* doit s’appeler un paiement et nul autre qu’*Order* ne décide avec quoi l’on a payé une commande.
 
 La notice de *Basket* dit la même chose de son côté, sous *What it is not* (ce qu’il n’est pas), et congédie les deux autres noms :
 
@@ -353,13 +353,13 @@ walls: 3 files and 2 imports read, 3 files in no concept's folder: src/basket.rs
 passed; 2 await the owner: `cd '.../groceries' && four-loops accept`
 ```
 
-Le contrôle lit les deux notices et ne trouve rien à redire à leur forme. Elles sont *en attente du propriétaire* : elles ne comptent pour rien tant que vous ne les avez pas acceptées<sup>[📚](../lexicon.md#accepter "accept")</sup>, ce que vous n’allez pas faire encore. Les deux notes portent sur le code, qui se trouve toujours à côté des nouveaux dossiers. Il peut attendre.
+Le contrôle lit les deux notices et ne trouve rien à redire à leur forme. Elles sont *en attente du propriétaire* : elles ne comptent pour rien tant que vous ne les avez pas acceptées<sup>[📚](../lexicon.md#accepter "accept")</sup>, et il est encore trop tôt pour le faire. Les deux notes portent sur le code, resté à côté des nouveaux dossiers. Il peut attendre.
 
 ## Chercher à mettre une phrase en défaut
 
-La notice dit : *An order is paid once.* Une commande ne se paie qu’une fois. Cela sonne juste. Est-ce vrai, si chacun fait ce que dit la notice et rien de plus ? Cette question peut se poser à un solveur, Alloy. Vous énoncez les actions, puis la phrase, et Alloy cherche un cas où les actions sont suivies et où la phrase est fausse. Une phrase ainsi énoncée se nomme une **assertion**.
+La notice dit : *An order is paid once.* Une commande ne se paie qu’une fois. Cela paraît vrai. L’est-ce encore, si chacun fait ce que dit la notice et rien de plus ? On peut poser la question à un solveur, Alloy. Vous énoncez les actions, puis la phrase, et Alloy cherche un cas où l’on suit les actions et où la phrase est fausse. Une phrase ainsi énoncée se nomme une **assertion**.
 
-C’est d’ordinaire un agent qui écrit ce fichier. Aujourd’hui, placez-le vous-même à côté de la notice, puis lisez-le de haut en bas :
+C’est d’ordinaire un agent qui écrit ce fichier. Aujourd’hui, placez-le vous-même à côté de la notice, puis lisez-le d’un bout à l’autre :
 
 `src/order/CONCEPT.als` :
 
@@ -397,16 +397,16 @@ assert PaidOnce {
 check PaidOnce for 2
 ```
 
-- Chaque `sig` est une sorte de chose : les commandes, les paiements, qui sont au nombre de deux, et les moments, nommés `State`. À un moment donné, chaque commande a un paiement au plus, ce que dit `lone`.
-- Chaque `pred` est une action de la notice, racontée par ce qui est vrai avant elle et après elle. Pour *payer* une commande, il faut qu’elle ait été passée. Après quoi les mêmes commandes sont passées et `++` met ce paiement à la place de celui qu’avait la commande, si elle en avait un.
-- L’`assert` est la phrase : quel que soit le pas, une commande qui avait un paiement avant lui a le même après lui.
-- La dernière ligne demande un cas qui la mette en défaut, parmi tous ceux qui ont au plus deux choses de chaque sorte.
+- Chaque `sig` désigne une sorte de choses : les commandes, les paiements, qui sont au nombre de deux, et les moments, nommés `State`. À chaque moment, une commande a un paiement au plus, ce que dit `lone`.
+- Chaque `pred` est une action de la notice, décrite par ce qui est vrai avant elle et après elle. Pour *payer* une commande, il faut l’avoir passée. Ensuite, les commandes passées restent les mêmes et `++` met ce paiement à la place de celui qu’avait la commande, si elle en avait un.
+- L’`assert` est la phrase : quel que soit le pas, une commande qui avait un paiement auparavant a le même ensuite.
+- La dernière ligne demande un cas qui mette cette phrase en défaut, parmi tous ceux qui comptent au plus deux choses de chaque sorte.
 
-**Question 3.** Alloy trouvera-t-il un cas ? Regardez la première ligne de `pay`, qui dit quand une commande peut être payée, et sa dernière ligne, qui dit ce qui a changé ensuite.
+**Question 3.** Alloy trouvera-t-il un cas ? Regardez la première ligne de `pay`, qui dit quand on peut payer une commande, et sa dernière ligne, qui dit ce qui change alors.
 
 <details><summary>Réponse</summary>
 
-Il en trouvera un. Pour être payée, une commande doit avoir été passée et rien de plus n’est exigé d’elle. Une commande payée a été passée, elle aussi : elle peut donc être payée une seconde fois et `++` met alors le nouveau paiement à la place de l’ancien.
+Il en trouvera un. Pour payer une commande, il faut l’avoir passée et rien de plus n’est exigé. Or une commande payée a, elle aussi, été passée : on peut donc la payer une seconde fois et `++` met alors le nouveau paiement à la place de l’ancien.
 
 </details>
 
@@ -424,7 +424,7 @@ walls: 3 files and 2 imports read, 3 files in no concept's folder: src/basket.rs
 failed: 1 error; 2 await the owner: `cd '.../groceries' && four-loops accept`
 ```
 
-La phrase est mise en défaut. Lisez le cas comme une histoire. `Order$0` est une commande quelconque, `State$0` et `State$1` sont deux moments qui se suivent :
+La phrase est mise en défaut. Lisez le cas comme un récit. `Order$0` est une commande quelconque, `State$0` et `State$1` sont deux moments qui se suivent :
 
 ```mermaid
 flowchart LR
@@ -439,19 +439,19 @@ flowchart LR
 
 Rien dans la notice n’interdit un second paiement : l’action dit que *the order is paid*, la commande est payée, non ce qu’il advient d’une commande qui l’est déjà. (Les huit autres vérifications sont de celles que four-loops [fait de lui-même](../reference/claims.md#les-vérifications).)
 
-**Question 4.** Alloy n’a jamais lu votre code : c’est dans vos mots qu’il a trouvé cette lacune. Où, dans `basket.rs`, se produit la même histoire, trait pour trait ?
+**Question 4.** Alloy n’a jamais lu votre code : c’est dans vos mots qu’il a trouvé cette lacune. En quel endroit de `basket.rs` la même mésaventure se produit-elle, trait pour trait ?
 
 <details><summary>Réponse</summary>
 
-Dans `check_out`. Quand il y a un bon d’achat, la fonction paie la commande avec lui, poursuit et, à la fin, paie la même commande par carte. C’est à cause de ce second `pay` que votre carte a été débitée. La faute est entrée dans le code par le trou de la définition.
+Dans `check_out`. Quand il y a un bon d’achat, la fonction s’en sert pour payer la commande, poursuit et, à la fin, paie la même commande par carte. C’est à cause de ce second `pay` que votre carte a été débitée. La faute s’est glissée dans le code par la lacune de la définition.
 
 </details>
 
 ## Soumettre le cas au propriétaire
 
-Que doit-il advenir du second paiement ? Ni Alloy ni un agent ne peuvent le dire, car les deux réponses se défendent. C’est une décision sur ce que les mots veulent dire ; elle va donc au propriétaire sous la forme d’une *question* : un seul petit cas, avec deux issues<sup>[📚](../lexicon.md#issue "ending")</sup> entre lesquelles choisir.
+Que doit-il advenir du second paiement ? Ni Alloy ni un agent ne peuvent le dire, car les deux réponses se défendent. La décision touche au sens des mots ; elle revient donc au propriétaire, sous la forme d’une *question* : un seul petit cas, avec deux issues<sup>[📚](../lexicon.md#issue "ending")</sup> entre lesquelles choisir.
 
-C’est un agent qui l’écrirait. Faites-le à sa place ; vous changerez de chaise ensuite :
+D’ordinaire, c’est un agent qui l’écrit. Faites-le à sa place ; vous changerez ensuite de rôle :
 
 `question.toml` :
 
@@ -484,7 +484,7 @@ $ rm question.toml
 
 La question est désormais conservée dans le projet ; le fichier que vous avez écrit a donc fait son temps.
 
-Vous voici de nouveau propriétaire. La commande suivante s’arrête et vous attend. Lisez le cas, tapez `1` et quelques mots sur vos raisons puis, quand elle vous interroge une dernière fois, pressez Entrée pour garder votre réponse :
+Vous voici de nouveau propriétaire. La commande suivante s’arrête et vous attend. Lisez le cas, tapez `1` et vos raisons en quelques mots puis, quand elle vous interroge une dernière fois, pressez Entrée pour garder votre réponse :
 
 ```console
 $ four-loops question answer voucher-then-card
@@ -519,13 +519,13 @@ La recommandation n’a paru qu’après votre choix, afin qu’il fût bien le 
 
 <details><summary>Réponse</summary>
 
-Non, elle serait mise en défaut comme auparavant. Votre réponse dit quelle phrase il faut écrire et ne change aucun texte. La notice contient toujours l’ancienne phrase et son action *pay* s’applique toujours à une commande déjà payée.
+Non, elle serait mise en défaut comme auparavant. Votre réponse dit quelle phrase il faut écrire, mais ne change aucun texte. La notice contient toujours l’ancienne phrase et son action *pay* s’applique toujours à une commande déjà payée.
 
 </details>
 
 ## Donner suite à la réponse
 
-D’une assertion mise en défaut à un sens d’après lequel tous travaillent, vous prenez deux fois la parole : une fois pour choisir, une fois pour accepter.
+Entre une assertion mise en défaut et un sens sur lequel chacun se règle, vous prenez deux fois la parole : une fois pour choisir, une fois pour accepter.
 
 ```mermaid
 flowchart LR
@@ -534,7 +534,7 @@ flowchart LR
   text -->|"<b>vous<br/>acceptez</b>"| meaning["Le sens<br/>que lit<br/>chaque agent"]
 ```
 
-Vient ensuite le nouveau texte. Un agent le proposerait maintenant à côté de la notice, dans un fichier `CONCEPT.proposed.md`, puisqu’il n’a pas le droit de toucher à la notice même. Vous l’avez, vous, et vous n’avez pas encore accepté celle-ci : changez-la donc directement. Deux phrases diffèrent : la dernière du principe de fonctionnement, qui est désormais celle que vous avez choisie, et l’action *pay*, qui parle de *an order that waits*, une commande qui attend.
+Vient ensuite le nouveau texte. Un agent le proposerait maintenant à côté de la notice, dans un fichier `CONCEPT.proposed.md`, puisqu’il n’a pas le droit de toucher à la notice même. Ce droit, vous l’avez et vous n’avez pas encore accepté cette notice : changez-la donc directement. Deux phrases diffèrent : la dernière du principe de fonctionnement, qui est désormais celle que vous avez choisie, et l’action *pay*, qui parle de *an order that waits*, une commande qui attend.
 
 `src/order/CONCEPT.md` :
 
@@ -578,7 +578,7 @@ What somebody is still choosing.
 Deciding what paid for an order.
 ```
 
-Les assertions suivent. La première ligne de *pay* s’augmente de `and no pre.payment[o]`, qui dit que cette commande n’a pas encore de paiement, et le commentaire au-dessus du bloc `assert` cite la nouvelle phrase :
+C’est ensuite le tour des assertions. La première ligne de *pay* s’augmente de `and no pre.payment[o]`, qui dit que cette commande n’a pas encore de paiement, et le commentaire au-dessus du bloc `assert` cite la nouvelle phrase :
 
 `src/order/CONCEPT.als` :
 
@@ -630,13 +630,13 @@ La définition dit désormais ce qui arrive dans le cas qui manquait. Alloy cher
 
 <details><summary>Réponse</summary>
 
-Non. Vous avez changé deux textes et aucun code : `basket.rs` paie toujours sa commande deux fois. Une assertion qui tient dit que vos phrases s’accordent entre elles, dans de petits cas, et ne dit rien du programme ([Ce que vaut une assertion](../why/what-a-claim-is-worth.md)). Ranger le code sous les mots est la seconde moitié de cette leçon.
+Non. Vous avez changé deux textes, mais pas une ligne de code : `basket.rs` paie toujours sa commande deux fois. Une assertion qui tient dit que vos phrases s’accordent entre elles, dans de petits cas, et ne dit rien du programme ([Ce que vaut une assertion](../why/what-a-claim-is-worth.md)). Ranger le code sous les mots fera l’objet de la seconde moitié de cette leçon.
 
 </details>
 
 ## Accepter les deux notices
 
-Tout, jusqu’ici, n’était que brouillon. Faites-en maintenant le sens de ce projet. La commande que voici montre chaque concept en entier, l’un après l’autre, et attend votre `yes`. Vous seul pouvez le donner : elle refuse de s’exécuter sans terminal et les réglages qu’a écrits `init` la refusent aux agents ([Pourquoi vous seul acceptez un sens](../why/why-only-you-accept.md)).
+Jusqu’ici, tout n’était que brouillon. Faites-en maintenant le sens qui vaut dans ce projet. La commande que voici montre les concepts en entier, l’un après l’autre, et attend votre `yes`. Vous seul pouvez le donner : elle refuse de s’exécuter sans terminal et les réglages qu’a écrits `init` la refusent aux agents ([Pourquoi vous seul acceptez un sens](../why/why-only-you-accept.md)).
 
 ```console
 $ four-loops accept
@@ -666,7 +666,7 @@ This line keeps it in git, without which no other worktree has it:
 git -C '.../groceries' add -- '.four-loops/accepted/basket.toml' ...
 ```
 
-La ligne qui vient à la fin valide ce que vous venez d’accepter et laisse de côté tout autre travail que vous auriez en cours. Comme il n’y a ici rien d’autre, les commandes habituelles font de même :
+La dernière ligne valide ce que vous venez d’accepter et laisse de côté tout autre travail que vous auriez en cours. Comme il n’y a ici rien d’autre, les commandes habituelles reviennent au même :
 
 ```console
 $ git add .
@@ -681,11 +681,11 @@ $ grep '^- \*\*' AGENTS.md
 - **Order** (`src/order/`): settle once what somebody buys and what they paid for it, so that nobody pays twice. Avoid: total (say payment), transaction (say payment). Done only there: deciding what paid for an order.
 ```
 
-Un agent à qui l’on demande d’ajouter une troisième manière de payer apprend désormais, avant de commencer, que c’est la commande qui dit avec quoi elle a été payée et que rien d’autre ne le dit.
+Un agent à qui l’on demande d’ajouter une troisième manière de payer apprend désormais, avant de commencer, que la commande, et elle seule, dit avec quoi on l’a payée.
 
 ## Déplacer le code d’Order
 
-Les mots sont fixés. Le code vient ensuite, un concept à la fois. Les notes du contrôle vous ont dit par où commencer : aucune des importations d’`order.rs` ne franchira de cloison, alors que deux de celles de `basket.rs` en franchiront une. *Order* passe donc le premier. En Rust, `src/order.rs` et `src/order/mod.rs` sont le même module et rien d’autre n’a besoin de changer :
+Les mots sont fixés. C’est maintenant le tour du code, un concept à la fois. Les notes du contrôle vous ont dit par où commencer : aucune des importations d’`order.rs` ne franchira de cloison, alors que deux de celles de `basket.rs` en franchiront une. *Order* passe donc le premier. En Rust, `src/order.rs` et `src/order/mod.rs` sont le même module et il n’y a rien d’autre à changer :
 
 ```console
 $ git mv src/order.rs src/order/mod.rs
@@ -701,7 +701,7 @@ $ git add .
 $ git commit --quiet -m "Move the code of Order into its folder"
 ```
 
-Le programme marche comme auparavant, contradiction comprise, avec l’une de ses deux idées à sa place.
+Le programme marche comme auparavant, contradiction comprise, mais l’une de ses deux idées est à sa place.
 
 ## Déplacer le code de Basket
 
@@ -714,17 +714,17 @@ walls: 3 files and 2 imports read, 1 file in no concept's folder: src/main.rs
 failed: 1 error
 ```
 
-Ce sont les deux importations que la note avait promises. Le dossier d’aucun concept n’a le droit d’importer celui d’un autre : c’est là la *cloison*. Elle vient d’arrêter la ligne même par laquelle *Basket* décidait avec quoi une commande était payée, alors que la notice d’*Order* dit que cela se fait là et nulle part ailleurs.
+Ce sont les deux importations que la note avait annoncées. Le dossier d’un concept n’a jamais le droit d’importer celui d’un autre : voilà la *cloison*. Elle vient d’arrêter la ligne même par laquelle *Basket* décidait avec quoi l’on payait une commande, alors que la notice d’*Order* réserve cette décision à *Order* seul.
 
-**Question 7.** La manière la plus prompte de faire taire cette erreur est de donner à `basket/` un type à lui qui dise avec quoi l’on a payé et de ne rien importer. Que dirait alors le contrôle et qu’auriez-vous obtenu ?
+**Question 7.** Le moyen le plus prompt de faire taire cette erreur est de donner à `basket/` un type à lui qui dise avec quoi l’on a payé et de ne rien importer. Que dirait alors le contrôle et qu’auriez-vous obtenu ?
 
 <details><summary>Réponse</summary>
 
-Il passerait, puisque aucune importation ne franchirait de cloison. Et vous auriez de nouveau `TrolleyTotals` : une seule idée sous deux noms, c’est-à-dire votre point de départ. Voilà pourquoi le message finit par *Do not copy the type*, ne copiez pas le type. Une cloison ne voit que les importations : contre un second type, vous avez les mots que lisent les agents.
+Il passerait, puisque aucune importation ne franchirait de cloison. Et vous retrouveriez `TrolleyTotals` : une seule idée sous deux noms, c’est-à-dire votre point de départ. Voilà pourquoi le message finit par *Do not copy the type*, ne copiez pas le type. Une cloison ne voit que les importations : contre un second type, vous avez les mots que lisent les agents.
 
 </details>
 
-*Basket* garde donc ce qu’il est seul à savoir, quels articles il contient et à combien ils se montent, et ne parle plus de paiements. `TrolleyTotals` a disparu et `CartItemDto` avec lui. Ce qui reste est un panier et en porte le nom :
+*Basket* garde donc ce qu’il est seul à savoir, quels articles il contient et à combien ils se montent, et ne parle plus de paiements. `TrolleyTotals` a disparu et `CartItemDto` avec lui. Reste un panier, qui en porte le nom :
 
 `src/basket/mod.rs` :
 
@@ -765,7 +765,7 @@ fn price(name: &str) -> u32 {
 }
 ```
 
-*Order* fait ce que dit sa notice. `pay` décide ce qui paie et refuse une commande déjà payée. *Order* dit aussi comment s’écrivent ses paiements. Le nouveau test est votre réponse à la question :
+*Order* fait ce que dit sa notice. `pay` décide avec quoi l’on paie et refuse une commande déjà payée. *Order* dit aussi comment s’écrivent ses paiements. Le nouveau test n’est autre que votre réponse à la question :
 
 `src/order/mod.rs` :
 
@@ -827,7 +827,7 @@ fn what_comes_after_a_payment_is_refused() {
 }
 ```
 
-Aucun des deux ne connaît plus l’autre. Ce qui les joint est une phrase qui n’appartient ni à l’un ni à l’autre : *quand quelqu’un paie son panier, une commande est passée pour ce qu’il contient*. Une telle réaction d’un concept à un autre est une *synchronisation*<sup>[📚](../lexicon.md#synchronisation "synchronization")</sup>. Elle a son propre fichier dans `src/syncs/`, le seul dossier qui ait le droit d’importer tous les concepts :
+Les deux s’ignorent désormais. Ce qui les réunit, c’est une phrase qui n’appartient ni à l’un ni à l’autre : *quand on paie son panier, on passe commande de ce qu’il contient*. Une telle réaction d’un concept à un autre s’appelle une *synchronisation*<sup>[📚](../lexicon.md#synchronisation "synchronization")</sup>. Elle occupe un fichier à elle dans `src/syncs/`, le seul dossier qui ait le droit d’importer tous les concepts :
 
 `src/syncs/paying_for_it.rs` :
 
@@ -844,7 +844,7 @@ pub fn pay_for(basket: &Basket, voucher: bool) -> Order {
 }
 ```
 
-Une deuxième remet le paiement à la ligne qui est affichée :
+Une deuxième transmet le paiement à la ligne qui s’affiche :
 
 `src/syncs/receipt.rs` :
 
@@ -872,7 +872,7 @@ pub mod paying_for_it;
 pub mod receipt;
 ```
 
-La ligne de commande appelle les deux et n’a plus rien à ajouter :
+La ligne de commande appelle l’une et l’autre et n’a plus rien à ajouter :
 
 `src/main.rs` :
 
@@ -895,7 +895,7 @@ fn main() {
 }
 ```
 
-Rachetez les mêmes choses :
+Refaites les mêmes commissions :
 
 ```console
 $ cargo run --quiet -- milk eggs voucher
@@ -910,7 +910,7 @@ walls: 6 files and 4 imports read, 1 file in no concept's folder: src/main.rs
 passed; nothing awaits the owner
 ```
 
-Une seule ligne, qui dit vrai. Le fichier qui n’est dans le dossier d’aucun concept est `main.rs`, qui n’appartient à aucun. Voici où tout se trouve désormais :
+Une seule ligne, qui dit vrai. Le fichier resté hors du dossier de tout concept est `main.rs`, qui n’appartient à aucun. Voici où se trouve désormais chaque chose :
 
 ```mermaid
 flowchart TB
@@ -924,7 +924,7 @@ flowchart TB
   syncs --> order
 ```
 
-Chaque flèche est une importation. La prochaine manière de payer, disons par carte cadeau, s’écrit dans `src/order/` ; il n’y a pas de second endroit à oublier.
+Chaque flèche figure une importation. La prochaine manière de payer, par carte cadeau peut-être, s’écrira dans `src/order/` ; il n’y a plus de second endroit que l’on puisse oublier.
 
 ```console
 $ git add .
@@ -939,16 +939,16 @@ Pay for the shopping
 
 ## Ce que vous savez faire désormais
 
-- Trouver une seule idée sous deux noms, en demandant de chaque type à quelle question il répond ;
-- Dire dans une notice ce qu’une idée veut dire et en énoncer une phrase de telle sorte qu’un solveur puisse s’efforcer de la mettre en défaut ;
-- Lire comme une histoire en deux moments le cas qui met une phrase en défaut et décider ce qui devrait arriver ;
+- Trouver une seule idée sous deux noms, en vous demandant, pour chaque type, à quelle question il répond ;
+- Dire dans une notice le sens d’une idée et en énoncer une phrase de telle sorte qu’un solveur puisse s’efforcer de la mettre en défaut ;
+- Lire comme un récit en deux moments le cas qui met une phrase en défaut et décider de ce qui devrait se passer ;
 - Dire ce que vaut une assertion qui tient : elle parle de vos mots, non de votre code ;
-- Ranger le code sous ses mots, une idée à la fois, dans un programme qui continue de marcher à chaque pas.
+- Ranger le code sous ses mots, une idée à la fois, dans un programme qui, à chaque étape, marche encore.
 
 ## Où aller ensuite
 
-- Dans votre propre projet, commencez par une séance : [Trouver les concepts d’un projet](../how-to/find-a-projects-concepts.md).
-- Puis [rangez son code sous eux](../how-to/bring-existing-code-under-its-concepts.md), un concept à la fois, sur autant de jours qu’il vous plaira.
+- Dans votre projet, commencez par une séance : [Trouver les concepts d’un projet](../how-to/find-a-projects-concepts.md).
+- Puis [rangez-en le code sous ses concepts](../how-to/bring-existing-code-under-its-concepts.md), un à la fois, sur autant de jours qu’il vous plaira.
 - Quand une cloison arrête une importation, [réparez-la](../how-to/mend-an-import-that-crosses-a-wall.md).
 - Quand une phrase mérite une assertion, [énoncez-la](../how-to/state-a-claim.md).
 - Pourquoi tout cela vient avant le code : [Une idée, un nom](../why/one-idea-one-name.md).

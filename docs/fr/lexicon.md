@@ -1,10 +1,10 @@
 # Lexique
 
-Voici les principaux termes auxquels ces pages donnent un sens à elles, avec le mot anglais que vous retrouverez dans les commandes, dans les fichiers et dans ce qu’affiche l’outil. À la première apparition d’un terme dans une page, un 📚 vous mène ici. [Les mots de ces pages](reference/words.md) en définissent quelques autres et donnent les mots à éviter ; les mots ordinaires et la raison de certains choix sont dans [le tableau des traductions](../vocabulary.csv), en anglais.
+Voici les principaux termes auxquels ces pages donnent un sens qui leur est propre, avec le mot anglais que vous retrouverez dans les commandes, dans les fichiers et dans ce qu’affiche l’outil. À la première apparition d’un terme dans une page, un 📚 vous mène ici. [Les mots de ces pages](reference/words.md) en définissent quelques autres et donnent les mots à éviter ; les mots ordinaires et la raison de certains choix sont dans [le tableau des traductions](../vocabulary.csv), en anglais.
 
 ## Accepter
 
-*Accept.* Dire en propriétaire, dans un terminal, *oui, c’est bien ce que nous voulons dire*, d’un texte qui vous est montré. Nul agent ne le fait à votre place : [l’acceptation](reference/acceptance.md).
+*Accept.* Dire en propriétaire, dans un terminal, *oui, c’est bien ce que nous voulons dire*, d’un texte que l’outil vous montre. Nul agent ne le fait à votre place : [l’acceptation](reference/acceptance.md).
 
 ## Agent
 
@@ -16,7 +16,7 @@ Voici les principaux termes auxquels ces pages donnent un sens à elles, avec le
 
 ## Boucle
 
-*Loop.* Le chemin par lequel un sens passe d’une main à la suivante, avec ce qui en revient. Elles sont quatre, Décider, Dire, Contrôler et Comprendre : [quatre boucles](why/four-loops.md).
+*Loop.* Le chemin par lequel un sens passe de main en main et ce qui en revient. Il y en a quatre, Décider, Dire, Contrôler et Comprendre : [quatre boucles](why/four-loops.md).
 
 ## Cloison
 
@@ -24,7 +24,7 @@ Voici les principaux termes auxquels ces pages donnent un sens à elles, avec le
 
 ## Concept
 
-*Concept.* Une idée d’un projet, avec ce à quoi elle sert : [la conception par concepts](why/concept-design.md).
+*Concept.* Une idée d’un projet et ce à quoi elle sert : [la conception par concepts](why/concept-design.md).
 
 ## Conseil
 
@@ -36,7 +36,7 @@ Voici les principaux termes auxquels ces pages donnent un sens à elles, avec le
 
 ## Contrôle
 
-*Check.* L’examen de tout le projet par `four-loops check`, qui nomme ce qui s’écarte des mots et ce qui attend le propriétaire : [les commandes](reference/commands.md). Ce qu’Alloy examine d’une assertion est une [vérification](#vérification).
+*Check.* L’examen de tout le projet par `four-loops check`, qui nomme ce qui s’écarte des mots et ce qui attend le propriétaire : [les commandes](reference/commands.md). L’examen qu’Alloy fait d’une assertion est une [vérification](#vérification).
 
 ## Décliner
 
@@ -44,7 +44,7 @@ Voici les principaux termes auxquels ces pages donnent un sens à elles, avec le
 
 ## Dérive
 
-*Drift.* Le glissement d’un mot loin de son sens, sans que personne l’ait décidé.
+*Drift.* Le glissement d’un mot hors de son sens, sans que personne l’ait décidé.
 
 ## Dilution
 
@@ -56,7 +56,7 @@ Voici les principaux termes auxquels ces pages donnent un sens à elles, avec le
 
 ## Étendue
 
-*Scope.* Combien de choses de chaque sorte Alloy peut mettre dans les mondes qu’il parcourt.
+*Scope.* Le nombre de choses de chaque sorte qu’Alloy peut mettre dans les mondes qu’il parcourt.
 
 ## Frontière
 
@@ -76,7 +76,7 @@ Voici les principaux termes auxquels ces pages donnent un sens à elles, avec le
 
 ## Notice
 
-*Entry.* Le fichier `CONCEPT.md` d’un concept, où est écrit ce que ce concept veut dire, dans les mots du propriétaire : [la notice](reference/entry.md).
+*Entry.* Le fichier `CONCEPT.md` d’un concept, où est écrit, dans les termes du propriétaire, ce que ce concept veut dire : [la notice](reference/entry.md).
 
 ## Page
 
@@ -84,15 +84,15 @@ Voici les principaux termes auxquels ces pages donnent un sens à elles, avec le
 
 ## Propriétaire
 
-*Owner.* La personne à qui est le projet et qui seule dit ce que ses mots veulent dire. Une personne, jamais un agent.
+*Owner.* La personne à qui appartient le projet et qui seule dit ce que ses mots veulent dire. Une personne, jamais un agent.
 
 ## Proposition
 
-*Proposal.* Le nouveau texte, entier, d’une notice ou de ses assertions, qui attend à côté d’elle que le propriétaire l’accepte ou le décline.
+*Proposal.* Le nouveau texte complet d’une notice ou de ses assertions, qui attend à côté d’elle que le propriétaire l’accepte ou le décline.
 
 ## Prose verbeuse
 
-*Slop.* Ce qu’un agent écrit en plus grande abondance, et en moins bon, quand il devine au lieu de demander.
+*Slop.* Ce qu’un agent écrit plus abondamment et plus mal, quand il devine au lieu de demander.
 
 ## Question
 

@@ -32,7 +32,7 @@
 
 [a-wall-and-its-door]
 "A wall between two ideas, and the way round it" = "Une cloison entre deux idées et le moyen de la contourner"
-"The folders of Basket and Order may not import each other. A synchronization, paying_empties_it, lies in a folder of its own and may import both." = "Les dossiers de Basket et d’Order ne peuvent s’importer l’un l’autre. Une synchronisation, paying_empties_it, se trouve dans un dossier à elle et peut importer les deux."
+"The folders of Basket and Order may not import each other. A synchronization, paying_empties_it, lies in a folder of its own and may import both." = "Les dossiers de Basket et d’Order ne peuvent s’importer l’un l’autre. Une synchronisation, paying_empties_it, a son propre dossier et peut importer les deux."
 "the wall" = "la cloison"
 "Basket" = "Basket"
 "what somebody is about to buy" = "ce que l’on va acheter"
@@ -44,7 +44,7 @@
 
 [eight-parts]
 "The eight parts of four-loops" = "Les huit parties de four-loops"
-"Concept holds the entries that you accepted. From them come what an agent meets as it writes: Page, Advice and Wall. When a meaning changes, Claim finds a case, Question puts it to you, and Acceptance takes your yes, which changes the entries. Journal keeps a line of what happened." = "Concept contient les notices que vous avez acceptées. D’elles vient ce que rencontre un agent quand il écrit : Page, Conseil et Cloison. Quand un sens change, Assertion trouve un cas, Question vous le soumet et Acceptation recueille votre oui, qui change les notices. Journal garde une ligne de ce qui s’est passé."
+"Concept holds the entries that you accepted. From them come what an agent meets as it writes: Page, Advice and Wall. When a meaning changes, Claim finds a case, Question puts it to you, and Acceptance takes your yes, which changes the entries. Journal keeps a line of what happened." = "Concept contient les notices que vous avez acceptées. D’elles vient ce que rencontre un agent quand il écrit : Page, Conseil et Cloison. Quand un sens change, Assertion trouve un cas, Question vous le soumet et Acceptation recueille votre assentiment, qui change les notices. Journal garde une ligne de ce qui s’est passé."
 "WHEN A MEANING CHANGES" = "QUAND UN SENS CHANGE"
 "WHILE AN AGENT WRITES" = "QUAND UN AGENT ÉCRIT"
 "Claim" = "Assertion"
@@ -52,7 +52,7 @@
 "Question" = "Question"
 "puts that case to you" = "vous soumet ce cas"
 "Acceptance" = "Acceptation"
-"shows you the text, takes your yes" = "montre le texte, reçoit votre oui"
+"shows you the text, takes your yes" = "montre le texte, vous l’acceptez"
 "Concept" = "Concept"
 "the entries that you accepted" = "les notices acceptées"
 "Page" = "Page"
@@ -75,7 +75,7 @@
 
 [four-loops]
 "Four loops, and the effort goes both ways" = "Quatre boucles, et l’effort va dans les deux sens"
-"A ring of four: you, your words, the agents, the code. Between each two runs a loop, one way from you and one way back. Decide: you say what an idea means, and a small case tests it. Tell: agents read it first, and a proposal comes back where a request adds to it. Check: they write in your words, and what strays is named. Understand: you look for an idea in the code, and find your own words." = "Un anneau de quatre : vous, vos mots, les agents, le code. Entre deux voisins court une boucle, dans un sens à partir de vous et dans l’autre vers vous. Décider : vous dites ce qu’une idée veut dire et un petit cas l’éprouve. Dire : les agents la lisent d’abord et une proposition revient quand une demande y ajoute. Contrôler : ils écrivent dans vos mots et ce qui s’en écarte est nommé. Comprendre : vous cherchez une idée dans le code et vous y retrouvez vos propres mots."
+"A ring of four: you, your words, the agents, the code. Between each two runs a loop, one way from you and one way back. Decide: you say what an idea means, and a small case tests it. Tell: agents read it first, and a proposal comes back where a request adds to it. Check: they write in your words, and what strays is named. Understand: you look for an idea in the code, and find your own words." = "Quatre éléments en anneau : vous, vos mots, les agents, le code. Entre deux voisins court une boucle, dans un sens à partir de vous et dans l’autre vers vous. Décider : vous dites ce qu’une idée veut dire et un petit cas l’éprouve. Dire : les agents la lisent d’abord et une proposition revient quand une demande y ajoute. Contrôler : ils écrivent avec vos mots et l’on nomme ce qui s’en écarte. Comprendre : vous cherchez une idée dans le code et vous y retrouvez vos propres mots."
 "You" = "Vous"
 "Your words" = "Vos mots"
 "what each idea means" = "le sens de chaque idée"
@@ -95,7 +95,7 @@
 "a proposal comes back" = "ils vous en proposent"
 "Check" = "Contrôler"
 "at edits and commits" = "à chaque écriture"
-"they write in your words" = "ils écrivent dans vos mots"
+"they write in your words" = "ils écrivent avec vos mots"
 "what strays is named" = "l’écart est nommé"
 "Understand" = "Comprendre"
 "whenever you look" = "quand vous regardez"
@@ -106,20 +106,20 @@
 
 [one-change-of-meaning]
 "One change of meaning, followed" = "Un changement de sens, suivi pas à pas"
-"The agent proposes that a paid order may take more items; the check finds that the sentence An order is paid once breaks; the agent puts a story with two endings to you; you answer; the agent writes your sentence in the proposal, and you accept it." = "L’agent propose qu’une commande payée puisse prendre d’autres articles ; le contrôle trouve que la phrase « une commande ne se paie qu’une fois » est mise en défaut ; l’agent vous soumet une histoire à deux issues ; vous répondez ; l’agent écrit votre phrase dans la proposition et vous l’acceptez."
+"The agent proposes that a paid order may take more items; the check finds that the sentence An order is paid once breaks; the agent puts a story with two endings to you; you answer; the agent writes your sentence in the proposal, and you accept it." = "L’agent propose qu’une commande payée puisse prendre d’autres articles ; le contrôle trouve que la phrase « une commande ne se paie qu’une fois » est mise en défaut ; l’agent vous soumet un cas à deux issues ; vous répondez ; l’agent écrit votre phrase dans la proposition et vous l’acceptez."
 "You" = "Vous"
 "Agent" = "Agent"
 "let me add milk to a paid order" = "ajouter du lait, une fois payé"
-"a proposal: a paid order grows" = "proposition : payée, elle grandit"
+"a proposal: a paid order grows" = "proposition : payée, elle s’allonge"
 "breaks: an order is paid once" = "en défaut : on ne paie qu’une fois"
-"one story, two endings" = "une histoire, deux issues"
+"one story, two endings" = "un cas, deux issues"
 "2, I want to see both payments" = "2, je veux voir les deux paiements"
 "your sentence, in the proposal" = "votre phrase, dans la proposition"
-"yes" = "oui"
+"yes" = "j’accepte"
 
 [one-edit]
 "One edit of the code, followed" = "Une modification du code, suivie pas à pas"
-"The page tells the agent, as its session starts, that Basket holds what you are about to buy. The agent imports Order into basket; the check names the import that crosses the wall; the agent writes a synchronization, and the check passes." = "La page dit à l’agent, au début de sa session, que Basket, le panier, contient ce que vous êtes sur le point d’acheter. L’agent importe Order, la commande, dans basket ; le contrôle nomme l’importation qui franchit la cloison ; l’agent écrit une synchronisation et le contrôle passe."
+"The page tells the agent, as its session starts, that Basket holds what you are about to buy. The agent imports Order into basket; the check names the import that crosses the wall; the agent writes a synchronization, and the check passes." = "La page dit à l’agent, au début de sa session, que Basket, le panier, contient ce que vous êtes sur le point d’acheter. L’agent importe Order, la commande, dans basket ; le contrôle nomme l’importation qui franchit la cloison ; l’agent écrit une synchronisation et le contrôle réussit."
 "Page" = "Page"
 "Agent" = "Agent"
 "Basket: what you will buy" = "Basket : ce que vous achèterez"
@@ -142,7 +142,7 @@
 "You write" = "Vous écrivez"
 "what an idea is" = "ce qu’est une idée"
 "You accept" = "Vous acceptez"
-"yes, at a terminal" = "oui, dans un terminal"
+"yes, at a terminal" = "dans un terminal"
 "Agents read" = "Les agents lisent"
 "before they write" = "avant d’écrire"
 "start here, and stop where it serves you" = "commencez ici, arrêtez-vous où il vous plaît"
@@ -171,7 +171,7 @@
 "8,301" = "8 301"
 "Trimmed" = "Élagué"
 "features that its owner" = "des fonctionnalités dont"
-"agreed to do without" = "le le propriétaire se passe"
+"agreed to do without" = "le propriétaire se passe"
 "3,400" = "3 400"
 "Another way" = "Autrement"
 "the same need," = "le même besoin,"
@@ -185,7 +185,7 @@
 
 [written-again]
 "The size of kb-mcp before and after it was written again" = "La taille de kb-mcp avant et après qu’il fut récrit"
-"Lines of Python in the source of kb-mcp: 27,627 on 22 November, 23,908 on 30 November, after eight days of consolidation that kept every feature, 24,708 on 23 December, and 7,253 on 26 December, once it had been written again from seven concepts, with fewer features." = "Lignes de Python dans la source de kb-mcp : 27 627 le 22 novembre ; 23 908 le 30 novembre, après huit jours de consolidation qui gardaient toutes les fonctionnalités ; 24 708 le 23 décembre ; 7 253 le 26 décembre, une fois le programme récrit d’après sept concepts, avec moins de fonctionnalités."
+"Lines of Python in the source of kb-mcp: 27,627 on 22 November, 23,908 on 30 November, after eight days of consolidation that kept every feature, 24,708 on 23 December, and 7,253 on 26 December, once it had been written again from seven concepts, with fewer features." = "Lignes de Python dans la source de kb-mcp : 27 627 le 22 novembre ; 23 908 le 30 novembre, après huit jours de rangement qui conservèrent toutes les fonctionnalités ; 24 708 le 23 décembre ; 7 253 le 26 décembre, une fois le programme récrit d’après sept concepts, avec moins de fonctionnalités."
 "KB-MCP, LINES OF PYTHON IN ITS SOURCE" = "KB-MCP, LIGNES DE PYTHON DANS SES SOURCES"
 "22 November" = "22 novembre"
 "written by agents, tests passing" = "écrit par des agents, tests réussis"
@@ -212,8 +212,8 @@
 "text and code together" = "le texte avec le code"
 
 [your-yes]
-"From a proposal to your yes" = "De la proposition à votre oui"
-"A proposed text becomes the accepted one when you type yes, and is gone when you type no. An accepted text that somebody edits without you shows as changed, until you read it and type yes." = "Un texte proposé devient le texte accepté quand vous tapez yes et disparaît quand vous tapez no. Un texte accepté que quelqu’un modifie sans vous se montre comme changé, jusqu’à ce que vous le lisiez et tapiez yes."
+"From a proposal to your yes" = "De la proposition à votre assentiment"
+"A proposed text becomes the accepted one when you type yes, and is gone when you type no. An accepted text that somebody edits without you shows as changed, until you read it and type yes." = "Un texte proposé devient le texte accepté quand vous tapez yes et disparaît quand vous tapez no. Un texte accepté que quelqu’un modifie sans vous est signalé comme changé, jusqu’à ce que vous le lisiez et tapiez yes."
 "Proposed" = "Proposée"
 "the new text waits beside the old" = "le nouveau attend près de l’ancien"
 "Accepted" = "Acceptée"
@@ -230,7 +230,7 @@
 
 [states-of-an-entry]
 "The states of an entry" = "Les états d’une notice"
-"Where CONCEPT.proposed.md alone is written, a concept is only proposed; where CONCEPT.md is written, it is never accepted. A yes makes either accepted. Then somebody proposes, and it has a proposal, until yes, or no where the files stand as accepted; or a file is edited in place, and it is changed since, until yes; or the entry is removed, and it is gone, which a yes closes." = "Où CONCEPT.proposed.md seul est écrit, un concept est seulement proposé ; où CONCEPT.md est écrit, il n’est jamais accepté encore. Un yes rend l’un et l’autre acceptés. Ensuite, quelqu’un propose et le concept a une proposition, jusqu’à yes, ou no si les fichiers sont tels qu’acceptés ; ou bien un fichier est modifié sur place et le concept est changé depuis, jusqu’à yes ; ou bien la notice est retirée et le concept a disparu, ce que clôt un yes."
+"Where CONCEPT.proposed.md alone is written, a concept is only proposed; where CONCEPT.md is written, it is never accepted. A yes makes either accepted. Then somebody proposes, and it has a proposal, until yes, or no where the files stand as accepted; or a file is edited in place, and it is changed since, until yes; or the entry is removed, and it is gone, which a yes closes." = "Quand seul CONCEPT.proposed.md est écrit, le concept n’est que proposé ; quand CONCEPT.md l’est, le concept n’a encore jamais été accepté. Un yes fait accepter l’un et l’autre. Ensuite, ou bien quelqu’un propose et le concept a une proposition, jusqu’à un yes, ou jusqu’à un no si les fichiers sont tels qu’ils furent acceptés ; ou bien on modifie un fichier sur place et le concept est changé depuis, jusqu’à un yes ; ou bien on retire la notice et le concept a disparu, ce que clôt un yes."
 "only proposed" = "seulement proposé"
 "CONCEPT.proposed.md is written" = "CONCEPT.proposed.md est écrit"
 "never accepted" = "jamais accepté"
@@ -254,7 +254,7 @@
 "The states of a question" = "Les états d’une question"
 "question ask opens a question. The owner answers it, or an agent records what they said, which the owner then confirms or answers otherwise. An answer is followed once an accepted entry holds its sentence; one given through an agent, once the owner accepts a text with its sentence. The owner may answer anew a question that is followed. From each of the three, not yet opens it again." = "question ask ouvre une question. Le propriétaire y répond, ou un agent consigne ce qu’il a dit, que le propriétaire confirme ensuite, à moins qu’il ne réponde autrement. Une réponse est suivie dès qu’une notice acceptée contient sa phrase ; celle qu’un agent a transmise, dès que le propriétaire accepte un texte qui la contient. Le propriétaire peut répondre de nouveau à une question suivie. De chacun de ces trois états, not yet la rouvre."
 "open" = "ouverte"
-"answered" = "répondue"
+"answered" = "réponse donnée"
 "by the owner" = "par le propriétaire"
 "through an agent" = "par un agent interposé"
 "followed" = "suivie"
@@ -272,7 +272,7 @@
 
 [the-hook]
 "What the hook is told, and answers" = "Ce que l’on dit au guichet et ce qu’il répond"
-"Claude Code tells the hook of an edit or a shell command, which is refused if it is the owner's to do; of an edit that is made, and hears what the words of a new name mean here; of a dialog on a question, in which the hook shows the owner the case and its two endings; of what the owner picks, and the answer is kept; of the subagents Explore and Plan as they start, which get the page of concepts; and of the end of a turn, when the agent is asked once about each name that stands." = "Claude Code annonce au guichet une modification ou une commande de shell, qui est refusée si elle revient au propriétaire ; une modification faite, et il apprend ce que les mots d’un nouveau nom veulent dire ici ; une boîte de dialogue sur une question, où le guichet montre au propriétaire le cas et ses deux issues ; ce que choisit le propriétaire, et la réponse est gardée ; le début des sous-agents Explore et Plan, qui reçoivent la page des mots ; et la fin d’un tour, où l’agent est interrogé une fois sur chaque nom qui demeure."
+"Claude Code tells the hook of an edit or a shell command, which is refused if it is the owner's to do; of an edit that is made, and hears what the words of a new name mean here; of a dialog on a question, in which the hook shows the owner the case and its two endings; of what the owner picks, and the answer is kept; of the subagents Explore and Plan as they start, which get the page of concepts; and of the end of a turn, when the agent is asked once about each name that stands." = "Claude Code annonce au guichet : une modification ou une commande de shell, refusée si elle revient au propriétaire ; une modification faite, après quoi l’agent apprend ce que les mots d’un nouveau nom veulent dire ici ; une boîte de dialogue sur une question, où le guichet montre au propriétaire le cas et ses deux issues ; le choix du propriétaire, dont la réponse est conservée ; le début des sous-agents Explore et Plan, qui reçoivent la page des mots ; et la fin d’un tour, où l’agent est interrogé une fois sur chaque nom qui demeure."
 "CLAUDE CODE TELLS" = "CLAUDE CODE ANNONCE"
 "THE HOOK ANSWERS" = "LE GUICHET RÉPOND"
 "The hook" = "Le guichet"
@@ -285,7 +285,7 @@
 "to the owner: the case" = "au propriétaire : le cas"
 "and its two endings" = "et ses deux issues"
 "what the owner picks" = "ce que choisit le propriétaire"
-"the answer is kept" = "la réponse est gardée"
+"the answer is kept" = "la réponse est conservée"
 "Explore or Plan starts" = "Explore ou Plan commence"
 "the page of concepts" = "la page des mots"
 "the turn ends" = "le tour se termine"
