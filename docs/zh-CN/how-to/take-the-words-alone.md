@@ -180,6 +180,6 @@ rm -rf "$(git rev-parse --git-common-dir)/four-loops"
 
 ## 进而立墙
 
-若有一天，项目可以由您按概念<sup>[📚](../lexicon.md#概念 "concept")</sup>安排了，请在 `four-loops.toml` 里指明 `syncs` 和 `shared`，把每份词条搬到它的代码所在的文件夹，再运行 `four-loops init python` 或 `four-loops init rust`，它会给出钩子和技能。其余的，见[把已有代码归到概念之下](bring-existing-code-under-its-concepts.md)。
+若有一天，项目可以由您按概念<sup>[📚](../lexicon.md#概念 "concept")</sup>安排了，请在 `four-loops.toml` 里指明 `syncs` 和 `shared`，把每份词条搬到它的代码所在的文件夹，再运行 `four-loops init`，后面写上语言，`rust`、`python` 或 `clojure`，它会给出钩子和技能。其余的，见[把已有代码归到概念之下](bring-existing-code-under-its-concepts.md)。
 
-<!-- translates 81c3cafc449bea3e166835d15f6146c55c0483cf -->
+<!-- translates 9e881bd0c05b968c4412e0bc925e5c3f46d23e77 -->

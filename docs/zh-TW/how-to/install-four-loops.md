@@ -126,7 +126,7 @@ claims: 14 of 14 checks passed in ...
 
 若想先拿一個範例學起，請跟著教學做：[一個新的 Python 專案](../tutorials/a-new-project-in-python.md)，或[一個已有的 Rust 專案](../tutorials/an-existing-project-in-rust.md)。
 
-若是您自己的專案，請到它的根目錄，或將要作為根目錄的資料夾，並指明語言，`rust` 或 `python`：
+若是您自己的專案，請到它的根目錄，或將要作為根目錄的資料夾，並指明語言，`rust`、`python` 或 `clojure`：
 
 ```console
 $ cd ~/groceries
@@ -152,4 +152,4 @@ rm -rf ~/.local/share/four-loops ~/.cache/four-loops
 
 若是用 cargo 安裝的，請用 `cargo uninstall four-loops` 代替第一行。
 
-<!-- translates d61a0439dcdbe075e1d95044f007f4b7a61a8b7e -->
+<!-- translates 0eebdd9ee047c47d0ef3d9a785f91cd2e5c95d57 -->

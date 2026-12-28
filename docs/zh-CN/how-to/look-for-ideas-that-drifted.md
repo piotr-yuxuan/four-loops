@@ -6,7 +6,7 @@
 - 一次迁移刚刚结束，其间新旧代码曾并存过；
 - 您读着代码或它的消息，已认不出词条里的那些想法。
 
-不要养成习惯：若当作例行公事，这样的通读所得无几，不过是些辅助函数和重复的行。要知道谁用了某一个词，`four-loops ask <word>` 立时可答。代码须是 Rust 或 Python，因为 four-loops 只读这两种语言里的名字；项目还须有词条，因为代码要与词条对照。若还没有，请先[找出项目的概念](find-a-projects-concepts.md)。
+不要养成习惯：若当作例行公事，这样的通读所得无几，不过是些辅助函数和重复的行。要知道谁用了某一个词，`four-loops ask <word>` 立时可答。代码须是 Rust、Python 或 Clojure，因为 four-loops 只读这三种语言里的名字；项目还须有词条，因为代码要与词条对照。若还没有，请先[找出项目的概念](find-a-projects-concepts.md)。
 
 示例是 `groceries`，一个原本只有一个购物篮的程序。它刚学会让两个人共用一个。智能体唯恐弄坏原有的 `Basket`，便在旁边写了一个 `BasketV2`：没有哪个词用错，也没有谁穿墙<sup>[📚](../lexicon.md#墙 "wall")</sup>，可是一个想法如今有了两个类型。
 
@@ -66,4 +66,4 @@ src/groceries/order/shared_shopping.py:9 class BasketV2 Order
 - [命名建议](../reference/advice.md)：智能体就一个词得到什么说明，以及所有名字的清单。
 - [改变概念的含义](change-what-a-concept-means.md)：回答改动了词条时。
 
-<!-- translates a1df681da4efc34174614c4268a698f3cec40750 -->
+<!-- translates ffcd6bfa2bbc4de5610951bef807779a7a8ac682 -->

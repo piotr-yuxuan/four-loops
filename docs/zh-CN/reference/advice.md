@@ -13,7 +13,7 @@
 
 ## 读取哪些名字
 
-所读取的，是项目的 Rust（`.rs`）和 Python（`.py`）源文件里位于顶层的名字：在文件的根部；在 Rust 里，也包括写在文件之内、带有主体的模块的根部。
+所读取的，是项目的 Rust（`.rs`）、Python（`.py`）和 Clojure（`.clj`、`.cljc`、`.cljs` 和 `.bb`）源文件里位于顶层的名字：在文件的根部；在 Rust 里，也包括写在文件之内、带有主体的模块的根部。
 
 读取哪些源文件，要看是谁在问：
 
@@ -24,15 +24,17 @@
 |---|---|---|
 | Rust | `struct`、`enum`、`union`、`trait`、`type` | `fn`、带主体的 `mod` |
 | Python | `class`、`type X = ...`、`X: TypeAlias = ...`，以及由 `NewType`、`TypedDict`、`NamedTuple`、`namedtuple` 或 `Enum` 得来的 `X = ...` | `def` |
+| Clojure | `defrecord`、`deftype`、`defprotocol`、`defschema`，以及名字以大写字母开头、含有小写字母、只由字母和数字组成的 `def`，如 `OrderLine` | `defn`、`defn-`、`defmacro`、`defmulti` |
 
 - 在 Python 里，位于文件根部的装饰器、`if` 或 `try` 之下的名字也算。
+- 在 Clojure 里，位于文件根部的读取器条件式、`do`、`let`、`when` 或 `with-test` 之下的名字也算。不论写在哪个命名空间之下，形式都一样计入：`s/defn` 就是 `defn`。
 - 文件也有名字：即它自己的名字，不含扩展名；`mod.rs` 和 `__init__.py` 用其文件夹的名字；`main.rs` 和 `lib.rs` 没有名字。不带主体的 `mod` 留给它所指名的文件。
-- 各项内部的名字不读：`impl`、trait 或类的成员，以及函数所声明的东西。常量、静态变量、宏以及 Python 的其他赋值也不读。
-- 测试略去：在 Rust 里，是 `#[cfg(test)]`、`#[test]` 或同类属性之下的项；在两种语言里，都包括名为 `tests.rs`、`test_*.py`、`*_test.py` 或 `conftest.py` 的文件，以及 `tests/` 文件夹里的每一个文件。
+- 各项内部的名字不读：`impl`、trait 或类的成员，以及函数所声明的东西。常量、静态变量、Rust 的宏、Python 的其他赋值也不读；在 Clojure 里，其他的 `def`、`defonce`、`defmethod`、协议的方法、`(s/def ::order ...)`，以及库的宏所定义的东西，例如 `defroutes`，也都不读。
+- 测试略去：在 Rust 里，是 `#[cfg(test)]`、`#[test]` 或同类属性之下的项；名为 `tests.rs`、`test_*.py`、`*_test.py` 或 `conftest.py` 的文件也在内；在 Clojure 里，是 `deftest`、扩展名之前以 `_test` 结尾的文件，以及 `test/` 文件夹里的每一个文件；不论哪种语言，`tests/` 文件夹里的每一个文件都略去。
 
 ## 名字何时含有一个词
 
-名字在大小写变化处、下划线处和数字的两侧拆分为词：`TransactionManager`、`transaction_manager` 和 `TRANSACTION_MANAGER` 都含有 *transaction* 和 *manager*。
+名字在大小写变化处、下划线和连字符处以及数字的两侧拆分为词：`TransactionManager`、`transaction_manager` 和 `TRANSACTION_MANAGER` 都含有 *transaction* 和 *manager*。
 
 - **名字含有一个词**，是指该词为其自身的词之一，大小写不论，两者各自可以是单数，也可以是复数。
 - **名字含有一个短语**，是指短语的各词在其中依次相连，最后一个词单数复数均可。
@@ -236,8 +238,8 @@ kept: `TransactionManager` (src/basket/checkout.py)
 `TransactionManager` is a new type; the concepts nearest to it: *Order* (src/order/). Say in your answer, in one line, whether it is one of them, a kind of one, a part of one, or none.
 ```
 
-类型的词，是其名字的词以及其字段或变体的词。词条的词，取自其名字、要用的词和要避开的词、状态和动作。三份或更多词条都含有的词不计。词条若共有两个或更多的词，便予以展示，最多三份，最相近的在先。文件所在文件夹的概念不展示。一次编辑若添加许多类型，只为其中头三个有相近词条的类型给出这一行。
+类型的词，是其名字的词以及其字段或变体的词；若是 Clojure 的 `def`，则是其中第一个 `[:map ...]` 的各个键。词条的词，取自其名字、要用的词和要避开的词、状态和动作。三份或更多词条都含有的词不计。词条若共有两个或更多的词，便予以展示，最多三份，最相近的在先。文件所在文件夹的概念不展示。一次编辑若添加许多类型，只为其中头三个有相近词条的类型给出这一行。
 
 两条提醒可能各自给出同一个用途：只有关于最相近词条的行才会略去它。
 
-<!-- translates 27c8636e7cbd6c3f734ef324d38e32213d93d888 -->
+<!-- translates d678464b0eba9260be2c1a8aa1e71646f6b75e44 -->

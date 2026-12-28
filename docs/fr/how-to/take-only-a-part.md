@@ -15,7 +15,7 @@ Aucune de ces parties n’a besoin d’une autre, si ce n’est des mots, et auc
 |---|---|---|---|
 | des agents donnent plusieurs noms à une seule idée | **les mots** : un court texte pour chaque idée | dix minutes pour le premier mot | aucun code ne se déplace ; tout langage ; ni Java ni guichet (*hook*) |
 | les règles d’une idée se contredisent | **des assertions** pour cette seule idée | quelques lignes d’Alloy, qu’un agent écrit, chacune à côté de la phrase qu’elle s’efforce de mettre en défaut ; Java | les autres idées n’en ont pas besoin et nulle cloison n’est nécessaire |
-| deux idées s’appuient sur les entrailles l’une de l’autre | **des cloisons**, en Rust ou en Python | le code des deux, déplacé à côté de leurs textes | le code qui n’a pas de texte à côté de lui reste où il est et n’est pas jugé |
+| deux idées s’appuient sur les entrailles l’une de l’autre | **des cloisons**, en Rust, en Python ou en Clojure | le code des deux, déplacé à côté de leurs textes | le code qui n’a pas de texte à côté de lui reste où il est et n’est pas jugé |
 | un agent modifie un sens sans vous, ou vous voulez de l’aide pour trouver vos idées | **le guichet et les compétences**, pour Claude Code | `four-loops init` | les autres agents lisent la même page des mots qu’avant |
 
 *Les mots et les assertions<sup>[📚](../lexicon.md#assertion "claim")</sup>, sans cloisons*<sup>[📚](../lexicon.md#cloison "wall")</sup> est donc une manière fort saine d’en rester là, tout comme *des cloisons autour des deux idées qui importent le plus et le reste du code tel qu’il est*.
@@ -97,4 +97,4 @@ walls: 40 files and 212 imports read, 31 files in no concept's folder
 - [Votre premier mot](../tutorials/your-first-word.md), pour essayer la plus petite partie sur un exemple ;
 - [Comment les parties œuvrent ensemble](../why/how-the-parts-work-together.md), pour voir ce que chacune relève.
 
-<!-- translates be50741ee5cfca95af41ba5933584580ea3931b9 -->
+<!-- translates 56519ac2441ff7ced75a2378543bc5f4acbf55fc -->

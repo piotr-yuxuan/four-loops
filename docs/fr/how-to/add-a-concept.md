@@ -16,7 +16,7 @@ Il n’y a pas lieu de relancer `four-loops init` dans le projet. L’agent trou
 
 Choisissez l’issue<sup>[📚](../lexicon.md#issue "ending")</sup> que vous avez en tête dans [chaque cas que l’agent vous soumet](find-a-projects-concepts.md#juger-un-cas-à-la-fois). Ils viennent un à un, à commencer par ceux qui se tiennent à la frontière<sup>[📚](../lexicon.md#frontière "edge")</sup> entre la nouvelle idée et les autres : quand une commande est livrée, le garde-manger en contient-il les articles de lui-même, ou seulement une fois que quelqu’un les a rangés ?
 
-L’agent écrit une proposition<sup>[📚](../lexicon.md#proposition "proposal")</sup> dans un nouveau dossier, `src/groceries/pantry/` : `CONCEPT.proposed.md` et, où une phrase peut être mise à l’épreuve, `CONCEPT.proposed.als`. Il en écrit une autre à côté de chaque notice que vos réponses modifient. Aucune des notices que vous avez acceptées ne change tant que vous ne l’avez pas dit.
+L’agent écrit une proposition<sup>[📚](../lexicon.md#proposition "proposal")</sup> dans un nouveau dossier, `src/groceries/pantry/` : `CONCEPT.proposed.md` et, où une phrase peut être mise à l’épreuve, `CONCEPT.proposed.als`. En Clojure, un concept de deux mots, tel *Shopping list*, a pour dossier `shopping_list/`, dont l’espace de noms est `groceries.shopping-list`. L’agent en écrit une autre à côté de chaque notice que vos réponses modifient. Aucune des notices que vous avez acceptées ne change tant que vous ne l’avez pas dit.
 
 ## L’accepter dans un terminal
 
@@ -40,4 +40,4 @@ Lancez ensuite la ligne `git` qu’elle affiche. Dans la page des mots, au sein 
 - [Ranger du code existant sous ses concepts](bring-existing-code-under-its-concepts.md), si le projet contient déjà du code de la nouvelle idée ;
 - [Ce qui franchira une cloison](../reference/walls.md#ce-qui-franchira-une-cloison) : les importations à réparer avant votre oui.
 
-<!-- translates 34b36c29c375e5e46f2b545528bf5d071dd06eb5 -->
+<!-- translates c3ab876c580f77ab521befeab7ace7abf4a646fe -->

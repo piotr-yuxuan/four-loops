@@ -53,7 +53,7 @@ created: four-loops.toml
 Next, once that is committed, start a new session of Claude Code here, since one that runs already has no hook, and ask for the skill concept-design: it leads you to the project's own concepts.
 ```
 
-Rust 專案則用 `four-loops init rust`。在[它給出的內容](../reference/template.md)裡，有寫明概念將放在何處的設定，還有這一席談用到的兩個技能：`concept-design` 主持，`cold-reader` 閱讀所得的結果。用 `init` 印出的那一行把它們加入 git，然後提交。
+Rust 專案則用 `four-loops init rust`，Clojure 專案用 `four-loops init clojure`。在[它給出的內容](../reference/template.md)裡，有寫明概念將放在何處的設定，還有這一席談用到的兩個技能：`concept-design` 主持，`cold-reader` 閱讀所得的結果。用 `init` 印出的那一行把它們加入 git，然後提交。
 
 若專案既有程式碼，`init` 還會說明它為概念選了哪些資料夾。若您的專案對程式碼放在哪裡自有規矩，請先把這件事定下來：[在分層的專案裡](in-a-project-cut-into-layers.md)說明了做法。
 
@@ -160,4 +160,4 @@ passed; 3 await the owner: `cd '/home/me/groceries' && four-loops accept`
 - **若是新專案**，便可交代第一件工作：代理人在 `AGENTS.md` 裡找得到您的用詞。
 - **日後若某個想法變了**，請[改變概念的含義](change-what-a-concept-means.md)，或者只為那個概念再次啟動 `/concept-design`。
 
-<!-- translates 5bd7ecb666faec310fb11f484c88419f5b7c8387 -->
+<!-- translates bb49f38fca578f17e17bb1c1032fdafa53caf0b5 -->

@@ -73,7 +73,7 @@ C’est la boucle la plus courte, celle aussi qui tourne le plus souvent.
 
 **Aller :** vous cherchez une idée, par son nom.
 
-**Retour :** vous trouvez vos propres mots. `four-loops ask basket` dit ce que le mot veut dire ici et, en Rust ou en Python, quels types et quelles fonctions le contiennent. Où le code est [rangé selon ses concepts](../how-to/bring-existing-code-under-its-concepts.md), un seul dossier contient l’idée et sa notice dit à quoi elle sert. Quand vous ne reconnaissez plus vos idées dans du code en Rust ou en Python, [notre compétence pour Claude Code](../how-to/look-for-ideas-that-drifted.md) le lit au regard de vos notices, répare ce qu’elles tranchent déjà et vous demande le reste.
+**Retour :** vous trouvez vos propres mots. `four-loops ask basket` dit ce que le mot veut dire ici et, en Rust, en Python ou en Clojure, quels types et quelles fonctions le contiennent. Où le code est [rangé selon ses concepts](../how-to/bring-existing-code-under-its-concepts.md), un seul dossier contient l’idée et sa notice dit à quoi elle sert. Quand vous ne reconnaissez plus vos idées dans du code en Rust, en Python ou en Clojure, [notre compétence pour Claude Code](../how-to/look-for-ideas-that-drifted.md) le lit au regard de vos notices, répare ce qu’elles tranchent déjà et vous demande le reste.
 
 ## Demandez aussi des explications et des schémas
 
@@ -89,4 +89,4 @@ Demandez les unes et les autres à vos agents, comme vous leur demandez des test
 
 [La conception par concepts](concept-design.md) dit d’où vient l’idée de concept ; [Comment les parties œuvrent ensemble](how-the-parts-work-together.md) montre ce qui fait tourner chaque boucle.
 
-<!-- translates 3dbde617109e682d9744d7eb8378eebcc5db5d5f -->
+<!-- translates 72f95d5a0616970a391d8806fb517489935887e6 -->

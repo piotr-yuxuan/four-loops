@@ -4,7 +4,7 @@
 
 | Commande | Effet | Décrite dans |
 |---|---|---|
-| `init <rust\|python>` | Donne au dossier courant, projet neuf ou projet qui a du code, tout ce dont four-loops a besoin. | [le gabarit](template.md) |
+| `init <rust\|python\|clojure>` | Donne au dossier courant, projet neuf ou projet qui a du code, tout ce dont four-loops a besoin. | [le gabarit](template.md) |
 | `check [--fresh]` | Dit ce qui ne va pas dans les concepts du projet et ce qui attend le propriétaire. `--fresh` demande de nouveau à Alloy ce que le cache sait déjà. | [ci-dessous](#check) |
 | `ask [<word or phrase>]` | Dit ce qu’un mot veut dire ici et quels noms du code le contiennent ; sans mot, énumère tous les noms. | [conseils sur les noms](advice.md#demander) |
 | `keep <name> '<why>'` | Dit pourquoi reste un nom sur lequel une remarque a été donnée. | [conseils sur les noms](advice.md#dire-pourquoi-un-nom-reste) |
@@ -105,4 +105,4 @@ Là où git ignore tous les fichiers qu’elle a écrits, elle ne parle d’aucu
 
 Elle n’écrit rien du tout, dit pourquoi et sort avec le code 1 quand un `CONCEPT.md` est illisible, quand les repères<sup>[📚](../lexicon.md#repère "marker")</sup> de la page [ne forment pas une seule paire](page.md#où-se-trouve-la-page) ou quand un fichier qu’elle écrirait est un lien ou se trouve dans un dossier qui en est un : ce à quoi mène un lien peut servir à d’autres projets. Un `AGENTS.md` qui mène à un autre fichier du projet [n’est pas dans ce cas](page.md#où-se-trouve-la-page).
 
-<!-- translates 9beec750112f904afe819edf56cbdf07d24ca550 -->
+<!-- translates d4f6b49906b107296c2e3b5dc90112af7a805bf1 -->

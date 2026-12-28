@@ -73,7 +73,7 @@
 
 **去程**：您按名字去找一個想法。
 
-**回程**：找到的是您自己的詞。`four-loops ask basket` 會說出這個詞在這裡是什麼意思；若是 Rust 或 Python，還會說出哪些型別和函式用了它。程式碼若[依概念編排](../how-to/bring-existing-code-under-its-concepts.md)，這個想法便只在一個資料夾裡，它的詞條說明它是做什麼用的。倘若有一天，您在 Rust 或 Python 的程式碼裡認不出自己的想法了，[我們為 Claude Code 準備的技能](../how-to/look-for-ideas-that-drifted.md)會拿程式碼與您的詞條對讀，詞條已經定奪的，它來修；其餘的，它來問您。
+**回程**：找到的是您自己的詞。`four-loops ask basket` 會說出這個詞在這裡是什麼意思；若是 Rust、Python 或 Clojure，還會說出哪些型別和函式用了它。程式碼若[依概念編排](../how-to/bring-existing-code-under-its-concepts.md)，這個想法便只在一個資料夾裡，它的詞條說明它是做什麼用的。倘若有一天，您在 Rust、Python 或 Clojure 的程式碼裡認不出自己的想法了，[我們為 Claude Code 準備的技能](../how-to/look-for-ideas-that-drifted.md)會拿程式碼與您的詞條對讀，詞條已經定奪的，它來修；其餘的，它來問您。
 
 ## 解釋和圖，也不妨開口要
 
@@ -89,4 +89,4 @@
 
 [概念設計](concept-design.md)說明概念這一想法從何而來，[各部分如何協作](how-the-parts-work-together.md)展示每條迴路由什麼推動。
 
-<!-- translates 3dbde617109e682d9744d7eb8378eebcc5db5d5f -->
+<!-- translates 72f95d5a0616970a391d8806fb517489935887e6 -->

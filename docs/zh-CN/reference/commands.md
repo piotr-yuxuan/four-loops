@@ -4,7 +4,7 @@
 
 | 命令 | 作用 | 详见 |
 |---|---|---|
-| `init <rust\|python>` | 给当前文件夹 four-loops 所需的一切，不论它是新项目，还是已有代码的项目。 | [模板](template.md) |
+| `init <rust\|python\|clojure>` | 给当前文件夹 four-loops 所需的一切，不论它是新项目，还是已有代码的项目。 | [模板](template.md) |
 | `check [--fresh]` | 说明项目的概念有什么不对，以及什么在等候负责人。带 `--fresh` 时，连缓存已知的内容也重新询问 Alloy。 | [下文](#check) |
 | `ask [<word or phrase>]` | 说明一个词在此处的含义，以及代码中哪些名字含有它；不带词时，列出每一个名字。 | [命名建议](advice.md#询问) |
 | `keep <name> '<why>'` | 说明一个得到过提醒的名字为何保留。 | [命名建议](advice.md#说明名字为何保留) |
@@ -105,4 +105,4 @@ This is made from the entries: commit it. What you wrote around it in `AGENTS.md
 
 下列情形，它什么也不写，说明原因，并以 1 退出：某个 `CONCEPT.md` 无法解读；词汇页的标记<sup>[📚](../lexicon.md#标记 "marker")</sup>[不是恰好一对](page.md#词汇页的位置)；或它要写的某个文件是链接，或位于一个本身是链接的文件夹里，因为链接所指之物可能还供其他项目使用。`AGENTS.md` 若指向项目的另一个文件，[不在此列](page.md#词汇页的位置)。
 
-<!-- translates 9beec750112f904afe819edf56cbdf07d24ca550 -->
+<!-- translates d4f6b49906b107296c2e3b5dc90112af7a805bf1 -->

@@ -126,7 +126,7 @@ Si la dernière commande dit que les assertions sont `undecided` (indécises), e
 
 Pour l’apprendre d’abord sur un exemple, suivez une leçon : [Un nouveau projet en Python](../tutorials/a-new-project-in-python.md) ou [Un projet existant en Rust](../tutorials/an-existing-project-in-rust.md).
 
-Pour un projet à vous, allez dans le dossier qui en est, ou en sera, la racine et nommez son langage, `rust` ou `python` :
+Pour un projet à vous, allez dans le dossier qui en est, ou en sera, la racine et nommez son langage, `rust`, `python` ou `clojure` :
 
 ```console
 $ cd ~/groceries
@@ -152,4 +152,4 @@ rm -rf ~/.local/share/four-loops ~/.cache/four-loops
 
 Si c’est cargo qui l’a installé, lancez `cargo uninstall four-loops` au lieu de la première ligne.
 
-<!-- translates d61a0439dcdbe075e1d95044f007f4b7a61a8b7e -->
+<!-- translates 0eebdd9ee047c47d0ef3d9a785f91cd2e5c95d57 -->

@@ -87,7 +87,7 @@ De là, [Votre premier mot](../tutorials/your-first-word.md) donne une seule id�
 | | Dans la conception par concepts | Dans four-loops |
 |---|---|---|
 | **Prend** | but, principe de fonctionnement, état, actions | quatre des sections d’[une notice](../reference/entry.md), le texte d’un concept |
-| | nul concept ne renvoie à un autre | [une cloison](../reference/walls.md) entre leurs dossiers, en Rust et en Python |
+| | nul concept ne renvoie à un autre | [une cloison](../reference/walls.md) entre leurs dossiers, en Rust, en Python et en Clojure |
 | | les synchronisations se tiennent au-dehors | un dossier à elles, qui peut importer tous les concepts |
 | **Ajoute** | | ce que le concept n’est pas et ce qui se fait là et nulle part ailleurs : deux sections de plus, que porte toute notice |
 | | | des mots à éviter, que les agents lisent sur [la page des mots](../reference/page.md) avant d’écrire |
@@ -109,4 +109,4 @@ Rien ne vous oblige non plus à tout prendre : [N’en prendre qu’une partie]
 - Alcino Cunha, [*Verified LLM-Driven Synthesis for Concept Design*](https://arxiv.org/abs/2607.15718), arXiv, juillet 2026.
 - Dans ces pages, [Comment les parties œuvrent ensemble](how-the-parts-work-together.md) montre les huit concepts de four-loops même et ce qui les lie.
 
-<!-- translates b62e034c3e982e3218dd86371c93df46c5fd9eb3 -->
+<!-- translates 0cbea3440310b4ef0e18cfa38fc8ce82917189ef -->

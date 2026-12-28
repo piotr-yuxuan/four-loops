@@ -180,6 +180,6 @@ La seconde ligne supprime [le journal](../reference/journal.md), qui se trouve d
 
 ## Passer aux cloisons
 
-Si le projet devient de ceux que vous rangez selon leurs concepts<sup>[📚](../lexicon.md#concept "concept")</sup>, nommez `syncs` et `shared` dans `four-loops.toml`, déplacez chaque notice dans le dossier de son code et lancez `four-loops init python` ou `four-loops init rust`, qui donne le guichet et les compétences. [Ranger du code existant sous ses concepts](bring-existing-code-under-its-concepts.md) dit le reste.
+Si le projet devient de ceux que vous rangez selon leurs concepts<sup>[📚](../lexicon.md#concept "concept")</sup>, nommez `syncs` et `shared` dans `four-loops.toml`, déplacez chaque notice dans le dossier de son code et lancez `four-loops init` suivi de son langage, `rust`, `python` ou `clojure`, qui donne le guichet et les compétences. [Ranger du code existant sous ses concepts](bring-existing-code-under-its-concepts.md) dit le reste.
 
-<!-- translates 81c3cafc449bea3e166835d15f6146c55c0483cf -->
+<!-- translates 9e881bd0c05b968c4412e0bc925e5c3f46d23e77 -->

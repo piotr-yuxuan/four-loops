@@ -16,7 +16,7 @@
 
 在[代理人向您提出的每個案例](find-a-projects-concepts.md#一次評斷一個案例)裡，選出合您本意的結局<sup>[📚](../lexicon.md#結局 "ending")</sup>。案例一次一個，先來的是落在新想法與其他想法邊界<sup>[📚](../lexicon.md#邊界 "edge")</sup>上的：訂單送達時，儲藏櫃是自動收下其中的商品，還是等有人放好了才算？
 
-代理人在新資料夾 `src/groceries/pantry/` 裡寫下一份提議<sup>[📚](../lexicon.md#提議 "proposal")</sup>：`CONCEPT.proposed.md`；若有句子可以拿來檢驗，另有 `CONCEPT.proposed.als`。您的回答改動到哪份詞條，它就在哪份旁邊也寫一份提議。您認可過的詞條，在您開口之前，一份也不會變。
+代理人在新資料夾 `src/groceries/pantry/` 裡寫下一份提議<sup>[📚](../lexicon.md#提議 "proposal")</sup>：`CONCEPT.proposed.md`；若有句子可以拿來檢驗，另有 `CONCEPT.proposed.als`。在 Clojure 裡，*Shopping list* 這類兩個詞的概念，資料夾是 `shopping_list/`，命名空間則是 `groceries.shopping-list`。您的回答改動到哪份詞條，它就在哪份旁邊也寫一份提議。您認可過的詞條，在您開口之前，一份也不會變。
 
 ## 在終端機認可
 
@@ -40,4 +40,4 @@ passed; 1 awaits the owner: `cd '/home/me/groceries' && four-loops accept`
 - [把既有程式碼歸到概念之下](bring-existing-code-under-its-concepts.md)：專案裡若已有這個新想法的程式碼。
 - [什麼將會穿牆](../reference/walls.md#將會穿牆的匯入)：您點頭之前須修復的匯入。
 
-<!-- translates 34b36c29c375e5e46f2b545528bf5d071dd06eb5 -->
+<!-- translates c3ab876c580f77ab521befeab7ace7abf4a646fe -->

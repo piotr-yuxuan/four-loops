@@ -87,7 +87,7 @@ Jackson 的书[《The Essence of Software》](https://essenceofsoftware.com)出�
 | | 概念设计里 | four-loops 里 |
 |---|---|---|
 | **取** | 用途、运作原理、状态、动作 | [词条](../reference/entry.md)中的四个小节，词条即一个概念的文字 |
-| | 概念互不提及 | 各概念的文件夹之间有[墙](../reference/walls.md)，在 Rust 和 Python 中 |
+| | 概念互不提及 | 各概念的文件夹之间有[墙](../reference/walls.md)，在 Rust、Python 和 Clojure 中 |
 | | 同步放在外面 | 一个专用的文件夹，它可以导入每个概念 |
 | **添** | | 这个概念不是什么，以及什么事只在这里做，不在别处做：另外两个小节，每份词条都有 |
 | | | 要避开的词，智能体在动笔之前从[词汇页](../reference/page.md)上读到 |
@@ -109,4 +109,4 @@ Jackson 的书[《The Essence of Software》](https://essenceofsoftware.com)出�
 - Alcino Cunha，[《Verified LLM-Driven Synthesis for Concept Design》](https://arxiv.org/abs/2607.15718)，arXiv，2026 年 7 月。
 - 在这些页面里，[各部分如何协作](how-the-parts-work-together.md)展示 four-loops 自己的八个概念，以及把它们连起来的东西。
 
-<!-- translates b62e034c3e982e3218dd86371c93df46c5fd9eb3 -->
+<!-- translates 0cbea3440310b4ef0e18cfa38fc8ce82917189ef -->

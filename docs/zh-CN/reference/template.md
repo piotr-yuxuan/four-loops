@@ -1,12 +1,12 @@
 # 模板
 
-`four-loops init rust` 和 `four-loops init python` 把 four-loops 所需的一切给予当前文件夹，它从此成为项目的根。项目可以是新的，也可以已有多年的代码。
+`four-loops init rust`、`four-loops init python` 和 `four-loops init clojure` 把 four-loops 所需的一切给予当前文件夹，它从此成为项目的根。项目可以是新的，也可以已有多年的代码。
 
 `init` 不替换任何东西。缺少的文件，它便创建；有四个文件，它知道怎样补全，便补全；其他文件一律保持原样。它可以再次运行：第二次运行，什么也不改变；four-loops 更新之后再运行，则给出所缺的（[更新项目](../how-to/update-what-init-gave.md)）。它写出的文本是 four-loops 自己的，适用 EUPL v1.2。
 
 ## 新项目，或已有代码的项目
 
-一个项目若没有 `four-loops.toml`，git 在其中也看不见任何 Rust 或 Python 源文件，看不见 `Cargo.toml`、`pyproject.toml` 和 `setup.py` 这些清单文件中的任何一个，便是新项目。只含有 README、许可证或 `.git` 的文件夹，是新的。
+一个项目若没有 `four-loops.toml`，git 在其中也看不见任何 Rust、Python 或 Clojure 源文件，看不见 `Cargo.toml`、`pyproject.toml`、`setup.py`、`deps.edn`、`bb.edn` 和 `shadow-cljs.edn` 这些清单文件中的任何一个，便是新项目。只含有 README、许可证或 `.git` 的文件夹，是新的。
 
 - 新项目得到的，是一个能构建、测试也通过的项目，内有一个示例概念<sup>[📚](../lexicon.md#概念 "concept")</sup> *Order*（订单）。它若在 cargo 的工作区之下，要等[工作区列入它](#它打印什么)之后才能构建。
 - 已有代码的项目，既得不到示例，也得不到构建示例的文件：它的词汇页<sup>[📚](../lexicon.md#词汇页 "page")</sup>上若有 *Order*，会误导那里的每一个智能体。改由技能 `concept-design` 找出它自己的概念。
@@ -29,17 +29,23 @@
 | `Makefile`、`.gitignore` | 新项目 | 保留 |
 | `Cargo.toml`、`src/lib.rs`、`src/order/mod.rs`、`src/syncs/mod.rs`、`src/shared/mod.rs`、`tests/order.rs` | 新的 Rust 项目 | 保留 |
 | `pyproject.toml`、`src/<package>/__init__.py`，其下 `order/`、`syncs/` 和 `shared/` 的 `__init__.py`，`tests/test_order.py` | 新的 Python 项目 | 保留 |
+| `deps.edn`、`src/<package>/order/core.clj`、`test/<package>/order_test.clj`、`test/<package>/tests.clj` | 新的 Clojure 项目 | 保留 |
 
 即使后来的 four-loops 带来不同的技能，已有的技能也保留：要得到某个技能的新文本，请先删去它，再运行一次 `init`。
+
+在 Clojure 中，`make test` 运行 `clojure -M:test`：`test/` 之下，凡名字以 `_test` 结尾的 `.clj` 或 `.cljc` 文件，`tests.clj` 逐一加载，再运行其中找到的全部测试。所用的是您机器上的 `clojure`，`deps.edn` 不写 Clojure 的版本。`init` 什么也不下载；您的机器若还没有 Clojure 本身，`clojure` 命令会在首次运行时下载。
 
 ### 名字
 
 新项目的名字，就是其文件夹的名字，改为小写，其中每一串 ASCII 字母和数字以外的字符，变成一个 `-`，在包的名字里则变成一个 `_`。名字若会以数字开头，前面加上 `project`：`2026 Groceries` 得到 `project-2026-groceries` 和 `project_2026_groceries`。不含任何这类字母或数字的名字，变成 `project`。
 
+在 Clojure 中，文件夹的名字用 `_`，命名空间的名字用 `-`：`src/project_2026_groceries/order/core.clj` 里是 `project-2026-groceries.order.core`。
+
 语言留给自己用的名字，前面也加上 `project`，否则新项目便无法构建，或会遮住语言的一部分，使项目自己的代码看不见它：
 
 - 在 Rust 中，是关键字，或 `alloc`、`core`、`proc_macro`、`std` 和 `test` 之一：文件夹 `test` 得到 `project-test`；
-- 在 Python 中，是关键字，或 Python 3.14 标准库的模块：文件夹 `calendar` 得到 `project-calendar`，包则为 `project_calendar`。
+- 在 Python 中，是关键字，或 Python 3.14 标准库的模块：文件夹 `calendar` 得到 `project-calendar`，包则为 `project_calendar`；
+- 在 Clojure 中，是 `clojure`、`cljs` 和 `java` 之一：文件夹 `java` 得到 `project-java`。
 
 ### four-loops.toml
 
@@ -49,6 +55,9 @@
 | Python，新项目 | `src/<package>` |
 | Python，`src/` 里有一个包 | 那个包，例如 `src/groceries` |
 | Python，那里没有包，或有好几个 | `src`，`init` 并说明要设置哪三个路径 |
+| Clojure，新项目 | `src/<package>` |
+| Clojure，`src/` 里只有一个文件夹有代码 | 那个文件夹；它若只含一个文件夹，此外除与该文件夹同名的源文件外别无源文件，便取里面那个，依此类推：`src/groceries`，或 `src/com/groceries` |
+| Clojure，那里没有这样的文件夹，或有好几个 | `src`，`init` 并说明要设置哪三个路径 |
 
 `syncs` 和 `shared` 是 `concepts` 中同名的文件夹。
 
@@ -120,7 +129,7 @@ left as it is: .claude/skills/cold-reader/SKILL.md
   Concepts are to live in `src/groceries/`, reactions between them in `src/groceries/syncs/`, shared names in `src/groceries/shared/`, as `four-loops.toml` and the page in `AGENTS.md` now say. Where your project has rules of its own on where code goes, set the three paths by them, then run `four-loops init python` again.
   ```
 
-- 若看不出代码在哪个文件夹里，则代之以 `four-loops.toml` 中要设置的三个路径，以这类项目可能有的文件夹为例：在 Rust 中是 `src/groceries`，若 `src/` 里什么也没有，则是 `crates/groceries/src`；在 Python 中是 `groceries`；
+- 若看不出代码在哪个文件夹里，则代之以 `four-loops.toml` 中要设置的三个路径，以这类项目可能有的文件夹为例：在 Rust 中是 `src/groceries`，若 `src/` 里什么也没有，则是 `crates/groceries/src`；在 Python 中是 `groceries`；在 Clojure 中总是 `src/groceries`；
 - 第一次运行时，是下一步：开始一个新的 Claude Code 会话，因为已在运行的会话还没有钩子；以及技能 `concept-design`；
 - 文件夹若不是其 git 仓库的根，便说明该从哪里开始：`Claude Code reads .claude/settings.json only in a session that starts in <folder>`（只有在该文件夹里开始的会话，Claude Code 才读取这份设置）。在别的会话里，[什么也不会拒绝](hook.md#与拒绝规则并行)。
 
@@ -135,4 +144,4 @@ left as it is: .claude/skills/cold-reader/SKILL.md
 
 `four-loops.toml` 若存在而无法解读，`init` 什么也不写，并[以状态 2 退出](commands.md#退出状态)。
 
-<!-- translates 21f56c38517d3cd220a87870628be83d0784bb89 -->
+<!-- translates 764972bad09754ab066b09be76e6148732026a78 -->

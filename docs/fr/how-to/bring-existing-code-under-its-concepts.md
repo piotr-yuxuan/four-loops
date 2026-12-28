@@ -17,7 +17,7 @@ src/order.rs
 src/order/CONCEPT.md
 ```
 
-C’est un état fort convenable. Rust lit `src/order.rs` comme il l’a toujours fait et rien ne franchit encore de cloison, puisque aucun code ne se trouve derrière. En Python, l’ordre est le même et [la dernière section](#en-python) dit ce qui diffère.
+C’est un état fort convenable. Rust lit `src/order.rs` comme il l’a toujours fait et rien ne franchit encore de cloison, puisque aucun code ne se trouve derrière. En Python, l’ordre est le même et [une section, vers la fin](#en-python), dit ce qui diffère. En Clojure, rien n’est à déplacer et [les cloisons valent aussitôt](#en-clojure).
 
 Vous prenez un fichier à la fois et vous vous arrêtez quand il vous plaît :
 
@@ -145,9 +145,17 @@ written: .four-loops/walls/import-linter.ini
 - **Ajoutez un point à chaque importation relative du fichier**, puisqu’il se trouve maintenant un dossier plus bas : `from .config import LIMIT` devient `from ..config import LIMIT` et `from . import config` devient `from .. import config`. Une importation absolue, telle que `from groceries.config import LIMIT`, reste comme elle est, ainsi que toute importation de `groceries.order` ;
 - **Jusqu’au déplacement, ne mettez aucun `__init__.py` dans `src/groceries/order/`** : Python chargerait ce dossier au lieu d’`order.py`.
 
+## En Clojure
+
+`src/groceries/order.clj` est déjà réputé se trouver dans `src/groceries/order/`, puisque l’espace de noms `groceries.order` ne peut être chargé d’ailleurs. Les cloisons valent pour lui dès que vous acceptez la notice d’*Order* et aucune note ne compte ce qui attend. On répare donc ici les importations avant d’accepter et l’on ne déplace rien ensuite.
+
+- **Proposez les notices et n’en acceptez encore aucune.** Le contrôle signale par une note chaque importation qui franchira une cloison une fois la notice acceptée et ne fait échouer rien.
+- **Acceptez un concept à la fois**, lorsque [les importations entre lui et les concepts déjà acceptés sont réparées](mend-an-import-that-crosses-a-wall.md).
+- **Ne déplacez un fichier que s’il se trouve ailleurs**, tel `src/groceries/util/orders.clj` : il va dans `src/groceries/order/`, avec son `ns` et chaque `require` qui le nomme.
+
 ## Voir aussi
 
 - [Les cloisons entre les concepts](../reference/walls.md#du-code-à-côté-de-son-dossier) : comment compte le code placé à côté de son dossier ;
 - [Dans un projet découpé en strates](in-a-project-cut-into-layers.md) : les mêmes déplacements, à l’intérieur d’une seule strate.
 
-<!-- translates 41e44d8260d7809fa98494cf4ed5c605157b59fc -->
+<!-- translates 7c8dbb4cfd24678a1500e3ea29a5fb1e135dcd5b -->

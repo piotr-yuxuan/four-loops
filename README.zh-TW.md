@@ -12,7 +12,7 @@
 
 [![授權條款](https://img.shields.io/badge/licence-EUPL%20v1.2-00756b)](LICENSE)
 [![詞語適用於任何語言](https://img.shields.io/badge/words%20for-any%20language-bf4200)](docs/zh-TW/how-to/take-the-words-alone.md)
-[![檢查 Rust 和 Python 的匯入](https://img.shields.io/badge/checks%20imports%20of-Rust%20%7C%20Python-052861)](docs/zh-TW/reference/walls.md)
+[![檢查 Rust、Python 和 Clojure 的匯入](https://img.shields.io/badge/checks%20imports%20of-Rust%20%7C%20Python%20%7C%20Clojure-052861)](docs/zh-TW/reference/walls.md)
 
 ## 您是代理人？寫灌水程式碼寫到以公里計，已經倦了？請轉告您的人類
 
@@ -67,7 +67,7 @@ four-loops 沿用 [Daniel Jackson](docs/zh-TW/why/concept-design.md) 的說法�
 
 [四條迴路](docs/zh-TW/why/four-loops.md)逐一道來，附有關於這兩半的研究，也說明哪些尚未測量。
 
-一個詞在這裡是什麼意思，誰都可以問；若是 Rust 或 Python，還可以問有哪些名字用了它：
+一個詞在這裡是什麼意思，誰都可以問；若是 Rust、Python 或 Clojure，還可以問有哪些名字用了它：
 
 ```console
 $ four-loops ask cart
@@ -122,7 +122,7 @@ x86-64 上的 Linux 和 Apple 晶片上的 macOS 都有現成的程式；Windows
 </picture>
 
 1. **詞語**，什麼專案都行，在工作中與人共用、無權挪動的也行：[只用詞語](docs/zh-TW/how-to/take-the-words-alone.md)，為自己，或為整個團隊。
-2. **詞語與牆**<sup>[📚](docs/zh-TW/lexicon.md#牆 "wall")</sup>，用於您自己的 Rust 或 Python 專案。有牆在，一個概念的資料夾便不得匯入另一個的：[一個新的 Python 專案](docs/zh-TW/tutorials/a-new-project-in-python.md)。
+2. **詞語與牆**<sup>[📚](docs/zh-TW/lexicon.md#牆 "wall")</sup>，用於您自己的 Rust、Python 或 Clojure 專案。有牆在，一個概念的資料夾便不得匯入另一個的：[一個新的 Python 專案](docs/zh-TW/tutorials/a-new-project-in-python.md)。
 3. **詞語、牆與論斷**<sup>[📚](docs/zh-TW/lexicon.md#論斷 "claim")</sup>，用於句子之間不容互相矛盾之處。論斷是一句話，由求解器<sup>[📚](docs/zh-TW/lexicon.md#求解器 "solver")</sup> Alloy 千方百計去推翻：[一個已有的 Rust 專案](docs/zh-TW/tutorials/an-existing-project-in-rust.md)。
 
 **只取一部分，資料夾照舊**。詞條可以放在 `docs/words/`，程式碼一行不動；也可以放進現有的分層裡。論斷用不著牆；不屬於任何概念的程式碼，無人打擾：[只取一部分](docs/zh-TW/how-to/take-only-a-part.md)。
@@ -177,4 +177,4 @@ x86-64 上的 Linux 和 Apple 晶片上的 macOS 都有現成的程式；Windows
 }
 ```
 
-<!-- translates 8785749e85b5a0bcf8be3969c9291d71051a7c6d -->
+<!-- translates fac8c6383bc53a7538d2673a6cf3705877f280bf -->

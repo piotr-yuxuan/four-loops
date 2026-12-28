@@ -53,7 +53,7 @@ created: four-loops.toml
 Next, once that is committed, start a new session of Claude Code here, since one that runs already has no hook, and ask for the skill concept-design: it leads you to the project's own concepts.
 ```
 
-Pour un projet en Rust, c’est `four-loops init rust`. Parmi [ce qu’elle donne](../reference/template.md) se trouvent les réglages, qui disent où les concepts doivent loger, et les deux compétences de cette séance : `concept-design`, qui la conduit, et `cold-reader`, qui en lit le résultat. Ajoutez-les à git avec la ligne qu’affiche `init`, puis validez.
+Pour un projet en Rust, c’est `four-loops init rust` ; en Clojure, `four-loops init clojure`. Parmi [ce qu’elle donne](../reference/template.md) se trouvent les réglages, qui disent où les concepts doivent loger, et les deux compétences de cette séance : `concept-design`, qui la conduit, et `cold-reader`, qui en lit le résultat. Ajoutez-les à git avec la ligne qu’affiche `init`, puis validez.
 
 Dans un projet qui a du code, `init` dit aussi quels dossiers elle a choisis pour les concepts. Si votre projet a ses propres règles sur la place du code, réglez d’abord ce point : [Dans un projet découpé en strates](in-a-project-cut-into-layers.md) montre comment.
 
@@ -160,4 +160,4 @@ Lancez ensuite la ligne `git` que la commande affiche à la fin, afin que votre 
 - **Dans un projet neuf**, demandez le premier travail : l’agent trouve vos mots dans `AGENTS.md` ;
 - **Quand une idée change plus tard**, [changez le sens du concept](change-what-a-concept-means.md) ou relancez `/concept-design` pour ce seul concept.
 
-<!-- translates 5bd7ecb666faec310fb11f484c88419f5b7c8387 -->
+<!-- translates bb49f38fca578f17e17bb1c1032fdafa53caf0b5 -->

@@ -2,7 +2,7 @@
 
 照此做完，`four-loops check` 便再也找不到从一个概念<sup>[📚](../lexicon.md#概念 "concept")</sup>的文件夹到另一个的导入，曾经导入的每样东西，也都各归其位。检查<sup>[📚](../lexicon.md#检查 "check")</sup>失败，并有一行 `error: wall:` 时，用得着本篇。若是一条附注在数*将会*穿墙<sup>[📚](../lexicon.md#墙 "wall")</sup>的导入，请从[把已有代码归到概念之下](bring-existing-code-under-its-concepts.md)开始，那里说明何时修复它们。
 
-示例是一个不大的程序，替人买菜，名叫 `groceries`。它有三个概念：*Basket*（购物篮），某人正打算买的东西；*Order*（订单），买了什么、用什么付的款；*Pantry*（储藏柜），家里已有的东西。每种修复都以 Python 示范，Rust 的写法折叠在下面。
+示例是一个不大的程序，替人买菜，名叫 `groceries`。它有三个概念：*Basket*（购物篮），某人正打算买的东西；*Order*（订单），买了什么、用什么付的款；*Pantry*（储藏柜），家里已有的东西。每种修复都以 Python 示范，Rust 的写法折叠在下面。在 Clojure 里，搬法相同，改的是 `:require` 和 `:import` 所指名的。
 
 ## 看看什么穿了墙
 
@@ -222,4 +222,4 @@ passed; nothing awaits the owner
 - [概念之间的墙](../reference/walls.md)：哪些导入会读取，哪些不会。
 - [各部分如何协作](../why/how-the-parts-work-together.md)：反应为何有自己的文件夹。
 
-<!-- translates c6d901de95c46bcdb75b3b745bcb85a16b67b668 -->
+<!-- translates 62cfb7ea2eadc5427bc0373a6cc83517875e41d2 -->

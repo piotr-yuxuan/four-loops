@@ -13,7 +13,7 @@ Les exemples ci-dessous sont ceux d’un projet qui a le concept *Order*, la com
 
 ## Quels noms sont lus
 
-Les noms sont ceux du premier niveau des sources du projet en Rust (`.rs`) et en Python (`.py`) : à la racine d’un fichier ou, en Rust, d’un module écrit dans ce fichier avec son corps.
+Les noms sont ceux du premier niveau des sources du projet en Rust (`.rs`), en Python (`.py`) et en Clojure (`.clj`, `.cljc`, `.cljs` et `.bb`) : à la racine d’un fichier ou, en Rust, d’un module écrit dans ce fichier avec son corps.
 
 Les sources qui sont lues dépendent de qui demande :
 
@@ -24,15 +24,17 @@ Les sources qui sont lues dépendent de qui demande :
 |---|---|---|
 | Rust | `struct`, `enum`, `union`, `trait`, `type` | `fn`, `mod` avec un corps |
 | Python | `class`, `type X = ...`, `X: TypeAlias = ...`, et `X = ...` depuis `NewType`, `TypedDict`, `NamedTuple`, `namedtuple` ou `Enum` | `def` |
+| Clojure | `defrecord`, `deftype`, `defprotocol`, `defschema`, et un `def` dont le nom commence par une majuscule, contient une minuscule et n’a que des lettres et des chiffres, `OrderLine` | `defn`, `defn-`, `defmacro`, `defmulti` |
 
 - En Python, un nom sous un décorateur, un `if` ou un `try` à la racine du fichier compte aussi.
+- En Clojure, un nom sous une conditionnelle de lecture, ou dans un `do`, un `let`, un `when` ou un `with-test` à la racine du fichier, compte aussi. Une forme compte quel que soit l’espace de noms avec lequel elle est écrite : `s/defn` vaut `defn`.
 - Un fichier a un nom, lui aussi : le sien, sans l’extension ; pour `mod.rs` et `__init__.py`, celui de leur dossier ; pour `main.rs` et `lib.rs`, aucun. Un `mod` sans corps est laissé au fichier qu’il nomme.
-- Les noms intérieurs ne sont pas lus : les membres d’un `impl`, d’un trait ou d’une classe et ce que déclare une fonction. Ne le sont pas davantage les constantes, les variables statiques, les macros et les autres affectations de Python.
-- Les tests sont laissés de côté : en Rust, un élément sous `#[cfg(test)]`, `#[test]` ou un attribut de la même sorte ; dans l’un et l’autre langage, un fichier nommé `tests.rs`, `test_*.py`, `*_test.py` ou `conftest.py` et tout fichier d’un dossier `tests/`.
+- Les noms intérieurs ne sont pas lus : les membres d’un `impl`, d’un trait ou d’une classe et ce que déclare une fonction. Ne le sont pas davantage les constantes, les variables statiques, les macros de Rust, les autres affectations de Python ni, en Clojure, les autres `def`, `defonce`, `defmethod`, les méthodes d’un protocole, `(s/def ::order ...)` et ce que définit la macro d’une bibliothèque, telle `defroutes`.
+- Les tests sont laissés de côté : en Rust, un élément sous `#[cfg(test)]`, `#[test]` ou un attribut de la même sorte ; un fichier nommé `tests.rs`, `test_*.py`, `*_test.py` ou `conftest.py` ; en Clojure, un `deftest`, un fichier dont le nom s’achève par `_test` avant son extension et tout fichier d’un dossier `test/` ; dans tous les langages, tout fichier d’un dossier `tests/`.
 
 ## Quand un nom contient un mot
 
-Un nom est découpé en mots là où sa casse change, à ses tirets bas et autour de ses chiffres : `TransactionManager`, `transaction_manager` et `TRANSACTION_MANAGER` contiennent *transaction* et *manager*.
+Un nom est découpé en mots là où sa casse change, à ses tirets bas, à ses traits d’union et autour de ses chiffres : `TransactionManager`, `transaction_manager` et `TRANSACTION_MANAGER` contiennent *transaction* et *manager*.
 
 - **Il contient un mot** quand ce mot est l’un des siens, quelle que soit la casse, chacun des deux pouvant être au singulier ou au pluriel.
 - **Il contient une locution** quand les mots de la locution s’y suivent, le dernier à l’un ou l’autre nombre.
@@ -236,8 +238,8 @@ Une telle ligne ne répète pas un but que les remarques de la même modificatio
 `TransactionManager` is a new type; the concepts nearest to it: *Order* (src/order/). Say in your answer, in one line, whether it is one of them, a kind of one, a part of one, or none.
 ```
 
-Les mots du type sont ceux de son nom et de ses champs, ou de ses variantes. Ceux d’une notice sont dans son nom, ses mots à employer et à éviter, son état et ses actions. Un mot que contiennent trois notices ou plus ne compte pour rien. Une notice est montrée quand elle a deux mots ou plus en commun avec le type, trois notices au plus, la plus proche en premier. Le concept dans le dossier duquel se trouve le fichier n’est pas montré. Une modification qui ajoute beaucoup de types reçoit cette ligne pour les trois premiers qui en ont une.
+Les mots du type sont ceux de son nom et de ses champs, ou de ses variantes ; pour un `def` de Clojure, les clés du premier `[:map ...]` qu’il contient. Ceux d’une notice sont dans son nom, ses mots à employer et à éviter, son état et ses actions. Un mot que contiennent trois notices ou plus ne compte pour rien. Une notice est montrée quand elle a deux mots ou plus en commun avec le type, trois notices au plus, la plus proche en premier. Le concept dans le dossier duquel se trouve le fichier n’est pas montré. Une modification qui ajoute beaucoup de types reçoit cette ligne pour les trois premiers qui en ont une.
 
 Deux remarques peuvent donner chacune le même but : seule une ligne sur les notices les plus proches l’omet.
 
-<!-- translates 27c8636e7cbd6c3f734ef324d38e32213d93d888 -->
+<!-- translates d678464b0eba9260be2c1a8aa1e71646f6b75e44 -->

@@ -16,7 +16,7 @@
 
 在[智能体向您提出的每个案例](find-a-projects-concepts.md#一次评断一个案例)里，选出合您本意的结局<sup>[📚](../lexicon.md#结局 "ending")</sup>。案例一次一个，先来的是落在新想法与其他想法边界<sup>[📚](../lexicon.md#边界 "edge")</sup>上的：订单送达时，储藏柜是自动收下其中的商品，还是等有人放好了才算？
 
-智能体在新文件夹 `src/groceries/pantry/` 里写下一份提议<sup>[📚](../lexicon.md#提议 "proposal")</sup>：`CONCEPT.proposed.md`；若有句子可以拿来检验，另有 `CONCEPT.proposed.als`。您的回答改动到哪份词条，它就在哪份旁边也写一份提议。您认可过的词条，在您开口之前，一份也不会变。
+智能体在新文件夹 `src/groceries/pantry/` 里写下一份提议<sup>[📚](../lexicon.md#提议 "proposal")</sup>：`CONCEPT.proposed.md`；若有句子可以拿来检验，另有 `CONCEPT.proposed.als`。在 Clojure 里，*Shopping list* 这类两个词的概念，文件夹是 `shopping_list/`，命名空间则是 `groceries.shopping-list`。您的回答改动到哪份词条，它就在哪份旁边也写一份提议。您认可过的词条，在您开口之前，一份也不会变。
 
 ## 在终端认可
 
@@ -40,4 +40,4 @@ passed; 1 awaits the owner: `cd '/home/me/groceries' && four-loops accept`
 - [把已有代码归到概念之下](bring-existing-code-under-its-concepts.md)：项目里若已有这个新想法的代码。
 - [什么将会穿墙](../reference/walls.md#将会穿墙的导入)：您点头之前须修复的导入。
 
-<!-- translates 34b36c29c375e5e46f2b545528bf5d071dd06eb5 -->
+<!-- translates c3ab876c580f77ab521befeab7ace7abf4a646fe -->

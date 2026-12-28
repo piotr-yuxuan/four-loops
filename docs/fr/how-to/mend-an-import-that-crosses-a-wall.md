@@ -2,7 +2,7 @@
 
 Au terme de ce guide, `four-loops check` ne trouve aucune importation du dossier d’un concept<sup>[📚](../lexicon.md#concept "concept")</sup> vers celui d’un autre et chaque chose importée se trouve où elle a sa place. Ce guide vous sert quand le contrôle<sup>[📚](../lexicon.md#contrôle "check")</sup> échoue avec une ligne `error: wall:`. Quand une note compte les importations qui *franchiront* une cloison<sup>[📚](../lexicon.md#cloison "wall")</sup>, commencez par [Ranger du code existant sous ses concepts](bring-existing-code-under-its-concepts.md), qui dit quand les réparer.
 
-L’exemple est un petit programme qui fait les commissions, `groceries`. Il a trois concepts : *Basket*, le panier, ce que quelqu’un est sur le point d’acheter ; *Order*, la commande, ce qu’il a acheté et ce qui l’a payé ; et *Pantry*, le garde-manger, ce qu’il y a déjà à la maison. Chaque réparation est montrée en Python et, repliée au-dessous, en Rust.
+L’exemple est un petit programme qui fait les commissions, `groceries`. Il a trois concepts : *Basket*, le panier, ce que quelqu’un est sur le point d’acheter ; *Order*, la commande, ce qu’il a acheté et ce qui l’a payé ; et *Pantry*, le garde-manger, ce qu’il y a déjà à la maison. Chaque réparation est montrée en Python et, repliée au-dessous, en Rust. En Clojure, les déplacements sont les mêmes, sur ce que nomment `:require` et `:import`.
 
 ## Voir ce qui franchit une cloison
 
@@ -222,4 +222,4 @@ Validez ce fichier avec le code.
 - [Les cloisons entre les concepts](../reference/walls.md) : quelles importations sont lues et lesquelles ne le sont pas ;
 - [Comment les parties œuvrent ensemble](../why/how-the-parts-work-together.md) : pourquoi les réactions ont un dossier à elles.
 
-<!-- translates c6d901de95c46bcdb75b3b745bcb85a16b67b668 -->
+<!-- translates 62cfb7ea2eadc5427bc0373a6cc83517875e41d2 -->

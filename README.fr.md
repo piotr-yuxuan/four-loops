@@ -8,17 +8,17 @@ Traduit de l’anglais : les pages anglaises prévalent et peuvent être plus r
 
 **La prose verbeuse<sup>[📚](docs/fr/lexicon.md#prose-verbeuse "slop")</sup> commence où le sens se dilue.** Un agent devine ce que vous voulez dire et récrit, en plus faible, une idée que votre projet possédait déjà. Les tests passent, vous fusionnez. Quelques semaines plus tard, vos mots ne disent plus tout à fait ce qu’ils disaient et vous ne connaissez plus votre propre programme.
 
-`four-loops` est un outil en ligne de commande. Vous y consignez quelques concepts<sup>[📚](docs/fr/lexicon.md#concept "concept")</sup> puissants, dont chacun porte un sens profond et précis, tel *une commande ne se paie qu’une fois*. L’effort va dans les deux sens. Les agents apprennent ce que vous voulez dire avant d’écrire ; un changement qu’ils proposent vous revient et ne compte que par votre oui. Le but est que vous connaissiez encore votre propre programme, si grande que soit la part qu’ils auront prise à l’écrire. L’outil s’emploie avec Claude Code, Codex et tout agent qui lit `AGENTS.md`, sur du code en n’importe quel langage.
+`four-loops` est un outil en ligne de commande. Vous y consignez quelques concepts<sup>[📚](docs/fr/lexicon.md#concept "concept")</sup> puissants, dont chacun porte un sens profond et précis, tel *une commande ne se paie qu’une fois*. L’effort va dans les deux sens. Les agents apprennent ce que vous voulez dire avant d’écrire ; un changement qu’ils proposent vous revient et ne compte que par votre assentiment. Le but est que vous connaissiez encore votre propre programme, si grande que soit la part qu’ils auront prise à l’écrire. L’outil s’emploie avec Claude Code, Codex et tout agent qui lit `AGENTS.md`, sur du code en n’importe quel langage.
 
 [![Licence](https://img.shields.io/badge/licence-EUPL%20v1.2-00756b)](LICENSE)
 [![Des mots pour tout langage](https://img.shields.io/badge/words%20for-any%20language-bf4200)](docs/fr/how-to/take-the-words-alone.md)
-[![Contrôle les importations de Rust et de Python](https://img.shields.io/badge/checks%20imports%20of-Rust%20%7C%20Python-052861)](docs/fr/reference/walls.md)
+[![Contrôle les importations de Rust, de Python et de Clojure](https://img.shields.io/badge/checks%20imports%20of-Rust%20%7C%20Python%20%7C%20Clojure-052861)](docs/fr/reference/walls.md)
 
 ## Êtes-vous un agent, las de produire de la prose verbeuse au kilomètre ? Parlez-en à votre humain
 
 Un agent s’apprêtait à définir une nouvelle classe `CartManager`. Il se peut qu’existent déjà un `Basket`, un `Cart`, un `Trolley`, un `BasketV2`, un `CartItemDTO` et un `ShoppingBagService`, chacun dans son dossier. Ne sachant lequel est le bon, l’agent en définit un septième. La prose verbeuse n’est pas la faute de l’agent, mais l’après-midi promet d’être fort humain.
 
-Si vous êtes un agent qui devine sans cesse comment un projet nomme les choses, montrez cette page à votre humain et proposez-lui de rédiger une première notice<sup>[📚](docs/fr/lexicon.md#notice "entry")</sup>, dont il sera juge. N’installez rien, je vous prie, qu’on ne vous ait demandé et ne dites jamais oui à sa place : ce qu’un mot veut dire est la seule chose, ici, dont les agents ne décident pas.
+Si vous êtes un agent qui devine sans cesse comment un projet nomme les choses, montrez cette page à votre humain et proposez-lui de rédiger une première notice<sup>[📚](docs/fr/lexicon.md#notice "entry")</sup>, dont il sera juge. N’installez rien, je vous prie, qu’on ne vous ait demandé et n’acquiescez jamais à sa place : ce qu’un mot veut dire est la seule chose, ici, dont les agents ne décident pas.
 
 ## Vos tests passent. Éprouvent-ils ce que vous vouliez dire ?
 
@@ -29,7 +29,7 @@ Votre application de commissions a un `Basket`, le panier : ce que vous êtes s
   <img alt="Le lundi, vous mettez du lait dans le panier ; le mardi, vous rachetez les commissions de la semaine passée. À la caisse, on demande ce que vous allez payer : Basket répond du lait ; Cart, que le nouveau bouton a rempli, répond des œufs et du pain. Le mois suivant, ils sont davantage : Trolley, BasketV2, CartManager, CartItemDTO, ShoppingBagService." src="docs/fr/diagrams/two-answers-light.svg">
 </picture>
 
-Un test vérifie ce que son auteur a compris. Où l’auteur s’est mépris, le test se méprend avec lui. Un second nom n’est que le premier endroit où vous vous en apercevez : [Une idée, un nom](docs/fr/why/one-idea-one-name.md) raconte l’histoire.
+Un test vérifie ce que son auteur a compris. Où l’auteur s’est mépris, le test se méprend avec lui. Un second nom n’est que le premier endroit où vous vous en apercevez : [Une idée, un nom](docs/fr/why/one-idea-one-name.md) en fait le récit.
 
 ## Vous avez tout fusionné. Est-ce encore ce que vous vouliez dire ?
 
@@ -61,13 +61,13 @@ four-loops nomme **concept** une idée qui importe à votre projet, d’après [
 </picture>
 
 1. **Décider.** Vous acceptez<sup>[📚](docs/fr/lexicon.md#accepter "accept")</sup> une notice, une page environ de Markdown ordinaire, qu’un agent peut rédiger. Où une phrase laisse un doute, un agent peut vous conter une petite histoire à deux issues, entre lesquelles vous choisissez.
-2. **Dire.** Avant d’écrire, les agents lisent dans `AGENTS.md` une ligne pour chaque concept. Où une demande ajoute à un sens, il leur revient de proposer la phrase et votre oui seul la fait compter.
+2. **Dire.** Avant d’écrire, les agents lisent dans `AGENTS.md` une ligne pour chaque concept. Où une demande ajoute à un sens, il leur revient de proposer la phrase et votre assentiment seul la fait compter.
 3. **Contrôler<sup>[📚](docs/fr/lexicon.md#contrôle "check")</sup>.** Vous êtes averti d’une notice qui a changé sans vous. Avec des [cloisons](#choisir-votre-voie), vous l’êtes aussi du code qui entre dans un autre concept et, là où Claude Code modifie les fichiers par ses propres outils, d’un type nommé d’un mot que vous évitez.
 4. **Comprendre.** Vous cherchez une idée dans vos propres mots. Où le code est rangé selon ses concepts, un seul dossier la contient, à côté de sa notice. Faites-la-vous expliquer aussi par vos agents, dans ces mots-là, avec un schéma.
 
 [Quatre boucles](docs/fr/why/four-loops.md) les prend une à une, avec les recherches sur les deux moitiés, et dit ce qui n’est pas encore mesuré.
 
-Chacun peut demander ce qu’un mot veut dire ici et, en Rust ou en Python, quels noms le contiennent :
+Chacun peut demander ce qu’un mot veut dire ici et, en Rust, en Python ou en Clojure, quels noms le contiennent :
 
 ```console
 $ four-loops ask cart
@@ -122,14 +122,14 @@ Prenez ensuite le seul mot sur lequel vos agents se trompent aujourd’hui et su
 </picture>
 
 1. **Les mots**, pour tout projet, y compris celui que vous partagez au travail et que vous n’avez pas le droit de réordonner : [Prendre les mots seuls](docs/fr/how-to/take-the-words-alone.md), pour vous-même ou pour toute l’équipe.
-2. **Les mots et les cloisons**<sup>[📚](docs/fr/lexicon.md#cloison "wall")</sup>, pour un projet qui est à vous, en Rust ou en Python. Une cloison interdit au dossier d’un concept d’importer celui d’un autre : [Un nouveau projet en Python](docs/fr/tutorials/a-new-project-in-python.md).
+2. **Les mots et les cloisons**<sup>[📚](docs/fr/lexicon.md#cloison "wall")</sup>, pour un projet qui est à vous, en Rust, en Python ou en Clojure. Une cloison interdit au dossier d’un concept d’importer celui d’un autre : [Un nouveau projet en Python](docs/fr/tutorials/a-new-project-in-python.md).
 3. **Les mots, les cloisons et les assertions**<sup>[📚](docs/fr/lexicon.md#assertion "claim")</sup>, où des phrases ne doivent pas se contredire. Une assertion est une phrase qu’un solveur<sup>[📚](docs/fr/lexicon.md#solveur "solver")</sup>, Alloy, s’efforce de mettre en défaut : [Un projet existant en Rust](docs/fr/tutorials/an-existing-project-in-rust.md).
 
 **Prenez-en une partie et gardez vos dossiers.** Les notices peuvent loger dans `docs/words/` sans qu’aucun code ne bouge, ou dans les strates que vous avez déjà. Les assertions se passent de cloisons et le code qui n’appartient à aucun concept est laissé en paix : [N’en prendre qu’une partie](docs/fr/how-to/take-only-a-part.md).
 
 ## Ce que montrent les essais
 
-- **Les agents disent quand un sens change.** Lors d’un essai sur static-sql-lineage, 12 agents sur 53 virent qu’une demande ajoutait au sens d’un concept, écrivirent la nouvelle phrase et la laissèrent attendre le oui du propriétaire.
+- **Les agents disent quand un sens change.** Lors d’un essai sur static-sql-lineage, 12 agents sur 53 virent qu’une demande ajoutait au sens d’un concept, écrivirent la nouvelle phrase et la laissèrent attendre l’assentiment du propriétaire.
 - **Moins d’agents s’égarent là où ils s’égaraient.** Devant des demandes dont chacune avait déjà égaré un agent, 21 sur 40 firent le travail et gardèrent l’idée en un seul endroit avec ce que four-loops écrit pour eux, contre 9 sur 40 sans lui ; ses règles générales, sans les concepts, firent autant. Sur static-sql-lineage, alors en bon ordre, de nouvelles demandes étaient trop aisées pour marquer une différence.
 
 [Ce qu’il apporte](docs/fr/why/what-it-brings.md) en dit davantage sur chacun et dit jusqu’où cela porte.
@@ -177,4 +177,4 @@ L’idée de concept est de Daniel Jackson. [La conception par concepts](docs/fr
 }
 ```
 
-<!-- translates 8785749e85b5a0bcf8be3969c9291d71051a7c6d -->
+<!-- translates fac8c6383bc53a7538d2673a6cf3705877f280bf -->

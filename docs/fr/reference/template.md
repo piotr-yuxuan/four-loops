@@ -1,12 +1,12 @@
 # Le gabarit
 
-`four-loops init rust` et `four-loops init python` donnent au dossier courant, qui devient la racine du projet, tout ce dont four-loops a besoin. Le projet peut être nouveau ou compter des années de code.
+`four-loops init rust`, `four-loops init python` et `four-loops init clojure` donnent au dossier courant, qui devient la racine du projet, tout ce dont four-loops a besoin. Le projet peut être nouveau ou compter des années de code.
 
 `init` ne remplace rien. Il crée un fichier qui manque, complète quatre fichiers qu’il sait compléter et laisse tout autre fichier tel qu’il est. On peut le lancer de nouveau : une seconde fois, il ne change rien ; après une mise à jour de four-loops, il donne ce qui manque ([mettre à jour un projet](../how-to/update-what-init-gave.md)). Les textes qu’il écrit sont ceux de four-loops, sous l’EUPL v1.2.
 
 ## Un projet nouveau, ou qui a du code
 
-Un projet est nouveau quand il n’a pas de `four-loops.toml` et que git n’y voit aucune source, en Rust ou en Python, ni aucun des manifestes `Cargo.toml`, `pyproject.toml` et `setup.py`. Un dossier qui ne contient qu’un README, une licence ou un `.git` est nouveau.
+Un projet est nouveau quand il n’a pas de `four-loops.toml` et que git n’y voit aucune source, en Rust, en Python ou en Clojure, ni aucun des manifestes `Cargo.toml`, `pyproject.toml`, `setup.py`, `deps.edn`, `bb.edn` et `shadow-cljs.edn`. Un dossier qui ne contient qu’un README, une licence ou un `.git` est nouveau.
 
 - Un projet nouveau reçoit un projet qui se construit et dont les tests passent, avec un concept<sup>[📚](../lexicon.md#concept "concept")</sup> pour exemple, *Order* (la commande). Sous un espace de travail de cargo, il se construit une fois que [l’espace de travail le mentionne](#ce-quil-affiche).
 - Un projet qui a du code ne reçoit ni l’exemple ni les fichiers qui le construisent : sur sa page des mots, *Order* y égarerait chaque agent. La compétence `concept-design` trouve plutôt les concepts qui lui sont propres.
@@ -29,17 +29,23 @@ Les chemins partent de la racine du projet. `<concepts>` est le dossier que [les
 | `Makefile`, `.gitignore` | un projet nouveau | laissés |
 | `Cargo.toml`, `src/lib.rs`, `src/order/mod.rs`, `src/syncs/mod.rs`, `src/shared/mod.rs`, `tests/order.rs` | un projet nouveau en Rust | laissés |
 | `pyproject.toml`, `src/<package>/__init__.py`, le `__init__.py` d’`order/`, de `syncs/` et de `shared/` dans ce dossier, `tests/test_order.py` | un projet nouveau en Python | laissés |
+| `deps.edn`, `src/<package>/order/core.clj`, `test/<package>/order_test.clj`, `test/<package>/tests.clj` | un projet nouveau en Clojure | laissés |
 
 Les compétences sont laissées même quand une version ultérieure de four-loops en apporte d’autres : supprimez-en une, puis lancez de nouveau `init`, pour en avoir le nouveau texte.
+
+En Clojure, `make test` lance `clojure -M:test` : `tests.clj` charge chaque fichier de `test/` dont le nom s’achève par `_test`, `.clj` ou `.cljc`, puis lance tous les tests qu’il trouve. La commande `clojure` est celle de votre machine et `deps.edn` ne nomme aucune version de Clojure. `init` ne télécharge rien : c’est la commande `clojure` qui va chercher le langage, à son premier lancement, quand votre machine ne l’a pas encore.
 
 ### Les noms
 
 Le nom d’un projet nouveau est celui de son dossier en minuscules, où chaque suite de caractères autres que des lettres et des chiffres ASCII devient un seul `-`, ou un seul `_` dans le nom du paquet. `project` vient en tête quand un chiffre y viendrait : `2026 Groceries` donne `project-2026-groceries` et `project_2026_groceries`. Un nom qui n’a ni lettre ni chiffre de cette sorte donne `project`.
 
+En Clojure, les dossiers portent le nom avec `_` et les espaces de noms, avec `-` : `src/project_2026_groceries/order/core.clj` contient `project-2026-groceries.order.core`.
+
 `project` précède aussi un nom que le langage se réserve, puisque le projet nouveau ne se construirait pas, ou cacherait à son propre code une partie du langage :
 
 - En Rust, un mot-clé, ou l’un d’`alloc`, `core`, `proc_macro`, `std` et `test` : un dossier `test` donne `project-test` ;
-- En Python, un mot-clé, ou un module de la bibliothèque standard de Python 3.14 : un dossier `calendar` donne `project-calendar` et le paquet `project_calendar`.
+- En Python, un mot-clé, ou un module de la bibliothèque standard de Python 3.14 : un dossier `calendar` donne `project-calendar` et le paquet `project_calendar` ;
+- En Clojure, l’un de `clojure`, `cljs` et `java` : un dossier `java` donne `project-java`.
 
 ### four-loops.toml
 
@@ -49,6 +55,9 @@ Le nom d’un projet nouveau est celui de son dossier en minuscules, où chaque 
 | en Python, nouveau | `src/<package>` |
 | en Python, avec un seul paquet dans `src/` | ce paquet, par exemple `src/groceries` |
 | en Python, sans aucun paquet à cet endroit, ou avec plusieurs | `src` ; `init` dit quels sont les trois chemins à régler |
+| en Clojure, nouveau | `src/<package>` |
+| en Clojure, quand un seul dossier de `src/` contient du code | ce dossier, ou celui qu’il contient, aussi longtemps qu’un dossier n’en contient qu’un seul autre et aucune source, hormis celle qui porte le nom de ce dernier : `src/groceries`, ou `src/com/groceries` |
+| en Clojure, sans aucun dossier de cette sorte, ou avec plusieurs | `src` ; `init` dit quels sont les trois chemins à régler |
 
 `syncs` et `shared` sont les dossiers de ces noms dans `concepts`.
 
@@ -120,7 +129,7 @@ Puis, chacune de ces choses quand il y a lieu de la dire :
   Concepts are to live in `src/groceries/`, reactions between them in `src/groceries/syncs/`, shared names in `src/groceries/shared/`, as `four-loops.toml` and the page in `AGENTS.md` now say. Where your project has rules of its own on where code goes, set the three paths by them, then run `four-loops init python` again.
   ```
 
-- À la place de ces dossiers, les trois chemins à régler dans `four-loops.toml`, quand on ne peut savoir quel dossier contient le code, pour un dossier tel que ce projet peut en avoir : `src/groceries` ou, quand il n’y a rien dans `src/`, `crates/groceries/src` en Rust et `groceries` en Python ;
+- À la place de ces dossiers, les trois chemins à régler dans `four-loops.toml`, quand on ne peut savoir quel dossier contient le code, pour un dossier tel que ce projet peut en avoir : `src/groceries` ou, quand il n’y a rien dans `src/`, `crates/groceries/src` en Rust et `groceries` en Python ; en Clojure, toujours `src/groceries` ;
 - La première fois, l’étape suivante : une nouvelle session de Claude Code, puisque celle qui tourne déjà n’a pas de guichet, et la compétence `concept-design` ;
 - Dans un dossier qui n’est pas la racine de son dépôt git, où commencer : `Claude Code reads .claude/settings.json only in a session that starts in <folder>` (« Claude Code ne lit .claude/settings.json que dans une session qui commence dans ce dossier »). Dans une autre session, [rien n’est refusé](hook.md#à-côté-des-règles-dinterdiction).
 
@@ -135,4 +144,4 @@ Puis, chacune de ces choses quand il y a lieu de la dire :
 
 Quand `four-loops.toml` existe et qu’il est illisible, `init` n’écrit rien et [sort avec le code 2](commands.md#codes-de-sortie).
 
-<!-- translates 21f56c38517d3cd220a87870628be83d0784bb89 -->
+<!-- translates 764972bad09754ab066b09be76e6148732026a78 -->

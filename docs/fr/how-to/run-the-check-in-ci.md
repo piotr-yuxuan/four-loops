@@ -11,7 +11,7 @@ flowchart TD
   J -->|"non"| U["Elle juge les notices et les cloisons. S’il y a des assertions et aucune erreur, elles sont indécises : code de sortie 3"]
   F -->|"non"| L{"Quel langage ?"}
   L -->|"Python"| I["import-linter juge les cloisons"]
-  L -->|"Rust"| N["L’intégration continue ne juge rien de tout cela, votre machine le fait"]
+  L -->|"Rust ou Clojure"| N["L’intégration continue ne juge rien de tout cela, votre machine le fait"]
 ```
 
 ## L’ajouter au contrôle propre du projet
@@ -114,4 +114,4 @@ failed: 1 error
 - [Réparer une importation qui franchit une cloison](mend-an-import-that-crosses-a-wall.md) ;
 - [Accélérer Alloy](speed-up-alloy.md), si la vérification des assertions changées est lente.
 
-<!-- translates 2112d08eb0dde903f86ce2d20e167dc21b7cc493 -->
+<!-- translates 568bc2312b90473ee5fa00f2a9bba20f451e0406 -->

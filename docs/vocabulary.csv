@@ -22,6 +22,7 @@ page,the part of AGENTS.md that gives every agent the project's words,not a page
 marker,one of the two lines between which four-loops writes the page,not the mark that the owner puts on the journal,repère,,标记,,標記,
 owner,"the person whose project it is, who alone says what its words mean","a person, never an agent",propriétaire,,负责人,"not 所有者, which is said of property",負責人,not 擁有者
 accept,"say, as the owner and at a terminal: yes, this is what we mean","the command `accept`; never ""approve""",accepter,"acceptance: ""acceptation""; not ""approuver"", ""valider""",认可,"not 批准, 接受",認可,"not 核准, 接受"
+"yes, your yes","the owner's consent to a text, given at a terminal","not the word `yes` that one types, which stays as it is",assentiment,"""votre assentiment""; to say yes: ""donner son assentiment"", ""acquiescer""; never ""votre oui""",点头,"""您点头之后""; never 您的“是”",點頭,"""您點頭之後"""
 decline,"say no, as the owner, to a proposal","the command `decline`; the hook does not decline, it refuses",décliner,"as one declines an offer; ""refuser"" is what the hook does",婉拒,拒绝 is for the hook,婉拒,拒絕 is for the hook
 refuse,stop an edit or a command of an agent,what the hook does; advice never refuses,refuser,,拒绝,,拒絕,
 proposal,"the whole new text of an entry or of its claims, until the owner accepts or declines it",the files CONCEPT.proposed.*,proposition,,提议,,提議,
@@ -71,6 +72,13 @@ merge,join a branch into another,,fusionner,,合并,,合併,
 worktree,"a second folder of the same repository, on another branch",,arbre de travail,,工作树,,工作樹,
 repository,what git keeps,,dépôt,,仓库,,儲存庫,
 import,what a file of code takes from another,,importation,"verb: ""importer""",导入,,匯入,
+namespace,"what a file of Clojure declares at its head, and is loaded by",Clojure,espace de noms,,命名空间,,命名空間,
+dotted name,"a name whose parts are joined by dots, `groceries.order.session`",Clojure,nom à points,,带点的名字,,帶點的名字,
+keyword,"a value of Clojure that begins with a colon, `:groceries.order/paid`",Clojure,mot-clé,,关键字,,關鍵字,
+symbol,a name as Clojure holds it,Clojure,symbole,,符号,,符號,
+reader conditional,"a form that gives each dialect of Clojure its own code, `#?(...)`",Clojure,conditionnelle de lecture,,读取器条件式,,讀取器條件式,
+macro,a form that writes code,Clojure and Rust,macro,,宏,,巨集,
+alias,the short name that a file gives to a namespace,Clojure,alias,,别名,,別名,
 type,a type of a program,,type,,类型,,型別,
 file,a file on the disk,,fichier,,文件,documentation is 文档,檔案,documentation is 文件
 code,what a program is written in,,code,,代码,,程式碼,

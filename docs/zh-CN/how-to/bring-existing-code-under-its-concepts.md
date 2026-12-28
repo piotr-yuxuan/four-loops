@@ -17,7 +17,7 @@ src/order.rs
 src/order/CONCEPT.md
 ```
 
-停在这个状态，也很稳妥。Rust 照旧读取 `src/order.rs`，也还没有什么穿墙，因为墙后尚无代码。Python 的次序相同，差别见[最后一节](#在-python-里)。
+停在这个状态，也很稳妥。Rust 照旧读取 `src/order.rs`，也还没有什么穿墙，因为墙后尚无代码。Python 的次序相同，差别见[靠后的一节](#在-python-里)。Clojure 则什么也不必搬，[墙当即生效](#在-clojure-里)。
 
 一次搬一个文件，想停就停：
 
@@ -145,9 +145,17 @@ written: .four-loops/walls/import-linter.ini
 - **文件里的每个相对导入，各添一个点**，因为文件如今深了一层文件夹：`from .config import LIMIT` 变为 `from ..config import LIMIT`，`from . import config` 变为 `from .. import config`。绝对导入照旧，例如 `from groceries.config import LIMIT`；凡是导入 `groceries.order` 的，也都照旧。
 - **搬动之前，`src/groceries/order/` 里不要放 `__init__.py`**：否则 Python 会加载那个文件夹，而不加载 `order.py`。
 
+## 在 Clojure 里
+
+`src/groceries/order.clj` 本就算作位于 `src/groceries/order/`，因为命名空间 `groceries.order` 只能从那里加载。您一认可 *Order* 的词条，墙便对它生效，也没有附注来计数还有多少等着搬动。所以这里是先修导入，后认可；认可之后，什么也不必搬。
+
+- **先把词条都提出来，一份也别急着认可。** 哪些导入会在您认可之后穿墙，检查逐一附注，但不会因此失败。
+- **一次认可一个概念**，且要等[它与先前认可的各概念之间的导入都已修好](mend-an-import-that-crosses-a-wall.md)。
+- **只有位于别处的文件才搬**，例如 `src/groceries/util/orders.clj`：搬进 `src/groceries/order/`，它的 `ns` 和指名它的每个 `require` 一并改过。
+
 ## 另见
 
 - [概念之间的墙](../reference/walls.md#文件夹旁边的代码)：在文件夹旁边的代码如何计算。
 - [在分层的项目里](in-a-project-cut-into-layers.md)：同样的搬动，在一层之内。
 
-<!-- translates 41e44d8260d7809fa98494cf4ed5c605157b59fc -->
+<!-- translates 7c8dbb4cfd24678a1500e3ea29a5fb1e135dcd5b -->

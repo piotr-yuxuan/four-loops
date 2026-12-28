@@ -1,6 +1,6 @@
 # Les cloisons entre les concepts
 
-Chaque concept<sup>[📚](../lexicon.md#concept "concept")</sup> a un seul dossier et aucun de ces dossiers n’importe celui d’un autre concept. Les cloisons<sup>[📚](../lexicon.md#cloison "wall")</sup> sont cette règle, que `four-loops check` applique aux importations des sources du projet en Rust (`.rs`) et en Python (`.py`).
+Chaque concept<sup>[📚](../lexicon.md#concept "concept")</sup> a un seul dossier et aucun de ces dossiers n’importe celui d’un autre concept. Les cloisons<sup>[📚](../lexicon.md#cloison "wall")</sup> sont cette règle, que `four-loops check` applique aux importations des sources du projet en Rust (`.rs`), en Python (`.py`) et en Clojure (`.clj`, `.cljc`, `.cljs` et `.bb`).
 
 ```mermaid
 flowchart TB
@@ -36,6 +36,10 @@ Ce qui se trouve ailleurs peut importer tout cela et tout cela peut l’importer
 
 Ainsi, quand `src/groceries/` et `src/groceries/basket/` sont tous deux des dossiers de concepts, `src/groceries/basket/page.rs` se trouve dans *basket* (le panier) et une importation de l’un à l’autre franchit une cloison, dans quelque sens que ce soit. Autour d’un concept qui n’est que proposé, nulle cloison ne se dresse encore ; le contrôle<sup>[📚](../lexicon.md#contrôle "check")</sup> [annonce celles qui viendront](#ce-qui-franchira-une-cloison).
 
+En Clojure, un fichier se trouve aussi dans le dossier de même nom placé à côté de lui : `src/groceries/order.clj` se trouve dans `src/groceries/order/`, puisque l’espace de noms `groceries.order` ne peut être chargé que de là. Rien n’est à déplacer. Il en va de même de `syncs.clj` et de `shared.clj`.
+
+Un concept a un seul dossier. De celui dont le code en Clojure est partagé entre `src/clj/groceries/order/` et `src/cljs/groceries/order/`, seul est protégé par les cloisons ce que contient le dossier où se trouve le `CONCEPT.md`. Gardez les `.clj`, les `.cljc` et les `.cljs` côte à côte, sous un seul dossier de sources.
+
 ## Ce qui peut importer quoi
 
 | Un fichier situé dans | un autre concept | les synchronisations | le dossier partagé | ailleurs | ce que contient la racine |
@@ -46,6 +50,8 @@ Ainsi, quand `src/groceries/` et `src/groceries/basket/` sont tous deux des doss
 | ailleurs, par exemple `main.rs` | permis | permis | permis | permis | permis |
 
 **La racine** est le `lib.rs` ou le `main.rs` d’une crate, ou le `__init__.py` du paquet le plus haut. Ce qu’elle contient elle-même, qui lui est propre ou qu’elle réexporte, s’atteint par `crate::Payment` ou `from groceries import Payment`. La racine tout entière compte aussi, puisque tout le reste entre par elle : `use crate::*`, `use crate as root`, `extern crate self as root`, `import groceries`, `from groceries import *`.
+
+En Clojure, rien n’est la racine, car chaque espace de noms s’atteint par son nom entier : `src/groceries.clj` et `src/groceries/core.clj` se trouvent ailleurs, comme `src/cli.rs`.
 
 Le code des tests compte comme tout autre.
 
@@ -61,16 +67,32 @@ Le code des tests compte comme tout autre.
 **En Python** : `import` et `from ... import`, où qu’ils se trouvent, y compris les importations relatives et celles qui sont sous `TYPE_CHECKING`.
 
 - Les importations absolues sont cherchées à partir du plus proche `src/` situé au-dessus du fichier et dépourvu d’`__init__.py` ; quand il n’y en a pas, à partir du dossier situé au-dessus du paquet le plus haut où se trouve le fichier. Celle dont le premier nom ne s’y trouve pas est cherchée à partir de la racine du projet, comme dans `from src.groceries.order import Payment` ; celle dont le premier nom n’est pas là non plus appartient à une autre bibliothèque et est laissée de côté.
-- Un module mène à son `__init__.py`, à défaut à son fichier, à défaut à son dossier, qui peut se passer d’un `__init__.py`.
+- Un module mène à son `__init__.py`, à défaut à son fichier, à défaut à son dossier, qui peut se passer d’un `__init__.py` quand il contient des sources en Python, ou en Rust, dont on compile un module.
 - Ce qui vient après `import`, ou entre `from` et `import`, est un module. Celui que git ne voit pas, par exemple un `_version.py` engendré ou un `.so` compilé, se trouve là où le dit son chemin. Un nom placé après `from groceries import` et qui n’est pas un module vu de git est un nom que contient `groceries`.
 
-**Ne sont pas lus**, dans l’un et l’autre langage :
+**En Clojure** : tout nom qui mène à un espace de noms du projet, où qu’il se trouve dans le fichier.
+
+- Un espace de noms se trouve par le `ns` des sources que git voit dans le projet, à leur premier niveau, quel que soit le dossier de sources où elles sont. `-` et `_` ne font qu’un. Quand plusieurs fichiers déclarent le même, c’est celui qui a en commun avec le fichier qui importe le plus grand nombre de dossiers de tête, puis le premier par son chemin. Celui qu’aucun fichier ne déclare appartient à une autre bibliothèque et est laissé de côté.
+- Ce que nomment `:require`, `:use`, `:require-macros` et `:use-macros` dans `ns`, ainsi que `(require '...)` et `(use '...)`, est un espace de noms, avec `:as-alias` aussi. Après un préfixe, `[groceries [order :as order] basket]`, chaque nom est une importation.
+- Partout ailleurs, un symbole qui contient un point compte : `groceries.order/pay` sans `require`, `#'groceries.order/pay`, celui qui est cité, ou celui qui se trouve dans le corps d’une macro. Ce qui précède la barre oblique est l’espace de noms.
+- Un mot-clé écrit avec le nom entier d’un espace de noms qui contient un point compte, `:groceries.order/paid`, de même qu’une table `#:groceries.order{...}` et qu’un nom dans `:keys`. `::order/paid` est écrit avec un alias, dont le `require` est lu.
+- Une classe est un nom dont la dernière partie commence par une majuscule, `groceries.order.Payment`, `groceries.order.Payment.` ou `groceries.order.Payment/create`, et chacun de ceux que nomme `(:import (groceries.order Payment Order))` ou `(import ...)`. Elle mène à la source en Java dont le chemin s’achève par son nom, si git en voit une, sinon à l’espace de noms qui précède sa dernière partie. Ce qui suit un `$` est laissé de côté.
+- Toute branche d’une conditionnelle de lecture est lue, comme si elle tenait la place de la conditionnelle.
+
+Ce qui se trouve dans `(comment ...)` ou après `#_` n’est pas une importation. Une méthode du projet nommée `comment` ou `import` est du code et se lit : `(comment [this text] ...)`, à l’intérieur d’une autre forme, est tenu pour une méthode, pourvu qu’aucun nom du vecteur ne contienne de point. Il en va de même de ce que reçoit une fonction nommée `import`.
+
+**Ne sont pas lus**, dans aucun langage :
 
 - Un nom qu’un autre fichier réexporte : une importation est jugée d’après l’endroit où elle mène d’abord ;
 - Les importations faites pendant que le programme tourne (`importlib`), ou par du texte (`include!`, `#[path = "..."]`) ;
 - Un chemin qui commence par un nom déjà à portée, par exemple celui d’un module enfant, `basket::Basket` ;
 - En Python, un attribut atteint à travers un module qui a été importé, `groceries.order.Payment` après `import groceries.basket` ;
-- Les crates et les paquets distincts : les cloisons ne savent rien d’un projet où chaque concept a sa propre crate.
+- Les crates et les paquets distincts : les cloisons ne savent rien d’un projet où chaque concept a sa propre crate ;
+- En Clojure, un nom qu’un espace de noms réexporte, `(def pay order/pay)`, un fichier chargé par son chemin, `(load "order/session")`, et un nom fait à partir d’un texte, `(symbol "groceries.order" "pay")` ;
+- En Clojure, un mot-clé ou un symbole dont l’espace de noms n’a qu’un mot, `:order/paid` ou `order/pay` : rien ne le distingue d’un alias ni d’une simple clé ;
+- En Clojure, ce que reçoit une fonction du projet nommée `comment` ;
+- En Clojure, un espace de noms que git ne voit pas, tel celui qui est engendré, et une classe à laquelle `gen-class` donne un autre nom que celui de son espace de noms ;
+- Les importations d’une source en Java, un module de JavaScript requis par une chaîne et les fichiers d’EDN.
 
 D’un fichier dont la syntaxe est fautive, ce qui peut être lu l’est. Un chemin placé dans un commentaire ou dans une chaîne n’est pas une importation ; `pub(in crate::order)`, qui n’importe rien, n’en est pas une non plus.
 
@@ -109,6 +131,8 @@ Le reste de la note est celui d’un franchissement, avec une seule ligne pour p
 
 ## Du code à côté de son dossier
 
+Ce cas est celui de Rust et de Python seuls : en Clojure, un tel fichier [se trouve déjà dans le dossier](#où-se-trouve-un-fichier).
+
 Dans un projet existant, le code d’un concept se trouve souvent d’abord à côté de son dossier : `src/order.rs` à côté de `src/order/`, qui contient le `CONCEPT.md`. Un tel fichier se trouve « ailleurs » jusqu’à ce que son propriétaire le déplace. Rien de ce qu’il importe ne franchit de cloison, non plus qu’une importation qui mène à lui, et il donne une seule note :
 
 ```text
@@ -127,7 +151,7 @@ Un projet plat reçoit ainsi ses cloisons un concept à la fois.
 14 files and 31 imports read, 2 files in no concept's folder: src/cli.rs, src/main.rs
 ```
 
-Les fichiers sont les sources en Rust et en Python que git voit sous les dossiers des réglages, `concepts`, `syncs` et `shared`, ou [à côté de l’un d’eux](#du-code-à-côté-de-son-dossier), comme l’est `src/syncs.rs`. Les importations sont celles qui mènent à l’intérieur du projet. Le dernier nombre est celui des fichiers qui se trouvent ailleurs : ni dans le dossier d’un concept, ni dans celui des synchronisations, ni dans le dossier partagé. Trois d’entre eux tout au plus sont nommés ; s’il y en a davantage, dont le code attend d’être déplacé, seul le nombre est donné.
+Les fichiers sont les sources en Rust, en Python et en Clojure que git voit sous les dossiers des réglages, `concepts`, `syncs` et `shared`, ou [à côté de l’un d’eux](#du-code-à-côté-de-son-dossier), comme l’est `src/syncs.rs`. Les importations sont celles qui mènent à l’intérieur du projet. Le dernier nombre est celui des fichiers qui se trouvent ailleurs : ni dans le dossier d’un concept, ni dans celui des synchronisations, ni dans le dossier partagé. Trois d’entre eux tout au plus sont nommés ; s’il y en a davantage, dont le code attend d’être déplacé, seul le nombre est donné.
 
 ## Les cloisons sur un serveur sans four-loops
 
@@ -141,4 +165,4 @@ import-linter en voit moins que `check`, qui est le juge. Il ne voit pas un doss
 
 `four-loops check` compare ce fichier à ce que `four-loops page` écrirait ; une différence est une note, qui ne fait rien échouer. `four-loops page` récrit le fichier, de même que chaque acceptation, mais jamais à travers un lien, que la note nomme alors. Jusque-là, le serveur juge d’après les anciennes cloisons ou, dès qu’un paquet a changé de nom, échoue sans un mot de four-loops.
 
-<!-- translates 82bf4146dcf10a636a2e28c227ee39dbac0fd015 -->
+<!-- translates ef876bc851312c081accdbe72263290f9e270fa2 -->

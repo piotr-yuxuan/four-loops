@@ -11,7 +11,7 @@ flowchart TD
   J -->|"否"| U["它评断词条和墙。有论断而无错误时，论断未决：状态 3"]
   F -->|"否"| L{"哪种语言？"}
   L -->|"Python"| I["由 import-linter 评断墙"]
-  L -->|"Rust"| N["CI 什么也不评断，由您的机器来"]
+  L -->|"Rust 或 Clojure"| N["CI 什么也不评断，由您的机器来"]
 ```
 
 ## 加入项目自身的检查
@@ -114,4 +114,4 @@ failed: 1 error
 - [修复穿墙的导入](mend-an-import-that-crosses-a-wall.md)。
 - [让 Alloy 更快](speed-up-alloy.md)：若论断改动之后检验缓慢。
 
-<!-- translates 2112d08eb0dde903f86ce2d20e167dc21b7cc493 -->
+<!-- translates 568bc2312b90473ee5fa00f2a9bba20f451e0406 -->

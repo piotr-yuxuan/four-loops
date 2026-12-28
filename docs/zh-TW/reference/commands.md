@@ -4,7 +4,7 @@
 
 | 命令 | 作用 | 詳見 |
 |---|---|---|
-| `init <rust\|python>` | 給目前資料夾 four-loops 所需的一切，不論它是新專案，還是既有程式碼的專案。 | [範本](template.md) |
+| `init <rust\|python\|clojure>` | 給目前資料夾 four-loops 所需的一切，不論它是新專案，還是既有程式碼的專案。 | [範本](template.md) |
 | `check [--fresh]` | 說明專案的概念有什麼不對，以及什麼在等候負責人。帶 `--fresh` 時，連快取已知的內容也重新詢問 Alloy。 | [下文](#check) |
 | `ask [<word or phrase>]` | 說明一個詞在此處的含義，以及程式碼中哪些名字含有它；不帶詞時，列出每一個名字。 | [命名建議](advice.md#詢問) |
 | `keep <name> '<why>'` | 說明一個得到過提醒的名字為何保留。 | [命名建議](advice.md#說明名字為何保留) |
@@ -105,4 +105,4 @@ This is made from the entries: commit it. What you wrote around it in `AGENTS.md
 
 下列情形，它什麼也不寫，說明原因，並以 1 結束：某個 `CONCEPT.md` 無法解讀；詞彙頁的標記<sup>[📚](../lexicon.md#標記 "marker")</sup>[不是恰好一對](page.md#詞彙頁的位置)；或它要寫的某個檔案是連結，或位於一個本身是連結的資料夾裡，因為連結所指之物可能還供其他專案使用。`AGENTS.md` 若指向專案的另一個檔案，[不在此列](page.md#詞彙頁的位置)。
 
-<!-- translates 9beec750112f904afe819edf56cbdf07d24ca550 -->
+<!-- translates d4f6b49906b107296c2e3b5dc90112af7a805bf1 -->

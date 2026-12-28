@@ -6,7 +6,7 @@ Au terme de ce guide, vous savez où le code de votre projet s’est éloigné d
 - Une migration a pris fin et l’ancien code a vécu côte à côte avec le nouveau ;
 - Vous lisez le code ou ses messages et n’y reconnaissez plus les idées de vos notices.
 
-N’en faites pas une habitude : par routine, une telle lecture ne trouve guère que des fonctions auxiliaires et des lignes répétées. Pour savoir qui porte un mot en particulier, `four-loops ask <word>` répond sur-le-champ. Le code doit être en Rust ou en Python, seuls langages dont four-loops lise les noms, et le projet doit avoir des notices, puisque c’est à elles que l’on compare le code. S’il n’en a aucune, [trouvez d’abord ses concepts](find-a-projects-concepts.md).
+N’en faites pas une habitude : par routine, une telle lecture ne trouve guère que des fonctions auxiliaires et des lignes répétées. Pour savoir qui porte un mot en particulier, `four-loops ask <word>` répond sur-le-champ. Le code doit être en Rust, en Python ou en Clojure, seuls langages dont four-loops lise les noms, et le projet doit avoir des notices, puisque c’est à elles que l’on compare le code. S’il n’en a aucune, [trouvez d’abord ses concepts](find-a-projects-concepts.md).
 
 L’exemple est `groceries`, un programme à un seul panier. Il vient d’apprendre à laisser deux personnes en partager un. Un agent a écrit `BasketV2` à côté du `Basket` qui était là, afin de ne pas le casser : aucun mot n’est fautif, aucune cloison<sup>[📚](../lexicon.md#cloison "wall")</sup> n’est franchie ; pourtant, une seule idée a maintenant deux types.
 
@@ -66,4 +66,4 @@ Prenez quand il vous plaît les questions que nomme la session, l’une après l
 - [Conseils sur les noms](../reference/advice.md) : ce qu’on dit d’un mot à un agent et la liste de tous les noms ;
 - [Changer le sens d’un concept](change-what-a-concept-means.md) : quand une réponse change une notice.
 
-<!-- translates a1df681da4efc34174614c4268a698f3cec40750 -->
+<!-- translates ffcd6bfa2bbc4de5610951bef807779a7a8ac682 -->
