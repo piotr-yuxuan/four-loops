@@ -7,7 +7,7 @@ decision-makers: the owner, whose earlier ruling it would change
 
 ## 背景與問題
 
-概念<sup>[📚](../lexicon.md#概念 "concept")</sup>庫用 Alloy 說明專案的詞是什麼意思，不涉及時間。負責人<sup>[📚](../lexicon.md#負責人 "owner")</sup>於 2026 年 12 月 19 日裁定，four-loops 不檢查<sup>[📚](../lexicon.md#檢查 "check")</sup>任何時序性質，並把 TLA+ 擱下，留待日後。12 月 20 日，負責人問，Alloy 和 TLA+ 並用，是否會「有益、自成一體、一致、有力」，因為見到 [Grace Commons](https://github.com/scottromack/grace-commons/blob/main/evidence/verify.md) 就是這麼做的：在那裡，一個 Alloy 檔案檢查記錄的某一個狀態，一個 TLA+ 檔案檢查跨越多步會發生什麼。
+概念<sup>[📚](../lexicon.md#概念 "concept")</sup>庫用 Alloy 說明專案的詞是什麼意思，不涉及時間。負責人<sup>[📚](../lexicon.md#負責人 "owner")</sup>於 2026 年 12 月 19 日裁定，four-loops 不檢查任何時序性質，並把 TLA+ 擱下，留待日後。12 月 20 日，負責人問，Alloy 和 TLA+ 並用，是否會「有益、自成一體、一致、有力」，因為見到 [Grace Commons](https://github.com/scottromack/grace-commons/blob/main/evidence/verify.md) 就是這麼做的：在那裡，一個 Alloy 檔案檢查記錄的某一個狀態，一個 TLA+ 檔案檢查跨越多步會發生什麼。
 
 ## 考慮過的方案
 

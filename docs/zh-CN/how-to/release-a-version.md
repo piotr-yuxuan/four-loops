@@ -6,7 +6,7 @@
 
 1. 把新的版本号，例如 `0.3.0`，写入 `Cargo.toml`，以及安装指南的 *See that it works*（看看它是否可用）一节。有一个测试会比较这两处。
 
-2. 让 cargo 把它写入 `Cargo.lock`，然后运行各项检查<sup>[📚](../lexicon.md#检查 "check")</sup>：
+2. 让 cargo 把它写入 `Cargo.lock`，然后运行各项检查：
 
    ```console
    $ nix develop

@@ -18,13 +18,13 @@ four-loops consigne les arrêts (*rulings*) rendus sur les concepts<sup>[📚](.
 
 Option retenue : « des pages à la manière de MADR », parce que ce qu’un lecteur veut savoir d’une telle décision un an plus tard, c’est ce qui fut envisagé d’autre et ce qu’il en coûta, à quoi un arrêt ne ménage aucune place, et parce que rien de ce que fait un arrêt, comme d’autoriser un changement ou de retirer un nom, n’est nécessaire ici.
 
-Les pages suivent la forme courte de [MADR](https://adr.github.io/madr/), version 4. Une décision d’après laquelle agit un programme est un *arrêt* et demeure dans un recueil de concepts. Le statut est `proposed`, `accepted`, `rejected` ou `superseded by <page>`. Une page qui déferait ce que le propriétaire<sup>[📚](../lexicon.md#propriétaire "owner")</sup> a décidé demeure `proposed` jusqu’à ce qu’il y réponde. Une page acceptée<sup>[📚](../lexicon.md#accepter "accept")</sup> n’est pas récrite : une autre prend sa place et son statut dit laquelle.
+Les pages suivent la forme courte de [MADR](https://adr.github.io/madr/), version 4. Une décision d’après laquelle agit un programme est un *arrêt* et demeure dans un recueil de concepts. Le statut est `proposed`, `accepted`, `rejected` ou `superseded by <page>`. Une page qui déferait ce que le propriétaire<sup>[📚](../lexicon.md#propriétaire "owner")</sup> a décidé demeure `proposed` jusqu’à ce qu’il y réponde. Une page acceptée n’est pas récrite : une autre prend sa place et son statut dit laquelle.
 
 ### Conséquences
 
 * Pour : les raisons voyagent avec le code.
 * Contre : il y a deux endroits pour les décisions. Ce qui les sépare est de savoir si un programme agit d’après la décision.
-* Contre : aucune commande ne contrôle<sup>[📚](../lexicon.md#contrôle "check")</sup> une page. Un statut que personne ne met à jour induit en erreur ; aussi y a-t-il peu de pages.
+* Contre : aucune commande ne contrôle une page. Un statut que personne ne met à jour induit en erreur ; aussi y a-t-il peu de pages.
 
 Les plans écrits avant cette page demeurent où ils sont. Une raison est portée ici quand on en a de nouveau besoin.
 

@@ -6,7 +6,7 @@ Ce guide est pour qui entretient four-loops. Il publie une version sur GitHub et
 
 1. Écrivez la nouvelle version, telle que `0.3.0`, dans `Cargo.toml` et dans le guide d’installation, sous *Voir qu’il fonctionne* (*See that it works*). Un test compare les deux.
 
-2. Faites-la écrire par cargo dans `Cargo.lock`, puis lancez les contrôles<sup>[📚](../lexicon.md#contrôle "check")</sup> :
+2. Faites-la écrire par cargo dans `Cargo.lock`, puis lancez les contrôles :
 
    ```console
    $ nix develop

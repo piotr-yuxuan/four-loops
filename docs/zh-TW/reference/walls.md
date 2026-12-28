@@ -88,7 +88,7 @@ src/basket/checkout.rs:3: `crate::order::Payment` crosses the wall between baske
 src/basket/checkout.rs:3: 3 imports cross the wall between basket and order: `crate::order::Payment`, :7 `crate::order::Order`, src/basket/told.rs:2 `crate::order::Payment`.
 ```
 
-關於東西該放在哪裡，建議<sup>[📚](../lexicon.md#建議 "advice")</sup>相同的各行排在一起，由其中第一行寫出建議：沒有寫出建議的一行，例如上面這一行，以它上方最近的、寫有建議的那一行為準。除此之外，各行按其第一個匯入的次序排列。給出什麼建議，取決於匯入通向何處：
+關於東西該放在哪裡，建議相同的各行排在一起，由其中第一行寫出建議：沒有寫出建議的一行，例如上面這一行，以它上方最近的、寫有建議的那一行為準。除此之外，各行按其第一個匯入的次序排列。給出什麼建議，取決於匯入通向何處：
 
 | 匯入 | 東西該放在哪裡 |
 |---|---|

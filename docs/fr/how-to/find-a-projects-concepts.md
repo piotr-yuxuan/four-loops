@@ -93,7 +93,7 @@ Sous le tableau, l’agent dit où il s’est écarté de vous :
 
 <details><summary>Un de vos tests énumère ou mesure les sources</summary>
 
-L’agent écrit ses propositions<sup>[📚](../lexicon.md#proposition "proposal")</sup> dans les dossiers du tableau, parmi vos sources, puis lance les contrôles<sup>[📚](../lexicon.md#contrôle "check")</sup> propres du projet. Un tel test peut refuser des fichiers qui ne sont pas du code. L’agent lui fait alors ignorer ces fichiers-là, par leur nom, et rien d’autre, puis il vous le dit.
+L’agent écrit ses propositions<sup>[📚](../lexicon.md#proposition "proposal")</sup> dans les dossiers du tableau, parmi vos sources, puis lance les contrôles propres du projet. Un tel test peut refuser des fichiers qui ne sont pas du code. L’agent lui fait alors ignorer ces fichiers-là, par leur nom, et rien d’autre, puis il vous le dit.
 
 </details>
 
@@ -134,7 +134,7 @@ L’agent inscrit ensuite la phrase dans la proposition et soumet le cas suivant
 
 Lisez le dernier message de l’agent : il dit ce que vos réponses ont changé, ce que vous seul pouvez faire et quelles phrases sont de lui et non de vous. Auparavant, l’agent a fait lire chaque notice par quatre autres, qui ne voient rien d’autre : c’est la compétence `cold-reader`. Deux disent ce qu’ils en ont compris et deux cherchent des phrases qui ne sauraient être toutes vraies. Il a réparé ce que tranchent le code ou vos propres mots et vous a demandé le reste.
 
-Ce que vous seul pouvez faire tient dans la commande ou les commandes de la dernière ligne du contrôle, dans leur ordre :
+Ce que vous seul pouvez faire tient dans la commande ou les commandes de la dernière ligne du contrôle<sup>[📚](../lexicon.md#contrôle "check")</sup>, dans leur ordre :
 
 ```console
 $ four-loops check

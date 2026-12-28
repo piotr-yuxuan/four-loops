@@ -1,6 +1,6 @@
 # Lancer le contrôle en intégration continue et avant chaque commit
 
-Au terme de ce guide, `four-loops check` fait partie des contrôles<sup>[📚](../lexicon.md#contrôle "check")</sup> propres de votre projet : sur votre machine avant chaque commit et en intégration continue (CI), où four-loops n’est pas nécessairement installé. Ce guide vous sert dès que des agents ou des personnes valident des changements dans un projet qui a des notices<sup>[📚](../lexicon.md#notice "entry")</sup>, afin qu’une importation qui franchit une cloison<sup>[📚](../lexicon.md#cloison "wall")</sup>, ou une page des mots qui n’est plus à jour, s’arrête là.
+Au terme de ce guide, `four-loops check` fait partie des contrôles propres de votre projet : sur votre machine avant chaque commit et en intégration continue (CI), où four-loops n’est pas nécessairement installé. Ce guide vous sert dès que des agents ou des personnes valident des changements dans un projet qui a des notices<sup>[📚](../lexicon.md#notice "entry")</sup>, afin qu’une importation qui franchit une cloison<sup>[📚](../lexicon.md#cloison "wall")</sup>, ou une page des mots qui n’est plus à jour, s’arrête là.
 
 Ce que l’intégration continue peut juger dépend de ce que vous y installez :
 
@@ -41,7 +41,7 @@ four-loops is not installed: entries and walls not checked
 
 <details><summary>Chaque fichier de votre projet doit porter une ligne de licence</summary>
 
-Dans `four-loops.toml`, mettez-la en tête, comme commentaire : `# SPDX-License-Identifier: MIT`. Laissez `.four-loops/` hors du contrôle qui exige cette ligne : four-loops est seul à y écrire et ne la garderait pas.
+Dans `four-loops.toml`, mettez-la en tête, comme commentaire : `# SPDX-License-Identifier: MIT`. Laissez `.four-loops/` hors du contrôle<sup>[📚](../lexicon.md#contrôle "check")</sup> qui exige cette ligne : four-loops est seul à y écrire et ne la garderait pas.
 
 </details>
 

@@ -1,6 +1,6 @@
 # Pourquoi Alloy est lent, ou rapide
 
-**Avec les changements que décrit cette page, un contrôle<sup>[📚](../lexicon.md#contrôle "check")</sup> de 41 questions sur un projet réel prit 12,5 secondes au lieu de 53,7, pour les mêmes verdicts ; quant à un contrôle où rien n’est nouveau, il ne lance aucun solveur<sup>[📚](../lexicon.md#solveur "solver")</sup>.** four-loops se donne cette peine parce qu’un contrôle qui prend une minute se lance une fois par jour, alors qu’un contrôle qui prend quelques secondes se lance à chaque changement. Si le vôtre est lent, [Accélérer Alloy](../how-to/speed-up-alloy.md) dit que faire.
+**Avec les changements que décrit cette page, un contrôle de 41 questions sur un projet réel prit 12,5 secondes au lieu de 53,7, pour les mêmes verdicts ; quant à un contrôle où rien n’est nouveau, il ne lance aucun solveur<sup>[📚](../lexicon.md#solveur "solver")</sup>.** four-loops se donne cette peine parce qu’un contrôle qui prend une minute se lance une fois par jour, alors qu’un contrôle qui prend quelques secondes se lance à chaque changement. Si le vôtre est lent, [Accélérer Alloy](../how-to/speed-up-alloy.md) dit que faire.
 
 ```mermaid
 flowchart LR

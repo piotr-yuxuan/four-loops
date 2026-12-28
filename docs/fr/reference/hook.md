@@ -113,7 +113,7 @@ Les mots d’une commande sont un indice, non un empêchement. Le guichet ne voi
 
 Chacun des deux derniers dit aussi qu’un mot seul nomme une question de four-loops, afin qu’un agent écrive une question à lui sous la forme d’une phrase.
 
-Une fois que le propriétaire a répondu (`PostToolUse`), [sa réponse est gardée](questions.md#dans-la-boîte-de-dialogue-de-claude). Quand il décline<sup>[📚](../lexicon.md#décliner "decline")</sup> la boîte de dialogue, Claude Code n’envoie aucun `PostToolUse`.
+Une fois que le propriétaire a répondu (`PostToolUse`), [sa réponse est gardée](questions.md#dans-la-boîte-de-dialogue-de-claude). Quand il décline la boîte de dialogue, Claude Code n’envoie aucun `PostToolUse`.
 
 Un appel où aucun texte ne pourrait être un identifiant est l’affaire de l’agent ; le guichet n’en dit rien, ni avant ni après.
 

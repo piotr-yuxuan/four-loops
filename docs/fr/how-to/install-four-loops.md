@@ -109,7 +109,7 @@ $ four-loops --version
 four-loops 0.2.0
 ```
 
-Si vous lui avez donné Alloy, faites-lui contrôler<sup>[📚](../lexicon.md#contrôle "check")</sup> l’exemple d’un nouveau projet, dans un dossier à part :
+Si vous lui avez donné Alloy, faites-lui contrôler l’exemple d’un nouveau projet, dans un dossier à part :
 
 ```console
 $ cd "$(mktemp -d)"

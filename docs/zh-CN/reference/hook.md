@@ -113,7 +113,7 @@ File is in a directory that is denied by your permission settings.
 
 后两种还会各自说明，单独一个词便是指名 four-loops 的提问，好让智能体把自己的提问写成句子。
 
-负责人答复之后（`PostToolUse`），[其回答便保存下来](questions.md#在-claude-的对话框里)。负责人若婉拒<sup>[📚](../lexicon.md#婉拒 "decline")</sup>这个对话框，Claude Code 不发送 `PostToolUse`。
+负责人答复之后（`PostToolUse`），[其回答便保存下来](questions.md#在-claude-的对话框里)。负责人若婉拒这个对话框，Claude Code 不发送 `PostToolUse`。
 
 调用中若没有任何文字可能是 id，那便是智能体自己的调用，钩子在其前后都不置一词。
 

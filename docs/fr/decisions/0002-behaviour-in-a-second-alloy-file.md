@@ -34,7 +34,7 @@ Les quatre mots du propriétaire, pesés pour TLA+ à l’intérieur de four-loo
 
 ### Ce que montra un essai
 
-Cette page fut mise à l’épreuve sur un acte de four-loops même : comment un changement de la spécification attend que le propriétaire accepte l’arrêt qui l’autorise ([acceptance.als](../../decisions/acceptance.als)). Un agent propose un arrêt et change la spécification sous son couvert ; le propriétaire accepte, ou non. La question est de savoir si le recueil peut réussir son contrôle<sup>[📚](../lexicon.md#contrôle "check")</sup> avec une spécification que le propriétaire n’a jamais lue.
+Cette page fut mise à l’épreuve sur un acte de four-loops même : comment un changement de la spécification attend que le propriétaire accepte l’arrêt qui l’autorise ([acceptance.als](../../decisions/acceptance.als)). Un agent propose un arrêt et change la spécification sous son couvert ; le propriétaire accepte, ou non. La question est de savoir si le recueil peut réussir son contrôle avec une spécification que le propriétaire n’a jamais lue.
 
 | Conception | Est-ce possible ? | Essayé jusqu’à |
 |---|---|---|

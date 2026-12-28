@@ -74,7 +74,7 @@ La compétence `/cold-reader` demande la même chose à des inconnus qui sont de
 
 ## 6. Lui donner un premier changement
 
-Choisissez-en un qui touche à deux idées et demandez-lui, avant qu’il n’ouvre un éditeur, à quel dossier revient chaque partie et ce qui s’écrit entre les deux. Il se contrôle<sup>[📚](../lexicon.md#contrôle "check")</sup> lui-même par deux commandes :
+Choisissez-en un qui touche à deux idées et demandez-lui, avant qu’il n’ouvre un éditeur, à quel dossier revient chaque partie et ce qui s’écrit entre les deux. Il se contrôle lui-même par deux commandes :
 
 ```console
 $ four-loops ask result

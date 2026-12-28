@@ -88,7 +88,7 @@ Quand plusieurs importations ont la même place de départ et la même place d�
 src/basket/checkout.rs:3: 3 imports cross the wall between basket and order: `crate::order::Payment`, :7 `crate::order::Order`, src/basket/told.rs:2 `crate::order::Payment`.
 ```
 
-Les lignes qui partagent un même conseil<sup>[📚](../lexicon.md#conseil "advice")</sup> sur la place d’une telle chose se suivent et la première d’entre elles le porte : une ligne qui n’en a pas, comme celle-ci, prend celui de la ligne la plus proche au-dessus d’elle qui en ait un. Pour le reste, les lignes viennent dans l’ordre de leur première importation. Le conseil dépend de l’endroit où mène l’importation :
+Les lignes qui partagent un même conseil sur la place d’une telle chose se suivent et la première d’entre elles le porte : une ligne qui n’en a pas, comme celle-ci, prend celui de la ligne la plus proche au-dessus d’elle qui en ait un. Pour le reste, les lignes viennent dans l’ordre de leur première importation. Le conseil dépend de l’endroit où mène l’importation :
 
 | L’importation mène | Où la chose a sa place |
 |---|---|

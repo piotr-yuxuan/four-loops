@@ -113,7 +113,7 @@ File is in a directory that is denied by your permission settings.
 
 後兩種還會各自說明，單獨一個詞便是指名 four-loops 的提問，好讓代理人把自己的提問寫成句子。
 
-負責人答覆之後（`PostToolUse`），[其回答便儲存下來](questions.md#在-claude-的對話方塊裡)。負責人若婉拒<sup>[📚](../lexicon.md#婉拒 "decline")</sup>這個對話方塊，Claude Code 不傳送 `PostToolUse`。
+負責人答覆之後（`PostToolUse`），[其回答便儲存下來](questions.md#在-claude-的對話方塊裡)。負責人若婉拒這個對話方塊，Claude Code 不傳送 `PostToolUse`。
 
 呼叫中若沒有任何文字可能是 id，那便是代理人自己的呼叫，掛鉤在其前後都不置一詞。
 

@@ -39,7 +39,7 @@ FOUR_LOOPS_ALLOY_JAR does not name the Alloy 6.2 jar, and `make install` of four
 
 Les notices<sup>[📚](../lexicon.md#notice "entry")</sup> sont contrôlées malgré tout et un projet sans assertions n’a besoin de rien de cela.
 
-Là où le solveur natif ne se charge pas, faute de `LD_LIBRARY_PATH` par exemple, SAT4J s’exécute à sa place et une note le dit. Ses verdicts ne sont pas gardés, afin que le solveur s’exécute dès qu’il peut se charger : jusque-là, chaque contrôle<sup>[📚](../lexicon.md#contrôle "check")</sup> des assertions interroge Alloy de nouveau. `solver = "sat4j"` dans [les réglages](settings.md) demande SAT4J même, dont les verdicts sont gardés, et il n’y a pas de note.
+Là où le solveur natif ne se charge pas, faute de `LD_LIBRARY_PATH` par exemple, SAT4J s’exécute à sa place et une note le dit. Ses verdicts ne sont pas gardés, afin que le solveur s’exécute dès qu’il peut se charger : jusque-là, chaque contrôle des assertions interroge Alloy de nouveau. `solver = "sat4j"` dans [les réglages](settings.md) demande SAT4J même, dont les verdicts sont gardés, et il n’y a pas de note.
 
 Le dossier personnel d’Alloy, ses fichiers temporaires et le rapport d’un Java qui s’effondre vont dans un dossier `runner-...` que chaque contrôle crée sous le cache et retire à sa fin. Un contrôle tué le laisse là : il peut être supprimé.
 
