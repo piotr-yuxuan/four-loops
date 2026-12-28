@@ -1,2 +1,3 @@
-# The text of the EUPL, word for word: `make dashes` passes over it.
+# The texts of the licenses, word for word: `make dashes` passes over them.
+/docs/diagrams/fonts/OFL.txt verbatim
 /LICENSE verbatim
