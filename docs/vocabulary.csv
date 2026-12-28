@@ -15,7 +15,7 @@ independent,said of what can change while the rest stays,printed as `independent
 wall,what stands between two concepts' folders: neither may import the other,in the code; what parts two meanings is an edge,cloison,"what parts the rooms of one house, and may have a door; one crosses it: ""franchir""; not ""mur"", ""barrière"", which is made to be opened",墙,to cross it: 穿墙,牆,to cross it: 穿牆
 edge,the limit between the meanings of two ideas,what the owner decides; not in the code,frontière,,边界,,邊界,
 folder,"the one place of a concept in the code, where its entry lies",also any folder,dossier,"not ""répertoire""",文件夹,,資料夾,
-layer,"a slice of a program by kind of work, such as the database",what other projects call their folders; four-loops has none,couche,,层,cut into layers: 分层,層,cut into layers: 分層
+layer,"a slice of a program by kind of work, such as the database",what other projects call their folders; four-loops has none,strate,"cut into layers: ""découpé en strates""; not ""couche"", which is also a baby's",层,cut into layers: 分层,層,cut into layers: 分層
 synchronization,"a reaction between concepts: when this happens here, that happens there",after Daniel Jackson; not the copying of files,synchronisation,,同步,,同步,
 shared,"said of what has no meaning of its own, a name or a path, which any concept may use",the shared folder,partagé,,共享,,共用,
 page,the part of AGENTS.md that gives every agent the project's words,not a page of this documentation,page,"""page des mots"" at first use on a page",词汇页,a page of the documentation: 页面,詞彙頁,a page of the documentation: 頁面
@@ -75,6 +75,22 @@ type,a type of a program,,type,,类型,,型別,
 file,a file on the disk,,fichier,,文件,documentation is 文档,檔案,documentation is 文件
 code,what a program is written in,,code,,代码,,程式碼,
 program,what the code makes,,programme,,程序,,程式,
+break,"said of a claim that is false in some case, or of the sentence that it states",a build or a program that fails is another thing,être mis en défaut,"noun: ""mise en défaut""",被推翻,,被推翻,
+hold,said of a claim against which no case was found,the reverse of to break,tenir,"""l'assertion tient""",成立,,成立,
+crossing,an import that goes through a wall,verb: to cross a wall,franchissement,"verb: ""franchir""",穿墙,,穿牆,
+out of step,"said of what no longer says what its source does, such as the page",in step: the reverse,n'est plus à jour,"in step: ""à jour""",脱节,"in step: 相符; not 同步, which is a synchronization",脫節,in step: 相符
+does not read,said of a file whose form the tool cannot take in,not of prose that reads badly,illisible,,无法解读,,無法解讀,
+note,a line of `check` that tells something and fails nothing,`check` prints `note`,note,,附注,,附註,
+record,the file that keeps what the owner accepted of a concept,`.four-loops/accepted/`,enregistrement,,记录,,記錄,
+recommendation,"the ending that an agent advises, shown only once the owner has answered",the questions,recommandation,,推荐,建议 is advice,推薦,建議 is advice
+open question,a question that the owner has not answered,,question ouverte,,待答的提问,,待答的提問,
+turn,the work of an agent between two messages of its human,the hook,tour,,一轮,,一輪,
+deny rules,the settings of Claude Code that refuse an agent some edits and commands,the hook,règles d'interdiction,,拒绝规则,,拒絕規則,
+exit status,the number that a command ends with,the check in CI,code de sortie,,退出状态,,結束狀態,
+use case,"what somebody wants of a program, as some layered projects name a folder",projects cut into layers,cas d'utilisation,"""cas"" alone is the case of a question",用例,,使用案例,案例 alone is the case of a question
+operational principle,the section of an entry that tells the story of a concept at work,"the heading itself stays in English, *Operational principle*",principe de fonctionnement,,运作原理,,運作原理,
+item,one of the things in a basket or an order,the examples,article,,商品,,商品,
+voucher,"what an order may be paid with, beside a card",the examples,bon d'achat,"in a diagram: ""bon""",代金券,in a diagram: 券,抵用券,"in a diagram: 券; not 代金券, which the mainland says"
 groceries,the example of every page: an application to buy groceries with,the project's name stays in English,commissions,"always ""les commissions"": in the singular it is also a fee, and a word of the nursery; not ""courses""",买菜,,買菜,
 basket,what somebody is about to buy,the concept Basket,panier,,购物篮,,購物籃,
 order,"what somebody has bought, and pays once",the concept Order; not an instruction,commande,"see command: write the concept's name, Order, where both stand on one page",订单,,訂單,
