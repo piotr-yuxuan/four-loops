@@ -2,7 +2,7 @@
 //! When a project takes four-loops up, whether it is new or has years of code, it is given the files that it
 //! lacks, and those that it has are completed, never replaced. `docs/reference/template.md` lists them.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::path::{Path, PathBuf};
 
@@ -32,7 +32,7 @@ const READERS: [(&str, &str); 3] = [
 const CLAUDE_SETTINGS: &str = ".claude/settings.json";
 
 /// The files that, like a source, show that a project is not new.
-const MANIFESTS: [&str; 3] = ["Cargo.toml", "pyproject.toml", "setup.py"];
+const MANIFESTS: [&str; 6] = ["Cargo.toml", "pyproject.toml", "setup.py", "deps.edn", "bb.edn", "shadow-cljs.edn"];
 
 /// The line of a project's own check, which passes where four-loops is not installed.
 const CHECK: &str = "if command -v four-loops >/dev/null; then four-loops check; else echo \"four-loops is not \
@@ -65,6 +65,10 @@ const PYTHON_KEEPS: &str = "
     tempfile termios textwrap this threading time timeit tkinter token tokenize tomllib trace traceback tracemalloc
     tty turtle turtledemo types typing unicodedata unittest urllib uuid venv warnings wave weakref webbrowser winreg
     winsound wsgiref xml xmlrpc zipapp zipfile zipimport zlib zoneinfo";
+
+/// The names below which no project puts its namespaces: the JVM allows no class in `java`, and the two others are
+/// those of Clojure itself.
+const CLOJURE_KEEPS: &str = "java clojure cljs";
 
 /// What became of a file.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -156,12 +160,13 @@ pub fn init(language: Language) -> Result<u8, Stop> {
 }
 
 /// The folder of the concepts of a project that four-loops does not know yet, and what is to be said of the choice:
-/// in Rust, `src/`; in Python, the one package there; `src/` too where it cannot be told which folder holds the code.
+/// in Rust, `src/`; in Python, the one package there; in Clojure, the first folder there that holds more than one name;
+/// `src/` too where it cannot be told which folder holds the code.
 fn concepts(language: Language, verb: &str, new: bool, package: &str, files: &[String]) -> (String, String) {
     if new {
         let concepts = match language {
             Language::Rust => "src".to_owned(),
-            Language::Python => format!("src/{package}"),
+            Language::Python | Language::Clojure => format!("src/{package}"),
         };
         return (concepts, String::new());
     }
@@ -193,10 +198,25 @@ fn concepts(language: Language, verb: &str, new: bool, package: &str, files: &[S
             let [package] = packages[..] else { return untold(if src { "src/groceries" } else { "groceries" }) };
             chosen(format!("src/{package}"))
         }
+        Language::Clojure => {
+            let sources = files.iter().map(Path::new).filter(|file| Language::of(file) == Some(language));
+            let sources: Vec<PathBuf> = sources.map(|file| file.with_extension("")).collect();
+            // The one name that a folder holds, when it is that of a folder, whether or not a file bears it too.
+            let only = |folder: &PathBuf| {
+                let within = sources.iter().filter_map(|source| source.strip_prefix(folder).ok());
+                let names: BTreeSet<_> = within.clone().filter_map(|source| source.iter().next()).collect();
+                let deep = within.clone().any(|source| source.iter().nth(1).is_some());
+                names.first().filter(|_| names.len() == 1 && deep).map(|name| folder.join(name))
+            };
+            match std::iter::successors(only(&"src".into()), only).last() {
+                Some(folder) => chosen(path::relative(Path::new(""), &folder)),
+                None => untold("src/groceries"),
+            }
+        }
     }
 }
 
-/// A name that cargo and Python take, made of a folder's: its ASCII letters and digits in lower case, with this
+/// A name that cargo, Python and Clojure take, made of a folder's: its ASCII letters and digits in lower case, with this
 /// between them where it holds anything else, and `project` before what is no name or is the language's own.
 fn named(language: Language, folder: &str, between: &str) -> String {
     let folder = folder.to_lowercase();
@@ -205,6 +225,7 @@ fn named(language: Language, folder: &str, between: &str) -> String {
     let kept = match language {
         Language::Rust => RUST_KEEPS,
         Language::Python => PYTHON_KEEPS,
+        Language::Clojure => CLOJURE_KEEPS,
     };
     // As the code would name it, whatever stands between the words.
     let code = words.join("_");
@@ -423,7 +444,7 @@ mod tests {
             ("(Été) -- photos_", "t-photos", "t_photos"),
             ("照片", "project", "project"),
         ] {
-            for language in [Language::Rust, Language::Python] {
+            for language in [Language::Rust, Language::Python, Language::Clojure] {
                 let given = (named(language, folder, "-"), named(language, folder, "_"));
                 assert_eq!(given, (name.into(), package.into()), "{folder}");
             }
@@ -432,7 +453,7 @@ mod tests {
 
     #[test]
     fn a_name_that_the_language_keeps_is_that_of_no_project() {
-        let (rust, python) = (Language::Rust, Language::Python);
+        let (rust, python, clojure) = (Language::Rust, Language::Python, Language::Clojure);
         for (language, folder, name, package) in [
             (rust, "test", "project-test", "project_test"),
             (rust, "Core", "project-core", "project_core"),
@@ -441,13 +462,34 @@ mod tests {
             (python, "async", "project-async", "project_async"),
             (python, "calendar", "project-calendar", "project_calendar"),
             (python, "py-compile", "project-py-compile", "project_py_compile"),
+            (clojure, "Java", "project-java", "project_java"),
+            (clojure, "cljs", "project-cljs", "project_cljs"),
             // Each language keeps its own names alone, and only whole.
+            (clojure, "test", "test", "test"),
             (rust, "calendar", "calendar", "calendar"),
             (python, "core", "core", "core"),
             (rust, "test photos", "test-photos", "test_photos"),
         ] {
             let given = (named(language, folder, "-"), named(language, folder, "_"));
             assert_eq!(given, (name.into(), package.into()), "{folder}");
+        }
+    }
+
+    /// The first folder below `src/` that holds more than one name, whether or not a file bears a folder's name beside it.
+    #[test]
+    fn the_folder_of_a_project_in_clojure_is_told_by_its_sources() {
+        for (files, folder) in [
+            (vec!["src/groceries/order.clj", "src/groceries/basket/core.clj"], Some("src/groceries")),
+            (vec!["src/com/groceries/main.clj"], Some("src/com/groceries")),
+            (vec!["src/com/groceries.clj", "src/com/groceries/order.clj"], Some("src/com/groceries")),
+            (vec!["src/groceries/a.clj", "src/other/b.cljs"], None),
+            (vec!["src/groceries.clj"], None),
+            (vec!["groceries/order.clj", "src/order/page.py"], None),
+        ] {
+            let files: Vec<String> = files.into_iter().map(str::to_owned).collect();
+            let (concepts, told) = concepts(Language::Clojure, "clojure", false, "unused", &files);
+            assert_eq!(concepts, folder.unwrap_or("src"), "{files:?}");
+            assert_eq!(told.contains("it cannot be told which folder holds the code"), folder.is_none(), "{told}");
         }
     }
 }

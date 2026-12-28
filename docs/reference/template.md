@@ -10,8 +10,8 @@ four-loops' own, under the EUPL v1.2.
 
 ## A new project, or one that has code
 
-A project is new when it has no `four-loops.toml` and git sees no source in it, in Rust or in Python, and none of the
-manifests `Cargo.toml`, `pyproject.toml` and `setup.py`. A folder that holds a README, a licence or a `.git` alone is new.
+A project is new when it has no `four-loops.toml` and git sees no source in it, in Rust, in Python or in Clojure, and none of the
+manifests `Cargo.toml`, `pyproject.toml`, `setup.py`, `deps.edn`, `bb.edn` and `shadow-cljs.edn`. A folder that holds a README, a licence or a `.git` alone is new.
 
 - A new project gets a project that builds and whose tests pass, with one example concept, *Order*. Below a workspace of
   cargo, it builds once [the workspace lists it](#what-it-prints).

@@ -68,7 +68,8 @@ pub fn edited(file: &Path, before: &str, given: &Event) -> Option<String> {
     // A proposal is not the owner's word yet.
     let items: Vec<Item> = items(&project).into_iter().filter(|item| item.proposed.is_none()).collect();
     // Python loads the file beside a folder only while that is no package.
-    let package = Some(place.with_extension("").join(language.inside())).filter(|package| root.join(package).exists());
+    let package = language.inside().map(|inside| place.with_extension("").join(inside));
+    let package = package.filter(|package| root.join(package).exists());
     // Without walls, no folder is where a name of the code belongs, and nothing is said of it.
     let walls = project.walls_with(package.into_iter().chain([place.to_owned()]))?;
     let syncs = &project.settings.walls.as_ref()?.syncs;

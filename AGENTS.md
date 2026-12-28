@@ -169,7 +169,8 @@ src/question/        Question: a case with its two endings, the recommendation h
 src/page/            Page: a line for each item, the page put in `AGENTS.md` or found out of step there,
                      the file of an item's folder
 src/wall/            Wall: where a file lies, whether it may import another, the crossings
-src/wall/rust.rs     the imports of a source in Rust; `python.rs`, of one in Python
+src/wall/rust.rs     the imports of a source in Rust; `python.rs`, of one in Python; `clojure.rs`, of one in Clojure,
+                     and which file declares each namespace
 src/wall/configuration.rs
                      the walls written for import-linter
 src/advice/          Advice: what an item says of a word, asked or held by a name that an edit adds, the
@@ -200,7 +201,8 @@ src/shared/          values without meaning: days, digests, paths, lines typed, 
                      found and written, the words of names, the syntax trees of sources and the names
                      at their top level, where git keeps a repository
 src/shared/source/rust.rs
-                     the names of a source in Rust; `python.rs`, of one in Python
+                     the names of a source in Rust; `python.rs`, of one in Python; `clojure.rs`, of one in Clojure,
+                     and the forms that it holds
 template/            what `four-loops init` gives a project, embedded in the binary by `build.rs` and
                      `src/syncs/template.rs`: `common/` to each; `new/`, and `rust/` or `python/`, to
                      one without sources. A name ends in `.tmpl`, and `dot-` begins one that begins

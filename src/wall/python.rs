@@ -104,11 +104,16 @@ impl Reader<'_> {
     }
 
     /// What Python loads for a module, given by its path without an ending: a package's `__init__.py`, a
-    /// file, or a folder of sources without an `__init__.py`.
+    /// file, or a folder without an `__init__.py` that holds sources in Python, or in Rust, of which a module is
+    /// compiled.
     fn source(&self, module: &Path) -> Option<PathBuf> {
         let files = [module.join("__init__.py"), module.with_extension("py")];
         let below = |folder: &Path| {
-            self.sources.range(folder.to_owned()..).next().is_some_and(|source| source.starts_with(folder))
+            let mut within = self.sources.range(folder.to_owned()..).take_while(|source| source.starts_with(folder));
+            within.any(|source| match Language::of(source) {
+                Some(Language::Rust | Language::Python) => true,
+                Some(Language::Clojure) | None => false,
+            })
         };
         files.into_iter().find(|file| self.sources.contains(file)).or(below(module).then(|| module.to_owned()))
     }

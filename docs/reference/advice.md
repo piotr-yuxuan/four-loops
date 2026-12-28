@@ -15,8 +15,8 @@ The examples below are those of a project with the concept *Order*, whose entry 
 
 ## Which names are read
 
-The names are those at the top level of the project's sources in Rust (`.rs`) and in Python (`.py`): at the
-root of a file or, in Rust, of a module written inside it with its body.
+The names are those at the top level of the project's sources in Rust (`.rs`), in Python (`.py`) and in Clojure (`.clj`, `.cljc`, `.cljs`
+and `.bb`): at the root of a file or, in Rust, of a module written inside it with its body.
 
 Which sources are read depends on who asks:
 
@@ -31,20 +31,24 @@ Which sources are read depends on who asks:
 |---|---|---|
 | Rust | `struct`, `enum`, `union`, `trait`, `type` | `fn`, `mod` with a body |
 | Python | `class`, `type X = ...`, `X: TypeAlias = ...`, and `X = ...` from `NewType`, `TypedDict`, `NamedTuple`, `namedtuple` or `Enum` | `def` |
+| Clojure | `defrecord`, `deftype`, `defprotocol`, `defschema`, and a `def` whose name begins with a capital, holds a small letter and has nothing but letters and digits, `OrderLine` | `defn`, `defn-`, `defmacro`, `defmulti` |
 
 - In Python, a name under a decorator, an `if` or a `try` at the root of the file counts too.
+- In Clojure, a name under a reader conditional or in a `do`, a `let`, a `when` or a `with-test` at the root of the file counts too.
+  A form counts whatever namespace it is written with: `s/defn` is `defn`.
 - A file has a name as well: its own, without the extension; for `mod.rs` and `__init__.py`, that of
   their folder; for `main.rs` and `lib.rs`, none. A `mod` without a body is left to the file that it
   names.
 - Names inside items are not read: the members of an `impl`, a trait or a class, and what a function
-  declares. Nor are constants, statics, macros and Python's other assignments.
+  declares. Nor are constants, statics, the macros of Rust, Python's other assignments, and in Clojure the other `def`, `defonce`,
+  `defmethod`, the methods of a protocol, `(s/def ::order ...)` and what a macro of a library defines, such as `defroutes`.
 - Tests are left out: in Rust, an item under `#[cfg(test)]`, `#[test]` or an attribute of the same kind;
-  in either language, a file named `tests.rs`, `test_*.py`, `*_test.py` or `conftest.py`, and every file
-  in a folder `tests/`.
+  a file named `tests.rs`, `test_*.py`, `*_test.py` or `conftest.py`; in Clojure, a `deftest`, a file whose name ends in `_test`
+  before its extension, and every file in a folder `test/`; in any language, every file in a folder `tests/`.
 
 ## When a name holds a word
 
-A name is split into words where its case changes, at its underscores and around its digits:
+A name is split into words where its case changes, at its underscores and hyphens and around its digits:
 `TransactionManager`, `transaction_manager` and `TRANSACTION_MANAGER` hold *transaction* and *manager*.
 
 - **It holds a word** when that word is one of its own, whatever the case, and each of the two may be in the singular or in the plural.
@@ -287,7 +291,8 @@ remark on `TransactionManager` above, which quotes it, the concept is only named
 `TransactionManager` is a new type; the concepts nearest to it: *Order* (src/order/). Say in your answer, in one line, whether it is one of them, a kind of one, a part of one, or none.
 ```
 
-The words of the type are those of its name and of its fields, or its variants. Those of an entry are in its name,
+The words of the type are those of its name and of its fields, or its variants; for a `def` of Clojure, the keys of the first
+`[:map ...]` in it. Those of an entry are in its name,
 its words to use and to avoid, its state and its actions. A word that three entries or more hold counts for
 nothing. An entry is shown when it shares two words or more, three entries at most, the nearest first. The
 concept in whose folder the file lies is not shown. An edit that adds many types gets this line for the

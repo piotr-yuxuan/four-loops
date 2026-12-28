@@ -62,6 +62,29 @@ fn an_edit_that_adds_a_type_is_told_what_its_words_mean() {
     assert_eq!(given, example().replace(SESSION, &rust));
 }
 
+/// Its file beside a concept's folder lies in that folder, for the hook as for `ask`.
+#[test]
+fn an_edit_in_clojure_is_told_as_any_other() {
+    let project = project();
+    let record = "(ns basket.checkout)\n(defrecord TransactionManager [ended status errors])\n";
+    let file = SESSION.replace(".py", ".clj");
+    assert_eq!(written(&project, &file, record), Some(example().replace(SESSION, &file)));
+    let payment = "(defrecord CheckoutPayment [at])\n(defn payment [order] order)\n";
+    for file in ["src/order.clj", "src/order/ending.cljc", "src/syncs.clj", "src/basket/checkout_test.clj"] {
+        assert_eq!(written(&project, file, payment), None, "{file}");
+    }
+    assert!(written(&project, "src/basket/order.clj", payment).is_some());
+    let asked = project.ok(&["ask", "payment"]);
+    for line in [
+        "src/order.clj:1: CheckoutPayment (record, in Order)",
+        "src/order.clj:2: payment (function, in Order)",
+        "src/basket/order.clj:1: CheckoutPayment (record, in Basket)",
+    ] {
+        assert!(asked.contains(line), "{line} in {asked}");
+    }
+    assert!(!asked.contains("checkout_test.clj"), "{asked}");
+}
+
 #[test]
 fn a_file_that_an_edit_creates_is_told_its_own_name() {
     let project = project();
@@ -118,7 +141,7 @@ fn a_file_that_stands_for_a_declared_folder_is_told_nothing_of_its_name() {
     project.concept("status", &common::entry("Status"), None);
     // Each is a word of *Order*, or one that it avoids.
     for folder in ["src/order/payment", "src/status", "src/purchase", "src/transaction"] {
-        for file in [".rs", "/mod.rs", ".py", "/__init__.py"].map(|end| format!("{folder}{end}")) {
+        for file in [".rs", "/mod.rs", ".py", "/__init__.py", ".clj"].map(|end| format!("{folder}{end}")) {
             assert_eq!(written(&project, &file, ""), None, "{file}");
         }
     }

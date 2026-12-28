@@ -83,6 +83,7 @@ book:
     - docs/decisions/0002-behaviour-in-a-second-alloy-file.md
     - docs/decisions/0003-claim-across-concepts-beside-the-code.md
     - docs/decisions/0004-take-in-a-language-by-exhaustive-matches.md
+    - docs/decisions/0005-follow-a-dotted-name-by-what-files-declare.md
 
 filters: [filter.lua]
 syntax-definitions: [alloy.xml]
