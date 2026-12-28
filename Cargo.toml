@@ -7,7 +7,7 @@ rust-version = "1.99"
 description = "Gives coding agents a project's own words, finds the code that strays, and leaves each meaning to its owner"
 license = "EUPL-1.2"
 repository = "https://github.com/piotr-yuxuan/four-loops"
-documentation = "https://github.com/piotr-yuxuan/four-loops/blob/main/docs/index.md"
+documentation = "https://github.com/piotr-yuxuan/four-loops/blob/main/README.md"
 keywords = ["agents", "claude-code", "concepts", "architecture", "alloy"]
 categories = ["command-line-utilities", "development-tools"]
 # What the crate holds: the sources, and what they embed. Whatever else lies here stays here, as a version on crates.io

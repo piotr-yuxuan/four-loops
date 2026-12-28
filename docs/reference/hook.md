@@ -3,24 +3,10 @@
 The hook is the command `four-loops hook claude`, by which four-loops answers Claude Code as an agent works. For each event it reads one
 JSON object on standard input, and gives [one on standard output](#the-answer) or nothing.
 
-```mermaid
-sequenceDiagram
-  participant Claude as Claude Code
-  participant Hook as The hook
-  actor Owner as The owner
-  Claude->>Hook: PreToolUse: an edit or a shell command
-  Hook-->>Claude: refused if it is the owner's to do
-  Claude->>Hook: PostToolUse: the edit is made
-  Hook-->>Claude: what the words of a new name mean here
-  Claude->>Hook: PreToolUse: a dialog on a question
-  Hook->>Owner: the case and its two endings
-  Owner-->>Hook: PostToolUse: what they pick
-  Hook-->>Claude: the answer is kept
-  Claude->>Hook: SubagentStart: Explore or Plan
-  Hook-->>Claude: the page of concepts
-  Claude->>Hook: Stop, SubagentStop: the turn ends
-  Hook-->>Claude: asked once about each name that stands
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/the-hook-dark.svg">
+  <img alt="Claude Code tells the hook of an edit or a shell command, which is refused if it is the owner's to do; of an edit that is made, and hears what the words of a new name mean here; of a dialog on a question, in which the hook shows the owner the case and its two endings; of what the owner picks, and the answer is kept; of the subagents Explore and Plan as they start, which get the page of concepts; and of the end of a turn, when the agent is asked once about each name that stands." src="../diagrams/the-hook-light.svg">
+</picture>
 
 ## The events
 

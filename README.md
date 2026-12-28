@@ -1,5 +1,7 @@
 # `four-loops`
 
+**English** · [Français](README.fr.md) · [繁體中文](README.zh-TW.md) · [简体中文](README.zh-CN.md)
+
 ![Naming is hard: do it once, not five times a day. A rubber duck, labelled Duck, surfs a wave of paper on which it has fifteen other names.](docs/social-media-preview.png)
 
 **Slop begins when meaning gets diluted.** An agent guesses what you mean, and writes a weaker copy of an idea that your project had already. The tests pass, and you merge it. A few weeks later your words no longer mean quite what they did, and you no longer know your own program.

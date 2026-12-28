@@ -3,8 +3,9 @@
   The social media preview of four-loops, 1280 by 640 px, on a transparent ground, so that its words are of two colors
   that read on white and on black.  From the repository's root, make the PNG with
   chromium --headless --screenshot=docs/social-media-preview.png --window-size=1280,640 --hide-scrollbars
-  --force-device-scale-factor=1 --default-background-color=00000000 docs/social-media-preview.html
-  Install Geist first, such as nixpkgs' geist-font.  The picture, social-media-preview-duck.webp, is a generated image
+  --force-device-scale-factor=1 --default-background-color=00000000 "file://$PWD/docs/social-media-preview.html"
+  For a translation, the address ends in its language, such as .html#fr, and the PNG is docs/<language>/social-media-preview.png.
+  Install Geist first, such as nixpkgs' geist-font, and Noto Sans CJK for Chinese.  The picture, social-media-preview-duck.webp, is a generated image
   without text.
 -->
 <html lang="en">
@@ -18,13 +19,13 @@
 <svg width="1280" height="640" viewBox="0 0 1280 640" xmlns="http://www.w3.org/2000/svg"
      role="img" aria-label="four-loops. Naming is hard: do it once, not five times a day. A rubber duck, labelled Duck, surfs a wave of paper on which it is named Volatile, Bird, Quack, DuckImpl, DuckV2, BirdDTO and AnasPlatyrhynchos.">
   <image href="social-media-preview-duck.webp" width="1280" height="640"/>
-  <text x="64" y="120" font-family="Geist Mono" font-size="74" font-weight="700" fill="#e25300" letter-spacing="-4">four-loops</text>
+  <text x="42" y="120" font-family="Geist Mono" font-size="74" font-weight="700" fill="#e25300" letter-spacing="-4">four-loops</text>
   <g font-family="Geist" fill="#0a8479">
-    <g font-weight="700" font-size="102" letter-spacing="-5" transform="translate(60 248)">
+    <g font-weight="700" font-size="102" letter-spacing="-5" transform="translate(38 248)">
       <text>Naming</text>
       <text y="103">is hard</text>
     </g>
-    <g font-weight="700" font-size="34" letter-spacing="-1" transform="translate(66 416)">
+    <g font-weight="700" font-size="34" letter-spacing="-1" transform="translate(44 416)" id="advice">
       <text>Do it once,</text>
       <text y="42">not five times a day.</text>
     </g>
@@ -66,7 +67,37 @@
   </svg>
   <g transform="translate(890 328) rotate(-12)">
     <rect x="-108" y="-47" width="216" height="94" rx="9" fill="#fff9ed"/>
-    <text y="26" text-anchor="middle" font-family="Geist Mono" font-weight="700" font-size="77" letter-spacing="-5" fill="#052861">Duck</text>
+    <text y="26" text-anchor="middle" font-family="Geist Mono" font-weight="700" font-size="77" letter-spacing="-5" fill="#052861" id="duck">Duck</text>
   </g>
 </svg>
+<script>
+  // A text that a language does not name keeps its English.
+  const words = {
+    fr: { Naming: "Nommer", "is hard": "est ardu",
+      Duck: "Canard", Bird: "Oiseau", Quack: "Coin", Peep: "Piou", DuckImpl: "CanardImpl", IDuck: "ICanard", DbDuck: "BdCanard",
+      DuckV2: "CanardV2", RawDuck: "CanardCru", BirdDTO: "OiseauDTO", NewDuck: "NvCanard", DuckDataV2: "CanardV2Bis", DuckInfo: "CanardInfo" },
+    "zh-CN": { Naming: "命名", "is hard": "甚难", "Do it once,": "一次便好，", "not five times a day.": "何必日行五回。",
+      Duck: "鸭", Volatile: "扁毛", Bird: "鸟", Quack: "嘎嘎", Peep: "唧唧", Anas: "凫", AnasPlatyrhynchos: "绿头鸭", DuckImpl: "鸭实现",
+      IDuck: "鸭接口", DbDuck: "库鸭", DuckV2: "鸭V2", RawDuck: "生鸭", BirdDTO: "鸟DTO", NewDuck: "新鸭", DuckDataV2: "鸭数据V2", DuckInfo: "鸭信息" },
+    "zh-TW": { Naming: "命名", "is hard": "甚難", "Do it once,": "一次便好，", "not five times a day.": "何必日行五回。",
+      Duck: "鴨", Volatile: "扁毛", Bird: "鳥", Quack: "呱呱", Peep: "啾啾", Anas: "鳧", AnasPlatyrhynchos: "綠頭鴨", DuckImpl: "鴨實作",
+      IDuck: "鴨介面", DbDuck: "庫鴨", DuckV2: "鴨V2", RawDuck: "生鴨", BirdDTO: "鳥DTO", NewDuck: "新鴨", DuckDataV2: "鴨資料V2", DuckInfo: "鴨資訊" },
+  };
+  const language = location.hash.slice(1);
+  if (language) {
+    document.documentElement.lang = language;
+    for (const text of document.querySelectorAll("text:not(:has(textPath)), textPath"))
+      text.textContent = words[language][text.textContent] ?? text.textContent;
+    if (language === "fr") {
+      document.getElementById("duck").setAttribute("font-size", 52);
+      const advice = document.getElementById("advice");
+      advice.setAttribute("font-size", 30);
+      advice.innerHTML = '<text y="-8">Faites-le une fois</text><text y="30">pour toutes,</text><text y="68">non cinq fois par jour.</text>';
+    } else {
+      for (const text of document.querySelectorAll("[font-family]"))
+        text.setAttribute("font-family", `${text.getAttribute("font-family")}, Noto Sans CJK ${language === "zh-TW" ? "TC" : "SC"}`);
+      for (const text of document.querySelectorAll("g[letter-spacing], g [letter-spacing]")) text.setAttribute("letter-spacing", 0);
+    }
+  }
+</script>
 </html>

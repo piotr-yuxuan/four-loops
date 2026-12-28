@@ -3,25 +3,10 @@
 An acceptance is the owner's `yes`, typed at a terminal, to the text of a concept that is shown to them: [its entry](entry.md) and
 [its claims](claims.md). four-loops keeps what they accepted, and any change since then awaits them, without failing the check.
 
-```mermaid
-stateDiagram-v2
-  state "only proposed" as New
-  state "never accepted" as Never
-  state "accepted" as Accepted
-  state "has a proposal" as Proposal
-  state "changed since" as Changed
-  state "is gone" as Gone
-  [*] --> New: CONCEPT.proposed.md<br/>is written
-  [*] --> Never: CONCEPT.md is written
-  New --> Accepted: yes
-  Never --> Accepted: yes
-  Accepted --> Proposal: somebody proposes
-  Proposal --> Accepted: yes, or no where the<br/>files stand as accepted
-  Accepted --> Changed: a file is edited in place
-  Changed --> Accepted: yes
-  Accepted --> Gone: the entry is removed
-  Gone --> [*]: yes
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/states-of-an-entry-dark.svg">
+  <img alt="Where CONCEPT.proposed.md alone is written, a concept is only proposed; where CONCEPT.md is written, it is never accepted. A yes makes either accepted. Then somebody proposes, and it has a proposal, until yes, or no where the files stand as accepted; or a file is edited in place, and it is changed since, until yes; or the entry is removed, and it is gone, which a yes closes." src="../diagrams/states-of-an-entry-light.svg">
+</picture>
 
 - **Every state but *accepted* awaits the owner**, and [`check` has a line for each](#how-a-concept-stands).
 - **Anyone may propose; only the owner accepts** ([why](../why/why-only-you-accept.md)).

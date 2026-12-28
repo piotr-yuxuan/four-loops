@@ -1,4 +1,0 @@
-# What Quarto writes: the rendered book, and its own notes beside the chapters.
-/_book/
-/.quarto/
-**/*.quarto_ipynb
