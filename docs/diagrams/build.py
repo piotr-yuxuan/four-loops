@@ -1,15 +1,19 @@
 # SPDX-License-Identifier: EUPL-1.2
 """The diagrams of the documentation, each in a light and a dark version, from one source.
 
-    python3 docs/diagrams/build.py            writes <name>-light.svg and <name>-dark.svg for each src/<name>.svg
+    python3 docs/diagrams/build.py            writes <name>-light.svg and <name>-dark.svg for each src/<name>.svg, here in English
+                                              and in docs/<language>/diagrams/ for each words/<language>.toml
     python3 docs/diagrams/build.py --check    writes nothing, and fails where one of them is out of step
 
 A source is an SVG without colors of its own: `{ink}` stands for a color of `colors.toml`, whose palette is that of the
 social media preview, and its classes are those of STYLE. The line `<!-- style -->` gives way to them, with the fonts, which
-an image cannot load from elsewhere.
+an image cannot load from elsewhere. They hold the letters of English and French; Chinese takes the reader's own.
+
+A text of the source that words/<language>.toml does not translate stays in English, and is named.
 """
 
 import base64
+import itertools
 import re
 import sys
 import tomllib
@@ -50,8 +54,28 @@ def arrow(name, color):
     )
 
 
-def drawn(source, colors):
-    """The source with its style, its fonts and these colors; a name that is no color is an error."""
+CHINESE = {
+    "zh-CN": "'PingFang SC', 'Noto Sans CJK SC', 'Microsoft YaHei', ",
+    "zh-TW": "'PingFang TC', 'Noto Sans CJK TC', 'Microsoft JhengHei', ",
+}
+
+
+def translated(source, words, language):
+    """The source with its texts in this language, and those that `words` lacks, but for names of code and numbers."""
+    lacking = []
+
+    def text(found):
+        opening, english, closing = found.groups()
+        if english not in words and 'class="code' not in opening and re.search("[a-z]", english, re.I):
+            lacking.append(english)
+        return opening + words.get(english, english) + closing
+
+    source = re.sub(r"(<(?:title|desc|text)\b[^>]*>)([^<]*)(<)", text, source)
+    return source.replace("<svg ", f'<svg lang="{language}" ', 1), lacking
+
+
+def drawn(source, colors, fallback=""):
+    """The source with its style, its fonts, `fallback` after them, and these colors; a name that is no color is an error."""
     faces = "".join(
         f"@font-face{{font-family:'{family}';font-weight:{weight};src:url(data:font/woff2;base64,"
         f"{base64.b64encode((HERE / 'fonts' / f'{file}.woff2').read_bytes()).decode()})}}\n"
@@ -61,26 +85,35 @@ def drawn(source, colors):
     if source.count("<!-- style -->") != 1:
         raise ValueError("it has no single line `<!-- style -->`")
     styled = source.replace("<!-- style -->", f"<defs>{arrows}</defs>\n<style>{STYLE}</style>")
+    styled = styled.replace("Geist, ", f"Geist, {fallback}").replace("'Geist Mono', ", f"'Geist Mono', {fallback}")
     colored = re.sub(r"\{(\w+)\}", lambda name: colors[name[1]], styled)
     return colored.replace("<style>", f"<style>\n{faces}", 1)
 
 
 def main():
     palettes = tomllib.loads((HERE / "colors.toml").read_text())
+    languages = {file.stem: tomllib.loads(file.read_text()) for file in sorted((HERE / "words").glob("*.toml"))}
     stale = []
-    for source in sorted((HERE / "src").glob("*.svg")):
+    for source, language in itertools.product(sorted((HERE / "src").glob("*.svg")), ["en", *languages]):
+        content, folder = source.read_text(), HERE
+        if language != "en":
+            content, lacking = translated(content, languages[language].get(source.stem, {}), language)
+            folder = HERE.parent / language / "diagrams"
+            for text in lacking:
+                print(f"words/{language}.toml: {source.stem}: in English still: {text}", file=sys.stderr)
         for theme, colors in palettes.items():
-            target = HERE / f"{source.stem}-{theme}.svg"
+            target = folder / f"{source.stem}-{theme}.svg"
             try:
-                text = drawn(source.read_text(), colors)
+                text = drawn(content, colors, CHINESE.get(language, ""))
             except (KeyError, ValueError) as wrong:
                 sys.exit(f"{source.relative_to(HERE)}: {wrong}")
             if not target.exists() or target.read_text() != text:
-                stale.append(target.name)
+                stale.append(str(target.relative_to(HERE.parent)))
                 if "--check" not in sys.argv:
+                    folder.mkdir(parents=True, exist_ok=True)
                     target.write_text(text)
     if "--check" in sys.argv and stale:
-        sys.exit(f"out of step with src/, run docs/diagrams/build.py: {', '.join(stale)}")
+        sys.exit(f"out of step with src/ or words/, run docs/diagrams/build.py: {', '.join(stale)}")
     print(f"{'written' if stale else 'in step'}: {', '.join(stale) or 'every diagram'}")
 
 
