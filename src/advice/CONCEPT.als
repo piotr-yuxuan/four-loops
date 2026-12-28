@@ -4,8 +4,11 @@
 sig Word {}
 -- What owns or avoids words: in four-loops, a concept.
 sig Item { words: set Word }
--- A top-level name, by the words that it holds.
-sig Name { holds: set Word }
+-- What a name is given to.
+abstract sig Kind {}
+one sig Type, Module, File, Function extends Kind {}
+-- A top-level name, by its kind and the words that it holds.
+sig Name { kind: Kind, holds: set Word }
 
 -- One moment of a turn: the names that the agent has added in it; the remarks, each on a name and the item whose
 -- word it holds; the names of which the agent has said why they stay.
@@ -17,21 +20,23 @@ sig State {
 
 -- The items whose words a name holds.
 fun met[n: Name]: set Item { words.(n.holds) }
--- What is true at every moment: each name added has its remarks, and there is no other.
-pred sound[s: State] { s.remarks = { n: s.added, i: met[n] } }
+-- The items of which the agent is told for a name: none for a function's.
+fun told[n: Name]: set Item { n.kind = Function implies none else met[n] }
+-- What is true at every moment: each type, module and file added has its remarks, and there is no other.
+pred sound[s: State] { s.remarks = { n: s.added & kind.(Type + Module + File), i: met[n] } }
 -- follow up: the names that the agent is asked to mend or to explain, at the end of its turn.
 fun asked[s: State]: set Name { s.remarks.Item - s.explained }
 
--- advise: the agent has added a name, and is told what its words mean here.
+-- advise: the agent has added a name, and is told what its words mean here, unless it is a function's.
 pred add[pre, post: State, n: Name] {
   post.added = pre.added + n
-  post.remarks = pre.remarks + n -> met[n]
+  post.remarks = pre.remarks + n -> told[n]
   post.explained = pre.explained
 }
 -- The agent mends a name: another takes its place, which is a name added like any other.
 pred mend[pre, post: State, n, m: Name] {
   post.added = pre.added - n + m
-  post.remarks = pre.remarks - n -> Item + m -> met[m]
+  post.remarks = pre.remarks - n -> Item + m -> told[m]
   post.explained = pre.explained - n
 }
 -- The agent says why a name stays.
@@ -47,7 +52,8 @@ pred step[pre, post: State] {
   (some n: Name | explain[pre, post, n])
 }
 
--- "after it adds a top-level name holding a word that a concept owns or avoids, it is told"
+-- "after it adds a type, a module or a file whose name holds a word that a concept owns or avoids, it is told"
+-- The name of a function is added like any other, and gets no remark.
 assert ItIsTold {
   all pre, post: State | sound[pre] and step[pre, post] implies sound[post]
 }

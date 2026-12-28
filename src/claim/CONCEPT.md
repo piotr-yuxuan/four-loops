@@ -8,7 +8,9 @@ Find where a definition is at odds with itself before code is built on it.
 
 After the owner states a sentence of an entry as a claim in the concept's `.als`, the solver tries to
 break it, up to a scope; a claim that breaks yields a counterexample, which is then asked as a question; a
-claim is kept, whether it holds or breaks, until its sentence changes.
+claim is kept, whether it holds or breaks, until its sentence changes. A sentence that one concept cannot
+keep alone is claimed in the folder of the synchronizations, in one file that opens the claims of those
+that keep it; when such a claim breaks, the code that joins them is looked at first.
 
 ## State
 

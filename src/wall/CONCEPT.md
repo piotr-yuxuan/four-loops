@@ -19,7 +19,7 @@ value in the shared folder; a value with a meaning stays where it is, and a sync
 
 - declare a folder.
 - verify.
-- write the walls' configuration: an ast-grep rule for Rust, an import-linter contract for Python.
+- write the walls' configuration: an import-linter contract for Python.
 
 ## Words to use
 
