@@ -26,15 +26,15 @@ Outside git there is no journal, and nothing is recorded.
 Each event is one line, a JSON object:
 
 ```json
-{"at":"2026-12-22T14:03:11Z","what":"remark given","session":"5f0c","root":"/home/me/pictures","file":"src/importing/session.py","line":12,"name":"ImportResult","word":"result","concept":"Run","said":"`ImportResult` (src/importing/session.py): *Run* avoids *result* and says *outcome*: how a run ended (src/run/). Keep the name only if it means something else here."}
-{"at":"2026-12-22T14:09:40Z","what":"remark asked","session":"5f0c","root":"/home/me/pictures","file":"src/importing/session.py","line":12,"name":"ImportResult","word":"result","concept":"Run"}
-{"at":"2026-12-22T14:10:02Z","what":"remark kept","session":"5f0c","root":"/home/me/pictures","file":"src/importing/session.py","line":12,"name":"ImportResult","word":"result","concept":"Run","said":"The server calls it so."}
-{"at":"2026-12-22T15:20:00Z","what":"claim broken","root":"/home/me/pictures","name":"EndsOnce","concept":"Run","said":"A run ends at noon, and again at one."}
-{"at":"2026-12-22T15:24:30Z","what":"question asked","root":"/home/me/pictures","name":"run-ends-once","concept":"Run","said":"claim EndsOnce"}
-{"at":"2026-12-23T08:02:19Z","what":"question answered","choice":"1","recommended":true,"claim":"EndsOnce","root":"/home/me/pictures","name":"run-ends-once","concept":"Run","said":"I start things again quickly."}
-{"at":"2026-12-23T08:31:07Z","what":"entry accepted","root":"/home/me/pictures","concept":"Run"}
-{"at":"2026-12-23T08:31:44Z","what":"claim holds","root":"/home/me/pictures","name":"EndsOnce","concept":"Run"}
-{"at":"2026-12-23T18:00:05Z","what":"mark","event":1,"mark":"wrong","said":"The word is the server's."}
+{"at":"2026-12-22T14:03:11Z","what":"remark given","session":"5f0c","root":"/home/me/groceries","file":"src/basket/checkout.py","line":12,"name":"TransactionManager","word":"transaction","concept":"Order","said":"`TransactionManager` (src/basket/checkout.py): *Order* avoids *transaction* and says *payment*: settle once what somebody buys and what they paid for it, so that nobody pays twice (src/order/). Keep the name only if it means something else here."}
+{"at":"2026-12-22T14:09:40Z","what":"remark asked","session":"5f0c","root":"/home/me/groceries","file":"src/basket/checkout.py","line":12,"name":"TransactionManager","word":"transaction","concept":"Order"}
+{"at":"2026-12-22T14:10:02Z","what":"remark kept","session":"5f0c","root":"/home/me/groceries","file":"src/basket/checkout.py","line":12,"name":"TransactionManager","word":"transaction","concept":"Order","said":"The bank calls it so."}
+{"at":"2026-12-22T15:20:00Z","what":"claim broken","root":"/home/me/groceries","name":"PaidOnce","concept":"Order","said":"An order is paid at noon, and again at one."}
+{"at":"2026-12-22T15:24:30Z","what":"question asked","root":"/home/me/groceries","name":"order-paid-once","concept":"Order","said":"claim PaidOnce"}
+{"at":"2026-12-23T08:02:19Z","what":"question answered","choice":"1","recommended":true,"claim":"PaidOnce","root":"/home/me/groceries","name":"order-paid-once","concept":"Order","said":"I would have ordered again by then."}
+{"at":"2026-12-23T08:31:07Z","what":"entry accepted","root":"/home/me/groceries","concept":"Order"}
+{"at":"2026-12-23T08:31:44Z","what":"claim holds","root":"/home/me/groceries","name":"PaidOnce","concept":"Order"}
+{"at":"2026-12-23T18:00:05Z","what":"mark","event":1,"mark":"wrong","said":"The word is the bank's."}
 ```
 
 The keys come in this order, and one without a value is left out:
@@ -144,13 +144,13 @@ claims: 1 broken, 1 holding again; since they broke, 1 had the question answered
 questions: 1 asked, 1 answered, 0 withdrawn, 0 open; 1 of 1 took the recommendation, 0 after seeing it
 entries: 1 accepted, 0 declined
 walls: 0 crossed, 0 mended
-1  2026-12-22T14:03:11Z  remark given  ImportResult (result, Run)  src/importing/session.py  wrong: The word is the server's.
-3  2026-12-22T14:10:02Z  remark kept  ImportResult (result, Run)  src/importing/session.py
-4  2026-12-22T15:20:00Z  claim broken  EndsOnce  -
-5  2026-12-22T15:24:30Z  question asked  run-ends-once  -
-6  2026-12-23T08:02:19Z  question answered  run-ends-once  -
-7  2026-12-23T08:31:07Z  entry accepted  Run  -
-8  2026-12-23T08:31:44Z  claim holds  EndsOnce  -
+1  2026-12-22T14:03:11Z  remark given  TransactionManager (transaction, Order)  src/basket/checkout.py  wrong: The word is the bank's.
+3  2026-12-22T14:10:02Z  remark kept  TransactionManager (transaction, Order)  src/basket/checkout.py
+4  2026-12-22T15:20:00Z  claim broken  PaidOnce  -
+5  2026-12-22T15:24:30Z  question asked  order-paid-once  -
+6  2026-12-23T08:02:19Z  question answered  order-paid-once  -
+7  2026-12-23T08:31:07Z  entry accepted  Order  -
+8  2026-12-23T08:31:44Z  claim holds  PaidOnce  -
 ```
 
 - **The first line** gives the day of the first event and the number of events, marks left out. When some lines do not
@@ -182,7 +182,7 @@ and does not end it.
 Two things the counts cannot tell apart:
 
 - **Two projects of one repository**, each with its own `four-loops.toml`, are counted together. A claim, an import or a question
-  that has the same names in both counts as one: a break of `EndsOnce`, of a concept *Run*, in the one and then in the other is one
+  that has the same names in both counts as one: a break of `PaidOnce`, of a concept *Order*, in the one and then in the other is one
   break.
 - **A break left in a worktree that is thrown away** is never mended there. When the same claim breaks again, weeks later and
   for another reason, the later break is taken for the first, and adds nothing to the count. So it goes on until the claim is

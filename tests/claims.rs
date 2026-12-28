@@ -814,21 +814,21 @@ fn the_same_claims_in_two_folders_are_reported_each_under_its_own_path() {
     }
 }
 
-/// The entry and the claims of *Run* that the reference gives as its examples, some of the claims' text replaced.
-fn run_with(from: &str, to: &str) -> Project {
+/// The entry and the claims of *Order* that the reference gives as its examples, some of the claims' text replaced.
+fn order_with(from: &str, to: &str) -> Project {
     common::alloy();
     let entry = common::block(include_str!("../docs/reference/entry.md"), "markdown");
     let claims = common::block(include_str!("../docs/reference/claims.md"), "alloy");
     assert!(claims.contains(from), "the example holds {from:?}");
     let project = Project::new();
     project.configure("");
-    project.concept("run", entry, Some(&claims.replacen(from, to, 1)));
+    project.concept("order", entry, Some(&claims.replacen(from, to, 1)));
     project
 }
 
-/// *Run* where a run may end twice, which breaks `EndsOnce` alone.
-fn run_that_ends_twice() -> Project {
-    run_with(" and no pre.outcome[r]", "")
+/// *Order* that may be paid twice, which breaks `PaidOnce` alone.
+fn order_paid_twice() -> Project {
+    order_with(" and no pre.payment[o]", "")
 }
 
 /// The lines of a check on the claims, which ends with this status.
@@ -840,67 +840,66 @@ fn told(project: &Project, status: i32) -> Vec<String> {
 
 #[test]
 fn a_claim_whose_sentence_left_the_entry_is_an_error() {
-    assert_eq!(told(&run_with("", ""), 0), Vec::<String>::new());
-    let project = run_with("\"A run ends once.\"", "\"A run ends only once.\"");
+    assert_eq!(told(&order_with("", ""), 0), Vec::<String>::new());
+    let project = order_with("\"An order is paid once.\"", "\"An order is paid only once.\"");
     assert_eq!(
         told(&project, 1),
-        ["error: claim: src/run/CONCEPT.als:23: EndsOnce states \"A run ends only once.\", which \
-          src/run/CONCEPT.md does not hold: the claims and the entry have drifted apart"]
+        ["error: claim: src/order/CONCEPT.als:23: PaidOnce states \"An order is paid only once.\", which \
+          src/order/CONCEPT.md does not hold: the claims and the entry have drifted apart"]
     );
 }
 
 #[test]
 fn layout_and_marks_do_not_change_a_sentence() {
-    let project = run_with("-- \"A run ends once.\"", "-- \"A run\n--   ends once.\"");
-    let entry = project.read("src/run/CONCEPT.md");
-    project.write("src/run/CONCEPT.md", &entry.replace("A run ends once.", "A *run* ends\n`once`."));
+    let project = order_with("-- \"An order is paid once.\"", "-- \"An order\n--   is paid once.\"");
+    let entry = project.read("src/order/CONCEPT.md");
+    project.write("src/order/CONCEPT.md", &entry.replace("An order is paid once.", "An *order* is paid\n`once`."));
     assert_eq!(told(&project, 0), Vec::<String>::new());
 }
 
 #[test]
 fn a_check_that_quotes_nothing_gets_a_note_and_a_run_none() {
-    let project = run_with("-- \"A run ends once.\"", "-- A run ends once.");
-    let note = "note: claim: src/run/CONCEPT.als:23: EndsOnce quotes no sentence: quote, in the comment above it, \
+    let project = order_with("-- \"An order is paid once.\"", "-- An order is paid once.");
+    let note = "note: claim: src/order/CONCEPT.als:23: PaidOnce quotes no sentence: quote, in the comment above it, \
                 the one that it states";
     assert_eq!(told(&project, 0), [note]);
-    let story = "-- \"After a piece of work is started as a run, and the run ends, whoever asks later is told how it \
-                 ended\"";
-    assert_eq!(told(&run_with(story, ""), 0), Vec::<String>::new());
+    let story = "-- \"After an order is placed and paid for, whoever asks later is told what was paid for it\"";
+    assert_eq!(told(&order_with(story, ""), 0), Vec::<String>::new());
 }
 
 /// The owner chose another sentence, and an agent wrote it in the proposal of the entry alone.
 #[test]
 fn a_sentence_that_only_the_proposal_changes_is_a_note() {
-    let project = run_with("", "");
-    let entry = project.read("src/run/CONCEPT.md").replace("A run ends once.", "A run may end twice.");
-    project.write("src/run/CONCEPT.proposed.md", &entry);
+    let project = order_with("", "");
+    let entry = project.read("src/order/CONCEPT.md").replace("An order is paid once.", "An order may be paid twice.");
+    project.write("src/order/CONCEPT.proposed.md", &entry);
     assert_eq!(
         told(&project, 0),
-        ["note: claim: src/run/CONCEPT.als:23: EndsOnce states \"A run ends once.\", which \
-          src/run/CONCEPT.proposed.md changes: state the new sentence in CONCEPT.proposed.als"]
+        ["note: claim: src/order/CONCEPT.als:23: PaidOnce states \"An order is paid once.\", which \
+          src/order/CONCEPT.proposed.md changes: state the new sentence in CONCEPT.proposed.als"]
     );
 }
 
 #[test]
 fn the_claims_are_checked_as_proposed() {
-    let project = run_with("", "");
-    let claims = project.read("src/run/CONCEPT.als");
-    project.write("src/run/CONCEPT.proposed.als", &claims.replace(" and no pre.outcome[r]", ""));
-    let broken = "error: claim: src/run/CONCEPT.proposed.als:23: EndsOnce breaks: \"A run ends once.\"";
+    let project = order_with("", "");
+    let claims = project.read("src/order/CONCEPT.als");
+    project.write("src/order/CONCEPT.proposed.als", &claims.replace(" and no pre.payment[o]", ""));
+    let broken = "error: claim: src/order/CONCEPT.proposed.als:23: PaidOnce breaks: \"An order is paid once.\"";
     assert_eq!(told(&project, 1)[0], broken);
-    project.write("src/run/CONCEPT.als", &claims.replace(" and no pre.outcome[r]", ""));
-    project.write("src/run/CONCEPT.proposed.als", &claims);
+    project.write("src/order/CONCEPT.als", &claims.replace(" and no pre.payment[o]", ""));
+    project.write("src/order/CONCEPT.proposed.als", &claims);
     assert_eq!(told(&project, 0), Vec::<String>::new());
 }
 
-/// The slip of the reference: its claims, added to those of *Run*, pass.
+/// The slip of the reference: its claims, added to those of *Order*, pass.
 #[test]
 fn what_alloy_warns_of_is_a_note() {
     let page = include_str!("../docs/reference/claims.md");
     let (_, slip) = page.rsplit_once("```alloy\n").unwrap();
     let (slip, _) = slip.split_once("```").unwrap();
-    let project = run_with("", "");
-    project.write("src/run/CONCEPT.als", &format!("{}\n{slip}", project.read("src/run/CONCEPT.als")));
+    let project = order_with("", "");
+    project.write("src/order/CONCEPT.als", &format!("{}\n{slip}", project.read("src/order/CONCEPT.als")));
     for _ in 0..2 {
         let notes: Vec<String> =
             told(&project, 0).into_iter().filter(|line| !line.contains("quotes no sentence")).collect();
@@ -912,11 +911,11 @@ fn what_alloy_warns_of_is_a_note() {
 /// The solver chooses the atoms; the lines are those of the reference all the same.
 #[test]
 fn a_broken_claim_is_told_with_its_case_and_the_command_that_asks_it() {
-    let lines = told(&run_that_ends_twice(), 1);
-    assert_eq!(lines[0], "error: claim: src/run/CONCEPT.als:23: EndsOnce breaks: \"A run ends once.\"");
-    assert!(lines[1].starts_with("  pre = State$") && lines[1].contains(", r = Run$"), "{lines:#?}");
-    assert!(lines[2].starts_with("  State$") && lines[2].contains(": started Run$"), "{lines:#?}");
-    assert_eq!(lines.last().unwrap(), "  four-loops question ask <id> --claim run.EndsOnce");
+    let lines = told(&order_paid_twice(), 1);
+    assert_eq!(lines[0], "error: claim: src/order/CONCEPT.als:23: PaidOnce breaks: \"An order is paid once.\"");
+    assert!(lines[1].starts_with("  pre = State$") && lines[1].contains(", o = Order$"), "{lines:#?}");
+    assert!(lines[2].starts_with("  State$") && lines[2].contains(": placed Order$"), "{lines:#?}");
+    assert_eq!(lines.last().unwrap(), "  four-loops question ask <id> --claim order.PaidOnce");
 }
 
 /// Each claim names one moment, and breaks on another, which no variable names and to which no field leads.
@@ -925,7 +924,7 @@ fn a_case_shows_the_moment_that_breaks_the_claim_though_none_names_it() {
     // The lines of the moments, for a claim on what is done.
     let moments = |opened: &str, claim: &str| {
         let claims = format!(
-            "{opened}sig Run {{}}\nsig State {{ done: set Run }}\nassert Kept {{ {claim} }}\ncheck Kept for 3\n"
+            "{opened}sig Order {{}}\nsig State {{ done: set Order }}\nassert Kept {{ {claim} }}\ncheck Kept for 3\n"
         );
         let lines = told(&project(&claims, ""), 1);
         let (_, run) = lines.iter().find_map(|line| line.strip_prefix("  s = ")?.split_once(", r = ")).unwrap();
@@ -980,7 +979,7 @@ fn what_has_no_case_or_no_name_is_told_so() {
 /// not give is the asker's to tell, in the file that the printed command names.
 #[test]
 fn a_story_that_nothing_satisfies_is_asked_with_the_case_of_its_asker() {
-    let project = run_with("} for 4", "} for 2");
+    let project = order_with("} for 4", "} for 2");
     let lines = told(&project, 1);
     let page = include_str!("../docs/reference/claims.md");
     assert!(page.contains(&format!("```console\n{}\n```", lines.join("\n"))), "the page shows {lines:#?}");
@@ -1004,23 +1003,23 @@ fn a_story_that_nothing_satisfies_is_asked_with_the_case_of_its_asker() {
 
 #[test]
 fn a_counterexample_that_was_expected_and_not_found_is_told_so() {
-    let lines = told(&run_with("check EndsOnce for 4", "check EndsOnce for 4 expect 1"), 1);
+    let lines = told(&order_with("check PaidOnce for 4", "check PaidOnce for 4 expect 1"), 1);
     let page = include_str!("../docs/reference/claims.md");
     assert!(page.contains(&format!("```console\n{}\n```", lines.join("\n"))), "the page shows {lines:#?}");
 }
 
 #[test]
 fn a_broken_claim_is_asked_as_a_question() {
-    let project = run_that_ends_twice();
+    let project = order_paid_twice();
     let case = told(&project, 1);
-    let asked = project.run(&["question", "ask", "run-ends-once", "--claim", "Run.EndsOnce"], "");
+    let asked = project.run(&["question", "ask", "order-paid-once", "--claim", "Order.PaidOnce"], "");
     asked.lines(0);
-    let question: toml::Table = project.read(".four-loops/questions/run-ends-once.toml").parse().unwrap();
-    assert_eq!((question["about"].as_str(), question["from"].as_str()), (Some("Run"), Some("claim EndsOnce")));
+    let question: toml::Table = project.read(".four-loops/questions/order-paid-once.toml").parse().unwrap();
+    assert_eq!((question["about"].as_str(), question["from"].as_str()), (Some("Order"), Some("claim PaidOnce")));
     let told: Vec<&str> = case[1..case.len() - 1].iter().map(|line| line.trim_start()).collect();
     assert_eq!(
         question["case"].as_str().unwrap().split("\n\n").collect::<Vec<_>>(),
-        [vec!["EndsOnce breaks: \"A run ends once.\""], told].concat()
+        [vec!["PaidOnce breaks: \"An order is paid once.\""], told].concat()
     );
     let endings = question["ending"].as_array().unwrap().iter().map(|ending| ending["happens"].as_str().unwrap());
     assert_eq!(
@@ -1091,9 +1090,9 @@ fn a_claim_is_asked_of_the_concept_that_it_breaks_in() {
 /// The case told as a story, with endings of its own, takes the place of what four-loops knows.
 #[test]
 fn the_story_of_the_asker_takes_the_place_of_the_counterexample() {
-    let project = run_that_ends_twice();
+    let project = order_paid_twice();
     let story = "case = \"The laptop wakes at one.\"\n[[ending]]\nhappens = \"Interrupted.\"\n[[ending]]\nhappens = \"Done.\"\n";
-    let ask = |input: &str| project.run(&["question", "ask", "woken", "--claim", "src/run.EndsOnce"], input);
+    let ask = |input: &str| project.run(&["question", "ask", "woken", "--claim", "src/order.PaidOnce"], input);
     let refused = ask(&format!("about = \"Shelf\"\n{story}"));
     assert_eq!(refused.code(), 1, "{}", refused.stdout());
     assert!(refused.stderr().contains("`about`"), "{}", refused.stderr());
@@ -1101,14 +1100,14 @@ fn the_story_of_the_asker_takes_the_place_of_the_counterexample() {
     let question: toml::Table = project.read(".four-loops/questions/woken.toml").parse().unwrap();
     assert_eq!(question["case"].as_str(), Some("The laptop wakes at one."));
     assert_eq!(question["ending"][1]["happens"].as_str(), Some("Done."));
-    assert_eq!(question["from"].as_str(), Some("claim EndsOnce"));
+    assert_eq!(question["from"].as_str(), Some("claim PaidOnce"));
 }
 
 #[test]
 fn a_claim_that_does_not_break_is_not_asked() {
-    let project = run_with("", "");
+    let project = order_with("", "");
     let ask = |claim: &str| project.run(&["question", "ask", "why", "--claim", claim], "");
-    for (claim, status) in [("run.EndsOnce", 1), ("run.EndsTwice", 2), ("walk.EndsOnce", 2), ("EndsOnce", 2)] {
+    for (claim, status) in [("order.PaidOnce", 1), ("order.PaidTwice", 2), ("walk.PaidOnce", 2), ("PaidOnce", 2)] {
         assert_eq!(ask(claim).code(), status, "{claim}: {}", ask(claim).stderr());
     }
     assert!(!project.root().join(".four-loops/questions").exists());
@@ -1165,49 +1164,52 @@ fn a_claim_that_was_not_tried_is_refused_with_the_reason() {
 /// While its question is open, a claim that breaks awaits the owner, who is asked once.
 #[test]
 fn a_broken_claim_fails_until_its_question_is_open() {
-    let project = run_that_ends_twice();
+    let project = order_paid_twice();
     assert_eq!(project.at_terminal(&["accept"], "", &["yes"]).code(), 0);
-    let other = common::QUESTION.replace("two readers", "claim EndsOnce");
+    let other = common::QUESTION.replace("two readers", "claim PaidOnce");
     project.run(&["question", "ask", "of-another-concept"], &other).lines(0);
     told(&project, 1);
     project.run(&["question", "withdraw", "of-another-concept"], "").lines(0);
-    project.run(&["question", "ask", "run-ends-once", "--claim", "run.EndsOnce"], "").lines(0);
-    let broken = "awaiting the owner: claim: src/run/CONCEPT.als:23: EndsOnce breaks: \"A run ends once.\", asked in \
-                  run-ends-once";
+    project.run(&["question", "ask", "order-paid-once", "--claim", "order.PaidOnce"], "").lines(0);
+    let broken = "awaiting the owner: claim: src/order/CONCEPT.als:23: PaidOnce breaks: \"An order is paid once.\", asked in \
+                  order-paid-once";
     assert_eq!(told(&project, 0), [broken]);
     let last = project.check(0).pop().unwrap();
     assert!(
-        last.starts_with("passed; 1 awaits the owner: ") && last.contains("question answer run-ends-once"),
+        last.starts_with("passed; 1 awaits the owner: ") && last.contains("question answer order-paid-once"),
         "{last}"
     );
     // The owner is told that the claim breaks all the same.
-    project.write("src/run/CONCEPT.proposed.md", &project.read("src/run/CONCEPT.md").replace("record", "note"));
+    project.write(
+        "src/order/CONCEPT.proposed.md",
+        &project.read("src/order/CONCEPT.md").replace("What somebody", "All that somebody"),
+    );
     let screen = project.at_terminal(&["accept"], "", &[""]).stdout();
-    let broken = "With the proposal, its sentences may not all hold together (EndsOnce): ";
+    let broken = "With the proposal, its sentences may not all hold together (PaidOnce): ";
     assert!(screen.contains(broken), "{screen}");
 }
 
 /// A question names its concept as a command does, by its folder too, which stays when the title changes.
 #[test]
 fn a_broken_claim_awaits_the_owner_however_its_question_names_the_concept() {
-    for about in ["src/run", "Run"] {
-        let project = run_that_ends_twice();
-        let asked = common::QUESTION.replace("two readers", "claim EndsOnce").replace("Shelf", about);
-        project.run(&["question", "ask", "run-ends-once"], &asked).lines(0);
-        for title in ["# Run\n", "# Session\n"] {
-            project.write("src/run/CONCEPT.md", &project.read("src/run/CONCEPT.md").replace("# Run\n", title));
-            assert!(told(&project, 0)[0].ends_with(", asked in run-ends-once"), "{about}, {title}");
+    for about in ["src/order", "Order"] {
+        let project = order_paid_twice();
+        let asked = common::QUESTION.replace("two readers", "claim PaidOnce").replace("Shelf", about);
+        project.run(&["question", "ask", "order-paid-once"], &asked).lines(0);
+        for title in ["# Order\n", "# Session\n"] {
+            project.write("src/order/CONCEPT.md", &project.read("src/order/CONCEPT.md").replace("# Order\n", title));
+            assert!(told(&project, 0)[0].ends_with(", asked in order-paid-once"), "{about}, {title}");
         }
     }
 }
 
 #[test]
 fn a_broken_claim_fails_again_once_its_question_is_answered() {
-    let project = run_that_ends_twice();
-    let ask = |id: &str| project.run(&["question", "ask", id, "--claim", "run.EndsOnce"], "").lines(0);
-    ask("run-ends-once");
+    let project = order_paid_twice();
+    let ask = |id: &str| project.run(&["question", "ask", id, "--claim", "order.PaidOnce"], "").lines(0);
+    ask("order-paid-once");
     told(&project, 0);
-    let answered = project.at_terminal(&["question", "answer", "run-ends-once"], "", &["1"]);
+    let answered = project.at_terminal(&["question", "answer", "order-paid-once"], "", &["1"]);
     assert_eq!(answered.code(), 0, "{}", answered.stdout());
     assert!(answered.stdout().contains("an agent mends the claims"), "{}", answered.stdout());
     assert!(told(&project, 1)[0].starts_with("error: claim: "), "answered");
@@ -1306,8 +1308,8 @@ fn a_project_without_walls_has_no_claims_across_concepts() {
 /// `open run as R` is no Alloy, since `run` is a word that it keeps for itself.
 #[test]
 fn a_concept_whose_folder_is_a_word_of_alloy_is_opened() {
-    let project = photos(&format!("open Run as R\n{TIES}sig Import {{ by: one R/Run, brought: set A/Picture }}\n"));
-    project.concept("run", &common::entry("Run"), Some("sig Run {}\n"));
+    let project = photos(&format!("open Order as R\n{TIES}sig Import {{ by: one R/Order, brought: set A/Picture }}\n"));
+    project.concept("order", &common::entry("Order"), Some("sig Order {}\n"));
     assert_eq!(told(&project, 0), Vec::<String>::new());
 }
 

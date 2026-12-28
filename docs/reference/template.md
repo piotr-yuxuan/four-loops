@@ -13,9 +13,9 @@ four-loops' own, under the EUPL v1.2.
 A project is new when it has no `four-loops.toml` and git sees no source in it, in Rust or in Python, and none of the
 manifests `Cargo.toml`, `pyproject.toml` and `setup.py`. A folder that holds a README, a licence or a `.git` alone is new.
 
-- A new project gets a project that builds and whose tests pass, with one example concept, *Run*. Below a workspace of
+- A new project gets a project that builds and whose tests pass, with one example concept, *Order*. Below a workspace of
   cargo, it builds once [the workspace lists it](#what-it-prints).
-- A project that has code gets neither the example nor the files that build it: *Run* on its page of concepts would mislead
+- A project that has code gets neither the example nor the files that build it: *Order* on its page of concepts would mislead
   every agent there. The skill `concept-design` finds its own concepts instead.
 
 ## The files
@@ -28,14 +28,14 @@ Paths are from the project's root. `<concepts>` is the folder of [the settings](
 | `.claude/settings.json` | every project | [completed](#claudesettingsjson) |
 | `.claude/skills/concept-design/`, `.claude/skills/cold-reader/`, `.claude/skills/open-questions/`, `.claude/skills/reader-of-meaning/` | every project | each file left |
 | `.claude/agents/careful-reader.md`, `.claude/agents/cold-reader.md`, `.claude/agents/question-reader.md` | every project | each left |
-| `AGENTS.md` | every project, with [the page of concepts](page.md); a new one with a few lines above it | completed: the page is written in its place or, where there is none, at the end; in a new project, the lines that call *Run* an example and say what to run before each commit come before it |
+| `AGENTS.md` | every project, with [the page of concepts](page.md); a new one with a few lines above it | completed: the page is written in its place or, where there is none, at the end; in a new project, the lines that call *Order* an example and say what to run before each commit come before it |
 | `CLAUDE.md` | every project: the line `@AGENTS.md`; none whose settings name [another file](page.md#in-another-file) for the page, which is then given in place of `AGENTS.md` | completed: that line is added at the end, unless it is there |
 | `<concepts>/<concept>/CLAUDE.md` and, in Python, `.four-loops/walls/` | as [`four-loops page`](commands.md#page) writes them | as `four-loops page` does |
 | `docs/index.md`, and an `index.md` in `docs/tutorials/`, `docs/how-to/`, `docs/reference/` and `docs/explanation/` | a project without a folder `docs/` | the whole folder is left |
-| `<concepts>/run/CONCEPT.md`, `<concepts>/run/CONCEPT.als` | a new project | left |
+| `<concepts>/order/CONCEPT.md`, `<concepts>/order/CONCEPT.als` | a new project | left |
 | `Makefile`, `.gitignore` | a new project | left |
-| `Cargo.toml`, `src/lib.rs`, `src/run/mod.rs`, `src/syncs/mod.rs`, `src/shared/mod.rs`, `tests/run.rs` | a new project in Rust | left |
-| `pyproject.toml`, `src/<package>/__init__.py`, the `__init__.py` of `run/`, `syncs/` and `shared/` there, `tests/test_run.py` | a new project in Python | left |
+| `Cargo.toml`, `src/lib.rs`, `src/order/mod.rs`, `src/syncs/mod.rs`, `src/shared/mod.rs`, `tests/order.rs` | a new project in Rust | left |
+| `pyproject.toml`, `src/<package>/__init__.py`, the `__init__.py` of `order/`, `syncs/` and `shared/` there, `tests/test_order.py` | a new project in Python | left |
 
 The skills are left even when a later four-loops brings others: remove one, then run `init` again, to have its new text.
 
@@ -43,7 +43,7 @@ The skills are left even when a later four-loops brings others: remove one, then
 
 The name of a new project is that of its folder in lower case, where each run of characters other than ASCII letters
 and digits becomes one `-`, or one `_` in the name of the package. `project` comes first when a digit would:
-`2026 Photos` gives `project-2026-photos` and `project_2026_photos`. A name with no such letter or digit is `project`.
+`2026 Groceries` gives `project-2026-groceries` and `project_2026_groceries`. A name with no such letter or digit is `project`.
 
 `project` also comes before a name that the language keeps for itself, since the new project would not build, or would
 hide a part of the language from its own code:
@@ -58,7 +58,7 @@ hide a part of the language from its own code:
 |---|---|
 | in Rust | `src`; where a project that has code has no such folder, `init` says which three paths to set |
 | in Python, new | `src/<package>` |
-| in Python, with one package in `src/` | that package, such as `src/photos` |
+| in Python, with one package in `src/` | that package, such as `src/groceries` |
 | in Python, with none there or several | `src`, and `init` says which three paths to set |
 
 `syncs` and `shared` are the folders of these names in `concepts`.
@@ -83,8 +83,8 @@ What each rule costs or spares:
     its turn](advice.md#at-the-end-of-a-turn).
 - **The deny rules begin with `**/`**, so that they also cover the worktrees that lie in the project.
 - **Those on an entry and its claims name one folder below `concepts`**, and not any depth. An entry that lies deeper is guarded by [the
-  hook](hook.md#beside-the-deny-rules) alone. A rule for any depth would refuse `cp src/run/CONCEPT.md src/run/CONCEPT.proposed.md`, by
-  which an agent begins a proposal: Claude Code also asks whether `src/run/CONCEPT.proposed.md/CONCEPT.md` may be written, in
+  hook](hook.md#beside-the-deny-rules) alone. A rule for any depth would refuse `cp src/order/CONCEPT.md src/order/CONCEPT.proposed.md`, by
+  which an agent begins a proposal: Claude Code also asks whether `src/order/CONCEPT.proposed.md/CONCEPT.md` may be written, in
   case the target is a folder.
 - **A project that has the former rules**, with `/**/` before the file, keeps them until somebody takes them out.
 
@@ -100,16 +100,16 @@ What is completed in a file that exists:
 
 ## The example
 
-*Run* is a whole concept, to be read and copied, then removed once the owner has accepted one of their own: an entry,
+*Order* is a whole concept, to be read and copied, then removed once the owner has accepted one of their own: an entry,
 four claims, its code and the test of the code. The claims pass, and the owner has not accepted it, so that the first
 `four-loops check` says:
 
 ```console
 $ four-loops check
-awaiting the owner: acceptance: Run was never accepted
+awaiting the owner: acceptance: Order was never accepted
 claims: 14 of 14 checks passed in 209 ms
 walls: 4 files and 0 imports read, 1 file in no concept's folder: src/lib.rs
-passed; 1 awaits the owner: `cd '/home/me/photos' && four-loops accept`
+passed; 1 awaits the owner: `cd '/home/me/groceries' && four-loops accept`
 ```
 
 `make check` runs the project's tests, `cargo test` or Python's `unittest`, then `four-loops check` where four-loops is
@@ -145,11 +145,11 @@ Then, each when there is something to say:
   as [a project cut into layers](../how-to/in-a-project-cut-into-layers.md) does:
 
   ```text
-  Concepts are to live in `src/photos/`, reactions between them in `src/photos/syncs/`, shared names in `src/photos/shared/`, as `four-loops.toml` and the page in `AGENTS.md` now say. Where your project has rules of its own on where code goes, set the three paths by them, then run `four-loops init python` again.
+  Concepts are to live in `src/groceries/`, reactions between them in `src/groceries/syncs/`, shared names in `src/groceries/shared/`, as `four-loops.toml` and the page in `AGENTS.md` now say. Where your project has rules of its own on where code goes, set the three paths by them, then run `four-loops init python` again.
   ```
 
 - in its place, the three paths to set in `four-loops.toml`, when it cannot be told which folder holds the code, for a folder such as
-  this project may have: `src/photos` or, where nothing is in `src/`, `crates/photos/src` in Rust and `photos` in Python;
+  this project may have: `src/groceries` or, where nothing is in `src/`, `crates/groceries/src` in Rust and `groceries` in Python;
 - the first time, the next step: a new session of Claude Code, since one that runs already has no hook, and the skill
   `concept-design`;
 - in a folder that is not the root of its git repository, where to start: `Claude Code reads .claude/settings.json only
@@ -164,7 +164,7 @@ Then, each when there is something to say:
   `AGENTS.md`, and an `AGENTS.md` that leads to another file of the project, in which the page is written;
 - a `.claude/settings.json` that is no JSON, or whose lists are none, is left as it is;
 - a new project is given whole or not at all. When a file that a new project alone is given cannot be created, such as
-  `tests/run.rs` where a file is named `tests`, `init` removes each file that it has just created and completes none: with
+  `tests/order.rs` where a file is named `tests`, `init` removes each file that it has just created and completes none: with
   half of them there, the next run would take the project for one that has code;
 - the page is not written while an entry does not read, while its markers are no pair, or where `concepts` names no folder.
 

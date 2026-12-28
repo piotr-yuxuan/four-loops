@@ -370,14 +370,14 @@ pub fn block<'a>(page: &'a str, language: &str) -> &'a str {
     block.split_once("\n```").expect("the block ends").0
 }
 
-/// A project with *Run*, as the page of the entry gives it, and *Importing*, whose folder holds this source,
-/// `src/importing/session.py`.
-pub fn run_and_importing(session: &str) -> Project {
+/// A project with *Order*, as the page of the entry gives it, and *Basket*, whose folder holds this source,
+/// `src/basket/checkout.py`.
+pub fn order_and_basket(checkout: &str) -> Project {
     let project = Project::new();
     project.configure("");
-    project.concept("run", block(include_str!("../../docs/reference/entry.md"), "markdown"), None);
-    project.concept("importing", &entry("Importing"), None);
-    project.write("src/importing/session.py", session);
+    project.concept("order", block(include_str!("../../docs/reference/entry.md"), "markdown"), None);
+    project.concept("basket", &entry("Basket"), None);
+    project.write("src/basket/checkout.py", checkout);
     project
 }
 

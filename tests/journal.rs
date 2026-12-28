@@ -10,22 +10,23 @@ use serde_json::{Value, json};
 
 const PAGE: &str = include_str!("../docs/reference/journal.md");
 
-/// What the entry of *Run* says of its words, and claims of *Shelf* that break or hold.
-const RUN: &str = "## Words to use\n\n- outcome\n\n## Words to avoid\n\n- result: say outcome\n\n## What it is not";
+/// What the entry of *Order* says of its words, and claims of *Shelf* that break or hold.
+const WORDS: &str =
+    "## Words to use\n\n- payment\n\n## Words to avoid\n\n- transaction: say payment\n\n## What it is not";
 const BREAKS: &str = "sig Shelf {}\nsig Book { on: set Shelf }\nassert OneShelf { all b: Book | lone b.on }\n\
                       check OneShelf for 2\n";
 const HOLDS: &str = "sig Shelf {}\nsig Book { on: lone Shelf }\nassert OneShelf { all b: Book | lone b.on }\n\
                      check OneShelf for 2\n";
-const CROSSING: &str = "use crate::run::Outcome;\n";
+const CROSSING: &str = "use crate::order::Payment;\n";
 
-/// A project in Rust with the concepts *Run* and *Shelf*, whose code crosses no wall.
+/// A project in Rust with the concepts *Order* and *Shelf*, whose code crosses no wall.
 fn project() -> Project {
     let project = Project::new();
     project.configure("");
-    project.concept("run", &entry("Run").replace("## What it is not", RUN), None);
+    project.concept("order", &entry("Order").replace("## What it is not", WORDS), None);
     project.concept("shelf", &entry("Shelf"), None);
-    project.write("src/main.rs", "mod run;\nmod shelf;\n");
-    project.write("src/run/mod.rs", "pub struct Outcome;\n");
+    project.write("src/main.rs", "mod order;\nmod shelf;\n");
+    project.write("src/order/mod.rs", "pub struct Payment;\n");
     project.write("src/shelf/mod.rs", "");
     project
 }
@@ -51,14 +52,15 @@ fn each_act_run_through_the_binary_leaves_its_line() {
     let owner = |arguments: &[&str], typed: &[&str]| project.at_terminal(arguments, "", typed).lines(0);
 
     project.write("src/shelf/import.rs", "");
-    let told = project.hook(&project.edited("Write", "src/shelf/import.rs", "\npub struct ImportResult;\n")).unwrap();
+    let told =
+        project.hook(&project.edited("Write", "src/shelf/import.rs", "\npub struct TransactionManager;\n")).unwrap();
     let told = told["hookSpecificOutput"]["additionalContext"].as_str().unwrap();
     let remark = told.strip_prefix("four-loops: ").unwrap().lines().next();
     project.shell("CLAUDE_CODE_SESSION_ID=5f0c four-loops ask late night").lines(0);
     let mut expected = vec![
         json!({
             "what": "remark given", "session": "5f0c", "file": "src/shelf/import.rs", "line": 2,
-            "name": "ImportResult", "word": "result", "concept": "Run", "said": remark,
+            "name": "TransactionManager", "word": "transaction", "concept": "Order", "said": remark,
         }),
         json!({ "what": "word asked", "session": "5f0c", "word": "late night" }),
     ];
@@ -71,7 +73,7 @@ fn each_act_run_through_the_binary_leaves_its_line() {
     let case: Vec<&str> = case.map_while(|line| line.strip_prefix("  ")).collect();
     let case = case.split_last().unwrap().1.join("\n");
     let import = |what: &str| {
-        let name = "crate::run::Outcome";
+        let name = "crate::order::Payment";
         json!({ "what": what, "file": "src/shelf/mod.rs", "line": 1, "name": name, "concept": "Shelf" })
     };
     expected.push(json!({ "what": "claim broken", "name": "OneShelf", "concept": "Shelf", "said": case }));
@@ -108,11 +110,11 @@ fn each_act_run_through_the_binary_leaves_its_line() {
     owner(&["accept", "shelf"], &["no, it is one"]);
     project.write(file, &proposal);
     owner(&["decline", "shelf"], &[]);
-    owner(&["accept", "run"], &["yes, for now"]);
+    owner(&["accept", "order"], &["yes, for now"]);
     expected.extend([
         json!({ "what": "entry declined", "concept": "Shelf", "said": "it is one" }),
         json!({ "what": "entry declined", "concept": "Shelf" }),
-        json!({ "what": "entry accepted", "concept": "Run", "said": "for now" }),
+        json!({ "what": "entry accepted", "concept": "Order", "said": "for now" }),
     ]);
 
     project.write("src/shelf/CONCEPT.als", HOLDS);
@@ -128,7 +130,7 @@ fn listing_every_name_is_not_a_word_asked() {
     let project = project();
     assert_ne!(project.ok(&["ask"]), "", "there are names to list");
     assert_eq!(project.whats(), [] as [&str; 0]);
-    project.ok(&["ask", "outcome"]);
+    project.ok(&["ask", "payment"]);
     assert_eq!(project.whats(), ["word asked"]);
 }
 
@@ -203,10 +205,10 @@ fn a_check_without_a_name_that_breaks_is_recorded_beside_one_that_holds() {
 #[test]
 fn a_crossing_tells_the_concept_whose_wall_it_crosses() {
     let project = project();
-    project.write("src/main.rs", "mod run;\nmod shared;\nmod shelf;\nmod syncs;\n");
+    project.write("src/main.rs", "mod order;\nmod shared;\nmod shelf;\nmod syncs;\n");
     project.write("src/syncs/mod.rs", "pub struct Night;\n");
     project.write("src/shared/mod.rs", &format!("{CROSSING}use crate::syncs::Night;\n"));
-    project.write("src/shelf/mod.rs", &format!("{CROSSING}use crate::run::Run;\n"));
+    project.write("src/shelf/mod.rs", &format!("{CROSSING}use crate::order::Order;\n"));
     let said = project.run(&["check"], "").lines(1);
     let lines = said.iter().filter(|line| line.starts_with("error: wall: ")).count();
     assert_eq!(lines, 3, "one line for the two imports of the shelf, and an event for each: {said:#?}");
@@ -215,10 +217,10 @@ fn a_crossing_tells_the_concept_whose_wall_it_crosses() {
     let mut found: Vec<_> = project.journal().iter().map(crossed).collect();
     found.sort_by_key(|event| format!("{event:?}"));
     let expected = [
-        of("src/shared/mod.rs", "crate::run::Outcome", json!("Run")),
+        of("src/shared/mod.rs", "crate::order::Payment", json!("Order")),
         of("src/shared/mod.rs", "crate::syncs::Night", json!(null)),
-        of("src/shelf/mod.rs", "crate::run::Outcome", json!("Shelf")),
-        of("src/shelf/mod.rs", "crate::run::Run", json!("Shelf")),
+        of("src/shelf/mod.rs", "crate::order::Order", json!("Shelf")),
+        of("src/shelf/mod.rs", "crate::order::Payment", json!("Shelf")),
     ];
     assert_eq!(found, expected);
 }
@@ -286,7 +288,7 @@ fn a_worktrees_removal_loses_no_line() {
     project.commit("Write the project");
     project.git(&["worktree", "add", "-q", ".worktree/loan", "-b", "loan"]);
     let file = ".worktree/loan/src/shelf/import.rs";
-    assert!(project.hook(&project.edited("Write", file, "pub struct ImportResult;\n")).is_some());
+    assert!(project.hook(&project.edited("Write", file, "pub struct TransactionManager;\n")).is_some());
     project.git(&["worktree", "remove", "--force", ".worktree/loan"]);
     let journal = project.journal();
     assert_eq!(project.whats(), ["remark given"]);
@@ -297,20 +299,20 @@ fn a_worktrees_removal_loses_no_line() {
 #[test]
 fn a_journal_that_cannot_be_written_costs_no_edit() {
     let project = project();
-    let input = project.edited("Write", "src/shelf/import.rs", "pub struct ImportResult;\n");
+    let input = project.edited("Write", "src/shelf/import.rs", "pub struct TransactionManager;\n");
     let told = project.hook(&input);
-    let before = [project.run(&["ask", "result"], "").stdout(), project.run(&["check"], "").stdout()];
+    let before = [project.run(&["ask", "transaction"], "").stdout(), project.run(&["check"], "").stdout()];
     std::fs::remove_dir_all(project.root().join(".git/four-loops")).unwrap();
     project.write(".git/four-loops", "a file in the folder's place");
     assert!(told.is_some());
     assert_eq!(project.hook(&input), told);
-    for (arguments, before) in [["ask", "result"].as_slice(), &["check"]].into_iter().zip(before) {
+    for (arguments, before) in [["ask", "transaction"].as_slice(), &["check"]].into_iter().zip(before) {
         let run = project.run(arguments, "");
         assert_eq!((run.code(), run.stdout(), run.stderr()), (0, before, String::new()), "{arguments:?}");
     }
     common::ask(&project, "one-shelf");
     project.ok(&["question", "answer", "one-shelf", "--choice", "1"]);
-    let accepted = project.at_terminal(&["accept", "run"], "", &["yes"]);
+    let accepted = project.at_terminal(&["accept", "order"], "", &["yes"]);
     assert_eq!(accepted.code(), 0, "{}", accepted.stdout());
 }
 
@@ -320,7 +322,7 @@ fn a_journal_that_cannot_be_written_costs_no_edit() {
 fn an_edit_never_reads_the_journal() {
     use rustix::fs::inotify;
     let project = project();
-    project.ok(&["ask", "outcome"]);
+    project.ok(&["ask", "payment"]);
     let watch = inotify::init(inotify::CreateFlags::NONBLOCK).unwrap();
     // An event like the one before it is not told: the openings keep two lines in a row apart.
     let uses = inotify::WatchFlags::OPEN | inotify::WatchFlags::CLOSE_NOWRITE | inotify::WatchFlags::CLOSE_WRITE;
@@ -333,7 +335,7 @@ fn an_edit_never_reads_the_journal() {
         told.filter(|event| *event != inotify::ReadFlags::OPEN).collect::<Vec<_>>()
     };
     let edit = |file: &str, content: &str| project.hook(&project.edited("Write", file, content)).is_some();
-    assert!(edit("src/shelf/import.rs", "pub struct ImportResult;\npub struct ExportResult;\n"));
+    assert!(edit("src/shelf/import.rs", "pub struct TransactionManager;\npub struct ExportTransaction;\n"));
     assert_eq!(closed(), [inotify::ReadFlags::CLOSE_WRITE; 2], "a line for each remark, and nothing read");
     assert_eq!(project.whats(), ["word asked", "remark given", "remark given"]);
     closed();
@@ -345,8 +347,10 @@ fn an_edit_never_reads_the_journal() {
 fn outside_git_nothing_is_recorded() {
     let project = project();
     std::fs::remove_dir_all(project.root().join(".git")).unwrap();
-    assert!(project.hook(&project.edited("Write", "src/shelf/import.rs", "pub struct ImportResult;\n")).is_some());
-    project.ok(&["ask", "result"]);
+    assert!(
+        project.hook(&project.edited("Write", "src/shelf/import.rs", "pub struct TransactionManager;\n")).is_some()
+    );
+    project.ok(&["ask", "transaction"]);
     project.ok(&["check"]);
     assert!(!project.root().join(".git").exists());
 }
@@ -363,7 +367,7 @@ fn a_mark_stands_beside_its_event_and_is_counted() {
     assert_eq!(project.ok(&["journal"]), "no event yet\n");
     let example = block("json").rsplit_once('\n').unwrap().0;
     project.write(".git/four-loops/journal.jsonl", &format!("\n{example}"));
-    let marked = project.at_terminal(&["journal", "mark", "1", "wrong", "The word is", "the server's."], "", &[]);
+    let marked = project.at_terminal(&["journal", "mark", "1", "wrong", "The word is", "the bank's."], "", &[]);
     let line = block("text").lines().find(|line| line.starts_with("1  ")).unwrap();
     assert_eq!(marked.lines(0), [line]);
     assert_eq!(project.ok(&["journal"]), format!("{}\n", block("text")));
@@ -395,7 +399,7 @@ fn the_guide_shows_each_reason_with_the_number_of_its_event() {
 #[test]
 fn a_mark_on_no_event_is_refused() {
     let project = project();
-    project.ok(&["ask", "result"]);
+    project.ok(&["ask", "transaction"]);
     project.at_terminal(&["journal", "mark", "1", "right"], "", &[]).lines(0);
     // The number 2 is that of the first mark.
     for number in ["2", "99", "0"] {
@@ -410,7 +414,7 @@ fn a_mark_on_no_event_is_refused() {
 #[test]
 fn an_agent_cannot_mark() {
     let project = project();
-    project.ok(&["ask", "result"]);
+    project.ok(&["ask", "transaction"]);
     let run = project.run(&["journal", "mark", "1", "right"], "");
     assert_eq!((run.code(), run.stdout()), (1, String::new()));
     let reason = run.stderr();

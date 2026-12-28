@@ -56,7 +56,7 @@ of the files below, and the hook says nothing of it.
 
 | File | Decision |
 |---|---|
-| a `CONCEPT.md` or a `CONCEPT.als` in any folder below the folder `concepts` of [the settings](settings.md#which-folders-are-concepts), but not in that one itself | refused: the reason names the proposal to write in its place, such as `src/run/CONCEPT.proposed.md`, and the command by which the owner accepts it |
+| a `CONCEPT.md` or a `CONCEPT.als` in any folder below the folder `concepts` of [the settings](settings.md#which-folders-are-concepts), but not in that one itself | refused: the reason names the proposal to write in its place, such as `src/order/CONCEPT.proposed.md`, and the command by which the owner accepts it |
 | anything in a folder `.four-loops/` | refused: four-loops alone writes there; the reason names `four-loops question`, which asks a question, and withdraws one to be asked anew |
 | anything else: a proposal, a `CONCEPT.md` elsewhere, the code | not refused |
 
@@ -71,8 +71,8 @@ deny rules:
 | | The deny rules | The hook |
 |---|---|---|
 | Where `four-loops` is not installed | hold | does not run |
-| An entry or claims in a folder right below `concepts`, as `src/album/CONCEPT.md` | guarded | guarded |
-| Those that lie deeper, as `src/photos/album/CONCEPT.md` | not guarded | guarded |
+| An entry or claims in a folder right below `concepts`, as `src/basket/CONCEPT.md` | guarded | guarded |
+| Those that lie deeper, as `src/groceries/basket/CONCEPT.md` | not guarded | guarded |
 | Shell commands | those in which Claude Code sees a file written: redirections, `tee`, `rm`, `mv`, `cp`, `touch` and `sed` | [those below](#what-a-shell-command-is-refused) |
 
 On `Edit` and `Write`, Claude Code applies such a rule before it asks any hook. In such a project an agent therefore sees Claude
@@ -126,7 +126,7 @@ Which words name one of the owner's files:
   `CONCEPT.als` in the folder `concepts` itself, which only an editing tool may write: from there `mv` takes it into a
   concept's folder.
 - **Any other word** names a file from a folder that the hook does not know, as in
-  `cd src/run && echo x > CONCEPT.md`. So its place does not count: it is one of the owner's files when its last part is
+  `cd src/order && echo x > CONCEPT.md`. So its place does not count: it is one of the owner's files when its last part is
   `CONCEPT.md` or `CONCEPT.als`, or when one of its parts is `.four-loops`.
 
 The reason says what to do instead. For an entry or its claims, it names the proposals to write beside them, and `four-loops
@@ -139,9 +139,9 @@ only reads is silent.
 The words of a command are evidence, not prevention. The hook does not see:
 
 - a command inside another, such as the argument of `bash -c` or what stands in backticks;
-- a folder that holds an entry, as in `rm -r src/run`;
-- a file copied into such a folder, as in `cp draft/CONCEPT.md src/run`, or moved there by its whole path, as in
-  `mv /tmp/CONCEPT.md src/run`;
+- a folder that holds an entry, as in `rm -r src/order`;
+- a file copied into such a folder, as in `cp draft/CONCEPT.md src/order`, or moved there by its whole path, as in
+  `mv /tmp/CONCEPT.md src/order`;
 - a script.
 
 `four-loops check` finds what it misses: an entry changed in any way awaits the owner.
@@ -149,7 +149,7 @@ The words of a command are evidence, not prevention. The hook does not see:
 ## A question that an agent puts
 
 `AskUserQuestion` is Claude's dialog of choices. In a call of it, a question whose text could be [the id of a
-question](questions.md#what-is-asked), such as `run-ends-once`, names a question of four-loops. Before the dialog
+question](questions.md#what-is-asked), such as `order-paid-once`, names a question of four-loops. Before the dialog
 opens (`PreToolUse`), the call becomes that question alone, [in the words of its
 file](questions.md#in-claudes-dialog): nothing else of what the agent sent is left. Or it is refused, and the reason
 says which of these it is:

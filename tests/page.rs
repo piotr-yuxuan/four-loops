@@ -377,13 +377,15 @@ fn an_acceptance_stands_while_another_entry_does_not_read() {
     assert!(run.stdout().lines().last().unwrap().contains("commit -m 'Accept Shelf'"), "{}", run.stdout());
 }
 
-/// A project that has words and no walls, whose concept *Shelf* the owner accepted.
+/// A project that has words and no walls, whose concept *Pantry* the owner accepted.
 fn words(more: &str) -> Project {
     let project = Project::new();
     project.configure_words(more);
-    let shelf =
-        entry("Shelf").replace("\n## What it is not", "\n## Words to avoid\n\n- rack: say shelf\n\n## What it is not");
-    project.write("docs/words/shelf/CONCEPT.md", &shelf);
+    let pantry = entry("Pantry")
+        .replace("Keep books where a reader finds them.", "Know what is at home, so that nothing is bought twice.")
+        .replace("Deciding where a book stands.", "Deciding what is at home.")
+        .replace("\n## What it is not", "\n## Words to avoid\n\n- stock: say pantry\n\n## What it is not");
+    project.write("docs/words/pantry/CONCEPT.md", &pantry);
     accept(&project, &["yes"]);
     project
 }
@@ -405,7 +407,7 @@ fn no_file_is_written_beside_an_entry_without_walls() {
     let project = words("");
     project.ok(&["page"]);
     assert_eq!(said(&project, 0), Vec::<String>::new());
-    assert!(!project.root().join("docs/words/shelf/CLAUDE.md").exists());
+    assert!(!project.root().join("docs/words/pantry/CLAUDE.md").exists());
 }
 
 /// Its agents would look for the file in vain.
@@ -424,9 +426,9 @@ fn the_page_stands_in_the_file_that_the_settings_name() {
     let project = words("page = \"CLAUDE.local.md\"\n");
     assert!(!project.root().join(HOST).exists());
     let whole = project.read("CLAUDE.local.md");
-    assert!(whole.contains("- **Shelf** (`docs/words/shelf/`): keep books"), "{whole}");
+    assert!(whole.contains("- **Pantry** (`docs/words/pantry/`): know what is at home"), "{whole}");
     assert_eq!(said(&project, 0), Vec::<String>::new());
-    edit(&project, "CLAUDE.local.md", "keep books", "keep papers");
+    edit(&project, "CLAUDE.local.md", "know what", "see what");
     assert_eq!(said(&project, 1), [stale("CLAUDE.local.md")]);
     let written = "written: CLAUDE.local.md\nThis is made from the entries: commit it. What you wrote around it in \
                    `CLAUDE.local.md` stays.\n";

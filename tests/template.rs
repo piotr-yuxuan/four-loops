@@ -74,7 +74,7 @@ fn told<'a>(stdout: &'a str, fate: &str) -> Vec<&'a str> {
 /// every file that is common and these, and no other; and its line for git keeps it whole.
 fn new_project(language: &str, more: &[&str]) -> Project {
     let project = Project::new();
-    let folder = "2026 Photos";
+    let folder = "2026 Groceries";
     let run = at(&project, folder, &format!("git init -q && four-loops init {language}"));
     assert_eq!((run.code(), run.stderr()), (0, String::new()), "{}", run.stdout());
     let mut expected = [&COMMON, more].concat();
@@ -95,7 +95,7 @@ fn new_project(language: &str, more: &[&str]) -> Project {
 /// claim, and with the example alone for the owner to accept. Where four-loops is not installed, it says so.
 fn passes_its_own_check(project: &Project, tests: &str) {
     common::alloy();
-    let folder = "2026 Photos";
+    let folder = "2026 Groceries";
     let check = at(project, folder, "make check 2>&1");
     let said = check.stdout();
     assert_eq!(check.code(), 0, "{said}");
@@ -126,12 +126,12 @@ fn a_new_rust_project_builds_passes_and_checks() {
     ];
     let project = new_project("rust", &more);
     passes_its_own_check(&project, "test an_order_is_paid_once ... ok");
-    let read = |file: &str| project.read(&format!("2026 Photos/{file}"));
-    assert!(read("Cargo.toml").contains("name = \"project-2026-photos\"\n"));
+    let read = |file: &str| project.read(&format!("2026 Groceries/{file}"));
+    assert!(read("Cargo.toml").contains("name = \"project-2026-groceries\"\n"));
     assert_eq!(folders(&read("four-loops.toml")), ["src", "src/syncs", "src/shared"]);
     assert_eq!(read("CLAUDE.md"), "@AGENTS.md\n");
     assert!(read("AGENTS.md").contains("- **Order** (`src/order/`): "));
-    let format = at(&project, "2026 Photos", "cargo fmt --check");
+    let format = at(&project, "2026 Groceries", "cargo fmt --check");
     assert_eq!(format.code(), 0, "{}", format.stdout());
 }
 
@@ -142,20 +142,20 @@ fn a_new_python_project_passes_and_checks() {
         ".gitignore",
         "Makefile",
         "pyproject.toml",
-        "src/project_2026_photos/__init__.py",
-        "src/project_2026_photos/order/CLAUDE.md",
-        "src/project_2026_photos/order/CONCEPT.als",
-        "src/project_2026_photos/order/CONCEPT.md",
-        "src/project_2026_photos/order/__init__.py",
-        "src/project_2026_photos/shared/__init__.py",
-        "src/project_2026_photos/syncs/__init__.py",
+        "src/project_2026_groceries/__init__.py",
+        "src/project_2026_groceries/order/CLAUDE.md",
+        "src/project_2026_groceries/order/CONCEPT.als",
+        "src/project_2026_groceries/order/CONCEPT.md",
+        "src/project_2026_groceries/order/__init__.py",
+        "src/project_2026_groceries/shared/__init__.py",
+        "src/project_2026_groceries/syncs/__init__.py",
         "tests/test_order.py",
     ];
     let project = new_project("python", &more);
     passes_its_own_check(&project, "Ran 2 tests in ");
-    let read = |file: &str| project.read(&format!("2026 Photos/{file}"));
-    assert!(read("pyproject.toml").contains("name = \"project-2026-photos\"\n"));
-    let package = "src/project_2026_photos";
+    let read = |file: &str| project.read(&format!("2026 Groceries/{file}"));
+    assert!(read("pyproject.toml").contains("name = \"project-2026-groceries\"\n"));
+    let package = "src/project_2026_groceries";
     let [concepts, syncs, shared] = folders(&read("four-loops.toml"));
     assert_eq!([concepts, syncs, shared], [package, &format!("{package}/syncs"), &format!("{package}/shared")]);
     assert!(read(SETTINGS).contains(&format!("\"Edit(**/{package}/*/CONCEPT.md)\"")));
@@ -186,8 +186,8 @@ fn folders(settings: &str) -> [String; 3] {
 fn each_claim_of_the_example_can_break() {
     common::alloy();
     let project = Project::new();
-    at(&project, "photos", "four-loops init rust").lines(0);
-    let file = "photos/src/order/CONCEPT.als";
+    at(&project, "groceries", "four-loops init rust").lines(0);
+    let file = "groceries/src/order/CONCEPT.als";
     let claims = project.read(file);
     for (from, to, broken) in [
         ("  o in pre.placed and no pre.payment[o]\n", "  o in pre.placed\n", vec!["PaidOnce", "ToldLater"]),
@@ -197,7 +197,7 @@ fn each_claim_of_the_example_can_break() {
     ] {
         assert_eq!(claims.matches(from).count(), 1, "{from}");
         project.write(file, &claims.replace(from, to));
-        let said = at(&project, "photos", "four-loops check").stdout();
+        let said = at(&project, "groceries", "four-loops check").stdout();
         let named = ["PaidOnce", "PlacedFirst", "Story", "ToldLater"];
         let error = |name: &&str| {
             let mut errors = said.lines().filter(|line| line.starts_with("error: claim: "));
@@ -252,12 +252,12 @@ const THEIRS: &str = r#"{
 /// A project in Python with years of code: a package, instructions for agents, settings and documentation.
 fn with_code() -> Project {
     let project = Project::new();
-    project.write("src/photos/__init__.py", "");
-    project.write("src/photos/run.py", "RUNS = []\n");
-    project.write("pyproject.toml", "[project]\nname = \"photos\"\n");
+    project.write("src/groceries/__init__.py", "");
+    project.write("src/groceries/run.py", "RUNS = []\n");
+    project.write("pyproject.toml", "[project]\nname = \"groceries\"\n");
     project.write("Makefile", "check:\n\ttrue\n");
     project.write("docs/guide.md", "# A guide\n");
-    project.write("AGENTS.md", "# Photos\n\nRun `make check`.\n");
+    project.write("AGENTS.md", "# Groceries\n\nRun `make check`.\n");
     project.write("CLAUDE.md", "Speak French.\n");
     project.write(SETTINGS, THEIRS);
     project.write(".claude/skills/cold-reader/SKILL.md", "Ours.\n");
@@ -294,9 +294,12 @@ fn a_project_keeps_what_it_had() {
     assert_eq!(differing, completed.iter().map(Path::new).collect::<Vec<_>>());
     assert_eq!(after.len(), before.len(), "no file is gone, and none came unsaid");
 
-    assert!(project.read("AGENTS.md").starts_with("# Photos\n\nRun `make check`.\n\n<!-- four-loops:page"));
+    assert!(project.read("AGENTS.md").starts_with("# Groceries\n\nRun `make check`.\n\n<!-- four-loops:page"));
     assert_eq!(project.read("CLAUDE.md"), "Speak French.\n\n@AGENTS.md\n");
-    assert_eq!(folders(&project.read("four-loops.toml")), ["src/photos", "src/photos/syncs", "src/photos/shared"]);
+    assert_eq!(
+        folders(&project.read("four-loops.toml")),
+        ["src/groceries", "src/groceries/syncs", "src/groceries/shared"]
+    );
     assert_eq!(project.run(&["check"], "").code(), 0);
 }
 
@@ -312,7 +315,7 @@ fn settings_that_are_completed_keep_every_line_in_its_order() {
     }
     let settings: Value = serde_json::from_str(&settings).unwrap();
     let deny = &settings["permissions"]["deny"];
-    let rules = ["Edit(**/src/photos/*/CONCEPT.md)", "Edit(**/src/photos/*/CONCEPT.als)"];
+    let rules = ["Edit(**/src/groceries/*/CONCEPT.md)", "Edit(**/src/groceries/*/CONCEPT.als)"];
     let owners = ["accept*", "decline*", "journal mark*"].map(|command| format!("Bash(four-loops {command})"));
     let owners = owners.each_ref().map(String::as_str);
     let expected = [&["Read(.env)", "Edit(**/.four-loops/**)"], &rules[..], &owners[..]].concat();
@@ -368,11 +371,11 @@ fn the_guide_on_updating_removes_every_skill() {
 fn the_line_for_git_of_a_second_init_keeps_what_the_first_one_made() {
     for (file, whole) in [("README.md", true), ("notes.txt", false)] {
         let project = Project::new();
-        project.write("src/photos/__init__.py", "");
+        project.write("src/groceries/__init__.py", "");
         project.commit("Some code");
         project.ok(&["init", "python"]);
         project.write(file, "A project.\n");
-        let settings = project.read("four-loops.toml").replace("src/photos/syncs", "src/photos/use_cases");
+        let settings = project.read("four-loops.toml").replace("src/groceries/syncs", "src/groceries/use_cases");
         project.write("four-loops.toml", &settings);
         let stdout = project.ok(&["init", "python"]);
         assert_eq!(told(&stdout, "completed"), ["AGENTS.md"]);
@@ -409,24 +412,24 @@ fn init_says_where_the_concepts_are_to_live() {
     let stdout = project.ok(&["init", "python"]);
     assert_eq!(stdout.lines().filter(|line| *line == paragraph).count(), 1, "{stdout}");
     // Once, and the paths that the project's own rules ask for are then followed.
-    let settings = project.read("four-loops.toml").replace("src/photos\"", "src/photos/domain\"");
-    project.write("four-loops.toml", &settings.replace("src/photos/syncs", "src/photos/use_cases"));
-    project.write("src/photos/domain/album.py", "");
+    let settings = project.read("four-loops.toml").replace("src/groceries\"", "src/groceries/domain\"");
+    project.write("four-loops.toml", &settings.replace("src/groceries/syncs", "src/groceries/use_cases"));
+    project.write("src/groceries/domain/album.py", "");
     let stdout = project.ok(&["init", "python"]);
     assert!(!stdout.contains("Concepts are to live"), "{stdout}");
-    assert!(project.read("AGENTS.md").contains("lives in `src/photos/use_cases/`"), "{}", project.read("AGENTS.md"));
+    assert!(project.read("AGENTS.md").contains("lives in `src/groceries/use_cases/`"), "{}", project.read("AGENTS.md"));
 
     let project = Project::new();
     project.write("src/lib.rs", "");
     let stdout = project.ok(&["init", "rust"]);
-    assert!(stdout.contains(&paragraph.replace("src/photos", "src").replace("python", "rust")), "{stdout}");
+    assert!(stdout.contains(&paragraph.replace("src/groceries", "src").replace("python", "rust")), "{stdout}");
     // A new project is given its folders, and its owner has no rules yet.
     assert!(!Project::new().ok(&["init", "python"]).contains("Concepts are to live"));
 }
 
 #[test]
 fn a_package_that_cannot_be_told_is_left_to_be_set() {
-    for packages in [&[][..], &["photos", "tools"]] {
+    for packages in [&[][..], &["groceries", "tools"]] {
         let project = Project::new();
         project.write("src/main.py", "");
         for package in packages {
@@ -434,17 +437,19 @@ fn a_package_that_cannot_be_told_is_left_to_be_set() {
         }
         let stdout = project.ok(&["init", "python"]);
         assert_eq!(folders(&project.read("four-loops.toml")), ["src", "src/syncs", "src/shared"]);
-        for path in
-            ["`concepts = \"src/photos\"`", "`syncs = \"src/photos/syncs\"`", "`shared = \"src/photos/shared\"`"]
-        {
+        for path in [
+            "`concepts = \"src/groceries\"`",
+            "`syncs = \"src/groceries/syncs\"`",
+            "`shared = \"src/groceries/shared\"`",
+        ] {
             assert!(stdout.contains(path), "{stdout}");
         }
         // Once they are set, the deny rules follow them.
-        project.write("src/photos/__init__.py", "");
-        let settings = project.read("four-loops.toml").replace("\"src", "\"src/photos");
+        project.write("src/groceries/__init__.py", "");
+        let settings = project.read("four-loops.toml").replace("\"src", "\"src/groceries");
         project.write("four-loops.toml", &settings);
         project.ok(&["init", "python"]);
-        assert!(project.read(SETTINGS).contains("Edit(**/src/photos/*/CONCEPT.md)"));
+        assert!(project.read(SETTINGS).contains("Edit(**/src/groceries/*/CONCEPT.md)"));
         assert_eq!(project.read("four-loops.toml"), settings);
     }
 }
@@ -453,8 +458,8 @@ fn a_package_that_cannot_be_told_is_left_to_be_set() {
 #[test]
 fn a_project_without_src_is_told_what_to_set() {
     for (language, manifest, source, folder) in [
-        ("rust", "Cargo.toml", "crates/photos/src/lib.rs", "crates/photos/src"),
-        ("python", "pyproject.toml", "photos/__init__.py", "photos"),
+        ("rust", "Cargo.toml", "crates/groceries/src/lib.rs", "crates/groceries/src"),
+        ("python", "pyproject.toml", "groceries/__init__.py", "groceries"),
     ] {
         let project = Project::new();
         project.write(manifest, "");
@@ -516,16 +521,16 @@ fn the_instructions_name_make_check_where_the_makefile_is_the_one_given() {
 fn a_new_rust_project_below_a_workspace_is_told_to_enter_it() {
     let project = Project::new();
     project.write("Cargo.toml", "[workspace]\nmembers = []\n");
-    let stdout = at(&project, "services/photos", "four-loops init rust").stdout();
+    let stdout = at(&project, "services/groceries", "four-loops init rust").stdout();
     let manifest = project.root().canonicalize().unwrap().join("Cargo.toml");
     let line = stdout.lines().find(|line| line.contains(&manifest.display().to_string())).expect("a line for cargo");
-    assert!(line.contains("add `\"services/photos\"` to its `members`"), "{line}");
-    project.write("Cargo.toml", "[workspace]\nmembers = [\"services/photos\"]\n");
-    let tests = at(&project, "services/photos", "cargo test 2>&1");
+    assert!(line.contains("add `\"services/groceries\"` to its `members`"), "{line}");
+    project.write("Cargo.toml", "[workspace]\nmembers = [\"services/groceries\"]\n");
+    let tests = at(&project, "services/groceries", "cargo test 2>&1");
     assert_eq!(tests.code(), 0, "{}", tests.stdout());
 
     // Neither a package without a workspace above it, nor a project in Python, has any to enter.
-    project.write("Cargo.toml", "[package]\nname = \"photos\"\n");
+    project.write("Cargo.toml", "[package]\nname = \"groceries\"\n");
     let stdout = at(&project, "services/albums", "four-loops init rust").stdout();
     assert!(!stdout.contains("`members`"), "{stdout}");
     project.write("Cargo.toml", "[workspace]\n");
@@ -536,8 +541,8 @@ fn a_new_rust_project_below_a_workspace_is_told_to_enter_it() {
 #[test]
 fn a_folder_below_the_git_root_is_told_where_to_start() {
     let project = Project::new();
-    let run = at(&project, "services/photos", "four-loops init rust");
-    let folder = project.root().canonicalize().unwrap().join("services/photos");
+    let run = at(&project, "services/groceries", "four-loops init rust");
+    let folder = project.root().canonicalize().unwrap().join("services/groceries");
     let expected =
         format!("Claude Code reads .claude/settings.json only in a session that starts in {}", folder.display());
     assert_eq!(run.lines(0).last(), Some(&expected));
@@ -550,11 +555,11 @@ fn a_folder_below_the_git_root_is_told_where_to_start() {
 fn a_folder_in_no_repository_is_given_one() {
     let project = Project::new();
     std::fs::remove_dir_all(project.root().join(".git")).unwrap();
-    let stdout = at(&project, "photos", "four-loops init python").stdout();
+    let stdout = at(&project, "groceries", "four-loops init python").stdout();
     let line = stdout.lines().find(|line| line.contains("git add ")).expect("a line for git");
     assert_eq!(line, "git init && git add -A");
     assert!(!stdout.contains("a session that starts in"), "{stdout}");
-    assert_eq!(at(&project, "photos", line).code(), 0);
+    assert_eq!(at(&project, "groceries", line).code(), 0);
 }
 
 /// The case met on 22 December 2026: a line of thirty paths, where everything there was to be added.
@@ -567,9 +572,9 @@ fn a_new_project_is_added_to_git_whole() {
     assert!(staged.contains(&"A  AGENTS.md".into()) && staged.iter().all(|line| line.starts_with("A  ")), "{staged:?}");
     // Below the root of a repository, whose other files are all in git.
     let project = Project::new();
-    assert_eq!(line(&at(&project, "services/photos", "four-loops init rust").stdout()), "git add -A");
+    assert_eq!(line(&at(&project, "services/groceries", "four-loops init rust").stdout()), "git add -A");
     // Something else waits, wherever it is in the repository.
-    for (file, folder) in [("notes.txt", "."), ("README.md", "."), ("notes.txt", "services/photos")] {
+    for (file, folder) in [("notes.txt", "."), ("README.md", "."), ("notes.txt", "services/groceries")] {
         let project = Project::new();
         project.write(file, "To do.\n");
         let line = line(&at(&project, folder, "four-loops init rust").stdout());
@@ -584,7 +589,7 @@ fn a_new_project_is_added_to_git_whole() {
     {
         let project = Project::new();
         std::fs::remove_dir_all(project.root().join(".git")).unwrap();
-        let line = line(&at(&project, "photos", &format!("{made} && four-loops init python")).stdout());
+        let line = line(&at(&project, "groceries", &format!("{made} && four-loops init python")).stdout());
         let whole = line == "git init && git add -A";
         assert!(whole == other.is_empty() && line.starts_with("git init && git add "), "{other}: {line}");
         assert!(other.is_empty() || !line.contains(other), "{line}");
@@ -697,11 +702,11 @@ fn settings_that_do_not_parse_and_links_are_left_as_they_are() {
 #[test]
 fn instructions_that_were_there_say_that_order_is_an_example() {
     let project = Project::new();
-    project.write("AGENTS.md", "# Photos\n\nSpeak French.\n");
+    project.write("AGENTS.md", "# Groceries\n\nSpeak French.\n");
     let stdout = project.ok(&["init", "python"]);
     assert_eq!(told(&stdout, "completed"), ["AGENTS.md"]);
     let text = project.read("AGENTS.md");
-    assert!(text.starts_with("# Photos\n\nSpeak French.\n\n- The concept *Order* is an example"), "{text}");
+    assert!(text.starts_with("# Groceries\n\nSpeak French.\n\n- The concept *Order* is an example"), "{text}");
     let (lines, page) = text.split_once("\n\n<!-- four-loops:page").expect("the page, after a blank line");
     assert!(lines.contains("run `make check`") && page.contains("- **Order** (`src/"), "{text}");
     let given = Project::new();
@@ -715,12 +720,12 @@ fn instructions_that_were_there_say_that_order_is_an_example() {
 fn a_link_between_the_two_instructions_needs_nothing() {
     for (link, to) in [("CLAUDE.md", "AGENTS.md"), ("AGENTS.md", "CLAUDE.md")] {
         let project = Project::new();
-        project.write(to, "# Photos\n");
+        project.write(to, "# Groceries\n");
         std::os::unix::fs::symlink(to, project.root().join(link)).unwrap();
         project.ok(&["init", "rust"]);
         assert_eq!(std::fs::read_link(project.root().join(link)).unwrap(), Path::new(to));
         let text = project.read(to);
-        assert!(text.starts_with("# Photos\n\n- The concept *Order* is an example"), "{text}");
+        assert!(text.starts_with("# Groceries\n\n- The concept *Order* is an example"), "{text}");
         assert!(text.ends_with("<!-- /four-loops:page -->\n"), "no import of itself: {text}");
     }
 }
@@ -829,7 +834,7 @@ fn the_deny_rules_let_the_copy_that_begins_a_proposal() {
         assert!(!patterns.matched(proposal, false).is_ignore(), "{proposal}");
     }
     // For that, an entry that lies deeper is guarded by the hook alone.
-    let deeper = "src/photos/album/CONCEPT.md";
+    let deeper = "src/groceries/album/CONCEPT.md";
     assert!(!patterns.matched(deeper, false).is_ignore());
     assert!(refused(&project, "Edit", json!({ "file_path": project.root().join(deeper) })));
 }

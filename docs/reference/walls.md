@@ -8,7 +8,7 @@ flowchart TB
   syncs["synchronizations<br/>src/syncs/"]
   subgraph concepts["the concepts"]
     direction LR
-    run["src/run/"] x--x|"never"| importing["src/importing/"]
+    order["src/order/"] x--x|"never"| basket["src/basket/"]
   end
   shared["shared folder<br/>src/shared/"]
   syncs -->|"may import"| concepts
@@ -38,8 +38,8 @@ concept's folder is one that holds a `CONCEPT.md`. A file lies in one place, the
 3. the shared folder;
 4. elsewhere.
 
-So where `src/photos/` and `src/photos/album/` are both concepts' folders, `src/photos/album/page.rs`
-lies in *album*, and an import between the two crosses a wall, in either direction. Around a concept that is only
+So where `src/groceries/` and `src/groceries/basket/` are both concepts' folders, `src/groceries/basket/page.rs`
+lies in *basket*, and an import between the two crosses a wall, in either direction. Around a concept that is only
 proposed no wall stands yet, and the check [tells of those to come](#what-will-cross-a-wall).
 
 ## What may import what
@@ -52,9 +52,9 @@ proposed no wall stands yet, and the check [tells of those to come](#what-will-c
 | elsewhere, such as `main.rs` | may | may | may | may | may |
 
 **The root** is the `lib.rs` or the `main.rs` of a crate, or the `__init__.py` of the topmost package.
-What it holds itself, its own or passed on, is reached by `crate::Outcome` or `from photos import Outcome`.
+What it holds itself, its own or passed on, is reached by `crate::Payment` or `from groceries import Payment`.
 The root as a whole counts too, since everything else comes in through it: `use crate::*`,
-`use crate as root`, `extern crate self as root`, `import photos`, `from photos import *`.
+`use crate as root`, `extern crate self as root`, `import groceries`, `from groceries import *`.
 
 Test code counts as any other.
 
@@ -66,7 +66,7 @@ expressions, and among the tokens of a macro, `$crate` included; and `extern cra
 - The crate's root is in the nearest folder above the file that holds a `lib.rs` or a `main.rs`. A file with
   none above it is in no crate, and has no import.
 - A path is followed through the files, `name.rs` or `name/mod.rs`, as deep as its names go. It leads to
-  the last file found: `crate::run::session::Session` to `src/run/session.rs`. A path that leads to no file
+  the last file found: `crate::order::session::Session` to `src/order/session.rs`. A path that leads to no file
   names what the root holds.
 - A module written in the file with its body, such as `mod tests { ... }`, is one more step for `super`, among the tokens
   of a macro too.
@@ -77,32 +77,32 @@ expressions, and among the tokens of a macro, `$crate` included; and `extern cra
 
 - Absolute imports are found from the nearest `src/` above the file that holds no `__init__.py`; where there
   is none, from the folder above the topmost package that the file is in. One whose first name is not found there is
-  found from the project's root, as in `from src.photos.run import Outcome`; one whose first name is not there either is
+  found from the project's root, as in `from src.groceries.order import Payment`; one whose first name is not there either is
   another library's, and is left out.
 - A module leads to its `__init__.py`, else to its file, else to its folder, which may do without an
   `__init__.py`.
 - What stands after `import`, or between `from` and `import`, is a module. One that git does not see, such as a
-  `_version.py` that is generated or a compiled `.so`, lies where its path says. A name after `from photos import` that
-  is no module seen by git is one that `photos` holds.
+  `_version.py` that is generated or a compiled `.so`, lies where its path says. A name after `from groceries import` that
+  is no module seen by git is one that `groceries` holds.
 
 **Not read**, in either language:
 
 - a name that another file passes on: an import is judged by where it leads first;
 - imports made as the program runs (`importlib`), or by text (`include!`, `#[path = "..."]`);
-- a path that begins with a name already in scope, such as that of a child module, `album::Album`;
-- in Python, an attribute reached through a module that was imported, `gallery.run.Outcome` after
-  `import gallery.importing`;
+- a path that begins with a name already in scope, such as that of a child module, `basket::Basket`;
+- in Python, an attribute reached through a module that was imported, `groceries.order.Payment` after
+  `import groceries.basket`;
 - crates and packages of their own: one crate per concept is not known to the walls.
 
 Of a file that does not parse, what can be read is. A path in a comment or in a string is none, and neither
-is `pub(in crate::run)`, which imports nothing.
+is `pub(in crate::order)`, which imports nothing.
 
 ## What a crossing says
 
 One line for all the imports that lead from one place to another across a wall, with where such a thing belongs instead:
 
 ```text
-src/importing/session.rs:3: `crate::run::Outcome` crosses the wall between importing and run. A reaction of one to the other belongs in src/syncs/; a name or a value without meaning, in src/shared/. A value with a meaning stays where it is, and a synchronization hands it over. Do not copy the type.
+src/basket/checkout.rs:3: `crate::order::Payment` crosses the wall between basket and order. A reaction of one to the other belongs in src/syncs/; a name or a value without meaning, in src/shared/. A value with a meaning stays where it is, and a synchronization hands it over. Do not copy the type.
 ```
 
 Where several lead from the one place to the other, the line gives their number, then each of them; one that stands
@@ -110,7 +110,7 @@ twice on a line of a file is named once. The file and the line stand before an i
 before, and the line alone, `:7`, where the file is the same:
 
 ```text
-src/importing/session.rs:3: 3 imports cross the wall between importing and run: `crate::run::Outcome`, :7 `crate::run::Run`, src/importing/told.rs:2 `crate::run::Outcome`.
+src/basket/checkout.rs:3: 3 imports cross the wall between basket and order: `crate::order::Payment`, :7 `crate::order::Order`, src/basket/told.rs:2 `crate::order::Payment`.
 ```
 
 The lines that share an advice on where such a thing belongs stand together, and the first of them bears it: a line
@@ -131,7 +131,7 @@ import that crosses nothing today, and will cross a wall then, gives a note, and
 concept to be accepted, or says `both` where neither of the two is yet:
 
 ```text
-src/queue/mod.rs:3: `crate::loan::Loans` will cross the wall between queue and loan once the owner accepts both. A reaction of one to the other belongs in src/syncs/; a name or a value without meaning, in src/shared/. A value with a meaning stays where it is, and a synchronization hands it over. Do not copy the type.
+src/refund/mod.rs:3: `crate::delivery::Deliveries` will cross the wall between refund and delivery once the owner accepts both. A reaction of one to the other belongs in src/syncs/; a name or a value without meaning, in src/shared/. A value with a meaning stays where it is, and a synchronization hands it over. Do not copy the type.
 ```
 
 The rest of the note is that of a crossing, with one line for several imports too, and the advice once for the notes as it
@@ -140,16 +140,16 @@ otherwise make the check fail.
 
 ## Code beside its folder
 
-In an existing project, a concept's code often lies beside its folder at first: `src/run.rs` beside
-`src/run/`, which holds the `CONCEPT.md`. Such a file lies elsewhere until its owner moves it. Nothing that
+In an existing project, a concept's code often lies beside its folder at first: `src/order.rs` beside
+`src/order/`, which holds the `CONCEPT.md`. Such a file lies elsewhere until its owner moves it. Nothing that
 it imports crosses, nor does an import that leads to it, and it gives one note:
 
 ```text
-src/run.rs: the code of run is not in its folder yet: 3 of its imports will cross a wall once it is src/run/mod.rs
+src/order.rs: the code of order is not in its folder yet: 3 of its imports will cross a wall once it is src/order/mod.rs
 ```
 
-The number is counted as if every concept's code already lay in its folder. In Python, `run.py` beside
-`run/` is the same case for as long as `run/` holds no `__init__.py`: Python itself then loads `run.py`. A
+The number is counted as if every concept's code already lay in its folder. In Python, `order.py` beside
+`order/` is the same case for as long as `order/` holds no `__init__.py`: Python itself then loads `order.py`. A
 `syncs.rs` or a `shared.rs` beside its folder gives the same note.
 
 Code beside the folder of a concept that is only proposed gives no note yet. The owner's acceptance brings the
@@ -179,7 +179,7 @@ The file is written once there is a concept, when it would hold a contract, that
 shared one, holds an `__init__.py`. Elsewhere nothing is written, and a file that is there stays.
 
 import-linter sees less than `check`, which is the judge. It does not see a folder without an `__init__.py`, nor an import
-that is found from the project's root alone, `src.photos.run`, and refuses a contract between a concept and one whose folder
+that is found from the project's root alone, `src.groceries.order`, and refuses a contract between a concept and one whose folder
 lies in its own. A concept whose code still lies beside its folder is forbidden to nobody there either.
 
 ## Out of step

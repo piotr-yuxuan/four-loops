@@ -28,7 +28,7 @@ fn event(what: What) -> Event {
 }
 
 fn named(what: What, name: &str) -> Event {
-    Event { name: Some(name.into()), concept: Some("Run".into()), ..event(what) }
+    Event { name: Some(name.into()), concept: Some("Order".into()), ..event(what) }
 }
 
 fn answered(recommended: Option<bool>, replaced: bool, claim: Option<&str>) -> What {
@@ -80,7 +80,7 @@ fn each_value_of_what_reads_back_as_the_page_names_it() {
         (What::ClaimBroken, "claim broken"),
         (What::ClaimHolds, "claim holds"),
         (What::QuestionAsked, "question asked"),
-        (answered(Some(false), true, Some("EndsOnce")), "question answered"),
+        (answered(Some(false), true, Some("PaidOnce")), "question answered"),
         (What::QuestionWithdrawn, "question withdrawn"),
         (What::EntryAccepted, "entry accepted"),
         (What::EntryDeclined, "entry declined"),
@@ -97,12 +97,12 @@ fn each_value_of_what_reads_back_as_the_page_names_it() {
     let events = kinds.each_ref().map(|(what, _)| Event {
         session: Some("5f0c".into()),
         agent: Some("a1".into()),
-        root: Some("/home/me/pictures".into()),
+        root: Some("/home/me/groceries".into()),
         file: Some("src/a \"b\".rs".into()),
         line: Some(12),
-        word: Some("result".into()),
+        word: Some("transaction".into()),
         said: Some("One line,\nthen another.".into()),
-        ..named(what.clone(), "ImportResult")
+        ..named(what.clone(), "TransactionManager")
     });
     events.iter().for_each(|event| append(folder.path(), event).unwrap());
     let journal = read(folder.path()).unwrap();
@@ -147,7 +147,7 @@ fn a_line_cut_short_stays_alone_and_is_counted() {
 
 #[test]
 fn a_line_that_does_not_read_is_passed_over_and_stays() {
-    let later = r#"{"at":"2026-12-22T14:03:11Z","what":"entry read","concept":"Run"}"#;
+    let later = r#"{"at":"2026-12-22T14:03:11Z","what":"entry read","concept":"Order"}"#;
     let no_event = r#"{"at":"2026-12-22T14:03:11Z","what":"mark","mark":"right"}"#;
     let no_moment = r#"{"at":"yesterday","what":"word asked"}"#;
     let more = r#"{"at":"2026-12-22T14:03:11Z","what":"word asked","mood":"glad"}"#;
@@ -261,19 +261,19 @@ fn an_end_is_that_of_the_same_remark_to_the_same_agent() {
 #[test]
 fn what_came_of_a_claim_is_what_followed_its_break() {
     let of = |concept: &str, event: Event| Event { concept: Some(concept.into()), ..event };
-    let accepted = || of("Run", event(What::EntryAccepted));
+    let accepted = || of("Order", event(What::EntryAccepted));
     let answer = |claim| named(answered(None, false, claim), "an-id");
-    let broken = || named(What::ClaimBroken, "EndsOnce");
+    let broken = || named(What::ClaimBroken, "PaidOnce");
     let said = |events: &[Event]| line(&recorded(events), "claims");
     assert_eq!(said(&[]), "claims: 0 broken, 0 holding again");
     // An answer and an acceptance that came before the break, or that are about something else.
-    let elsewhere = [of("Page", accepted()), answer(Some("Other")), answer(None), of("Page", answer(Some("EndsOnce")))];
-    let events = [vec![accepted(), answer(Some("EndsOnce")), broken()], elsewhere.to_vec()].concat();
+    let elsewhere = [of("Page", accepted()), answer(Some("Other")), answer(None), of("Page", answer(Some("PaidOnce")))];
+    let events = [vec![accepted(), answer(Some("PaidOnce")), broken()], elsewhere.to_vec()].concat();
     assert_eq!(
         said(&events),
         "claims: 1 broken, 0 holding again; since they broke, 0 had the question answered, 0 the entry accepted"
     );
-    let events = [events, vec![answer(Some("EndsOnce")), named(What::ClaimHolds, "EndsOnce"), broken(), accepted()]];
+    let events = [events, vec![answer(Some("PaidOnce")), named(What::ClaimHolds, "PaidOnce"), broken(), accepted()]];
     assert_eq!(
         said(&events.concat()),
         "claims: 2 broken, 1 holding again; since they broke, 1 had the question answered, 2 the entry accepted"
@@ -282,7 +282,7 @@ fn what_came_of_a_claim_is_what_followed_its_break() {
 
 #[test]
 fn a_break_that_several_worktrees_find_counts_once() {
-    let at = |root: &str, what| Event { root: Some(root.into()), ..named(what, "EndsOnce") };
+    let at = |root: &str, what| Event { root: Some(root.into()), ..named(what, "PaidOnce") };
     let broken = |root| at(root, What::ClaimBroken);
     let holds = |root| at(root, What::ClaimHolds);
     let elsewhere = Event { concept: Some("Page".into()), ..broken("/a") };
@@ -321,10 +321,10 @@ fn entries_and_walls_are_counted_by_what_happened() {
     let whats = [What::EntryAccepted, What::EntryAccepted, What::EntryDeclined];
     let import = |what, name: &str, file: &str| Event { file: Some(file.into()), ..named(what, name) };
     let walls = [
-        import(What::WallCrossed, "run::Outcome", "src/a.rs"),
-        import(What::WallCrossed, "run::Outcome", "src/b.rs"),
+        import(What::WallCrossed, "run::Payment", "src/a.rs"),
+        import(What::WallCrossed, "run::Payment", "src/b.rs"),
         import(What::WallCrossed, "run::Input", "src/b.rs"),
-        import(What::WallMended, "run::Outcome", "src/a.rs"),
+        import(What::WallMended, "run::Payment", "src/a.rs"),
     ];
     let journal = recorded(&[whats.map(event).as_slice(), &walls].concat());
     assert_eq!(line(&journal, "entries"), "entries: 2 accepted, 1 declined");
@@ -347,15 +347,17 @@ fn the_last_twenty_events_are_listed() {
 #[test]
 fn the_list_leaves_out_that_a_remark_was_asked_about() {
     let what = [What::RemarkGiven, What::RemarkAsked, What::RemarkUnanswered];
-    let remark =
-        |what: &What, at: usize| Event { word: Some("job".into()), ..named(what.clone(), &format!("Job{at}")) };
+    let remark = |what: &What, at: usize| Event {
+        word: Some("purchase".into()),
+        ..named(what.clone(), &format!("Purchase{at}"))
+    };
     let events: Vec<Event> = what.iter().flat_map(|what| (1..=15).map(|at| remark(what, at))).collect();
     let shown = recorded(&events).to_string();
     let listed: Vec<&str> = shown.lines().skip(7).collect();
     assert_eq!(shown.lines().next(), Some("since 2026-12-22: 45 events"));
     assert_eq!(listed.len(), 20);
-    assert_eq!(listed[0], "11  2026-12-22T14:03:11Z  remark given  Job11 (job, Run)  -");
-    assert_eq!(listed[5], "31  2026-12-22T14:03:11Z  remark unanswered  Job1 (job, Run)  -");
+    assert_eq!(listed[0], "11  2026-12-22T14:03:11Z  remark given  Purchase11 (purchase, Order)  -");
+    assert_eq!(listed[5], "31  2026-12-22T14:03:11Z  remark unanswered  Purchase1 (purchase, Order)  -");
 }
 
 #[test]

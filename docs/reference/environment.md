@@ -43,7 +43,7 @@ the variable and each folder that was looked in or, when the runner does not com
 first error of `javac`:
 
 ```text
-FOUR_LOOPS_ALLOY_JAR does not name the Alloy 6.2 jar, and `make install` of four-loops has linked none in /home/me/photos/.data/four-loops or in /home/me/.local/share/four-loops
+FOUR_LOOPS_ALLOY_JAR does not name the Alloy 6.2 jar, and `make install` of four-loops has linked none in /home/me/groceries/.data/four-loops or in /home/me/.local/share/four-loops
 /opt/jdk-11/bin/javac cannot compile the runner against /opt/alloy6.jar; four-loops needs a JDK 17 or later and the jar of Alloy 6.2: release version 17 not supported
 ```
 

@@ -44,9 +44,9 @@ alone would take its place, and the owner would never see what it asked.
 
 ```toml
 # What the owner accepted, written by `four-loops accept` at a terminal. An edit here accepts nothing.
-concept = "Run"
+concept = "Order"
 on = 2026-12-22
-words = "An interrupted run may start again."
+words = "Milk added to a paid order is a new order."
 
 [files]
 "CONCEPT.als" = "sha256:..."
@@ -54,7 +54,7 @@ words = "An interrupted run may start again."
 ```
 
 - **Its name** is that of the concept: its title in lowercase, each run of characters other than
-  letters and digits made one hyphen. *Photo album* gives `photo-album.toml`. Two concepts whose
+  letters and digits made one hyphen. *Shopping list* gives `shopping-list.toml`. Two concepts whose
   titles give the same file are of one name, which is an error. There is one record per concept, so
   that two branches conflict only where both accepted the same one.
 - **`words`** is there when the owner gave some.
@@ -77,11 +77,11 @@ proposal changes the title, one `yes` writes the record of the new name and remo
 
 | Line | When |
 |---|---|
-| `awaiting the owner: acceptance: Run was never accepted` | no record bears its name |
-| `awaiting the owner: acceptance: Run is to be accepted again: its record does not read` | an error names that record too, and says why |
-| `awaiting the owner: acceptance: Run changed since 2026-12-22: src/run/CONCEPT.md` | a file differs from its digest, appeared or went |
-| `awaiting the owner: acceptance: Run has a proposal: src/run/CONCEPT.proposed.md` | a proposal waits, whatever the state of the files |
-| `awaiting the owner: acceptance: Run is gone, accepted on 2026-12-22` | a record is there, and no entry or proposal bears its name |
+| `awaiting the owner: acceptance: Order was never accepted` | no record bears its name |
+| `awaiting the owner: acceptance: Order is to be accepted again: its record does not read` | an error names that record too, and says why |
+| `awaiting the owner: acceptance: Order changed since 2026-12-22: src/order/CONCEPT.md` | a file differs from its digest, appeared or went |
+| `awaiting the owner: acceptance: Order has a proposal: src/order/CONCEPT.proposed.md` | a proposal waits, whatever the state of the files |
+| `awaiting the owner: acceptance: Order is gone, accepted on 2026-12-22` | a record is there, and no entry or proposal bears its name |
 
 Where a proposal waits, the check reads the entry and the claims as proposed: the text of the
 proposal, and the file as it stands where nothing is proposed for it. An entry that does not read
@@ -96,13 +96,13 @@ acceptance, since such a file accepts nothing.
 
 `four-loops accept [<concept>]`, for the owner, at a terminal, goes through all that awaits them, one concept after another, those that
 are gone first. With a name it goes through one concept, named by its title or by its
-folder, whose last part will do, in any case: `Run`, `run`, `src/run`. A folder comes before a title, and a title
+folder, whose last part will do, in any case: `Order`, `order`, `src/order`. A folder comes before a title, and a title
 before the last part of a folder. A name that several concepts bear is refused, with the folder of each.
 
 ```console
 $ four-loops accept
 
-Run, in src/run/ (1 of 1)
+Order, in src/order/ (1 of 1)
 
 It has no claims.
 It stands as you last accepted it.
@@ -112,20 +112,20 @@ A proposal waits, CONCEPT.proposed.md: these are the lines that it changes.
   ## Words to use
 - - status
   ## Words to avoid
-+ - status: say outcome
++ - status: say payment
 
 `yes` accepts it, `no` declines the proposal, each with words after it if you like. Anything else changes nothing.
-> yes, a status is how a run goes on
-Accepted: Run.
+> yes, a status is what the van has
+Accepted: Order.
 
 This line keeps it in git, without which no other worktree has it:
 
-git -C '/home/me/photos' add -- '.four-loops/accepted/run.toml' 'AGENTS.md' 'src/run/CONCEPT.md' && git -C '/home/me/photos' commit -m 'Accept Run' -- '.four-loops/accepted/run.toml' 'AGENTS.md' 'src/run/CONCEPT.md' 'src/run/CONCEPT.proposed.md'
+git -C '/home/me/groceries' add -- '.four-loops/accepted/order.toml' 'AGENTS.md' 'src/order/CONCEPT.md' && git -C '/home/me/groceries' commit -m 'Accept Order' -- '.four-loops/accepted/order.toml' 'AGENTS.md' 'src/order/CONCEPT.md' 'src/order/CONCEPT.proposed.md'
 ```
 
 When nothing awaits the owner here, it says so, and names each other worktree of the repository in which
 something does, with the command to run there. Where they named a concept, it says so of that one alone, `Nothing of
-Shelf awaits you here.`, for another may await them.
+Pantry awaits you here.`, for another may await them.
 
 ### What it shows
 
@@ -135,10 +135,10 @@ For each concept, in this order:
 2. Whether the claims hold, as they would be accepted: `With the proposal, its claims hold: no case was found against them.
    They quote 2 of its sentences.`, or `As it stands, ...` where nothing is proposed. The number is that of the sentences
    of the text that a `check` quotes, whole or in part, each once: the others were not tried. Where some claims break, it
-   names them, with what the check finds: `its sentences may not all hold together (EndsOnce)`. Claims that break, or that
+   names them, with what the check finds: `its sentences may not all hold together (PaidOnce)`. Claims that break, or that
    no Alloy could check, do not prevent the owner from accepting.
 3. Why the concept awaits them. While a [question](questions.md) about it is open, a line names the first one, which
-   is to be answered first: `A question about it is open, one-shelf: answer it first, since your answer may change this
+   is to be answered first: `A question about it is open, one-pantry: answer it first, since your answer may change this
    text.` The owner may accept all the same.
 4. What they accept:
 
@@ -207,7 +207,7 @@ is committed, no other worktree has it.
   wherever the page came without the
   entries that it names. So the line then adds the entry and the claims of each other concept that the last commit does
   not hold yet, or the proposals of one that is only proposed. This accepts nothing: such a concept awaits the owner as
-  before, now in every worktree. The body of the commit names it, as in `Add what the page names too: Queue`. The line
+  before, now in every worktree. The body of the commit names it, as in `Add what the page names too: Refund`. The line
   holds nothing else: neither a proposal that changes an entry, nor an entry that was committed and edited since.
 - **The line leaves out what git ignores and does not track**, which git would refuse. A sentence above it then names these files,
   since no other

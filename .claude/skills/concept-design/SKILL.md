@@ -24,7 +24,7 @@ Throughout the sitting:
 
 ## 1. Begin with what the owner already says
 
-Look, quickly, whether the project states its concepts: a `CONCEPT.md` in a folder, but for the example *Run* that a
+Look, quickly, whether the project states its concepts: a `CONCEPT.md` in a folder, but for the example *Order* that a
 new project came with; `CONCEPTS.md`, `docs/concepts.md`, a kernel or a glossary in `AGENTS.md`.
 
 - **A sitting was left unfinished**: a `CONCEPT.proposed.md` is there, `four-loops question show` prints an open
@@ -118,37 +118,37 @@ The owner has read neither this page nor the code today, and answers in a minute
    happens in each ending, and nothing else. Mend what it took otherwise than you meant, what it was not told, each word that
    it had to guess, and whatever shows which ending you prefer. Once is enough; where you can start no agent, go on.
 2. **File it.** `says`, which may be left out, is the sentence that the entry would hold. For a claim that broke, add
-   `--claim run.EndsOnce` and leave out `about` and `from`. Unless `.claude/settings.json` allows this
+   `--claim order.PaidOnce` and leave out `about` and `from`. Unless `.claude/settings.json` allows this
    command, the owner may be shown it whole, to approve: then leave out `[recommendation]`, and say yours after they answer.
 
    ```sh
-   four-loops question ask run-ends-once <<'EOF'
-   about = "Run"
-   from = "session.py:41 and report.py:17 disagree"
-   case = """The import of Monday's pictures is interrupted at noon, when the laptop sleeps. At one the laptop
-   wakes, and the import, still alive, writes that it is done. You choose what the list of imports says from then on."""
+   four-loops question ask order-paid-once <<'EOF'
+   about = "Order"
+   from = "checkout.py:41 and receipt.py:17 disagree"
+   case = """The network fails at noon while Ada pays, so that her order shows as not paid. At one the bank, which was still
+   at work, says that it took the money. You choose what the list of orders says from then on."""
    [[ending]]
-   happens = """Interrupted: what was written at one is refused. Whoever read it at half past twelve can rely on it, but
-   an import that brought every picture has to be run again."""
-   says = "A run ends once, and what it says after is refused."
+   happens = """Not paid: what the bank says at one is refused. Whoever read it at half past twelve can rely on it, but the
+   money has to go back, and an order that was paid has to be paid again."""
+   says = "A payment that failed is never taken up again: what is said after is refused."
    [[ending]]
-   happens = """Done: the last word counts. Nothing has to be run again, but whoever read 'interrupted' at half past
-   twelve, and started it anew, now has each picture twice."""
-   says = "A run that was interrupted may still say that it is done."
+   happens = """Paid: the last word counts. Nothing has to be paid again, but whoever read 'not paid' at half past twelve,
+   and placed a new order, now gets everything twice."""
+   says = "A payment that failed may still be said to have gone through."
    [recommendation]
    ending = 1
-   because = "Whoever read 'interrupted' at half past twelve may already have started the work again."
+   because = "Whoever read 'not paid' at half past twelve may already have placed a new order."
    EOF
    ```
 
 3. **Put it to them** in Claude's dialog of choices: call `AskUserQuestion` with the id alone, as step 2 of
    [open-questions](../open-questions/SKILL.md) shows. One case, of which you say nothing beforehand. Where there is no such
    dialog, or the hook of four-loops did not put the question, write in your message the case and its two numbered endings, as
-   `four-loops question show run-ends-once` prints them; leave out what it says above the case, what the entry "would then
+   `four-loops question show order-paid-once` prints them; leave out what it says above the case, what the entry "would then
    say", and the command at its end. Ask for 1, 2, neither, or "it does not matter yet", and why in a few words; end your turn.
 4. **See that it is kept.** Of an ending picked in the dialog, four-loops says so beside the reply: record nothing. Where
    nothing is said beside an ending that they picked, nothing was kept: put the question again. What they said in their own
-   words, you record: `four-loops question answer run-ends-once --choice 1 --words "<their own words>"`, where the choice is
+   words, you record: `four-loops question answer order-paid-once --choice 1 --words "<their own words>"`, where the choice is
    `1`, `2`, `neither` or `"not yet"`. Either way tell them what four-loops then gives: their answer, the recommendation
    and its reason. Do not ask whether they keep their answer, nor wait. If they come back to it, put the question again.
 5. **Write it down** in the proposals, the entry and its claim together, and run `four-loops check`. Say in a line
@@ -177,4 +177,4 @@ shortened or left out; the words that you did not list as ones to avoid, since t
 Say what comes next, and begin none of it unasked: a few lines in `AGENTS.md`, above the page, say in which files the
 code of each concept lies until it moves; the code moves into its folders one concept at a time, `four-loops check`
 naming what crosses a wall; the old page gives up what the accepted entries hold, and those lines of `AGENTS.md` lead
-to it no more; the example *Run* goes once they have accepted a concept of their own.
+to it no more; the example *Order* goes once they have accepted a concept of their own.

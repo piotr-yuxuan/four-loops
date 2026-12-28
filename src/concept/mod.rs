@@ -401,7 +401,9 @@ mod tests {
 
     #[test]
     fn a_title_is_read_whatever_is_wrong_with_the_rest() {
-        for (text, name) in [("# Run\n\n## Porpoise\n", Some("Run")), ("## Purpose\n# Run\n", None), ("# \n", None)] {
+        for (text, name) in
+            [("# Order\n\n## Porpoise\n", Some("Order")), ("## Purpose\n# Order\n", None), ("# \n", None)]
+        {
             assert_eq!(title(text), name, "{text:?}");
         }
     }
@@ -417,17 +419,17 @@ mod tests {
     fn the_example_of_the_reference_reads_whole() {
         let entry = Entry::read(example()).unwrap();
         for (section, says) in [
-            (&entry.name, "Run"),
-            (&entry.purpose, "Carry out a piece of work"),
-            (&entry.state, "- For each run: its work"),
-            (&entry.actions, "- start (work): a new run of this work begins.\n- finish (run, outcome)"),
-            (&entry.done_here, "Deciding how a piece of work ended."),
+            (&entry.name, "Order"),
+            (&entry.purpose, "Settle once what somebody buys"),
+            (&entry.state, "- For each order: its items"),
+            (&entry.actions, "- place (items): a new order for these items waits to be paid.\n- pay (order, payment)"),
+            (&entry.done_here, "Deciding whether an order is paid."),
         ] {
             assert!(section.starts_with(says), "{section}");
         }
-        assert_eq!(entry.words, [word("run", None), word("outcome", None)]);
-        let note = Some("once the run has ended");
-        let words = [("result", "outcome", None), ("job", "run", None), ("status", "outcome", note)];
+        assert_eq!(entry.words, [word("order", None), word("payment", None)]);
+        let note = Some("once the order is paid");
+        let words = [("purchase", "order", None), ("transaction", "payment", None), ("status", "payment", note)];
         assert_eq!(entry.avoided, words.map(|(word, instead, note)| avoided(word, Some(instead), note)));
     }
 
@@ -436,7 +438,7 @@ mod tests {
         let skill = include_str!("../../.claude/skills/concept-design/criteria.md");
         let shown = skill.split("```markdown\n").skip(1).filter_map(|rest| rest.split("\n```").next());
         let names: Vec<String> = shown.map(|entry| Entry::read(entry).unwrap().name).collect();
-        assert_eq!(names, ["Run"]);
+        assert_eq!(names, ["Order"]);
     }
 
     #[test]
@@ -453,22 +455,22 @@ mod tests {
         let windows = format!("\u{feff}{}", example().replace('\n', "\r\n"));
         let entry = Entry::read(&windows).unwrap();
         assert_eq!(entry.avoided, Entry::read(example()).unwrap().avoided);
-        assert!(entry.holds("A run ends once."));
+        assert!(entry.holds("An order is paid once."));
     }
 
     /// As `docs/reference/acceptance.md` says of the sentences that claims quote.
     #[test]
     fn a_sentence_counts_once_however_many_of_its_parts_are_quoted() {
         let entry = Entry::read(example()).unwrap();
-        let parts = ["After a piece of work is started as a run", "whoever asks later is told how it ended"];
+        let parts = ["After an order is placed and paid for", "whoever asks later is told what was paid for it"];
         for (quotations, sentences) in [
             (&parts[..], 1),
-            (&["A run ends once", "A `run` ends\nonce."], 1),
-            (&["A run ends once", parts[0]], 2),
+            (&["An order is paid once", "An `order` is paid\nonce."], 1),
+            (&["An order is paid once", parts[0]], 2),
             // A full stop ends none of these: a bullet begins, then a heading.
-            (&["result: say outcome", "job: say run"], 2),
-            (&["say outcome, once the run has ended", "A schedule of the work to come"], 2),
-            (&["A run ends twice.", ""], 0),
+            (&["transaction: say payment", "purchase: say order"], 2),
+            (&["say payment, once the order is paid", "What somebody is still choosing"], 2),
+            (&["An order is paid twice.", ""], 0),
             (&[], 0),
         ] {
             assert_eq!(entry.quoted(quotations.iter().copied()), sentences, "{quotations:?}");
@@ -477,12 +479,13 @@ mod tests {
 
     #[test]
     fn a_word_to_use_may_say_what_it_means_here() {
-        let bullets = "- outcome: how a run ended: done,\n  failed or interrupted\n- `late` run\n- **edge**:a column";
-        let entry = Entry::read(&example().replacen("- outcome", bullets, 1)).unwrap();
+        let bullets =
+            "- payment: what was paid: by card,\n  by voucher or not yet\n- `late` order\n- **edge**:a column";
+        let entry = Entry::read(&example().replacen("- payment", bullets, 1)).unwrap();
         let expected = [
-            word("run", None),
-            word("outcome", Some("how a run ended: done, failed or interrupted")),
-            word("late run", None),
+            word("order", None),
+            word("payment", Some("what was paid: by card, by voucher or not yet")),
+            word("late order", None),
             word("edge", Some("a column")),
         ];
         assert_eq!(entry.words, expected);
@@ -490,10 +493,10 @@ mod tests {
 
     #[test]
     fn a_word_to_avoid_has_a_replacement_a_reason_or_nothing() {
-        let bullets = "- *piece* of `work`: say **run**\n- rule: a claim is to be broken,\n  not obeyed\n* layer\n- saying: sayings are none";
-        let entry = Entry::read(&example().replace("- result: say outcome", bullets)).unwrap();
+        let bullets = "- *piece* of `work`: say **order**\n- rule: a claim is to be broken,\n  not obeyed\n* layer\n- saying: sayings are none";
+        let entry = Entry::read(&example().replace("- purchase: say order", bullets)).unwrap();
         let expected = [
-            avoided("piece of work", Some("run"), None),
+            avoided("piece of work", Some("order"), None),
             avoided("rule", None, Some("a claim is to be broken, not obeyed")),
             avoided("layer", None, None),
             avoided("saying", None, Some("sayings are none")),
@@ -516,12 +519,12 @@ mod tests {
         }
         let (line, message, place) = problem("## Words to use", "## State\n\nAgain.\n\n## Words to use", "Again.");
         assert_eq!((line, message.contains("a second section \"State\"")), (place - 2, true), "{message}");
-        let (line, message, place) = problem("Deciding how a piece of work ended.", "", "## Done here");
+        let (line, message, place) = problem("Deciding whether an order is paid.", "", "## Done here");
         assert_eq!((line, message.as_str()), (place, "nothing under \"Done here and nowhere else\""));
-        let (line, message, place) = problem("# Run\n", "# Run\n\nA run.\n", "A run.");
+        let (line, message, place) = problem("# Order\n", "# Order\n\nAn order.\n", "An order.");
         assert!(line == place && message.starts_with("text before the first section"), "{line}: {message}");
         for untitled in ["", "#\n"] {
-            let (line, message, _) = problem("# Run\n", untitled, "## Purpose");
+            let (line, message, _) = problem("# Order\n", untitled, "## Purpose");
             assert!(line == 1 && message.starts_with("no title"), "{line}: {message}");
         }
     }
@@ -530,29 +533,29 @@ mod tests {
     fn each_bullet_that_does_not_read_is_found_at_its_line() {
         for (bullet, said) in [
             ("-", "without a word"),
-            ("- : say run", "no word before its colon"),
+            ("- : say order", "no word before its colon"),
             ("- result:", "says nothing"),
             ("- result: say", "says nothing"),
-            ("- result: say outcome,", "says nothing"),
+            ("- result: say payment,", "says nothing"),
             ("result", "in no bullet"),
-            ("* result: say outcome\nor ending", "in no bullet"),
-            ("- ending: say outcome\n  - result: say outcome", "in no bullet"),
-            ("- result, status: say outcome", "holds \",\" where"),
-            ("- result / status: say outcome", "holds \"/\" where"),
-            ("- I/O: say outcome", "holds \"/\" where"),
-            ("- result (say outcome)", "holds \"(\" where"),
-            ("- result -> outcome", "holds \"-\" where"),
-            ("- result - say outcome", "holds \"-\" where"),
-            ("- result -status: say outcome", "holds \"-\" where"),
-            ("- result- status: say outcome", "holds \"-\" where"),
-            ("- re\u{200b}sult: say outcome", "holds \"\\u{200b}\" where"),
-            ("- ...: say outcome", "holds \".\" where"),
+            ("* result: say payment\nor ending", "in no bullet"),
+            ("- ending: say payment\n  - result: say payment", "in no bullet"),
+            ("- result, status: say payment", "holds \",\" where"),
+            ("- result / status: say payment", "holds \"/\" where"),
+            ("- I/O: say payment", "holds \"/\" where"),
+            ("- result (say payment)", "holds \"(\" where"),
+            ("- result -> payment", "holds \"-\" where"),
+            ("- result - say payment", "holds \"-\" where"),
+            ("- result -status: say payment", "holds \"-\" where"),
+            ("- result- status: say payment", "holds \"-\" where"),
+            ("- re\u{200b}sult: say payment", "holds \"\\u{200b}\" where"),
+            ("- ...: say payment", "holds \".\" where"),
         ] {
-            let (line, message, place) = problem("- result: say outcome", bullet, "- job: say run");
+            let (line, message, place) = problem("- purchase: say order", bullet, "- transaction: say payment");
             assert!(line == place - 1 && message.contains(said), "{bullet}: {line}: {message}");
         }
-        for (bullet, said) in [("- outcome:", "says nothing"), ("- : how it ended", "no word before its colon")] {
-            let (line, message, place) = problem("- outcome\n", &format!("{bullet}\n"), bullet);
+        for (bullet, said) in [("- payment:", "says nothing"), ("- : what was paid", "no word before its colon")] {
+            let (line, message, place) = problem("- payment\n", &format!("{bullet}\n"), bullet);
             assert!(line == place && message.contains(said), "{bullet}: {line}: {message}");
         }
     }
@@ -561,7 +564,7 @@ mod tests {
     fn a_word_may_hold_what_stands_inside_one() {
         for word in ["left out", "sign-in", "reader's", "reader’s", "v1.2", "run_id", "\"result\"", "sql 2", "été"]
         {
-            let entry = Entry::read(&example().replacen("- outcome", &format!("- {word}"), 1));
+            let entry = Entry::read(&example().replacen("- payment", &format!("- {word}"), 1));
             assert_eq!(entry.unwrap().words[1].word, word);
         }
     }
@@ -584,21 +587,24 @@ mod tests {
                 "{found:#?}"
             );
         }
-        let (line, message, place) = problem("- job: say run", "**Generic over**\n- job: say run", "**Generic over**");
+        let (line, message, place) =
+            problem("- purchase: say order", "**Generic over**\n- purchase: say order", "**Generic over**");
         assert_eq!((line, message.as_str()), (place, "`**Generic over**` is no heading: write `## Generic over`"));
-        let fenced = example().replacen("- For each run", "```\n**State**\n##State\n```\n\n- For each run", 1);
+        let fenced = example().replacen("- For each order", "```\n**State**\n##State\n```\n\n- For each order", 1);
         assert!(Entry::read(&fenced).unwrap().state.contains("**State**"));
-        for (first, text) in [("- outcome", "* state"), ("- For each run", "* state\n  * *actions*\n- For each run")] {
+        for (first, text) in
+            [("- payment", "* state"), ("- For each order", "* state\n  * *actions*\n- For each order")]
+        {
             let bulleted = example().replacen(first, text, 1);
             assert!(Entry::read(&bulleted).is_ok(), "a bullet may be the name of a section: {text}");
         }
-        let said = example().replacen("A run ends once.", "A run ends once: that is its **state**.", 1);
+        let said = example().replacen("An order is paid once.", "An order is paid once: that is its **state**.", 1);
         assert!(Entry::read(&said).is_ok(), "a sentence may hold the name of a section");
     }
 
     #[test]
     fn a_second_title_is_no_title() {
-        let (line, message, place) = problem("# Run\n", "\n# Run\n# Launch\n", "# Launch");
+        let (line, message, place) = problem("# Order\n", "\n# Order\n# Launch\n", "# Launch");
         assert!(line == place && message.contains("`# Launch`"), "{line}: {message}");
         let found = problems(&format!("\n\n{}", example().replacen("## State", "", 1)));
         assert_eq!(found, [(3, "no section \"State\"".into())], "at the title's line");
@@ -606,7 +612,7 @@ mod tests {
 
     #[test]
     fn all_that_is_wrong_is_given_at_once_in_the_order_of_the_lines() {
-        let found = problems("Nothing yet.\n\n## Words to avoid\n\n- job:\n");
+        let found = problems("Nothing yet.\n\n## Words to avoid\n\n- purchase:\n");
         let lines: Vec<usize> = found.iter().map(|(line, _)| *line).collect();
         assert_eq!(lines, [1, 1, 1, 1, 1, 1, 1, 1, 5], "no title, a text astray, six sections, a bullet: {found:#?}");
     }
@@ -619,26 +625,35 @@ mod tests {
             "    ## Not a section",
             "```sh``` is no fence, and\n~~~\n## Not a section\n~~~",
         ] {
-            let entry = Entry::read(&example().replacen("- For each run", &format!("{block}\n\n- For each run"), 1));
+            let entry =
+                Entry::read(&example().replacen("- For each order", &format!("{block}\n\n- For each order"), 1));
             assert!(entry.unwrap().state.contains("## Not a section"), "{block}");
         }
     }
 
     #[test]
     fn a_sentence_stands_by_its_words_whole() {
-        let entry =
-            Entry::read(&example().replace("A run ends once.", "A **run**\nends `once`, _always_, in run_end."))
-                .unwrap();
+        let entry = Entry::read(
+            &example().replace("An order is paid once.", "An **order**\nis paid `once`, _always_, in run_end."),
+        )
+        .unwrap();
         for sentence in [
-            "A run ends once",
-            "*A run* ends\n  once, always",
-            "whoever asks later is told how it ended",
+            "An order is paid once",
+            "*An order* is paid\n  once, always",
+            "whoever asks later is told what was paid for it",
             "always, in",
             "run_end",
         ] {
             assert!(entry.holds(sentence), "{sentence}");
         }
-        for sentence in ["", "run ends on", "un ends once", "A run ends twice", "a run ends once", "runend"] {
+        for sentence in [
+            "",
+            "order is paid on",
+            "n order is paid once",
+            "An order is paid twice",
+            "an order is paid once",
+            "runend",
+        ] {
             assert!(!entry.holds(sentence), "{sentence}");
         }
     }

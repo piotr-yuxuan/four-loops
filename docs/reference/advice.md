@@ -10,8 +10,8 @@ the meaning and never a name to write, and refuses nothing.
 | its edit added a type | [the entries nearest to it](#the-nearest-entries-of-a-new-type) | the hook |
 | it ends its turn | [which remarks still stand](#at-the-end-of-a-turn), to mend each name or say why it stays | the hook |
 
-The examples below are those of a project with the concept *Run*, whose entry is
-[the example of the entry's page](entry.md), in `src/run/`.
+The examples below are those of a project with the concept *Order*, whose entry is
+[the example of the entry's page](entry.md), in `src/order/`.
 
 ## Which names are read
 
@@ -45,7 +45,7 @@ Which sources are read depends on who asks:
 ## When a name holds a word
 
 A name is split into words where its case changes, at its underscores and around its digits:
-`ImportResult`, `import_result` and `IMPORT_RESULT` hold *import* and *result*.
+`TransactionManager`, `transaction_manager` and `TRANSACTION_MANAGER` hold *transaction* and *manager*.
 
 - **It holds a word** when that word is one of its own, whatever the case, and each of the two may be in the singular or in the plural.
 - **It holds a phrase** when the words of the phrase follow one another in it, the last in either number.
@@ -54,13 +54,13 @@ A name is split into words where its case changes, at its underscores and around
 
 | Name | Holds | Does not hold |
 |---|---|---|
-| `run_results` | *result* | |
-| `ImportResult` | *results* | |
-| `resulting` | | *result*, *results* |
+| `order_transactions` | *transaction* | |
+| `TransactionManager` | *transactions* | |
+| `transactional` | | *transaction*, *transactions* |
 | `NotFound` | | *notes* |
-| `JobIDs` | *ID* | |
-| `JobAsText` | *job* | |
-| `JOBAsText` | *text* | *JOB* |
+| `PurchaseIDs` | *ID* | |
+| `PurchaseAsText` | *purchase* | |
+| `PURCHASEAsText` | *text* | *PURCHASE* |
 
 A concept **avoids** the words that its entry lists under *Words to avoid*. It **owns** its own name and
 the words that its entry lists under *Words to use*.
@@ -73,8 +73,8 @@ naming a new type or a new function.
 **First comes one line for each concept that avoids or owns the word:**
 
 ```text
-*Run* (src/run/) avoids *result*, says *outcome*: carry out a piece of work and say how it ended, so that nobody has to guess whether it was done
-*Run* (src/run/) owns *outcome*: carry out a piece of work and say how it ended, so that nobody has to guess whether it was done
+*Order* (src/order/) avoids *transaction*, says *payment*: settle once what somebody buys and what they paid for it, so that nobody pays twice
+*Order* (src/order/) owns *payment*: settle once what somebody buys and what they paid for it, so that nobody pays twice
 ```
 
 **Then come the names of the code that hold it**, each with its file, its line, what it is, and the concept in
@@ -82,16 +82,16 @@ whose folder, or [beside it](walls.md#code-beside-its-folder), it lies, if there
 
 ```text
 names that hold it (methods and constants are not read):
-src/run/mod.rs:12: Outcome (struct, in Run)
-src/report.py:3: outcome_of (function)
+src/order/mod.rs:12: Payment (struct, in Order)
+src/report.py:3: payment_of (function)
 and 14 more
 ```
 
 **When no concept and no name holds the word**, the entries that are nearest to it follow, three at most:
 
 ```text
-no concept and no name holds *schedule of work* (methods and constants are not read), so the words are free, unless your idea is one of the concepts nearest to it:
-*Run* (src/run/): carry out a piece of work and say how it ended, so that nobody has to guess whether it was done
+no concept and no name holds *missing items* (methods and constants are not read), so the words are free, unless your idea is one of the concepts nearest to it:
+*Order* (src/order/): settle once what somebody buys and what they paid for it, so that nobody pays twice
 ```
 
 Where none is near, the line ends after the parenthesis.
@@ -99,7 +99,7 @@ Where none is near, the line ends after the parenthesis.
 **An entry that does not read**, with whose words nothing can be answered, is named at the end:
 
 ```text
-src/album/CONCEPT.proposed.md does not read, and nothing of it is said here
+src/pantry/CONCEPT.proposed.md does not read, and nothing of it is said here
 ```
 
 **A concept that is [only proposed](entry.md#a-concept-proposed-for-the-first-time)** is answered in the same way, and
@@ -107,8 +107,8 @@ marked: its text is not the owner's word yet, but a name chosen without it may h
 line begins with `only proposed:` and ends with the file that waits, whether the concept holds the word or is near to it:
 
 ```text
-only proposed: *Album* (src/album/) avoids *folder*, says *album*: keep books where a reader finds them; its text waits for the owner in src/album/CONCEPT.proposed.md
-only proposed: *Album* (src/album/): keep books where a reader finds them; its text waits for the owner in src/album/CONCEPT.proposed.md
+only proposed: *Pantry* (src/pantry/) avoids *stock*, says *pantry*: know what is at home, so that nothing is bought twice; its text waits for the owner in src/pantry/CONCEPT.proposed.md
+only proposed: *Pantry* (src/pantry/): know what is at home, so that nothing is bought twice; its text waits for the owner in src/pantry/CONCEPT.proposed.md
 ```
 
 A proposal over an entry that stands adds nothing: the entry answers alone until the owner accepts the new text. Nor does
@@ -125,11 +125,11 @@ for two ideas under one ([look for ideas that drifted](../how-to/look-for-ideas-
 
 ```text
 scripts/nightly.py:1 file nightly -
-scripts/nightly.py:1 function import_all -
-src/importing/session.py:1 file session Importing
-src/importing/session.py:1 function bring Importing
+scripts/nightly.py:1 function order_all -
+src/basket/checkout.py:1 file checkout Basket
+src/basket/checkout.py:1 function check_out Basket
 src/report.py:1 file report -
-src/report.py:3 function outcome_of -
+src/report.py:3 function payment_of -
 ```
 
 Each line gives the file and the line of the name, what it is, the name, then the concept in whose folder, or beside it, it lies, or `-` where
@@ -148,8 +148,8 @@ What the entry says of a word to avoid comes with it:
 
 | Bullet | In a remark | In an answer |
 |---|---|---|
-| `- result: say outcome` | *Run* avoids *result* and says *outcome*: | avoids *result*, says *outcome*: |
-| `- status: say outcome, once the run has ended` | *Run* avoids *status* and says *outcome*, once the run has ended: | avoids *status*, says *outcome*, once the run has ended: |
+| `- transaction: say payment` | *Order* avoids *transaction* and says *payment*: | avoids *transaction*, says *payment*: |
+| `- status: say payment, once the order is paid` | *Order* avoids *status* and says *payment*, once the order is paid: | avoids *status*, says *payment*, once the order is paid: |
 | `- rule: a claim is to be broken, not obeyed` | *Claim* avoids *rule*: a claim is to be broken, not obeyed; *Claim*: | avoids *rule*: a claim is to be broken, not obeyed; *Claim*: |
 | `- layer` | *Wall* avoids *layer*; *Wall*: | avoids *layer*; *Wall*: |
 
@@ -165,29 +165,29 @@ the edit's result. An edit that was not made gets none.
 A name that holds a word that a concept avoids gets a remark, in whatever folder its file lies:
 
 ```text
-`ImportResult` (src/importing/session.py): *Run* avoids *result* and says *outcome*: carry out a piece of work and say how it ended, so that nobody has to guess whether it was done (src/run/). Keep the name only if it means something else here.
+`TransactionManager` (src/basket/checkout.py): *Order* avoids *transaction* and says *payment*: settle once what somebody buys and what they paid for it, so that nobody pays twice (src/order/). Keep the name only if it means something else here.
 ```
 
 A name that holds a word that a concept owns gets one when its file lies in another concept's folder, or in none of
 the declared folders, which are those of the concepts, of the synchronizations and of the shared values:
 
 ```text
-`ImportOutcome` (src/importing/session.py): *outcome* is a word of *Run*: carry out a piece of work and say how it ended, so that nobody has to guess whether it was done (src/run/). If it means that, it belongs in src/run/ or, for a reaction, in src/syncs/; if it means something else, choose another word.
+`CheckoutPayment` (src/basket/checkout.py): *payment* is a word of *Order*: settle once what somebody buys and what they paid for it, so that nobody pays twice (src/order/). If it means that, it belongs in src/order/ or, for a reaction, in src/syncs/; if it means something else, choose another word.
 ```
 
 When the word is the concept's own name, the remark begins otherwise, and goes on in the same way:
 
 ```text
-`RunReport` (src/importing/session.py) holds the name of the concept *Run*: ...
+`OrderReport` (src/basket/checkout.py) holds the name of the concept *Order*: ...
 ```
 
 There is no remark on:
 
 - the name of a function, which [asking](#asking) finds all the same;
 - a word that no entry holds;
-- a word that a concept owns, in that concept's own folder, in the file beside it (`src/run.rs` for
-  `src/run/`), in the synchronizations, whose names are made of the concepts' words, or in the folder of the shared
-  values, where an identity such as `RunId` belongs;
+- a word that a concept owns, in that concept's own folder, in the file beside it (`src/order.rs` for
+  `src/order/`), in the synchronizations, whose names are made of the concepts' words, or in the folder of the shared
+  values, where an identity such as `OrderId` belongs;
 - the name of a file that stands for a declared folder: that of a concept, of the synchronizations or of the
   shared values.
 
@@ -203,8 +203,8 @@ remark, and asks:
 
 ```text
 1 remark still stands. Rename it, or say why it stays:
-`ImportResult` (src/importing/session.py): *Run* avoids *result* and says *outcome*: carry out a piece of work and say how it ended, so that nobody has to guess whether it was done (src/run/). Keep the name only if it means something else here.
-four-loops keep ImportResult '<why it stays>'
+`TransactionManager` (src/basket/checkout.py): *Order* avoids *transaction* and says *payment*: settle once what somebody buys and what they paid for it, so that nobody pays twice (src/order/). Keep the name only if it means something else here.
+four-loops keep TransactionManager '<why it stays>'
 ```
 
 Of several it says `<number> remarks still stand. For each, rename it, or say why it stays:`, gives ten of them at most, then `and
@@ -250,8 +250,8 @@ Two mistakes remain, since the file tells what became of a name, and not who did
 all its worktrees. It prints a line for each:
 
 ```console
-$ four-loops keep ImportResult 'The server calls it so.'
-kept: `ImportResult` (src/importing/session.py)
+$ four-loops keep TransactionManager 'The bank calls it so.'
+kept: `TransactionManager` (src/basket/checkout.py)
 ```
 
 The name is the one that the remark gives; for the name of a file, that is the file's without its extension. Write the
@@ -264,7 +264,7 @@ reason.
 It does not look at the file: a remark on a name that was removed meanwhile, and that has no end yet, is kept too. An agent
 that has no shell cannot run it: it can rename the name, or end its turn again with the remark unanswered.
 
-It exits 1, with the reason on standard error, where no remark stands on the name (`` no remark stands on `ImportResult` ``), as after
+It exits 1, with the reason on standard error, where no remark stands on the name (`` no remark stands on `TransactionManager` ``), as after
 a turn that ended with the remark unanswered; when the reason is empty; and when the journal cannot be read or written.
 
 ### How often a remark is right
@@ -277,14 +277,14 @@ A new type is also shown the entries that share the most words with it, each wit
 whether a remark was made or not:
 
 ```text
-`Attempt` is a new type; the concepts nearest to it: *Run* (src/run/): carry out a piece of work and say how it ended, so that nobody has to guess whether it was done. Say in your answer, in one line, whether it is one of them, a kind of one, a part of one, or none.
+`Voucher` is a new type; the concepts nearest to it: *Order* (src/order/): settle once what somebody buys and what they paid for it, so that nobody pays twice. Say in your answer, in one line, whether it is one of them, a kind of one, a part of one, or none.
 ```
 
 Such a line does not repeat a purpose that the remarks of the same edit, or a line before it, have given. After the
-remark on `ImportResult` above, which quotes it, the concept is only named:
+remark on `TransactionManager` above, which quotes it, the concept is only named:
 
 ```text
-`ImportResult` is a new type; the concepts nearest to it: *Run* (src/run/). Say in your answer, in one line, whether it is one of them, a kind of one, a part of one, or none.
+`TransactionManager` is a new type; the concepts nearest to it: *Order* (src/order/). Say in your answer, in one line, whether it is one of them, a kind of one, a part of one, or none.
 ```
 
 The words of the type are those of its name and of its fields, or its variants. Those of an entry are in its name,

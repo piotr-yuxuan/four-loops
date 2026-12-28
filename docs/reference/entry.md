@@ -11,44 +11,44 @@ is drawn in [the page of concepts](page.md), and [One idea, one name](../why/one
 This is a whole entry:
 
 ```markdown
-# Run
+# Order
 
 ## Purpose
 
-Carry out a piece of work and say how it ended, so that nobody has to guess whether it was done.
+Settle once what somebody buys and what they paid for it, so that nobody pays twice.
 
 ## Operational principle
 
-After a piece of work is started as a run, and the run ends, whoever asks later is told how it ended: done,
-failed with its reasons, or interrupted. A run ends once.
+After an order is placed and paid for, whoever asks later is told what was paid for it, and when.
+An order is paid once.
 
 ## State
 
-- For each run: its work, when it started and, once it has ended, its outcome.
+- For each order: its items, when it was placed and, once it is paid, its payment.
 
 ## Actions
 
-- start (work): a new run of this work begins.
-- finish (run, outcome): the run ends with this outcome.
+- place (items): a new order for these items waits to be paid.
+- pay (order, payment): the order is paid, with this payment.
 
 ## Words to use
 
-- run
-- outcome
+- order
+- payment
 
 ## Words to avoid
 
-- result: say outcome
-- job: say run
-- status: say outcome, once the run has ended
+- purchase: say order
+- transaction: say payment
+- status: say payment, once the order is paid
 
 ## What it is not
 
-A schedule of the work to come, nor a record of what the work printed.
+What somebody is still choosing, nor the delivery of what they bought.
 
 ## Done here and nowhere else
 
-Deciding how a piece of work ended.
+Deciding whether an order is paid.
 ```
 
 ## The name and the sections
@@ -85,30 +85,30 @@ no name would ever be found to hold it, and the finding names the first one. A w
 would write it, `- io`; two words, such as *result, status*, are two bullets:
 
 ```console
-error: entry: src/run/CONCEPT.md:29: "result, status" holds "," where no name can: write it as a name would, or give each word its own bullet, with what to say of it after a colon
+error: entry: src/order/CONCEPT.md:29: "result, status" holds "," where no name can: write it as a name would, or give each word its own bullet, with what to say of it after a colon
 ```
 
 A **word to use** has one of these forms:
 
 | Bullet | Meaning |
 |---|---|
-| `- run` | use *run* |
-| `- outcome: how a run ended, which is final` | use *outcome*, which means this here: all that follows the first colon |
+| `- order` | use *order* |
+| `- payment: what was paid for an order, which is final` | use *payment*, which means this here: all that follows the first colon |
 
 A **word to avoid** has one of these forms:
 
 | Bullet | Meaning |
 |---|---|
-| `- job: say run` | say *run* instead |
-| `- status: say outcome, once the run has ended` | say *outcome* instead, with a note: what follows the first comma |
+| `- purchase: say order` | say *order* instead |
+| `- status: say payment, once the order is paid` | say *payment* instead, with a note: what follows the first comma |
 | `- rule: a claim is to be broken, not obeyed` | nothing replaces it, and this is why it is avoided |
 | `- layer` | nothing replaces it, and there is nothing to add |
 
 ## The sentences
 
 A sentence stands in an entry when its words do, one after the other and whole, in the same case.
-Line breaks, emphasis and code marks count for nothing. So `A run ends once` stands in the entry
-above, and so does `After a piece of work is started as a run`, while `run ends on` does not.
+Line breaks, emphasis and code marks count for nothing. So `An order is paid once` stands in the entry
+above, and so does `After an order is placed`, while `paid once on` does not.
 
 ## What is wrong with an entry
 
@@ -129,8 +129,8 @@ once, each with its line:
 
 ```console
 $ four-loops check
-error: entry: src/run/CONCEPT.md:1: no section "What it is not"
-error: entry: src/run/CONCEPT.md:29: "job:" says nothing after its colon or its comma: write "job: say <replacement>", "job: <why>" or "job" alone
+error: entry: src/order/CONCEPT.md:1: no section "What it is not"
+error: entry: src/order/CONCEPT.md:29: "transaction:" says nothing after its colon or its comma: write "transaction: say <replacement>", "transaction: <why>" or "transaction" alone
 claims: none
 walls: 4 files and 6 imports read, 1 file in no concept's folder: src/main.rs
 failed: 2 errors

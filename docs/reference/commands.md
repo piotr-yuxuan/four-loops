@@ -85,13 +85,13 @@ flowchart LR
 
 ```console
 $ four-loops check
-error: entry: src/run/CONCEPT.md:29: "job:" says nothing after its colon or its comma: write "job: say <replacement>", "job: <why>" or "job" alone
-awaiting the owner: acceptance: Loan was never accepted
+error: entry: src/order/CONCEPT.md:29: "transaction:" says nothing after its colon or its comma: write "transaction: say <replacement>", "transaction: <why>" or "transaction" alone
+awaiting the owner: acceptance: Delivery was never accepted
 error: page: AGENTS.md is out of step with the entries: run `four-loops page`, then commit what it writes
-error: claim: src/shelf/CONCEPT.als:7: not vacuous: put: nothing satisfies it up to scope 5, so that every claim about it holds for nothing; where that is meant, `run put expect 0` says so
+error: claim: src/pantry/CONCEPT.als:7: not vacuous: put: nothing satisfies it up to scope 5, so that every claim about it holds for nothing; where that is meant, `run put expect 0` says so
 claims: 16 of 17 checks passed in 469 ms
 walls: 7 files and 5 imports read, 1 file in no concept's folder: src/main.rs
-failed: 3 errors; 1 awaits the owner: `cd '/home/me/library' && four-loops accept`
+failed: 3 errors; 1 awaits the owner: `cd '/home/me/groceries' && four-loops accept`
 ```
 
 It prints, in this order:
@@ -122,7 +122,7 @@ It prints, in this order:
 With a concept that awaits and an open question about it, the last line is:
 
 ```console
-passed; 2 await the owner: `cd '/home/me/library' && four-loops question answer one-shelf`, then `four-loops accept`
+passed; 2 await the owner: `cd '/home/me/groceries' && four-loops question answer one-pantry`, then `four-loops accept`
 ```
 
 ## page

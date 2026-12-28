@@ -8,44 +8,44 @@ Plain Markdown, no front matter. These headings and no other, each once, none em
 *Words to avoid* and *Generic over* may be left out. A whole entry:
 
 ```markdown
-# Run
+# Order
 
 ## Purpose
 
-Carry out a piece of work and say how it ended, so that nobody has to guess whether it was done.
+Settle once what somebody buys and what they paid for it, so that nobody pays twice.
 
 ## Operational principle
 
-After a piece of work is started as a run, and the run ends, whoever asks later is told how it ended: done,
-failed with its reasons, or interrupted. A run ends once.
+After an order is placed and paid for, whoever asks later is told what was paid for it, and when.
+An order is paid once.
 
 ## State
 
-- For each run: its work, when it started and, once it has ended, its outcome.
+- For each order: its items, when it was placed and, once it is paid, its payment.
 
 ## Actions
 
-- start (work): a new run of this work begins.
-- finish (run, outcome): the run ends with this outcome.
+- place (items): a new order for these items waits to be paid.
+- pay (order, payment): the order is paid, with this payment.
 
 ## Words to use
 
-- run
-- outcome
+- order
+- payment
 
 ## Words to avoid
 
-- result: say outcome
-- job: say run
-- status: say outcome, once the run has ended
+- purchase: say order
+- transaction: say payment
+- status: say payment, once the order is paid
 
 ## What it is not
 
-A schedule of the work to come, nor a record of what the work printed.
+What somebody is still choosing, nor the delivery of what they bought.
 
 ## Done here and nowhere else
 
-Deciding how a piece of work ended.
+Deciding whether an order is paid.
 ```
 
 - A word to use is one bullet: `- word`; or `- word: what it means here`, where it names a part of the concept. Indent
@@ -53,9 +53,9 @@ Deciding how a piece of work ended.
 - A word to avoid is one bullet too: `- word: say replacement`, with a note after a comma if one is needed;
   `- word: why`, when nothing replaces it; or the word alone.
 - Leave out of *Words to avoid* a word that the project also uses rightly in another sense, and tell the owner which. Where
-  *film* is wrong for a picture but right for a roll of them, each right use would get a remark.
+  *bag* is wrong for a basket but right for what the shopping goes home in, each right use would get a remark.
 - *Generic over* names what the concept acts on and knows only by its identity, another concept's things
-  above all: "Jobs: a loan needs to know which one, and no more of it."
+  above all: "Items: a basket needs to know which one, and no more of it."
 - Write plain sentences, each of which could be false. A claim quotes such a sentence word for word.
 
 ## Each concept
@@ -73,11 +73,11 @@ Deciding how a piece of work ended.
   action, or its state holds another's details, such as the author's name where the author would do. Keep
   the bare identity; what ties the two is a synchronization, outside both.
 - **Over any item.** Put another kind of item in its sentences: they still read. It fails when it says
-  *picture* where nothing depends on its being one. Say *item*, and name it under *Generic over*.
+  *fruit* where nothing depends on its being one. Say *item*, and name it under *Generic over*.
 - **A story.** The operational principle tells the shortest scenario that shows the purpose served, and that
   no simpler concept could tell: for a trash, an item deleted and then restored, not an item deleted. It
   fails when it repeats the purpose, begins in the middle, or tells an exception.
-- **The state that its actions need**, and no more, said for each item: "for each run, its outcome", never
+- **The state that its actions need**, and no more, said for each item: "for each order, its payment", never
   "name, date, status", which are the fields of one object. It fails when no action needs a part of it, or
   when a part follows from the rest: that part is worked out, not kept.
 - **Actions that happen.** Somebody could say "it happened", and who did it where that matters. Together
@@ -99,8 +99,8 @@ Deciding how a piece of work ended.
 - **None to spare.** Take each away in thought: what can nobody do any more? If nothing, it goes.
 - **Each fact once.** No fact stands in the state of two concepts. For any two that look alike, ask which
   change would alter one and not the other: with no answer, they are one.
-- **Tied from outside.** Say each synchronization in a line under the table, "when a run finishes, the notice is
-  sent". It stands in no entry, and its code will lie in the synchronizations' folder. Check that each concept
+- **Tied from outside.** Say each synchronization in a line under the table, "when an order is paid, the basket
+  is emptied". It stands in no entry, and its code will lie in the synchronizations' folder. Check that each concept
   still behaves as its own entry says.
 
 A thing that several concepts mention, such as a user or a file, is an identity and not a concept: each

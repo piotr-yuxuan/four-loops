@@ -182,11 +182,11 @@ fn concepts(language: Language, verb: &str, new: bool, package: &str, files: &[S
     };
     let src = files.iter().any(|file| file.starts_with("src/"));
     if language == Language::Rust {
-        return if src { chosen("src".into()) } else { untold("crates/photos/src") };
+        return if src { chosen("src".into()) } else { untold("crates/groceries/src") };
     }
     let packages = files.iter().filter_map(|file| file.strip_prefix("src/")?.strip_suffix("/__init__.py"));
     let packages: Vec<&str> = packages.filter(|package| !package.contains('/')).collect();
-    let [package] = packages[..] else { return untold(if src { "src/photos" } else { "photos" }) };
+    let [package] = packages[..] else { return untold(if src { "src/groceries" } else { "groceries" }) };
     chosen(format!("src/{package}"))
 }
 

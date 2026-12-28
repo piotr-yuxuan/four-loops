@@ -84,32 +84,31 @@ mod tests {
     #[test]
     fn a_case_is_told_as_the_reference_writes_it() {
         let sigs = [
-            sig("Work", false, &[]),
-            sig("Outcome", false, &[]),
-            sig("Done", false, &[]),
-            sig("Failed", false, &[]),
-            sig("Interrupted", false, &[]),
-            sig("Run", false, &["work"]),
-            sig("State", false, &["started", "outcome"]),
+            sig("Item", false, &[]),
+            sig("Payment", false, &[]),
+            sig("Card", false, &[]),
+            sig("Voucher", false, &[]),
+            sig("Order", false, &["items"]),
+            sig("State", false, &["placed", "payment"]),
         ];
         let case = json!({
             "variables": [
                 {"name": "pre", "value": ["State$1"]},
                 {"name": "post", "value": ["State$2"]},
-                {"name": "r", "value": ["Run$0"]},
+                {"name": "o", "value": ["Order$0"]},
             ],
             "atoms": {
-                "Work": ["Work$0"], "Outcome": ["Done$0", "Failed$0", "Interrupted$0"], "Interrupted": ["Interrupted$0"], "Done": ["Done$0"], "Failed": ["Failed$0"],
-                "Run": ["Run$0"], "State": ["State$0", "State$1", "State$2"],
+                "Item": ["Item$0"], "Payment": ["Card$0", "Voucher$0"], "Card": ["Card$0"], "Voucher": ["Voucher$0"],
+                "Order": ["Order$0"], "State": ["State$0", "State$1", "State$2"],
             },
             "facts": {
-                "Run.work": [["Run$0", "Work$0"]],
-                "State.started": [["State$1", "Run$0"], ["State$2", "Run$0"]],
-                "State.outcome": [["State$1", "Run$0", "Failed$0"], ["State$2", "Run$0", "Done$0"]],
+                "Order.items": [["Order$0", "Item$0"]],
+                "State.placed": [["State$1", "Order$0"], ["State$2", "Order$0"]],
+                "State.payment": [["State$1", "Order$0", "Voucher$0"], ["State$2", "Order$0", "Card$0"]],
             },
         });
         let page = include_str!("../../docs/reference/claims.md");
-        let (_, told) = page.split_once("EndsOnce breaks: \"A run ends once.\"\n").unwrap();
+        let (_, told) = page.split_once("PaidOnce breaks: \"An order is paid once.\"\n").unwrap();
         let told: Vec<&str> = told.lines().map_while(|line| line.strip_prefix("  ")).collect();
         let (question, told) = told.split_last().unwrap();
         assert!(question.starts_with("four-loops question ask"), "the last line is no part of the case");

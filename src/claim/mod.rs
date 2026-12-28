@@ -295,10 +295,9 @@ mod tests {
         let line = |start: &str| 1 + text.lines().position(|line| line.starts_with(start)).unwrap();
         let claims = report.verdicts.iter().filter_map(|verdict| Some((verdict, verdict.claim.as_ref()?)));
         let claims: Vec<_> = claims.map(|(v, claim)| (v.subject.as_str(), v.line, claim.sentence.as_deref())).collect();
-        let story =
-            "After a piece of work is started as a run, and the run ends, whoever asks later is told how it ended";
+        let story = "After an order is placed and paid for, whoever asks later is told what was paid for it";
         let expected = [
-            ("EndsOnce", Some(line("assert EndsOnce")), Some("A run ends once.")),
+            ("PaidOnce", Some(line("assert PaidOnce")), Some("An order is paid once.")),
             ("Story", Some(line("run Story")), Some(story)),
         ];
         assert_eq!(claims, expected);
@@ -334,25 +333,27 @@ mod tests {
     /// The solver chooses the atoms, so that the test follows the names that it gave.
     #[test]
     fn a_broken_claim_shows_its_case_by_name() {
-        for (from, to) in [("", ""), ("check EndsOnce", "Again: check EndsOnce")] {
-            let text = example(" and no pre.outcome[r]", "").replacen(from, to, 1);
+        for (from, to) in [("", ""), ("check PaidOnce", "Again: check PaidOnce")] {
+            let text = example(" and no pre.payment[o]", "").replacen(from, to, 1);
             let report = report(&text, &Settings::default());
             let broken: Vec<&Verdict> = report.verdicts.iter().filter(|v| v.outcome == Outcome::Failed).collect();
             let [broken] = broken.as_slice() else { panic!("one claim breaks: {report:#?}") };
             let claim = broken.claim.as_ref().expect("a command of the file");
             let lines = claim.counterexample.as_ref().expect("a claim that breaks has a case");
             let values: Vec<_> = lines[0].split(", ").map(|value| value.split_once(" = ").unwrap()).collect();
-            let [("pre", pre), ("post", post), ("r", run)] = values[..] else { panic!("three variables: {lines:#?}") };
-            let ending = |moment: &str| {
-                let line = lines.iter().find(|line| line.starts_with(&format!("{moment}: started "))).unwrap();
-                let (_, outcome) = line.split_once("; outcome ").unwrap();
-                let of_run = |tuple: &str| tuple.strip_prefix(&format!("{run} -> ")).map(str::to_owned);
-                outcome.split(", ").find_map(of_run).unwrap()
+            let [("pre", pre), ("post", post), ("o", order)] = values[..] else {
+                panic!("three variables: {lines:#?}")
             };
-            let endings = [ending(pre), ending(post)];
-            assert_ne!(endings[0], endings[1], "the run ends twice: {lines:#?}");
-            for ending in endings {
-                assert!(["Done$0", "Failed$0", "Interrupted$0"].contains(&ending.as_str()), "{ending}");
+            let paid = |moment: &str| {
+                let line = lines.iter().find(|line| line.starts_with(&format!("{moment}: placed "))).unwrap();
+                let (_, payments) = line.split_once("; payment ").unwrap();
+                let of_order = |tuple: &str| tuple.strip_prefix(&format!("{order} -> ")).map(str::to_owned);
+                payments.split(", ").find_map(of_order).unwrap()
+            };
+            let payments = [paid(pre), paid(post)];
+            assert_ne!(payments[0], payments[1], "the order is paid twice: {lines:#?}");
+            for payment in payments {
+                assert!(["Card$0", "Voucher$0"].contains(&payment.as_str()), "{payment}");
             }
         }
     }
@@ -361,8 +362,8 @@ mod tests {
     #[test]
     fn a_block_without_a_name_shows_its_variables() {
         let text = example(
-            "check EndsOnce for 4",
-            "check EndsOnce for 4\ncheck { all pre, post: State | not step[pre, post] } for 3",
+            "check PaidOnce for 4",
+            "check PaidOnce for 4\ncheck { all pre, post: State | not step[pre, post] } for 3",
         );
         let report = report(&text, &Settings::default());
         let case = report.verdicts.iter().find_map(|verdict| verdict.claim.as_ref()?.counterexample.as_ref()).unwrap();

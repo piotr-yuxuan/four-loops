@@ -187,15 +187,15 @@ fn accept_shows_what_the_reference_shows() {
     let example = page.split_once("```console\n$ four-loops accept\n").unwrap().1.split_once("```").unwrap().0;
     let project = Project::new();
     project.configure("");
-    let run = |using: &str, avoiding: &str| {
-        format!("{}\n## Words to use\n\n- run\n{using}\n## Words to avoid\n\n- job\n{avoiding}", entry("Run"))
+    let order = |using: &str, avoiding: &str| {
+        format!("{}\n## Words to use\n\n- order\n{using}\n## Words to avoid\n\n- purchase\n{avoiding}", entry("Order"))
     };
-    project.concept("run", &run("- status\n", ""), None);
+    project.concept("order", &order("- status\n", ""), None);
     accept(&project, &[], "yes");
-    project.write("src/run/CONCEPT.proposed.md", &run("", "- status: say outcome\n"));
+    project.write("src/order/CONCEPT.proposed.md", &order("", "- status: say payment\n"));
     project.commit("Propose");
-    let screen = accept(&project, &[], "yes, a status is how a run goes on").stdout();
-    assert_eq!(screen, example.replace("/home/me/photos", &project.root().display().to_string()));
+    let screen = accept(&project, &[], "yes, a status is what the van has").stdout();
+    assert_eq!(screen, example.replace("/home/me/groceries", &project.root().display().to_string()));
 }
 
 #[test]

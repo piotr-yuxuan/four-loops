@@ -109,7 +109,7 @@ what it means.
 
 The words, each with the folder of its entry:
 
-- **Shelf** (`docs/words/shelf/`): keep books where a reader finds them. Avoid: rack (say shelf). Done by it alone: deciding where a book stands.
+- **Pantry** (`docs/words/pantry/`): know what is at home, so that nothing is bought twice. Avoid: stock (say pantry). Done by it alone: deciding what is at home.
 <!-- /four-loops:page -->
 ```
 
@@ -122,7 +122,7 @@ no agent works in that folder.
 After the opening comes one line for each concept that has a `CONCEPT.md`, sorted by folder:
 
 ```markdown
-- **Run** (`src/run/`): carry out a piece of work and say how it ended, so that nobody has to guess whether it was done. Avoid: result (say outcome), job (say run), status (say outcome, once the run has ended). Done only there: deciding how a piece of work ended.
+- **Order** (`src/order/`): settle once what somebody buys and what they paid for it, so that nobody pays twice. Avoid: transaction (say payment), purchase (say order), status (say payment, once the order is paid). Done only there: deciding whether an order is paid.
 ```
 
 | Part | Comes from |
@@ -137,7 +137,7 @@ The texts are put on one line. Their first letter is put in lower case, unless t
 another capital, as `SQL` does.
 
 A word to avoid is followed, in brackets, by what to say instead and by the note, where the entry gives
-some: `job (say run)`, `status (say outcome, once the run has ended)`, `rule (a claim is to be broken, not
+some: `purchase (say order)`, `status (say payment, once the order is paid)`, `rule (a claim is to be broken, not
 obeyed)`, or `layer` alone.
 
 ## The line of a concept that is only proposed
@@ -147,7 +147,7 @@ line gives its name and its folder, so that nobody gives the idea a second name 
 waits:
 
 ```markdown
-- **Queue** (`src/queue/`): only proposed. Its text waits for the owner in `CONCEPT.proposed.md`.
+- **Refund** (`src/refund/`): only proposed. Its text waits for the owner in `CONCEPT.proposed.md`.
 ```
 
 It says nothing of what the text says, which is not the owner's yet. The line stands only as long as the proposal
@@ -174,7 +174,7 @@ written. Where it lacks the line, `four-loops page` writes nothing, and `check` 
 a file or a folder stands in its place:
 
 ```text
-error: page: src/run/CLAUDE.md is a link, and it lacks what four-loops needs there. Put a file or a folder in its place
+error: page: src/order/CLAUDE.md is a link, and it lacks what four-loops needs there. Put a file or a folder in its place
 ```
 
 ## Out of step

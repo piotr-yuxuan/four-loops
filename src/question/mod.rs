@@ -349,7 +349,7 @@ mod tests {
         let ending = "[[ending]]\nhappens = \"It stays.\"\n";
         let recommendation = "[recommendation]\nending = 1\n";
         assert!(example().contains(recommendation), "the example recommends the first ending");
-        let head = "about = \"Run\"\nfrom = \"a reader\"\ncase = \"A case.\"\n";
+        let head = "about = \"Order\"\nfrom = \"a reader\"\ncase = \"A case.\"\n";
         let refused = |text: &str| Question::ask(text, None, day("2026-12-22")).unwrap_err();
         for (text, said) in [
             (head.to_owned(), "this one has 0"),
@@ -361,7 +361,10 @@ mod tests {
             (format!("urgent = true\n{}", example()), "urgent"),
             (format!("{}{ending}{ending}", head.replace("A case.", " ")), "`case` says nothing"),
             (
-                example().replace("says = \"A run ends once, and what it says after is refused.\"", "says = \"\""),
+                example().replace(
+                    "says = \"A payment that failed is never taken up again: what is said after is refused.\"",
+                    "says = \"\"",
+                ),
                 "`says` says nothing",
             ),
             (format!("{head}{ending}{ending}{recommendation}because = \" \"\n"), "`because` says nothing"),
@@ -487,16 +490,16 @@ mod tests {
         let dialog = asked().dialog(str::to_owned);
         let neither = |words: &str| Said::Chosen(Choice::Neither, Some(words.to_owned()));
         for (reply, said) in [
-            ("Interrupted: what was written at one is refused.", Said::Chosen(Choice::First, None)),
-            ("Done: the last\nword counts.", Said::Chosen(Choice::Second, None)),
+            ("Not paid: what the bank says at one is refused.", Said::Chosen(Choice::First, None)),
+            ("Paid: the last\nword counts.", Said::Chosen(Choice::Second, None)),
             ("neither", Said::Chosen(Choice::Neither, None)),
             ("Neither: it waits", neither("it waits")),
             ("Not now", Said::NotYet),
             ("", Said::NotYet),
             ("1", Said::Nothing),
-            ("2, it is done", Said::Nothing),
+            ("2, it is paid", Said::Nothing),
             ("not yet", Said::Nothing),
-            ("Done", Said::Nothing),
+            ("Paid", Said::Nothing),
             ("[No preference]", Said::Nothing),
         ] {
             assert_eq!(Said::picked(&dialog, reply), said, "{reply:?}");
@@ -517,7 +520,7 @@ mod tests {
 
     #[test]
     fn an_id_stays_in_the_folder() {
-        for id in ["run-ends-once", "2", "a.b_c", "Run"] {
+        for id in ["order-paid-once", "2", "a.b_c", "Order"] {
             assert!(is_id(id), "{id}");
         }
         for id in ["", ".", "..", "../accepted/run", "a/b", "a\\b", "-a", ".a", "a b", "é", "a\n"] {

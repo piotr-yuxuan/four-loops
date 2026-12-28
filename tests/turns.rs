@@ -9,11 +9,11 @@ use common::Project;
 use serde_json::{Value, json};
 
 const PAGE: &str = include_str!("../docs/reference/advice.md");
-const SESSION: &str = "src/importing/session.py";
-const RESULT: &str = "class ImportResult: pass\n";
+const SESSION: &str = "src/basket/checkout.py";
+const RESULT: &str = "class TransactionManager: pass\n";
 
 fn project() -> Project {
-    common::run_and_importing("")
+    common::order_and_basket("")
 }
 
 /// An agent writes a file, and is told a remark on it; more keys say which agent.
@@ -38,7 +38,7 @@ fn stops(project: &Project) -> Option<String> {
     asked(project, &project.event("Stop", json!({ "stop_hook_active": false })))
 }
 
-/// The request that the page gives for `ImportResult`.
+/// The request that the page gives for `TransactionManager`.
 fn request() -> &'static str {
     let (_, section) = PAGE.split_once("### At the end of a turn").unwrap();
     common::block(section, "text")
@@ -70,11 +70,11 @@ fn a_second_end_is_let_through() {
     writes(&project, SESSION, RESULT, &none());
     assert!(stops(&project).is_some());
     // The agent adds another name while it is held, and is asked about that one alone.
-    let more = format!("{RESULT}\n\nclass ExportResult: pass\n");
+    let more = format!("{RESULT}\n\nclass ExportTransaction: pass\n");
     writes(&project, SESSION, &more, &none());
     let request = stops(&project).unwrap();
-    assert!(request.starts_with("1 remark still stands.") && request.contains("keep ExportResult '"), "{request}");
-    assert!(!request.contains("ImportResult"), "{request}");
+    assert!(request.starts_with("1 remark still stands.") && request.contains("keep ExportTransaction '"), "{request}");
+    assert!(!request.contains("TransactionManager"), "{request}");
     assert_eq!(stops(&project), None);
     let ends = ["remark unanswered", "remark asked", "remark unanswered"];
     assert_eq!(project.whats()[3..], ends);
@@ -107,12 +107,12 @@ fn a_name_in_another_worktree_is_held() {
     writes(&project, &within, RESULT, &none());
     assert_eq!(stops(&project).as_deref(), Some(request()), "from the primary checkout");
     // The reason given there ends it, and holds in the other worktree too, once the first is gone as well.
-    project.ok(&["keep", "ImportResult", "The server calls it so."]);
+    project.ok(&["keep", "TransactionManager", "The bank calls it so."]);
     project.git(&["worktree", "remove", "--force", ".worktree/loan"]);
     writes(&project, SESSION, RESULT, &none());
     assert_eq!(stops(&project), None);
     assert_eq!(project.whats(), ["remark given", "remark asked", "remark kept", "remark given", "remark kept"]);
-    assert_eq!(project.journal()[4]["said"], json!("The server calls it so."));
+    assert_eq!(project.journal()[4]["said"], json!("The bank calls it so."));
 }
 
 #[test]
@@ -173,9 +173,8 @@ fn a_renamed_type_ends_the_matter() {
     assert_eq!(stops(&project), None);
     assert_eq!(project.whats(), ["remark given", "remark asked", "remark mended"]);
     // The name of a file is mended by a move, and without a question when that is done before the end.
-    writes(&project, "src/importing/job.py", "", &none());
-    std::fs::rename(project.root().join("src/importing/job.py"), project.root().join("src/importing/night.py"))
-        .unwrap();
+    writes(&project, "src/basket/purchase.py", "", &none());
+    std::fs::rename(project.root().join("src/basket/purchase.py"), project.root().join("src/basket/night.py")).unwrap();
     assert_eq!(stops(&project), None);
     assert_eq!(project.whats()[3..], ["remark given", "remark mended"]);
 }
@@ -185,13 +184,13 @@ fn a_name_kept_with_a_reason_ends_the_matter() {
     let project = project();
     writes(&project, SESSION, RESULT, &none());
     assert!(stops(&project).is_some());
-    let kept = project.shell("CLAUDE_CODE_SESSION_ID=5f0c four-loops keep ImportResult 'The server calls it so.'");
-    assert!(PAGE.contains(&format!("$ four-loops keep ImportResult 'The server calls it so.'\n{}", kept.stdout())));
+    let kept = project.shell("CLAUDE_CODE_SESSION_ID=5f0c four-loops keep TransactionManager 'The bank calls it so.'");
+    assert!(PAGE.contains(&format!("$ four-loops keep TransactionManager 'The bank calls it so.'\n{}", kept.stdout())));
     assert_eq!((kept.code(), kept.stderr()), (0, String::new()));
     assert_eq!(stops(&project), None);
     assert_eq!(project.whats(), ["remark given", "remark asked", "remark kept"]);
     let journal = project.journal();
-    let reason = json!("The server calls it so.");
+    let reason = json!("The bank calls it so.");
     assert_eq!((&journal[2]["said"], &journal[2]["session"]), (&reason, &json!("5f0c")));
     // Kept for good: the name goes and comes back, and nothing is asked.
     project.write(SESSION, "");
@@ -208,19 +207,22 @@ fn keep_ends_every_open_remark_on_the_name_and_no_other() {
         let run = project.run(arguments, "");
         assert_eq!((run.code(), run.stdout(), run.stderr()), (1, String::new(), format!("error: {reason}\n")));
     };
-    refused(&["keep", "ImportResult", "It is so."], "no remark stands on `ImportResult`");
+    refused(&["keep", "TransactionManager", "It is so."], "no remark stands on `TransactionManager`");
     writes(&project, SESSION, RESULT, &none());
-    writes(&project, "src/importing/again.py", RESULT, &json!({ "session_id": "another" }));
-    writes(&project, "src/importing/job.py", "", &none());
-    refused(&["keep", "ImportResult", " "], "say why `ImportResult` stays");
+    writes(&project, "src/basket/again.py", RESULT, &json!({ "session_id": "another" }));
+    writes(&project, "src/basket/purchase.py", "", &none());
+    refused(&["keep", "TransactionManager", " "], "say why `TransactionManager` stays");
     refused(&["keep", "Import", "It is so."], "no remark stands on `Import`");
-    let files = [SESSION, "src/importing/again.py"].map(|file| format!("kept: `ImportResult` ({file})"));
-    assert_eq!(project.run(&["keep", "ImportResult", "It is so."], "").lines(0), files);
-    refused(&["keep", "ImportResult", "It is so."], "no remark stands on `ImportResult`");
+    let files = [SESSION, "src/basket/again.py"].map(|file| format!("kept: `TransactionManager` ({file})"));
+    assert_eq!(project.run(&["keep", "TransactionManager", "It is so."], "").lines(0), files);
+    refused(&["keep", "TransactionManager", "It is so."], "no remark stands on `TransactionManager`");
     let request = stops(&project).unwrap();
-    assert!(request.starts_with("1 remark still stands.") && request.contains("four-loops keep job '"), "{request}");
+    assert!(
+        request.starts_with("1 remark still stands.") && request.contains("four-loops keep purchase '"),
+        "{request}"
+    );
     std::fs::remove_dir_all(project.root().join(".git")).unwrap();
-    refused(&["keep", "job", "It is so."], "no remark stands on `job`");
+    refused(&["keep", "purchase", "It is so."], "no remark stands on `purchase`");
 }
 
 /// Nobody can tell what became of a name in a file that cannot be read.
@@ -244,12 +246,12 @@ fn a_file_that_cannot_be_read_mends_nothing() {
 #[test]
 fn a_reason_ends_nothing_in_another_project_of_the_repository() {
     let project = project();
-    for file in ["four-loops.toml", "src/run/CONCEPT.md"] {
+    for file in ["four-loops.toml", "src/order/CONCEPT.md"] {
         project.write(&format!("part/{file}"), &project.read(file));
     }
     writes(&project, SESSION, RESULT, &none());
     writes(&project, &format!("part/{SESSION}"), RESULT, &none());
-    let kept = project.shell("cd part && four-loops keep ImportResult 'It is so.'");
+    let kept = project.shell("cd part && four-loops keep TransactionManager 'It is so.'");
     assert_eq!(kept.lines(0).len(), 1);
     assert_eq!(project.journal()[2]["root"], json!(project.root().join("part")));
     assert_eq!(stops(&project).as_deref(), Some(request()), "the other one still stands");
@@ -262,7 +264,7 @@ fn a_reason_is_recorded_when_and_by_whom_it_is_given() {
     let given = project.journal()[0]["at"].as_str().unwrap().to_owned();
     let earlier = project.read(".git/four-loops/journal.jsonl").replace(&given, "2026-12-01T00:00:00Z");
     project.write(".git/four-loops/journal.jsonl", &earlier);
-    project.shell("CLAUDE_CODE_SESSION_ID=another four-loops keep ImportResult 'It is so.'").lines(0);
+    project.shell("CLAUDE_CODE_SESSION_ID=another four-loops keep TransactionManager 'It is so.'").lines(0);
     let kept = &project.journal()[1];
     assert_eq!(kept["session"], json!("another"));
     assert!(kept["at"].as_str() >= Some(&given), "{kept}");
@@ -297,7 +299,7 @@ fn a_remark_given_again_is_asked_about_once() {
 fn a_reason_that_cannot_be_recorded_is_refused() {
     let project = project();
     project.write(".git/four-loops", "a file in the folder's place");
-    let run = project.run(&["keep", "ImportResult", "It is so."], "");
+    let run = project.run(&["keep", "TransactionManager", "It is so."], "");
     assert_eq!(run.code(), 1);
     assert!(run.stderr().starts_with("error: the journal cannot be read: "), "{}", run.stderr());
 }
@@ -312,7 +314,7 @@ fn a_reason_whose_line_is_cut_short_is_refused() {
         "python3 -c 'import os, resource, sys\nresource.setrlimit(resource.RLIMIT_FSIZE, ({room}, {room}))\n\
          os.execvp(sys.argv[1], sys.argv[1:])' four-loops"
     );
-    let run = project.shell(&format!("{limited} keep ImportResult 'It is so.'"));
+    let run = project.shell(&format!("{limited} keep TransactionManager 'It is so.'"));
     assert_eq!((run.code(), run.stdout()), (1, String::new()), "{}", run.stderr());
     assert!(run.stderr().starts_with("error: the journal cannot be written: "), "{}", run.stderr());
     // The line stays alone, and the next one is not joined to it.
@@ -335,16 +337,16 @@ fn an_edit_that_is_not_made_is_told_nothing() {
 #[test]
 fn ten_remarks_are_asked_at_once_and_the_others_at_the_next_end() {
     let project = project();
-    let name = |at: usize| format!("Result{}", char::from(b'A' + at as u8));
+    let name = |at: usize| format!("Transaction{}", char::from(b'A' + at as u8));
     for at in 0..12 {
-        writes(&project, &format!("src/importing/a{at}.py"), &format!("class {}: pass\n", name(at)), &none());
+        writes(&project, &format!("src/basket/a{at}.py"), &format!("class {}: pass\n", name(at)), &none());
     }
     let request = stops(&project).unwrap();
     let lines: Vec<&str> = request.lines().collect();
     assert_eq!(lines[0], "12 remarks still stand. For each, rename it, or say why it stays:");
     assert_eq!((lines.len(), lines[21]), (22, "and 2 more"));
     for (at, pair) in lines[1..21].chunks(2).enumerate() {
-        assert!(pair[0].starts_with(&format!("`{}` (src/importing/a{at}.py): ", name(at))), "{pair:?}");
+        assert!(pair[0].starts_with(&format!("`{}` (src/basket/a{at}.py): ", name(at))), "{pair:?}");
         assert_eq!(pair[1], format!("four-loops keep {} '<why it stays>'", name(at)));
     }
     let request = stops(&project).unwrap();
@@ -358,17 +360,19 @@ fn ten_remarks_are_asked_at_once_and_the_others_at_the_next_end() {
 #[test]
 fn a_session_above_the_project_is_given_the_whole_command() {
     let project = project();
-    for file in ["four-loops.toml", "src/run/CONCEPT.md"] {
+    for file in ["four-loops.toml", "src/order/CONCEPT.md"] {
         project.write(&format!("part/{file}"), &project.read(file));
     }
     std::fs::remove_file(project.root().join("four-loops.toml")).unwrap();
-    writes(&project, "part/src/a job.py", "", &none());
+    writes(&project, "part/src/a purchase.py", "", &none());
     let request = stops(&project).unwrap();
-    assert!(request.ends_with("/part' && four-loops keep 'a job' '<why it stays>'"), "{request}");
+    assert!(request.ends_with("/part' && four-loops keep 'a purchase' '<why it stays>'"), "{request}");
     writes(&project, "part/src/a.py", RESULT, &none());
     let request = stops(&project).unwrap();
-    let command =
-        format!("cd '{}' && four-loops keep ImportResult '<why it stays>'", project.root().join("part").display());
+    let command = format!(
+        "cd '{}' && four-loops keep TransactionManager '<why it stays>'",
+        project.root().join("part").display()
+    );
     assert_eq!(request.lines().last(), Some(command.as_str()));
 }
 
@@ -394,7 +398,7 @@ fn outside_git_and_without_settings_nothing_is_said() {
     assert_eq!(project.whats(), ["remark given"], "nobody can tell what became of it");
     project.write("four-loops.toml", &settings);
     std::fs::remove_dir_all(project.root().join(".git")).unwrap();
-    writes(&project, "src/importing/other.py", RESULT, &none());
+    writes(&project, "src/basket/other.py", RESULT, &none());
     assert_eq!(stops(&project), None, "outside git");
 }
 
@@ -402,7 +406,7 @@ fn outside_git_and_without_settings_nothing_is_said() {
 fn a_file_written_through_the_shell_is_told_nothing() {
     let project = project();
     project.write(SESSION, RESULT);
-    let command = format!("echo 'class ImportResult: pass' > {SESSION}");
+    let command = format!("echo 'class TransactionManager: pass' > {SESSION}");
     assert_eq!(project.hook(&project.call("Bash", json!({ "command": command }))), None);
     assert_eq!(stops(&project), None);
     assert!(project.journal().is_empty());
@@ -417,7 +421,7 @@ fn a_turn_ends_when_the_journal_cannot_be_written() {
     let journal = project.root().join(".git/four-loops/journal.jsonl");
     std::fs::set_permissions(&journal, std::fs::Permissions::from_mode(0o400)).unwrap();
     assert_eq!(stops(&project), None);
-    let run = project.run(&["keep", "ImportResult", "It is so."], "");
+    let run = project.run(&["keep", "TransactionManager", "It is so."], "");
     assert_eq!(run.code(), 1);
     assert!(run.stderr().starts_with("error: the journal cannot be written: "), "{}", run.stderr());
 }

@@ -13,10 +13,10 @@ choose nothing.
    ending you would choose, not even that there is a recommendation.
 
 2. **Put one question**: call `AskUserQuestion` with a single question, whose text is the id alone, such as
-   `run-ends-once`, and nothing else in the call:
+   `order-paid-once`, and nothing else in the call:
 
    ```json
-   {"questions": [{"question": "run-ends-once", "header": "Question", "multiSelect": false, "options": [
+   {"questions": [{"question": "order-paid-once", "header": "Question", "multiSelect": false, "options": [
      {"label": "four-loops did not put this question", "description": "Its hook does not run here: nothing that you choose is kept"},
      {"label": "Leave it open", "description": "Nothing changes"}]}]}
    ```

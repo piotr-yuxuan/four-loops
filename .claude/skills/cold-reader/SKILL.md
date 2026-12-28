@@ -13,8 +13,8 @@ it was meant to say.
 
 2. **Write two cases near its edge**, two or three sentences each, with names, in the terms of this
    project's domain. One you believe the concept takes in, the other not; choose them so close to the edge
-   that a quick reader could be wrong. End each with a question to answer by yes or no, such as "Is this a
-   run?". Note for yourself the answer that the entry is meant to give, and tell it to nobody.
+   that a quick reader could be wrong. End each with a question to answer by yes or no, such as "Is this an
+   order?". Note for yourself the answer that the entry is meant to give, and tell it to nobody.
 
 3. **Start four agents at once.** Two `cold-reader`, with the same message: the entry's whole text, then the
    two cases. Two `careful-reader`, with the entry's whole text alone. Nothing more to any of them: no path,

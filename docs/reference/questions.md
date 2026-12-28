@@ -37,27 +37,27 @@ stateDiagram-v2
 `four-loops question ask <id>` reads the question on standard input, in TOML:
 
 ```toml
-about = "Run"
-from = "session.py:41 and report.py:17 disagree"
+about = "Order"
+from = "checkout.py:41 and receipt.py:17 disagree"
 case = """
-The import of Monday's pictures is interrupted at noon, when the laptop sleeps. At one the laptop wakes, and the
-import, still alive, writes that it is done. You choose what the list of imports says from then on."""
+The network fails at noon while Ada pays, so that her order shows as not paid. At one the bank, which was still at
+work, says that it took the money. You choose what the list of orders says from then on."""
 
 [[ending]]
 happens = """
-Interrupted: what was written at one is refused. Whoever read it at half past twelve can rely on it, but an import
-that brought every picture has to be run again."""
-says = "A run ends once, and what it says after is refused."
+Not paid: what the bank says at one is refused. Whoever read it at half past twelve can rely on it, but the money
+has to go back, and an order that was paid has to be paid again."""
+says = "A payment that failed is never taken up again: what is said after is refused."
 
 [[ending]]
 happens = """
-Done: the last word counts. Nothing has to be run again, but whoever read 'interrupted' at half past twelve, and
-started it anew, now has each picture twice."""
-says = "A run that was interrupted may still say that it is done."
+Paid: the last word counts. Nothing has to be paid again, but whoever read 'not paid' at half past twelve, and
+placed a new order, now gets everything twice."""
+says = "A payment that failed may still be said to have gone through."
 
 [recommendation]
 ending = 1
-because = "Whoever read 'interrupted' at half past twelve may already have started the work again."
+because = "Whoever read 'not paid' at half past twelve may already have placed a new order."
 ```
 
 | Key | | Holds |
@@ -71,7 +71,7 @@ because = "Whoever read 'interrupted' at half past twelve may already have start
 Any other key is refused, `asked` and `answer` included: these are four-loops' to write. A text that says nothing is
 refused too: an ending without a sentence has no `says`.
 
-The **id** is a few words that whoever asks chooses, such as `run-ends-once`: a letter or a digit, then letters,
+The **id** is a few words that whoever asks chooses, such as `order-paid-once`: a letter or a digit, then letters,
 digits, `.`, `_` and `-`, all of ASCII. An id that is already in use is refused. A question that was asked wrong, and that nobody
 has answered, is [withdrawn](#withdraw) by whoever asked it, and asked anew under the same id: [the journal](journal.md) then counts
 one question.
@@ -80,14 +80,14 @@ The command prints where the question is kept, and the whole command by which th
 
 ### A claim that breaks
 
-`four-loops question ask <id> --claim run.EndsOnce` asks about [a claim that
+`four-loops question ask <id> --claim order.PaidOnce` asks about [a claim that
 breaks](claims.md#a-claim-that-breaks): the concept, named [as `accept` names it](acceptance.md#accept), then the
 name of the claim. Standard input may then be empty, for this is what four-loops fills in:
 
 | Key | Is |
 |---|---|
 | `about` | the title of the concept |
-| `from` | `claim EndsOnce`, by which `check` knows that the claim was asked |
+| `from` | `claim PaidOnce`, by which `check` knows that the claim was asked |
 | `case` | that the claim breaks, with its sentence, then the counterexample in the lines that `check` prints, each a paragraph of its own |
 | `[[ending]]` | *This cannot happen: the sentence stands, and the claims lack what forbids it.* and *This can happen: the sentence says too much.* |
 
@@ -112,7 +112,7 @@ the answer:
 [answer]
 on = 2026-12-23
 choice = "1"
-words = "I start things again quickly."
+words = "I would have ordered again by then."
 relayed = true
 followed = 2026-12-24
 ```
@@ -131,7 +131,7 @@ owner answers the open questions before they read such a commit.
 ## show
 
 `four-loops question show <id>` prints the case and its endings, each with the sentence that it says, if any: `The entry
-would then say: "A run ends once, and what it says after is refused."` It says nothing of the recommendation, not even that
+would then say: "A payment that failed is never taken up again: what is said after is refused."` It says nothing of the recommendation, not even that
 there is one, until the question is answered; then it prints the answer and the recommendation too. While the question
 [awaits the owner](#what-follows-from-an-answer), it ends with the whole command by which they answer it. Without an id,
 it prints so each question that awaits the owner: the open ones, and those that were answered through an agent and that
@@ -140,7 +140,7 @@ nothing else shows them.
 ## answer
 
 `four-loops question answer <id>`, for the owner, at a terminal, shows the case and its endings, and takes one line: the
-choice, then words if they like, such as `1, I start things again quickly.` What ends the choice is what ends the
+choice, then words if they like, such as `1, I would have ordered again by then.` What ends the choice is what ends the
 `yes` of [`accept`](acceptance.md#accept): `1?` is no answer.
 
 | Line | Does |
@@ -176,7 +176,7 @@ What is shown at the terminal is escaped, and what is typed before a prompt thro
 ## In Claude's dialog
 
 An agent in Claude Code puts a question to the owner in Claude's own dialog of choices, the tool `AskUserQuestion`. Its call
-holds one question, whose text is the id, such as `run-ends-once`, and any two options. [The hook](hook.md#a-question-that-an-agent-puts)
+holds one question, whose text is the id, such as `order-paid-once`, and any two options. [The hook](hook.md#a-question-that-an-agent-puts)
 then puts there the words of the question's file, and nothing of what the agent wrote:
 
 | Part | Holds |
@@ -209,9 +209,9 @@ a preview beside an ending, is no dialog of four-loops'.
 Once an answer is kept, a notice tells the owner which, and only then what was recommended, if anything was:
 
 ```text
-four-loops: Your answer is kept: Interrupted: what was written at one is refused.
-The recommendation was: Interrupted: what was written at one is refused.
-Its reason: Whoever read 'interrupted' at half past twelve may already have started the work again.
+four-loops: Your answer is kept: Not paid: what the bank says at one is refused.
+The recommendation was: Not paid: what the bank says at one is refused.
+Its reason: Whoever read 'not paid' at half past twelve may already have placed a new order.
 To change your answer, say so.
 ```
 
@@ -241,9 +241,9 @@ all the same:
 
 | Line | When |
 |---|---|
-| `awaiting the owner: question: run-ends-once, about Run, is open` | no answer is given |
-| `awaiting the owner: question: run-ends-once was answered through an agent` | the answer was relayed, and nothing else shows it to the owner: it says no sentence, or one that stood in the accepted entry already |
-| `note: question: run-ends-once was answered, and no entry holds yet "..."` | the sentence chosen stands in no entry, as proposed where a proposal waits |
+| `awaiting the owner: question: order-paid-once, about Order, is open` | no answer is given |
+| `awaiting the owner: question: order-paid-once was answered through an agent` | the answer was relayed, and nothing else shows it to the owner: it says no sentence, or one that stood in the accepted entry already |
+| `note: question: order-paid-once was answered, and no entry holds yet "..."` | the sentence chosen stands in no entry, as proposed where a proposal waits |
 
 Once the owner has accepted a text that holds the sentence, the answer is marked `followed`, and nothing more is said of it,
 even if they later accept another text without it. An answer that the owner gave themself is marked at once when the accepted entry
