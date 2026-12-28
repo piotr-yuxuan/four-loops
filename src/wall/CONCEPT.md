@@ -13,13 +13,17 @@ value in the shared folder; a value with a meaning stays where it is, and a sync
 ## State
 
 - The concept folders, the synchronizations' folder and the shared folder.
-- The imports between files.
+- The folder that each file lies in. In Clojure, a file beside one of these folders that bears the folder's name,
+  `order.clj` beside `order/`, counts as lying in it, since a move there would give another name to all that
+  it holds.
+- The imports between files. In Clojure, a keyword written with the whole, dotted name of another file's namespace,
+  `:groceries.order/paid`, is one too, though it loads nothing.
 
 ## Actions
 
 - declare a folder.
 - verify.
-- write the walls' configuration: an ast-grep rule for Rust, an import-linter contract for Python.
+- write the walls' configuration: an import-linter contract for Python.
 
 ## Words to use
 
