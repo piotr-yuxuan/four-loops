@@ -1,33 +1,14 @@
 # Find out whether it helps
 
-After some weeks with four-loops, you will have an impression of it. An agent renamed something once,
-and that was good. A question came at a bad moment. An impression keeps the last thing that happened and
-forgets the rest. This guide replaces it by what did happen: four-loops kept a journal meanwhile, and you
-judge a few lines of it.
+At the end of this guide you know, from what happened in your project, which parts of four-loops help there and which only take room,
+and what to change. You need it after some weeks of use, when an impression is all that you have. four-loops kept a journal
+meanwhile, and you judge a few lines of it. For what was found in other projects, read [what it brings](../why/what-it-brings.md).
 
 The example is `photos`, a project in Python that has had its concepts for three weeks.
 
-## Make sure that the journal is kept
+## Read the journal
 
-There is nothing to start. Each command, and the hook of Claude Code, adds a line when something happens. The
-journal lies in git's own folder, `.git/four-loops/journal.jsonl`, so it is never committed, and nobody else has it.
-
-One thing may be missing. An agent is told what a word means once it has written it, and is asked about it at the end of its
-turn: Claude Code must call the hook at both moments. A project that was set up by an earlier four-loops lacks one of
-them, or both, and its journal then holds no remark, or never learns what became of one. Run `init` again, with the language
-that you gave the first time. It adds what is missing, and changes nothing else:
-
-```console
-$ four-loops init python
-completed: .claude/settings.json
-...
-```
-
-Start a new session of Claude Code for the hook to take effect.
-
-## Read it
-
-At a terminal, anywhere in the repository:
+Run this at a terminal, anywhere in the repository:
 
 ```console
 $ four-loops journal
@@ -43,12 +24,46 @@ walls: 1 crossed, 1 mended
 74  2026-12-21T16:45:31Z  remark kept  ImportResult (result, Run)  src/photos/importing/session.py
 ```
 
-Each of the first lines is a part of the tool. Read it as a sentence: how often that part spoke, then what came of
-it. Under them come the last twenty events, each with its number. A remark's line gives the name, then between
-parentheses the word that it holds and the concept that has something to say of this word. The number 73 is
-missing: it says only that the agent was asked about the remark, and the list leaves that out.
+- **Each of the first lines is a part of the tool**: how often that part spoke, then what came of it.
+- **Under them come the last twenty events**, each with its number. A remark's line gives the name, then between
+  parentheses the word that it holds and the concept that has something to say of this word. The number 73 is
+  missing: it says only that the agent was asked about the remark, and the list leaves that out.
+
+<details><summary>The journal holds no remark, or many that stay open</summary>
+
+There is nothing to start: each command, and the hook of Claude Code, adds a line when something happens. The
+journal lies in git's own folder, `.git/four-loops/journal.jsonl`, so it is never committed, and nobody else has it.
+
+But Claude Code must call the hook at two moments: once an agent has written a name, and at the end of its turn. A project that was
+set up by an earlier four-loops lacks one of them, or both, and its journal then holds no remark, or never learns what became of
+one. Run `init` again, with the language that you gave the first time. It adds what is missing, and changes nothing else:
+
+```console
+$ four-loops init python
+...
+completed: .claude/settings.json
+...
+```
+
+Start a new session of Claude Code for the hook to take effect.
+
+</details>
 
 ## Ask each part one question
+
+A remark is what an agent is told of a word in a name that it has just written. The line `remarks:` counts what became of each,
+and calls *open* one that has not ended, as while the turn goes on:
+
+```mermaid
+flowchart TD
+  G["given: the agent is told what a word means here"] --> E{"When its turn ends, what has become of the name?"}
+  E -->|"it is gone"| M["mended"]
+  E -->|"it stands, and the agent has said why"| K["kept"]
+  E -->|"it stands, without a reason"| A["The agent is asked once: rename it, or say why it stays"]
+  A -->|"it renames"| M
+  A -->|"it says why"| K
+  A -->|"it does neither"| U["unanswered"]
+```
 
 - **Remarks: did the agent mend the name?** Here seven names of fifteen no longer stand where the remark found them. Most were
   probably changed because of it, but the journal cannot tell why a name went: the file may have been moved, or somebody else
@@ -66,9 +81,8 @@ A part that says 0 everywhere has cost you something, if only a line on the page
 
 ## Mark a few events
 
-The counts say what followed a remark. They cannot say whether the remark was right: an agent may well obey
-a wrong one. Only you know that. So take a few remarks from the list, look at the name in its file, and mark each by
-its number:
+Take a few remarks from the list, look at the name in its file, and mark each by its number. The counts say what followed a remark.
+Only you know whether the remark was right, for an agent may well obey a wrong one:
 
 ```console
 $ four-loops journal mark 72 wrong "The server sends a result, and we name it as it does."
@@ -89,8 +103,8 @@ remarks: 15 given, 7 mended, 5 kept, 2 unanswered, 1 open; you marked 10: 8 righ
 
 ## Read why names were kept
 
-The list does not show the reasons, and it stops after twenty events. The journal's file holds both. Each of its
-lines is an event, and `said`, at the end of the line, is the reason:
+List the reasons from the journal's file, since `four-loops journal` shows none and stops after twenty events. Each line of the file
+is an event, and `said`, at the end of the line, is the reason:
 
 ```console
 $ grep . "$(git rev-parse --git-common-dir)/four-loops/journal.jsonl" | grep -n '"remark kept"'
@@ -105,7 +119,8 @@ the same command lists every remark, the oldest too, each with what the agent wa
 
 - **Remarks on one word are wrong again and again.** The entry avoids a word that the project needs. Ask an agent to
   propose the entry [without that word](change-what-a-concept-means.md), or with a note that says when it is right.
-- **Remarks are kept again and again, for the same reason**, as the command above shows. That reason belongs in the entry, where every agent reads it.
+- **Remarks are kept again and again, for the same reason**, as the command above shows. That reason belongs in the entry, where
+  every agent reads it.
 - **A claim breaks and nothing follows.** Look at what waits, with `four-loops check`, and [answer the
   question](answer-a-question.md).
 - **A part never helps.** Leave it out: a concept needs no claims, and an entry may avoid no word.

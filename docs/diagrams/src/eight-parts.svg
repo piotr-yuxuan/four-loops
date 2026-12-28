@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 508" width="880" height="508" role="img" aria-labelledby="eight-parts-title eight-parts-desc">
+<title id="eight-parts-title">The eight parts of four-loops</title>
+<desc id="eight-parts-desc">Concept holds the entries that you accepted. From them come what an agent meets as it writes: Page, Advice and Wall. When a meaning changes, Claim finds a case, Question puts it to you, and Acceptance takes your yes, which changes the entries. Journal keeps a line of what happened.</desc>
+<!-- style -->
+<rect class="mask" width="880" height="508" rx="14"/>
+<text x="32" y="40" class="eyebrow">WHEN A MEANING CHANGES</text>
+<text x="848" y="40" class="eyebrow end">WHILE AN AGENT WRITES</text>
+<path class="line" d="M152 144V170"/>
+<path class="line" d="M152 252V278"/>
+<path class="line-hot" d="M272 324H372Q380 324 380 316V286"/>
+<path class="line" d="M380 176V108Q380 100 372 100H278"/>
+<path class="line" d="M556 204H574Q582 204 582 196V108Q582 100 590 100H602"/>
+<path class="line" d="M556 228H602"/>
+<path class="line" d="M556 252H574Q582 252 582 260V348Q582 356 590 356H602"/>
+<rect x="32" y="60" width="240" height="84" rx="8" class="box"/>
+<text x="152" y="99" class="name middle">Claim</text>
+<text x="152" y="121" class="sub middle">finds a case that breaks a sentence</text>
+<rect x="32" y="176" width="240" height="76" rx="8" class="box"/>
+<text x="152" y="211" class="name middle">Question</text>
+<text x="152" y="233" class="sub middle">puts that case to you</text>
+<rect x="32" y="284" width="240" height="84" rx="8" class="bar"/>
+<text x="152" y="323" class="name middle on-bar">Acceptance</text>
+<text x="152" y="345" class="sub middle on-bar">shows you the text, takes your yes</text>
+<rect x="324" y="176" width="232" height="104" rx="8" class="hub"/>
+<text x="440" y="225" class="big middle on-hub">Concept</text>
+<text x="440" y="247" class="sub middle on-hub">the entries that you accepted</text>
+<rect x="608" y="60" width="240" height="80" rx="8" class="box"/>
+<text x="728" y="97" class="name middle">Page</text>
+<text x="728" y="119" class="sub middle">your words, before it writes</text>
+<rect x="608" y="188" width="240" height="80" rx="8" class="box"/>
+<text x="728" y="225" class="name middle">Advice</text>
+<text x="728" y="247" class="sub middle">what a word means, as it names</text>
+<rect x="608" y="316" width="240" height="80" rx="8" class="box"/>
+<text x="728" y="353" class="name middle">Wall</text>
+<text x="728" y="375" class="sub middle">the import that strays</text>
+<rect x="32" y="424" width="816" height="60" rx="8" class="raised"/>
+<text x="56" y="460" class="name">Journal</text>
+<text x="140" y="460" class="sub">keeps a line of each remark, question, broken claim, crossed wall and acceptance, and of what came of it</text>
+</svg>

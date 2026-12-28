@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 352" width="880" height="352" role="img" aria-labelledby="two-answers-title two-answers-desc">
+<title id="two-answers-title">One idea under two names, and two answers</title>
+<desc id="two-answers-desc">On Sunday an import goes well; on Monday the laptop sleeps half way. Asked on Tuesday how the last import ended, Outcome says interrupted, and ImportResult, which saved nothing on Monday, says success, which was Sunday.</desc>
+<!-- style -->
+<rect class="mask" width="880" height="352" rx="14"/>
+<text x="206" y="44" class="eyebrow">SUNDAY</text>
+<text x="206" y="66" class="sub">an import goes well</text>
+<text x="430" y="44" class="eyebrow">MONDAY</text>
+<text x="430" y="66" class="sub">the laptop sleeps half way</text>
+<text x="654" y="44" class="eyebrow hot">TUESDAY</text>
+<text x="654" y="66" class="sub">how did the last import end?</text>
+<path class="rule" d="M24 88H856"/>
+<path class="rule" d="M24 208H856"/>
+<text x="24" y="146" class="code">Outcome</text>
+<text x="24" y="168" class="sub">kept with each run</text>
+<text x="24" y="270" class="code">ImportResult</text>
+<text x="24" y="292" class="sub">saved when it ends</text>
+<path class="line" d="M386 148H424"/>
+<path class="line" d="M610 148H648"/>
+<path class="line-hot" d="M296 300V320Q296 328 304 328H740Q748 328 748 320V306"/>
+<rect x="206" y="120" width="180" height="56" rx="8" class="box"/>
+<text x="296" y="153" class="name middle">done</text>
+<rect x="430" y="120" width="180" height="56" rx="8" class="box"/>
+<text x="520" y="153" class="name middle">interrupted</text>
+<rect x="654" y="120" width="202" height="56" rx="8" class="box"/>
+<text x="755" y="153" class="name middle">interrupted</text>
+<rect x="206" y="244" width="180" height="56" rx="8" class="box"/>
+<text x="296" y="277" class="name middle">success</text>
+<rect x="430" y="244" width="180" height="56" rx="8" class="ghost"/>
+<text x="520" y="277" class="sub middle">nothing saved</text>
+<rect x="654" y="244" width="202" height="56" rx="8" class="bar"/>
+<text x="755" y="269" class="name middle on-bar">success</text>
+<text x="755" y="288" class="sub middle on-bar">that was Sunday</text>
+</svg>

@@ -1,17 +1,36 @@
 # A new project in Python
 
-In this lesson you begin a small program that imports pictures. You first say what its two ideas are, in
-plain words, and accept them. Then you write the code, and see what happens when one idea strays into the
-folder of the other. At the end you have a project whose tests pass, whose words are yours, and in which an
-agent can go to work.
+At the end of this lesson you can say in plain words what an idea of your program is, have every agent read those words
+before it writes, and tell where a piece of code belongs when two ideas meet. You learn it on a small program that
+imports pictures: you write it yourself, run into the wall between its two ideas, and join them in the right place.
 
-It takes about half an hour. You need `git`, `make`, Python 3.11 or later, and `four-loops`, with its Java
-and its Alloy ([install four-loops](../how-to/install-four-loops.md)): without these two, the first check below
-does not pass. You need no agent today, and no knowledge of four-loops.
+four-loops keeps one short text for each idea of a program, which coding agents read before they write. There are [three
+ways](../../README.md#choose-your-way) to use it, each of which holds the one before:
 
-Type each command that follows a `$`. What it prints is shown below it, where `...` stands for something
-that is left out, or that differs on your machine. Where a file is shown, save it whole, under the path that
-stands above it.
+- **Words**: the texts alone. [Your first word](your-first-word.md) teaches this way, and is the shorter lesson.
+- **Words and walls**: each idea has its folder too, and the check finds every import that leads from one into another.
+  **This lesson teaches this way.**
+- **Words, walls and claims**: a solver also tries to break some sentences of the texts. [An existing project in
+  Rust](an-existing-project-in-rust.md) teaches it.
+
+It takes about half an hour. You need `git`, `make`, Python 3.11 or later, and `four-loops`, with its Java and its
+Alloy ([install four-loops](../how-to/install-four-loops.md)). Walls need neither of these two, but the example that
+comes with a new project has claims, and the first check below does not pass without them. You need no agent today, and
+no knowledge of four-loops.
+
+This is the way through it:
+
+```mermaid
+flowchart LR
+  accept["Accept the idea<br/>that comes with<br/>the project"] --> write["Write the text<br/>of a second idea"]
+  write --> cross["Write its code:<br/>the check fails"]
+  cross --> join["Join the ideas:<br/>the check passes"]
+  join --> run["Run the<br/>program"]
+```
+
+Type each command that follows a `$`. What it prints is shown below it, where `...` stands for something that is left
+out, or that differs on your machine. Where a file is shown, save it whole, under the path that stands above it. Six
+questions stand on the way: answer each of them for yourself before you open its answer, since the next step rests on it.
 
 ## Begin the project
 
@@ -57,9 +76,8 @@ passed; 1 awaits the owner: `cd '.../photos' && four-loops accept`
 ```
 
 The tests ran first, then `four-loops check`. It passed, and it says that one thing awaits the owner. The
-owner is you. (The *claims* are sentences that a program has tried to break. You can leave them for another
-day, and read then [what a claim is worth](../explanation/what-a-claim-is-worth.md). The *walls* stand between
-ideas, and you will run into one below.)
+owner is you. The *claims* are the sentences that a solver has tried to break: they are for [another
+day](../why/what-a-claim-is-worth.md). The *walls* stand between ideas, and you will run into one below.
 
 Keep this beginning in git:
 
@@ -67,8 +85,6 @@ Keep this beginning in git:
 $ git add -A
 $ git commit -q -m "Begin the project"
 ```
-
-You now have a project that builds, and one command that says whether it is in order.
 
 ## Read an idea, and make it yours
 
@@ -121,17 +137,31 @@ There is no code in it, and nothing that only a programmer could judge. The purp
 The *operational principle* is a short story in which it does its work. The last section says what no other
 part of the program may do: decide how a piece of work ended.
 
+**Question 1.** An agent is asked to show how the last import went. It is about to write a function `import_status`,
+which returns `"ok"` or `"partial"`. Which lines of this entry speak against it?
+
+<details><summary>Answer</summary>
+
+Three of them.
+
+- **The name**: *status: say outcome*.
+- **The endings**: a run is *done*, *failed with its reasons* or *interrupted*. There is no *partial*.
+- **The place**: *Deciding how a piece of work ended* is done in *Run* and nowhere else, so that a function elsewhere may
+  ask a run for its outcome, and may not make up one of its own.
+
+If you want imports that end *partial*, it is the entry that has to change first, and that is for you to decide.
+
+</details>
+
 Is this an idea that your program needs? It is. To import a folder of pictures is a piece of work, and you
 will want to know how it ended. So take it as your own, with `four-loops accept`.
 
 That command fills the screen, and what comes first is not what you have just read. It shows two files. The
-first, `CONCEPT.als`, holds the claims: sentences of the entry, each written once more in a language in which a
-program, Alloy, can look for a case that makes it false. The second is the entry itself. You need not read the
-first one today. What the program found stands above it, *its claims hold*, with the number of sentences that
-they quote. The others nobody has tried: they are yours to judge.
+first, `CONCEPT.als`, holds the claims, for the solver: you need not read them. The second is the entry itself. What the
+solver found stands above both, *its claims hold*, with the number of sentences that they quote. The other sentences
+nobody has tried: they are yours to judge.
 
-Then the command waits at a `>`. By typing `yes` you say that the sentences of the entry are what you mean.
-The claims are recorded with them, so that nobody can change either file later without your being asked:
+Then the command waits at a `>`. By typing `yes` you say that the sentences of the entry are what you mean:
 
 ```console
 $ four-loops accept
@@ -165,8 +195,21 @@ $ git add -A
 $ git commit -q -m "Accept Run"
 ```
 
-From now on *Run* means what you accepted. If anybody changes a word of it, `check` will tell you. An agent
-may propose another text, but [only you accept one](../explanation/why-only-you-accept.md).
+From now on *Run* means what you accepted. Each text of a project goes the same way:
+
+```mermaid
+stateDiagram-v2
+  direction LR
+  state "It awaits you" as awaits
+  state "It is accepted" as accepted
+  [*] --> awaits: you or an agent<br/>write a text
+  awaits --> accepted: you read it<br/>and type yes
+  accepted --> awaits: a word changes, or<br/>an agent proposes another
+```
+
+`check` passes in both states, since what awaits you is a decision and not a mistake. An agent proposes in a file beside
+the entry, `CONCEPT.proposed.md`, and what you accepted holds until you have typed another `yes`. Why no agent may type it
+for you is told in [why only you accept a meaning](../why/why-only-you-accept.md).
 
 ## Write an idea of your own
 
@@ -218,8 +261,17 @@ A copy of the folder: its other files stay behind, and so do the names that its 
 Deciding whether a file is a picture, and whether the collection holds it already.
 ```
 
-You have just decided three things that an agent would otherwise have guessed. Two copies of a picture are
-one picture. A stray file does not stop an import. And you are told of it.
+**Question 2.** A folder holds `cat.png`, a copy of it named `cat again.png`, and `notes.txt`. By your entry, how many
+pictures does the collection gain, does the import stop, and what are you told?
+
+<details><summary>Answer</summary>
+
+One picture: two copies are one, whatever their names. The import does not stop at `notes.txt`, which is left out, and
+you are told so, with the reason. You are told nothing of the copy, since the entry says nothing of it.
+
+An agent would otherwise have guessed each of these. The tests that you write below hold the program to them.
+
+</details>
 
 Now give the new word to the agents. `four-loops page` adds a line for it to `AGENTS.md`, and puts a file
 beside the entry that brings the whole of it to any agent who opens that folder.
@@ -233,7 +285,16 @@ $ grep "Importing" AGENTS.md
 - **Importing** (`src/photos/importing/`): bring the pictures of a folder into the collection, each of them once. Avoid: scan (say import), library (say collection), skipped (say left out). Done only there: deciding whether a file is a picture, and whether the collection holds it already.
 ```
 
-Every agent that works here will have read that line before it writes.
+Every agent that begins here reads that line before it writes.
+
+**Question 3.** You wrote every word of this entry yourself. When you check again, does anything await you?
+
+<details><summary>Answer</summary>
+
+Yes, *Importing* does. four-loops finds a text in a file and cannot know who wrote it: you, an agent or a colleague. A
+text is yours once you have accepted it, whoever wrote it.
+
+</details>
 
 Check again:
 
@@ -245,7 +306,7 @@ walls: 4 files and 0 imports read, 1 file in no concept's folder: src/photos/__i
 passed; 1 awaits the owner: `cd '.../photos' && four-loops accept`
 ```
 
-You wrote the entry, but four-loops cannot know that it was you. Tell it, as you did before:
+Accept it, as you did before:
 
 ```console
 $ four-loops accept
@@ -299,7 +360,19 @@ def bring_in(folder: Path, collection: Path) -> Outcome:
     return Failed(tuple(left_out)) if left_out else Done()
 ```
 
-It is tidy, and it would work. See what the project says of it:
+It is tidy, and it would work.
+
+**Question 4.** The code says *outcome*, as it should. Yet one of its lines does what the entry of *Run* keeps for *Run*
+alone. Which one?
+
+<details><summary>Answer</summary>
+
+The last one, `return Failed(tuple(left_out)) if left_out else Done()`. It decides how a piece of work ended. To say so, the
+file imports three names of *Run*, and that is what the check can see.
+
+</details>
+
+See what the project says of it:
 
 ```console
 $ four-loops check
@@ -310,23 +383,48 @@ walls: 5 files and 3 imports read, 1 file in no concept's folder: src/photos/__i
 failed: 1 error
 ```
 
-The first line is housekeeping. The folder now holds code, and a file that four-loops writes for another tool must take
-that into account. It is a note, which fails nothing: you will let `four-loops page` do it in a moment.
-
 Three imports, and one mistake. Between any two concepts there is a **wall**: the code of one never imports
 that of the other. With this one line, nobody could read, test or change *Importing* any more without *Run*.
-Look at the last line of the function too. It decides how a piece of work ended, and you accepted that this is
-decided in *Run* and nowhere else.
 
-The check sees this because an import crosses from one folder to another. Had you written an `ImportResult`
-after all, nothing would have crossed, and nothing would have failed. Against that, the line in `AGENTS.md`
-is all that you have. [Concepts first](../explanation/concepts-first.md) tells what follows when it is not there.
+The note above the error is housekeeping, and fails nothing. The folder now holds code, and a file that four-loops writes
+for another tool must take that into account: you will let `four-loops page` do it in a moment.
+
+**Question 5.** Suppose that you had followed your first thought, and written an `ImportResult` in `importing/` without
+importing anything. What would the check have said?
+
+<details><summary>Answer</summary>
+
+Nothing: it would have passed. No import crosses, so there is nothing for it to see, and the program would answer one
+question, *how did this import end?*, in two places.
+
+Against that you have the words. An agent reads the line of *Run* in `AGENTS.md` first and, in Claude Code, is reminded
+when it adds a name that holds *result*. Both tell it, and neither stops it. [One idea, one
+name](../why/one-idea-one-name.md) shows what follows when nothing is told.
+
+</details>
 
 ## Let the two ideas meet
 
-The message leaves one question: is this a reaction of one idea to the other? It is, and it fits in a sentence:
-*an import is a piece of work, so it is carried out as a run*. That sentence belongs neither to *Importing*
-nor to *Run*. It is a **synchronization**, and it lives in the folder that `four-loops.toml` names `syncs`.
+The message says where such code belongs, and leaves it to you to say what it is. In plain words it is this: *an import is
+a piece of work, so it is carried out as a run*.
+
+**Question 6.** Is that sentence a part of *Importing*, a part of *Run*, or of neither? Take each idea away in turn, and
+see whether the other still makes sense.
+
+<details><summary>Answer</summary>
+
+Of neither. *Run* makes sense in a program that has never seen a picture, and *Importing* in one that keeps no record of
+its work. The sentence is what this program makes of the two together, so it needs a place of its own.
+
+</details>
+
+Such a reaction of one idea to another is a **synchronization**. It lives in the folder that `four-loops.toml` names
+`syncs`, whose code may import both. These are the three places below `src/photos/`, where each arrow is an import:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/a-wall-and-its-door-dark.svg">
+  <img alt="The folders of Importing and Run may not import each other. A synchronization, import_is_a_run, lies in a folder of its own and may import both." src="../diagrams/a-wall-and-its-door-light.svg">
+</picture>
 
 First, leave to *Importing* only what it alone knows: which files were left out, and why. Save this over what
 you wrote:
@@ -451,7 +549,7 @@ passed; nothing awaits the owner
 
 It passes. Nothing awaits you either, since you wrote code and changed no meaning. Each idea now has one
 place, and so has what happens between them. If you decide one day that an import with a stray note among its
-files should count as done, you will change one line, and you know in which file.
+files should count as done, you know which file to open.
 
 ## See it work
 
@@ -508,16 +606,22 @@ The two files *in no concept's folder* are the command that you have just writte
 which came with the project and holds nothing but a few words. That is no error. The check names such files, as long as
 they are few, because an idea without an entry could be hiding in one, and none is in these.
 
-## The next day
+## What you can do now
 
-You have a small program and, beside its code, two pages that say what it is about. An agent that begins a
-session here reads your words first. When its code crosses a wall, `make check` says so, and says where that
-code belongs. When it thinks that a word should change its meaning, it proposes, and you decide.
+- Say what an idea of a program is, in an entry that somebody who writes no code can judge, and accept it.
+- Tell an error of `four-loops check`, which is to be mended, from what awaits you, which is to be decided.
+- Read the message of an import that crosses a wall, and give a reaction between two ideas its place in `syncs/`.
+- Say what the check does not see: a second type for an idea that has one already, where nothing is imported.
 
-Before you let one in, open `AGENTS.md`, whose first lines are yours to write. Say there in a sentence what
+## Where to go from here
+
+Before you let an agent in, open `AGENTS.md`, whose first lines are yours to write. Say there in a sentence what
 the program does for somebody. Take out the lines that call *Run* an example, since you have made it your own.
 
-You wrote *Importing* alone, from what you know. For the idea that comes next, albums perhaps, sit down with
-an agent: [Add a concept to a project that has
-some](../how-to/find-a-projects-concepts.md#add-a-concept-to-a-project-that-has-some) takes you through it, to
-your *yes*.
+- You wrote *Importing* alone, from what you know. For the idea that comes next, albums perhaps, sit down with
+  an agent: [Add a concept to a project that has some](../how-to/add-a-concept.md) takes you through it, to your
+  *yes*.
+- To see a solver find the gap in a sentence, take the next lesson, [An existing project in
+  Rust](an-existing-project-in-rust.md).
+- What happens in a day of work with an agent, and which part of four-loops does what, is told in [How the parts work
+  together](../why/how-the-parts-work-together.md).

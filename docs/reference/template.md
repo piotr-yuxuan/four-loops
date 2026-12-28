@@ -5,7 +5,8 @@ all that four-loops needs. The project may be new or have years of code.
 
 `init` replaces nothing. It creates a file that is missing, completes four files that it knows how to complete, and
 leaves every other file as it is. It can be run again: a second time, it changes nothing, and
-after an update of four-loops it gives what is missing ([update a project](../how-to/update-what-init-gave.md)).
+after an update of four-loops it gives what is missing ([update a project](../how-to/update-what-init-gave.md)). The texts that it writes are
+four-loops' own, under the EUPL v1.2.
 
 ## A new project, or one that has code
 
@@ -73,23 +74,29 @@ hide a part of the language from its own code:
 | `hooks.SubagentStart` | the same command, for `Explore` and `Plan` |
 | `hooks.Stop`, `hooks.SubagentStop` | the same command, with no matcher |
 
-The deny rules begin with `**/` so that they also cover the worktrees that lie in the project. Those on an entry and its
-claims name one folder below `concepts`, and not any depth: before `cp src/run/CONCEPT.md src/run/CONCEPT.proposed.md`, by
-which an agent begins a proposal, Claude Code also asks whether `src/run/CONCEPT.proposed.md/CONCEPT.md` may be written, in
-case the target is a folder, and a rule for any depth would refuse the copy. An entry that lies deeper is guarded by [the
-hook](hook.md#beside-the-deny-rules) alone. A project that has the former rules, with `/**/` before the file, keeps them
-until somebody takes them out. Without `question ask`
-among what is allowed, Claude Code would show the owner that command, and in it the recommendation that they are to see only
-after they have answered. Without `keep`, the owner would have to approve each reason that an agent gives [at the end of
-its turn](advice.md#at-the-end-of-a-turn). Claude Code applies what is allowed once the owner has said that they trust the
-folder.
+What each rule costs or spares:
 
-A file that exists keeps all that it holds, its keys in their order, and gets what it lacks after that. A rule is there
-when its text is. An entry of the hook is there when the entries of its event that run `four-loops hook claude` name, in their
-matchers together, every tool of its own, or when one of them is for all, with no matcher, with `*` or with `.*`; otherwise one
-entry is added, and none is changed. `AskUserQuestion` has an entry of its own so that a project set up before it gets that
-entry alone, and none that overlaps with those it has. The file is written again with an indentation of two spaces; one that lacks nothing is
-not written at all.
+- **What is allowed** holds once the owner has said to Claude Code that they trust the folder.
+  - Without `question ask`, Claude Code would show the owner that command, and in it the recommendation that they are to see only
+    after they have answered.
+  - Without `keep`, the owner would have to approve each reason that an agent gives [at the end of
+    its turn](advice.md#at-the-end-of-a-turn).
+- **The deny rules begin with `**/`**, so that they also cover the worktrees that lie in the project.
+- **Those on an entry and its claims name one folder below `concepts`**, and not any depth. An entry that lies deeper is guarded by [the
+  hook](hook.md#beside-the-deny-rules) alone. A rule for any depth would refuse `cp src/run/CONCEPT.md src/run/CONCEPT.proposed.md`, by
+  which an agent begins a proposal: Claude Code also asks whether `src/run/CONCEPT.proposed.md/CONCEPT.md` may be written, in
+  case the target is a folder.
+- **A project that has the former rules**, with `/**/` before the file, keeps them until somebody takes them out.
+
+What is completed in a file that exists:
+
+- **It keeps all that it holds**, its keys in their order, and gets what it lacks after that.
+- **A rule is there** when its text is.
+- **An entry of the hook is there** when the entries of its event that run `four-loops hook claude` name, in their
+  matchers together, every tool of its own, or when one of them is for all, with no matcher, with `*` or with `.*`; otherwise one
+  entry is added, and none is changed. `AskUserQuestion` has an entry of its own so that a project set up before it gets that
+  entry alone, and none that overlaps with those it has.
+- **The file is written again** with an indentation of two spaces; one that lacks nothing is not written at all.
 
 ## The example
 
@@ -101,7 +108,7 @@ four claims, its code and the test of the code. The claims pass, and the owner h
 $ four-loops check
 awaiting the owner: acceptance: Run was never accepted
 claims: 14 of 14 checks passed in 209 ms
-walls: 4 files and 0 imports read, 1 file in no concept's folder: src/main.rs
+walls: 4 files and 0 imports read, 1 file in no concept's folder: src/lib.rs
 passed; 1 awaits the owner: `cd '/home/me/photos' && four-loops accept`
 ```
 

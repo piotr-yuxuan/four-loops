@@ -37,7 +37,7 @@ The owner's four words, weighed for TLA+ inside four-loops today:
 
 | | |
 |---|---|
-| Helpful | For protocols, yes. Of the owner's projects one may have one: kb-mcp, which follows a remote source. |
+| Helpful | For protocols, yes. One of the owner's projects, which follows a remote source, may have one. |
 | Well-contained | Yes, as a file that only reads the store's words. |
 | Consistent | No, by itself. In Grace Commons each language declares its own types, and the two share the labels of the English rules. Nothing that its pages describe checks one file against the other. One idea defined twice, with nothing to keep the two in step, is what four-loops exists to prevent. |
 | Powerful | More than is needed so far, at the price of a second language that the owner would have to trust without reading it. |

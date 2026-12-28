@@ -1,6 +1,5 @@
 # The trial's entries of static-sql-lineage, written before the first replay from the six kernel entries that its
-# owner wrote for four-loops 0.1 (docs/research/the-tool-at-0.1/examples/static-sql-lineage/concepts/), in the
-# form of four-loops.toml. `text` is what these entries say below their first sentence, but for what they
+# owner wrote for four-loops 0.1, in the form of four-loops.toml. `text` is what these entries say below their first sentence, but for what they
 # say is not modelled. They avoid a word without a note in favor of the concept's own name, as 0.1 read it, and
 # they name no word to use and no action.
 

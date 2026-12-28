@@ -264,8 +264,7 @@ mod tests {
         failed.map(|verdict| (verdict.kind, verdict.subject.as_str())).collect()
     }
 
-    /// The verdicts of four-loops 0.1.0 on the concepts of a real project, kept from its record
-    /// (`docs/research/the-tool-at-0.1/examples/static-sql-lineage/README.md`, *Verdicts*): 41
+    /// The verdicts of four-loops 0.1.0 on the concepts of a real project, kept from its record: 41
     /// checks; one run for consistency and one for non-vacuity; 8 pairs of one type, told apart in
     /// fewer runs than pairs, but in some; one run for each of the 28 fields and subset signatures;
     /// the file's 10 commands.

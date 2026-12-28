@@ -1,24 +1,19 @@
 # Look for ideas that drifted
 
-The page of concepts, the walls and the advice on names keep watch over words and over imports. None of them knows what a
-name means. When an agent writes `Photo` where the project already says *picture*, no word is wrong and no wall is crossed,
-yet one idea now has two names. This guide has your project read for such things, and brings you at most five questions.
-
-The example is `photos`, a program that keeps pictures in albums. It has just learnt to keep films too.
-
-## Choose the occasion
-
-Ask for this reading when something has happened that names cannot tell:
+At the end of this guide you know where the code of your project has left the meaning of its entries without any name that shows it:
+one idea under two names, two ideas under one name, or an idea that no entry states. What an entry already decides is mended, and at
+most five questions wait for you. You need it on an occasion:
 
 - a second kind of thing has arrived beside the first, as films beside pictures;
 - a migration has ended, and old and new code have lived side by side;
 - you read the code or its messages, and no longer recognise the ideas of your entries.
 
-Do not make a habit of it. As a routine, such a reading finds little but helpers and repeated lines. To know who holds
-one word, `four-loops ask <word>` answers at once.
+Do not make a habit of it: as a routine, such a reading finds little but helpers and repeated lines. To know who holds
+one word, `four-loops ask <word>` answers at once. The project needs entries, since the code is compared with them. If it has
+none, [find its concepts](find-a-projects-concepts.md) first.
 
-The project needs entries, since the code is compared with them. If it has none, [find its
-concepts](find-a-projects-concepts.md) first.
+The example is `photos`, a program that keeps pictures in albums. It has just learnt to keep films too. An agent wrote `Photo` where
+the project already said *picture*: no word is wrong and no wall is crossed, yet one idea now has two names.
 
 ## Start it
 
@@ -31,8 +26,20 @@ Commit your work, start Claude Code at the project's root, and type:
 If Claude Code does not know the skill, `four-loops init` [gives it](update-what-init-gave.md) to a project that was set up
 before it existed.
 
-The session starts two agents, one after the other. The first reads your entries, then the list of every top-level name, which
-you may print yourself:
+You may leave the session to its work, in which one agent looks and another argues against what the first has found:
+
+```mermaid
+flowchart TD
+  L["One agent reads the entries and every name, and gives its findings"] --> A{"A second agent argues against each. Does it stand?"}
+  A -->|"no"| D["Dropped"]
+  A -->|"yes"| E{"Does an entry say already which is right?"}
+  E -->|"yes"| M["The session mends the code"]
+  E -->|"no"| Q["A question for you, five at most"]
+```
+
+<details><summary>What the two agents read, and what it costs</summary>
+
+The first reads all your entries, then the list of every top-level name, which you may print yourself:
 
 ```console
 $ four-loops ask
@@ -42,31 +49,27 @@ src/photos/importing/session.py:9 class Photo Importing
 ...
 ```
 
-It opens the code only where a name makes it doubt, and looks for three faults: one idea under two names, two ideas under
-one name, and an idea that no entry states. The second agent is given these findings, and argues against each from the
-code. What does not hold is dropped before you hear of it.
+It opens the code only where a name makes it doubt, and for the types that decide something. The second is given the findings, and
+argues from the code. The cost grows with the size of the project, and has not been measured yet.
 
-## What it costs
+</details>
 
-The two agents read all your entries, all the names, and part of the code. That is work for them and none for you: you
-may leave them to it. The cost grows with the size of the project, and has not been measured yet.
+## Read what was mended
 
-Your own part is five questions at most, each a small case with two endings. Often there are fewer. There may be none,
-and that is a good answer.
+Read `git diff` before you commit. The session tells you what it mended without asking, and does so only where one of your entries
+already says which is right. Where that takes more than a few lines, it only says what is to be done.
 
 ## Answer
 
-The session ends by naming the questions. Take them when you like, one after another, in Claude's own dialog:
+Take the questions that the session names when you like, one after another, in Claude's own dialog. Each is a small case with two
+endings. There may be none, and that is a good answer:
 
 ```text
 /open-questions
 ```
 
-[Answer a question](answer-a-question.md) says how, and how to do so at a terminal. An answer may change an entry, which then awaits your acceptance, or
-the code alone, which an agent then brings to what you said.
-
-The session also tells you what it mended without asking. It does so only where one of your entries already says which is
-right, and `git diff` shows it. Read that before you commit.
+[Answer a question](answer-a-question.md) says how, and how to do so at a terminal. An answer may change an entry, which then awaits
+your acceptance, or the code alone, which an agent then brings to what you said.
 
 ## See also
 

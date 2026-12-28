@@ -24,8 +24,7 @@ later is what else was considered and what it cost, for which a ruling has no pl
 nothing that a ruling does, such as authorising a change or retiring a name, is needed here.
 
 The pages follow the short form of [MADR](https://adr.github.io/madr/), version 4. A decision on
-which a program acts is a *ruling*, and stays in a concept store
-([its records](../research/the-tool-at-0.1/reference/store.md#decisions)). The status is `proposed`, `accepted`, `rejected`
+which a program acts is a *ruling*, and stays in a concept store. The status is `proposed`, `accepted`, `rejected`
 or `superseded by <page>`. A page that would undo something that the owner decided stays `proposed`
 until they answer it. An accepted page is not rewritten: another takes its place, and its status
 says which.

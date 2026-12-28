@@ -1,0 +1,103 @@
+# The documentation as a book: README.md, which is its first page, then a part for each folder of docs/. `build.sh`,
+# beside this file, renders it in target/book/, and refuses a page that is not listed here.
+project:
+  type: book
+  output-dir: _book
+  post-render: finish.lua
+  # A `<source>` of a `<picture>` is a file that Quarto does not see.
+  resources: docs/diagrams/*.svg
+lang: en-GB
+book:
+  title: "four-loops"
+  description: "Give every coding agent your project's words before it writes, find the code that strays, and keep each meaning yours."
+  site-url: https://piotr-yuxuan.github.io/four-loops/
+  repo-url: https://github.com/piotr-yuxuan/four-loops
+  open-graph:
+    image: docs/social-media-preview.png
+  page-navigation: true
+  search:
+    location: sidebar
+    type: overlay
+  sidebar:
+    style: docked
+    tools: []
+  chapters:
+    - file: index.md
+      text: "Getting started"
+    - part: "Learn"
+      chapters:
+        - docs/tutorials/your-first-word.md
+        - docs/tutorials/a-new-project-in-python.md
+        - docs/tutorials/an-existing-project-in-rust.md
+    - part: "Do one thing"
+      chapters:
+        - docs/how-to/install-four-loops.md
+        - docs/how-to/take-the-words-alone.md
+        - docs/how-to/find-a-projects-concepts.md
+        - docs/how-to/turn-a-glossary-into-entries.md
+        - docs/how-to/add-a-concept.md
+        - docs/how-to/bring-existing-code-under-its-concepts.md
+        - docs/how-to/in-a-project-cut-into-layers.md
+        - docs/how-to/mend-an-import-that-crosses-a-wall.md
+        - docs/how-to/answer-a-question.md
+        - docs/how-to/change-what-a-concept-means.md
+        - docs/how-to/state-a-claim.md
+        - docs/how-to/bring-somebody-in.md
+        - docs/how-to/run-the-check-in-ci.md
+        - docs/how-to/find-out-whether-it-helps.md
+        - docs/how-to/look-for-ideas-that-drifted.md
+        - docs/how-to/speed-up-alloy.md
+        - docs/how-to/update-what-init-gave.md
+        - docs/how-to/release-a-version.md
+    - part: "Look something up"
+      chapters:
+        - docs/reference/commands.md
+        - docs/reference/words.md
+        - docs/reference/entry.md
+        - docs/reference/page.md
+        - docs/reference/walls.md
+        - docs/reference/claims.md
+        - docs/reference/questions.md
+        - docs/reference/acceptance.md
+        - docs/reference/advice.md
+        - docs/reference/hook.md
+        - docs/reference/journal.md
+        - docs/reference/template.md
+        - docs/reference/settings.md
+        - docs/reference/environment.md
+    - part: "Understand why"
+      chapters:
+        - docs/why/one-idea-one-name.md
+        - docs/why/what-it-brings.md
+        - docs/why/how-the-parts-work-together.md
+        - docs/why/why-only-you-accept.md
+        - docs/why/what-a-claim-is-worth.md
+        - docs/why/why-alloy-is-slow-or-fast.md
+  appendices:
+    - docs/decisions/0001-keep-decisions-about-the-tool-in-madr.md
+    - docs/decisions/0002-behaviour-in-a-second-alloy-file.md
+    - docs/decisions/0003-claim-across-concepts-beside-the-code.md
+
+filters: [filter.lua]
+syntax-definitions: [alloy.xml]
+# Headings get the anchors that GitHub gives them, which the links between the pages use.
+from: markdown+gfm_auto_identifiers
+# The address of a badge stays as it is written.
+default-image-extension: ""
+number-sections: false
+format:
+  html:
+    theme:
+      light: [book.scss, light.scss]
+      dark: [book.scss, dark.scss]
+    respect-user-color-scheme: true
+    toc: true
+    toc-location: body
+    toc-depth: 2
+    toc-title: "On this page"
+    link-external-newwindow: true
+    code-copy: hover
+    code-overflow: wrap
+    include-in-header: fonts.html
+    grid:
+      sidebar-width: 290px

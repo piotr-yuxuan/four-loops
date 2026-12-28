@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 328" width="880" height="328" role="img" aria-labelledby="your-yes-title your-yes-desc">
+<title id="your-yes-title">From a proposal to your yes</title>
+<desc id="your-yes-desc">A proposed text becomes the accepted one when you type yes, and is gone when you type no. An accepted text that somebody edits without you shows as changed, until you read it and type yes.</desc>
+<!-- style -->
+<rect class="mask" width="880" height="328" rx="14"/>
+<path class="line-hot" d="M264 140H318"/>
+<path class="line" d="M324 184H270"/>
+<path class="line" d="M556 140H610"/>
+<path class="line-hot" d="M616 184H562"/>
+<path class="line" d="M148 206V262"/>
+<rect x="32" y="118" width="232" height="88" rx="8" class="box"/>
+<text x="148" y="159" class="name middle">Proposed</text>
+<text x="148" y="181" class="sub middle">the new text waits beside the old</text>
+<rect x="324" y="106" width="232" height="112" rx="8" class="bar"/>
+<text x="440" y="159" class="big middle on-bar">Accepted</text>
+<text x="440" y="181" class="sub middle on-bar">what every agent goes by</text>
+<rect x="616" y="118" width="232" height="88" rx="8" class="box"/>
+<text x="732" y="159" class="name middle">Changed</text>
+<text x="732" y="181" class="sub middle">the text was edited without you</text>
+<text x="294" y="96" class="sub middle hot">you type yes</text>
+<text x="294" y="236" class="sub middle">somebody proposes</text>
+<text x="586" y="96" class="sub middle">somebody edits it</text>
+<text x="586" y="236" class="sub middle hot">you read it, and type yes</text>
+<rect x="82" y="266" width="132" height="40" rx="8" class="ghost"/>
+<text x="148" y="291" class="sub middle">gone</text>
+<text x="136" y="240" class="sub end">you type no</text>
+<path class="rule" d="M294 104V130M294 194V220M586 104V130M586 194V220"/>
+<text x="440" y="48" class="sub middle">While it waits, nothing fails, and agents keep to the text that you accepted.</text>
+</svg>
