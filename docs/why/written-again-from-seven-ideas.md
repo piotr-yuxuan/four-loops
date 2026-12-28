@@ -61,7 +61,7 @@ that is busy?*, 13 now have their answer in a single place, where 4 had.
 Both programs were asked 144 questions about an invented company, whose answers are known. The first answer held 64% of the expected words, against 37% before: better on 43 questions, and worse on 2. The new answers are twice as long. Cut to the length of
 the old ones, they held 49%, better on 27 and worse on 11.
 
-This gain has a cause of its own. A trial had shown on 2 December that an answer finds more when it quotes *the passages that answer* than when it goes by whole documents. The owner ruled for it as the rewrite began, and it is what the entry of *Search* says it is for.
+This gain has a cause of its own. A trial had shown on 2 December that an answer finds more when it quotes *the passages that answer* than when it quotes one place in each document. The owner ruled for it as the rewrite began, and it is what the entry of *Search* says it is for.
 
 ## The faults that no test had shown
 
@@ -69,7 +69,7 @@ A test checks what its author understood. Where the understanding is wrong, the 
 
 - **Readers who had the seven texts, and none of the code, found three faults of the new program.** For one of them, a test held the wrong answer to be right: the search was said to have got worse, when a document that it used to find had merely been forgotten.
 - **An agent that held the code against the texts found nine places where the two had parted.** Each was mended in the code.
-- **Claims about what several ideas promise together led to three more**, while 501 tests passed. Asked what lay below one document, the program said "Nothing was found", though it had never read another project that might have held it.
+- **Claims about what several ideas promise together led to three more in it**, while 501 tests passed. Asked what lay below one document, the program said "Nothing was found", though it had never read another project that might have held it.
 
 Ordinary reviews found others, and more of them, some twenty-five in the first review of the whole. The texts do not replace them. They give a reviewer something to judge by other than the code itself.
 

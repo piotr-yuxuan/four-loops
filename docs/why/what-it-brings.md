@@ -12,19 +12,19 @@
 
 A test checks what its author understood. What each concept *means*, written down apart from the code, gives readers and a solver something else to judge by:
 
-- **Readers who see the entries alone.** In kb-mcp, readers who had the seven entries and none of the code found three faults of the program. For one, a test held the wrong answer to be right.
+- **Readers who see the entries alone.** In kb-mcp, readers who had the seven entries and none of the code found three faults of the new program. For one, a test held the wrong answer to be right.
 - **An agent that holds the code against the entries.** In kb-mcp it found nine places where the two had parted, all mended in the code.
-- **Claims about what several concepts promise together.** In kb-mcp they led to three faults while 501 tests passed. Writing them down found more than running them did.
+- **Claims about what several concepts promise together.** In the new kb-mcp they led to three faults while 501 tests passed. Writing them down found more than running them did.
 - **A solver on the entries themselves.** In four-loops, it broke four sentences of eight entries.
 
 The first two are skills that `four-loops init` gives, `cold-reader` and `reader-of-meaning`. Claims are [stated in Alloy](../how-to/state-a-claim.md), which an agent writes for you.
 
 ## Agents say when a meaning changes
 
-In a trial on static-sql-lineage, 53 sessions of Claude Opus 5.6 were each given a request, with all that four-loops gives. In 12 of them the agent saw that what was asked changed what a concept means. It did the work, wrote the new sentence as a proposal beside the entry, and left it for the owner to accept. None touched
+In a trial on static-sql-lineage, 53 sessions of Claude Opus 5.6 were each given a request, with all that four-loops gives. In 12 of them the agent saw that what was asked added to what a concept means. It did the work, wrote the new sentence as a proposal beside the entry, and left it for the owner to accept. None touched
 an entry that the owner had accepted.
 
-One request, for example, was to follow a column from a step of a query that has no name. The entry of *Lineage* said that a walk begins at a column of a step, "named by its write and by the step's name". All three agents who had that request proposed to add what holds for a step without one: its kind, and its place in the file.
+One request, for example, was to follow a column from a step of a query that has no name. The entry of *Lineage* said that a walk may begin at a column of a step, "named by its write and by the step's name". All three who had that request with four-loops proposed to add what holds for a step without one: its kind, and its place in the file.
 
 ## Code comes together
 
@@ -52,7 +52,7 @@ on what the program is. The others also read the page of four-loops first: a few
 - **Pair against pair, the page came out ahead 13 times to 2**, by the strictest count.
 - **It helps from the first day.** On these requests the general rules that open the page did as much by themselves, so that a project gains before it has many words.
 
-A second trial, on a public project in good order, took requests that nobody had strayed at before. They were too easy to tell the ways apart: a second place was left in 10 of 48 changes with four-loops, and in 12 of 48 without. [Measured on a public project](measured-on-a-public-project.md) tells it in full.
+A second trial, on a public project in good order, took requests that nobody had strayed at before. They were too easy to tell the ways apart: a second place was left in 10 of 48 changes with four-loops, and in 12 of 48 without its words. [Measured on a public project](measured-on-a-public-project.md) tells it in full.
 
 ## Decisions reach you in a form that you can answer
 

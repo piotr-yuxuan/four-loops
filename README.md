@@ -4,7 +4,7 @@
 
 **An agent guesses wherever your project says two things at once, or wherever what you expect has changed and nobody wrote it down. A wrong guess can pass every test.**
 
-four-loops has you write down what each idea of your project means. Every agent is told before it writes, a solver can look for the contradictions, and a new meaning counts only once you say yes. It works with Claude Code, Codex and any agent that reads `AGENTS.md`, on code in any language.
+four-loops has you write down what each idea of your project means. Every agent is told before it writes, a solver can look for the contradictions, and only your yes makes a meaning yours. It works with Claude Code, Codex and any agent that reads `AGENTS.md`, on code in any language.
 
 [![Licence](https://img.shields.io/badge/licence-EUPL%20v1.2-00756b)](LICENSE)
 [![Words for](https://img.shields.io/badge/words%20for-any%20language-bf4200)](docs/how-to/take-the-words-alone.md)
@@ -32,7 +32,7 @@ A test checks what its author understood. Where the understanding is wrong, the 
 
 - **About half the size, like for like.** Leave out the features that its owner agreed to do without, and the old program was still about twice as large.
 - **Better answers.** On 144 questions about an invented company, the first answer holds 64% of the expected words, against 37%. It is longer too; cut to the old length, it holds 49%.
-- **Faults that no test had shown.** Readers who had only the seven texts, and none of the code, found three; for one of them, a test held the wrong answer to be right. Asking what the seven promise *together* led to three more, while 501 tests passed.
+- **Faults that no test had shown.** Readers who had only the seven texts, and none of the code, found three in the new program; for one of them, a test held the wrong answer to be right. Asking what the seven promise *together* led to three more, while 501 tests passed.
 
 It is one program, written again once: [the whole story](docs/why/written-again-from-seven-ideas.md) says what that shows, and what it does not. You need not write anything again: [take only a part](docs/how-to/take-only-a-part.md), one idea at a time.
 
@@ -110,9 +110,9 @@ Then take the one word that your agents get wrong today, and follow [Your first 
 
 ## What else it brought
 
-- **Agents say when a meaning changes.** In a trial on a public project, 12 of 53 agents saw that a request changed what a concept means, wrote the new sentence, and left it for the owner's yes.
+- **Agents say when a meaning changes.** In a trial on a public project, 12 of 53 agents saw that a request added to what a concept means, wrote the new sentence, and left it for the owner's yes.
 - **Code comes together.** [static-sql-lineage](https://github.com/piotr-yuxuan/static-sql-lineage) was laid out by its five concepts, one step at a time: 37 imports between them became none, and not one answer changed as its code moved.
-- **Fewer agents stray where they used to.** At requests that had each led an agent astray before, 21 of 40 kept the idea in one place once they had read the page of four-loops, and 9 of 40 without. On a public project in good order, new requests were too easy to tell: 10 of 48 strayed with four-loops, and 12 of 48 without.
+- **Fewer agents stray where they used to.** At requests that had each led an agent astray before, 21 of 40 did the work and kept the idea in one place once they had read the page of four-loops, and 9 of 40 without. On a public project in good order, new requests were too easy to tell: 10 of 48 strayed with four-loops, and 12 of 48 without its words.
 
 [What it brings](docs/why/what-it-brings.md) says how each of these was measured.
 
@@ -145,5 +145,5 @@ Begin with [Your first word](docs/tutorials/your-first-word.md). The rest, by wh
 
 </details>
 
-The name comes from the four rhythms at which the ideas of a project are at stake: when an aim is settled, when the work is cut into plans, when a plan is reviewed, and at every edit. four-loops itself has eight concepts, [each with its entry](src/concept/CONCEPT.md), which it checks at every commit.
+The name comes from the four rhythms at which the ideas of a project are at stake: when an aim is settled, when the work is cut into plans, when a plan is reviewed, and at every edit. four-loops itself has eight concepts, [each with its entry](src/concept/CONCEPT.md), which it checks at every push.
 The idea of a concept is Daniel Jackson's, from [*The Essence of Software*](https://essenceofsoftware.com). Under the [EUPL v1.2](LICENSE), the European Union Public Licence.

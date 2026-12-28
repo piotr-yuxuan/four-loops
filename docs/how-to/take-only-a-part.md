@@ -59,7 +59,7 @@ shared = "src/shared"
 
 ## Go one idea at a time
 
-A wall stands around an idea whose text you accepted and whose code lies beside it. Code that lies outside every idea's folder fails nothing, so that a project comes under its walls one idea at a time:
+A wall stands around an idea whose text you accepted and whose code lies beside it. Code that lies outside every idea's folder, the shared one apart, fails nothing, so that a project comes under its walls one idea at a time:
 
 ```mermaid
 flowchart LR
