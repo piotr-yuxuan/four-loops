@@ -136,7 +136,8 @@ jobs:
       - name: Release the version whose tag is on this commit
         run: |
           version=$(cargo metadata --locked --no-deps --format-version 1 | jq --exit-status --raw-output '.packages[0].version')
-          tag=$(git ls-remote origin "refs/tags/$version" | cut -f 1)
+          # The last line is the commit, where the tag is an object of its own.
+          tag=$(git ls-remote origin "refs/tags/$version" "refs/tags/$version^{}" | tail -n 1 | cut -f 1)
           if [ "$tag" != "$GITHUB_SHA" ]; then
             echo "the tag $version is not on this commit: raise the version in Cargo.toml to release again"
           elif gh release view "$version" >/dev/null 2>&1; then
