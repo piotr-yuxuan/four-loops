@@ -76,6 +76,9 @@ jobs:
         run: sudo apt-get update && sudo apt-get install --yes musl-tools
       - run: rustup toolchain install stable --profile minimal --no-self-update --target ${{ matrix.target }}
       - run: cargo +stable build --release --locked --target ${{ matrix.target }}
+      # What the crate leaves out shows here, and not when the version is published, which is after its release.
+      - if: runner.os == 'Linux'
+        run: cargo +stable package --locked
       - run: |
           cp target/${{ matrix.target }}/release/four-loops .
           tar -czf "$ARCHIVE" four-loops LICENSE

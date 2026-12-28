@@ -5,11 +5,11 @@ which Alloy checks, two more commands give it Alloy. You need neither Nix nor a 
 
 ```mermaid
 flowchart TD
-    cargo{"Do you have cargo?"}
-    cargo -->|"yes"| crate["Install the crate"]
-    cargo -->|"no"| archive["Fetch the archive for your machine"]
-    crate --> claims{"Will you state claims?"}
-    archive --> claims
+    machine{"Which machine?"}
+    machine -->|"Linux on x86-64, or macOS on Apple silicon"| binary["Fetch the program"]
+    machine -->|"another processor"| source["Build it with Rust"]
+    binary --> claims{"Will you state claims?"}
+    source --> claims
     claims -->|"no"| done["Nothing more to install"]
     claims -->|"yes"| alloy["Give it a JDK and Alloy"]
 ```
@@ -19,7 +19,7 @@ flowchart TD
 ### With cargo
 
 four-loops is on [crates.io](https://crates.io/crates/four-loops). With [`cargo-binstall`](https://github.com/cargo-bins/cargo-binstall), fetch
-the program ready made:
+the program ready made, on Linux with an x86-64 processor or on macOS with Apple silicon:
 
 ```sh
 cargo binstall four-loops
@@ -35,7 +35,8 @@ Either puts one file in `~/.cargo/bin`, which is on your `PATH` if you installed
 
 ### Without cargo
 
-Each [release](https://github.com/piotr-yuxuan/four-loops/releases/latest) has an archive with the program ready made. On Linux, with an x86-64 processor:
+Each [release](https://github.com/piotr-yuxuan/four-loops/releases/latest) has the program ready made for the same two machines. On Linux, with an x86-64
+processor:
 
 ```sh
 mkdir -p ~/.local/bin

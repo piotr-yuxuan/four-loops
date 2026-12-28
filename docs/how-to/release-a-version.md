@@ -27,22 +27,30 @@ check failed for instance, is released by the next push that passes, whatever th
 
 ## Publish the crate
 
-Do it once the release is on GitHub, since `cargo binstall` takes the program from there. Work in a clean clone of the public
-repository, on the commit of the release: the crate keeps the hash of the commit that it was made from.
+Do it once the release is on GitHub, since `cargo binstall` takes the program from there.
 
-1. Log in, the first time, with a token from [your account on crates.io](https://crates.io/settings/tokens):
+1. Take a clean clone of the public repository, at the release, since the crate keeps the hash of the commit that it was made from.
+   The shell brings the Rust and the C compiler that build it:
+
+   ```console
+   $ git clone --branch 0.3.0 https://github.com/piotr-yuxuan/four-loops four-loops-0.3.0
+   $ cd four-loops-0.3.0
+   $ nix develop
+   ```
+
+2. Log in, the first time, with a token from [your account on crates.io](https://crates.io/settings/tokens):
 
    ```console
    $ cargo login
    ```
 
-2. Read the list of what the crate holds. It has the sources and what they embed, as `include` says in `Cargo.toml`, and no page of `docs/`:
+3. Read the list of what the crate holds. It has the sources and what they embed, as `include` says in `Cargo.toml`, and no page of `docs/`:
 
    ```console
    $ cargo package --list
    ```
 
-3. Publish it. Cargo first builds the program from the crate alone:
+4. Publish it. Cargo first builds the program from the crate alone:
 
    ```console
    $ cargo publish --locked
@@ -74,7 +82,7 @@ you start by hand:
 | Job | What it does | When |
 |---|---|---|
 | `check` | `make check` in `nix develop`, on Linux and on macOS | at each push to any branch, and for a pull request from a fork |
-| `build` | the program for Linux and for macOS; each one then follows the install guide, and checks the claims of a new project | likewise |
+| `build` | the program for Linux and for macOS, and the crate, from which cargo builds the program again; each program then follows the install guide, and checks the claims of a new project | likewise |
 | `book` | the documentation as a book, by `make book`, which refuses a broken link and a page that the book does not list | likewise |
 | `release` | the release, with both archives, where the version has no tag | on `main` of the public repository, once `check` and `build` have passed |
 | `pages` | the book on GitHub Pages | on `main` of the public repository, once `check` and `book` have passed |
