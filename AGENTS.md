@@ -209,15 +209,14 @@ docs/                tutorials, how-to guides, reference and `why/`, the explana
                      `diagrams/` makes each diagram, light and dark, from one source and one palette
 tests/               integration tests, and as fixtures the claims of a real project and the names that
                      two histories added, each remark on them judged
-evals/               what was measured of projects that use four-loops: the programs, their tables, and how to
-                     make them again. `docs/why/` tells what they show
 LICENSE              the EUPL 1.2
 .github/workflows/ci-cd.yml
                      the checks, the binaries, the book and the release on GitHub, told in
                      `docs/how-to/release-a-version.md`
-evals/               what anybody can measure again: a trial of agents on a public project, `RULE.md` and `trial.py`, and
-                     `before-after/`, that project counted at three commits; `RESULTS.md` tells all that
-                     came of it, and `README.md` how to run both
+evals/               what anybody can measure again: a trial of agents on a public project, `RULE.md` and `trial.py`;
+                     `before-after/`, that project counted at three commits, and `kb-mcp/`, another at two
+                     versions. `RESULTS.md` tells all that came of the first two, `README.md` how to run
+                     them, and `docs/why/` what it all shows
 scripts/             the build of the optimised native solver, the links to Alloy, a JDK and this
                      solver that `make install` makes beside the binary, and what `make measure` runs
 ```

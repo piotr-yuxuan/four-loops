@@ -1,11 +1,12 @@
 # Measured in public
 
-What four-loops changes for a coding agent at work, and what a rework with it changed in a project, both on
+The folder [`kb-mcp/`](kb-mcp/README.md) counts a program before and after it was written again, and has a guide of its own. All the rest is what four-loops changes for a coding agent at work, and what a rework with it changed in a project, both on
 [static-sql-lineage](https://github.com/piotr-yuxuan/static-sql-lineage), which anybody can clone. [What came of it](RESULTS.md) tells every result,
 and `docs/why/measured-on-a-public-project.md` the same in short. Here is how the results are got, and how you get them again.
 
 | File | What it is |
 |---|---|
+| `kb-mcp/` | another project, counted at two versions; it has a README of its own |
 | `before-after/` | the project counted at three commits, without any paid session; it has a README of its own |
 | `RESULTS.md` | what came of both, whole: each table, and what the trial does not show |
 | `RULE.md` | what is asked, of whom, how it is judged, what decides, and what each result changes: written before the first counted session |
