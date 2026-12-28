@@ -111,6 +111,8 @@ def make(folder, clone, tool):
     for way in ("whole", "words"):
         bench.git(copies[way], "add", "-A")
         bench.git(copies[way], "-c", "commit.gpgsign=false", "commit", "-q", "--amend", "--no-edit")
+        bench.git(copies[way], "reflog", "expire", "--expire=now", "--all")  # which would tell that something was added
+        bench.git(copies[way], "gc", "-q", "--prune=now")
 
 
 def wrong_with(folder):

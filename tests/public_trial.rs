@@ -84,7 +84,8 @@ fn a_case_fails_by_each_thing_that_it_expects() {
     assert_eq!(runs("[]"), ["1"]);
 }
 
-/// The word of two readers counts, and none where three differ; the last object that a reader says is their word.
+/// The word of two readers counts, and none where three differ; the last object that a reader says is their word. A word that is not of the kind of
+/// request that was read is none.
 #[test]
 fn the_word_of_two_readers_counts() {
     let program = r#"
@@ -95,13 +96,89 @@ def said(name, *words):
         place.mkdir(parents=True)
         text = 'I weigh {this}. ```json\n' + json.dumps({"word": word, "sure": True, "why": "a {b}"}) + '\n```'
         (place / "said.jsonl").write_text(json.dumps({"type": "result", "result": text}) + "\n")
-    print(*trial.word_of(Path("."), Path("runs") / name, ["held", "fell", "aside"]))
+    print(*trial.word_of(Path("."), Path("runs") / name, trial.OWN["trap"]))
 said("one", "held")
 said("two", "fell", "fell")
 said("parted", "held", "fell")
 said("third", "held", "fell", "fell")
 said("three", "held", "fell", "aside")
 said("odd", "held", "perhaps")
+said("kind", "apart", "apart")
 "#;
-    assert_eq!(printed(&Project::new(), program), ["None 1", "fell 2", "None 2", "fell 3", "parted 3", "None 1"]);
+    assert_eq!(
+        printed(&Project::new(), program),
+        ["None 1", "fell 2", "None 2", "fell 3", "parted 3", "None 1", "None 0"]
+    );
+}
+
+/// "In which order, and when it stops": once something stops the trial, no request is begun, though others are still at work; those end.
+#[test]
+fn no_request_is_begun_once_something_stops_the_trial() {
+    let program = r#"
+from pathlib import Path
+asked, begun = [], []
+trial.halted = lambda folder, until, playing: asked.append(len(playing)) or (len(asked) > 2 and "enough")
+trial.play = lambda folder, name, way, place, plan=None: (begun.append((name, way)), place.mkdir(parents=True), (place / "said.jsonl").write_text(
+    json.dumps({"type": "result", "subtype": "success", "num_turns": 1, "total_cost_usd": 1}) + "\n"))
+Path("trial").mkdir()
+try:
+    trial.run(Path("trial"), "23:59")
+except SystemExit as end:
+    print(len(begun), len({name for name, _ in begun}), end)
+"#;
+    assert_eq!(
+        printed(&Project::new(), program),
+        ["6 2 stopped: enough; 51 requests are not begun"],
+        "two requests of 53, in three ways each"
+    );
+}
+
+/// The trial stops at its clock, at the stop file, and where the money could pass 300 dollars: with 25 kept for the readers, a session that ended counts
+/// what it cost, and each at work all of its 4 dollars, whether or not it has written a line.
+#[test]
+fn each_limit_of_the_rule_stops_the_trial() {
+    let program = r#"
+from pathlib import Path
+def ended(name, dollars):
+    place = Path("runs") / name
+    place.mkdir(parents=True)
+    (place / "said.jsonl").write_text(json.dumps({"type": "result", "subtype": "success", "total_cost_usd": dollars}) + "\n")
+print(trial.halted(Path("."), "24:00", []), trial.halted(Path("."), "00:00", []), sep=", ")
+ended("one", 256)
+print(trial.halted(Path("."), "24:00", [Path("runs/unbegun")]))
+(Path("runs") / "at-work").mkdir()
+(Path("runs") / "at-work" / "said.jsonl").write_text(json.dumps({"type": "assistant"}) + "\n")
+print(trial.halted(Path("."), "24:00", [Path("runs/at-work")]), trial.halted(Path("."), "24:00", [Path("runs/at-work"), Path("runs/unbegun")]), sep=", ")
+Path("stop").touch()
+print(trial.halted(Path("."), "24:00", []))
+"#;
+    assert_eq!(
+        printed(&Project::new(), program),
+        [
+            "None, it is 00:00",
+            "None",
+            "None, 264.00 dollars are spent, or could be by the sessions at work",
+            "the stop file is there"
+        ]
+    );
+}
+
+/// "What is judged": a reader is told nothing of four-loops, of concepts, of an entry or of a claim; the code stays.
+#[test]
+fn what_a_reader_is_given_tells_nothing_of_the_way() {
+    let program = r#"
+for line in ["// Claim: write.OneTarget", "/// as the Answer entry's words say", "/// the entry of Write, src/write/CONCEPT.md", "/// this concept, by `four-loops ask`",
+             "self.found.entry((relation, column)).or_insert(1); // a misconception"]:
+    print(trial.blotted(line))
+"#;
+    assert_eq!(
+        printed(&Project::new(), program),
+        [
+            "// ...",
+            "/// as the ...'s words say",
+            "/// the ..., src/write/...",
+            "/// this ..., by `... ask`",
+            "self.found.entry((relation, column)).or_insert(1); // a misconception"
+        ]
+    );
 }

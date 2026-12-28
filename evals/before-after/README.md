@@ -9,11 +9,12 @@ commits, called in every table:
 
 ## What was found
 
-- **It grew, and builds more slowly.** The code of `src/` went from 4,302 lines to 5,537, then 8,102, and
+- **It grew, and its build takes more.** The code of `src/` went from 4,302 lines to 5,537, then 8,102, and
   that of the tests from 4,260 to 5,513, then 7,170. After, a release build of the crate alone takes 8%
-  more CPU and 28% more memory than before, `cargo check` 10% more CPU, and the program is 1% larger.
-- **Of seven faults, three were gone after, and all seven a day later.** The four that stayed after gave the
-  very answers that they gave before: the same command that answers in two ways, two about the steps of a
+  more CPU and 28% more memory than before, `cargo check` 10% more CPU, and the program is 1% larger. The time
+  by the clock says nothing, on a machine that was busy with other work.
+- **Of seven faults, three were gone after, and all seven a day later.** The four that stayed were wrong
+  after in the same cases as before: the same command that answers in two ways, two about the steps of a
   `WITH`, and the message that lists the names of the dialects.
 - **Ten ideas were decided in 32 places before, 24 after, 17 a day later.** After, one idea of the ten was
   decided in a single place; a day later four were, and a fifth no longer arose. Not each one went down:
@@ -87,7 +88,7 @@ Without Nix, it takes Rust 1.99, clippy, tokei, make and Python 3.11 or later.
   such days of tidying would have done.
 - **The sessions that tidied it had been given a list of these very ideas and faults.** The tables do not
   show that the tool finds them. The work of the last day came after that list too.
-- **The work was not only tidying.** Up to the second commit, 32 of the 100 commits that touch the Rust of
+- **The work was not only tidying**, by its history, which was read and not counted by a program. Up to the second commit, 32 of the 100 commits that touch the Rust of
   `src/` say in their message that they change an answer, 18 of these by a ruling of the owner. On the
   last day, the program's own walk of a query replaced the analysis of its engine, `polyglot-sql`, which
   went from 0.14.6 to 0.14.12, and commands and formats were taken out.
