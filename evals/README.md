@@ -20,8 +20,8 @@ and `docs/why/measured-on-a-public-project.md` the same in short. Here is how th
 | `results.tsv` | a line of counts for each session, whose own records are not kept here: `python3 evals/trial.py count` gives every number from it |
 | `readings.tsv` | what each reader said of each change, and why |
 
-`RULE.md` names `session.py` by the folder where it lay when the rule was written, `trials/`. It also holds the sentences that had been planned for the README of four-loops, one for each result. The owner of four-loops
-decided afterwards how that README tells it. The rule, and what it says of the counts, stand as they were written.
+`RULE.md` names `session.py` by the folder where it lay when the rule was written, `trials/`. It also holds the sentences that had been planned for the README of four-loops, one for each result. What that README
+says is for its owner to decide, and may be told otherwise. The rule, and what it says of the counts, stand as they were written.
 
 ## To repeat it
 
