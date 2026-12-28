@@ -31,13 +31,13 @@ STYLE = f"""
 .end {{ text-anchor: end; }}
 .box {{ fill: {{paper}}; stroke: {{ink}}; stroke-width: 1.2; }}
 .raised {{ fill: {{raised}}; stroke: {{rule}}; stroke-width: 1.2; }}
-.bar {{ fill: {{bar}}; }}
+.bar {{ fill: {{bar}}; stroke: {{edge}}; stroke-width: 1.2; }}
 .hub {{ fill: {{hub}}; }}
 .on-hub {{ fill: {{on_hub}}; }}
 .ghost {{ fill: none; stroke: {{soft}}; stroke-width: 1.2; stroke-dasharray: 5 4; }}
 .mask {{ fill: {{paper}}; }}
 .line {{ fill: none; stroke: {{muted}}; stroke-width: 1.6; marker-end: url(#arrow); }}
-.line-hot {{ fill: none; stroke: {{accent}}; stroke-width: 2; marker-end: url(#arrow-hot); }}
+.line-hot {{ fill: none; stroke: {{accent}}; stroke-width: 2.8; marker-end: url(#arrow-hot); }}
 .line-back {{ fill: none; stroke: {{soft}}; stroke-width: 1.4; stroke-dasharray: 5 4; marker-end: url(#arrow-back); }}
 .rule {{ fill: none; stroke: {{rule}}; stroke-width: 1.2; }}
 """

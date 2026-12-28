@@ -19,13 +19,13 @@
 .end { text-anchor: end; }
 .box { fill: #04204d; stroke: #fdf3e2; stroke-width: 1.2; }
 .raised { fill: #0b3269; stroke: #285089; stroke-width: 1.2; }
-.bar { fill: #fdd506; }
-.hub { fill: #0a7d72; }
-.on-hub { fill: #fff9ed; }
+.bar { fill: #fdd506; stroke: #fdd506; stroke-width: 1.2; }
+.hub { fill: #45bfb2; }
+.on-hub { fill: #04204d; }
 .ghost { fill: none; stroke: #97b0d0; stroke-width: 1.2; stroke-dasharray: 5 4; }
 .mask { fill: #04204d; }
 .line { fill: none; stroke: #bccde4; stroke-width: 1.6; marker-end: url(#arrow); }
-.line-hot { fill: none; stroke: #ff9147; stroke-width: 2; marker-end: url(#arrow-hot); }
+.line-hot { fill: none; stroke: #ff9147; stroke-width: 2.8; marker-end: url(#arrow-hot); }
 .line-back { fill: none; stroke: #97b0d0; stroke-width: 1.4; stroke-dasharray: 5 4; marker-end: url(#arrow-back); }
 .rule { fill: none; stroke: #285089; stroke-width: 1.2; }
 </style>
