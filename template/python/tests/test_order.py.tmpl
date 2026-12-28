@@ -1,0 +1,32 @@
+"""The sentences of the entry of *Order*, the `CONCEPT.md` of its folder, each held to by
+the code.
+"""
+
+import unittest
+from datetime import UTC, datetime
+
+from {{package}}.order import AlreadyPaid, Order, Payment
+
+MONDAY = datetime(2026, 1, 5, 12, tzinfo=UTC)
+
+
+class OrderTest(unittest.TestCase):
+    def test_whoever_asks_later_is_told_what_was_paid(self) -> None:
+        order = Order.place(("milk", "eggs"), MONDAY)
+        self.assertIsNone(order.payment, "it waits to be paid")
+        order.pay(Payment(340, MONDAY))
+        self.assertEqual(order.payment, Payment(340, MONDAY))
+        self.assertEqual(order.items, ("milk", "eggs"))
+        self.assertEqual(order.placed, MONDAY)
+
+    def test_an_order_is_paid_once(self) -> None:
+        order = Order.place(("milk", "eggs"), MONDAY)
+        order.pay(Payment(340, MONDAY))
+        with self.assertRaises(AlreadyPaid) as refused:
+            order.pay(Payment(500, MONDAY))
+        self.assertEqual(refused.exception.payment, Payment(340, MONDAY))
+        self.assertEqual(order.payment, Payment(340, MONDAY), "the first stands")
+
+
+if __name__ == "__main__":
+    unittest.main()

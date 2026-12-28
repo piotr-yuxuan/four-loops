@@ -1,0 +1,55 @@
+//! Order: what somebody buys, and what they paid for it. `CONCEPT.md`, beside this file, says what that means.
+
+use std::time::SystemTime;
+
+/// What was paid for an order, and when.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Payment {
+    pub pence: u64,
+    pub at: SystemTime,
+}
+
+/// What somebody buys and, once it is paid, its payment.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Order {
+    items: Vec<String>,
+    placed: SystemTime,
+    payment: Option<Payment>,
+}
+
+/// Why an order is not paid again: it has this payment, and an order is paid once.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AlreadyPaid(pub Payment);
+
+impl Order {
+    /// Places an order for these items, which it knows by their names alone, at this moment.
+    pub fn place(items: Vec<String>, now: SystemTime) -> Order {
+        Order {
+            items,
+            placed: now,
+            payment: None,
+        }
+    }
+
+    /// Pays for the order. One that is paid keeps the payment that it has.
+    pub fn pay(&mut self, payment: Payment) -> Result<(), AlreadyPaid> {
+        if let Some(paid) = &self.payment {
+            return Err(AlreadyPaid(paid.clone()));
+        }
+        self.payment = Some(payment);
+        Ok(())
+    }
+
+    pub fn items(&self) -> &[String] {
+        &self.items
+    }
+
+    pub fn placed(&self) -> SystemTime {
+        self.placed
+    }
+
+    /// What was paid for the order; none while it waits.
+    pub fn payment(&self) -> Option<&Payment> {
+        self.payment.as_ref()
+    }
+}

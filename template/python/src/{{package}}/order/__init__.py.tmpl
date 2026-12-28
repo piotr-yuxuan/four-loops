@@ -1,0 +1,49 @@
+"""Order: what somebody buys, and what they paid for it.
+
+`CONCEPT.md`, beside this file, says what that means.
+"""
+
+from dataclasses import dataclass, field
+from datetime import datetime
+from typing import Self
+
+
+@dataclass(frozen=True)
+class Payment:
+    """What was paid for an order, and when."""
+
+    pence: int
+    at: datetime
+
+
+class AlreadyPaid(Exception):
+    """Why an order is not paid again: it has this payment, and is paid once."""
+
+    def __init__(self, payment: Payment) -> None:
+        super().__init__(f"the order is paid already: {payment}")
+        self.payment = payment
+
+
+@dataclass
+class Order:
+    """What somebody buys and, once it is paid, its payment."""
+
+    items: tuple[str, ...]
+    placed: datetime
+    _payment: Payment | None = field(default=None, init=False)
+
+    @classmethod
+    def place(cls, items: tuple[str, ...], now: datetime) -> Self:
+        """Places an order for these items, known by their names alone, at this moment."""
+        return cls(items, now)
+
+    def pay(self, payment: Payment) -> None:
+        """Pays for the order. One that is paid keeps the payment that it has."""
+        if self._payment is not None:
+            raise AlreadyPaid(self._payment)
+        self._payment = payment
+
+    @property
+    def payment(self) -> Payment | None:
+        """What was paid for the order; none while it waits."""
+        return self._payment

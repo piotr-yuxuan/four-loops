@@ -101,7 +101,7 @@ fn passes_its_own_check(project: &Project, tests: &str) {
     assert_eq!(check.code(), 0, "{said}");
     assert!(said.contains(tests), "{said}");
     let lines: Vec<&str> = said.lines().collect();
-    assert!(lines.contains(&"awaiting the owner: acceptance: Run was never accepted"), "{said}");
+    assert!(lines.contains(&"awaiting the owner: acceptance: Order was never accepted"), "{said}");
     assert!(said.contains("claims: 14 of 14 checks passed"), "{said}");
     assert!(lines.last().unwrap().starts_with("passed; 1 awaits the owner: "), "{said}");
     assert!(!said.contains("note: ") && !said.contains(": page: ") && !said.contains(": wall: "), "{said}");
@@ -116,21 +116,21 @@ fn a_new_rust_project_builds_passes_and_checks() {
         "Cargo.toml",
         "Makefile",
         "src/lib.rs",
-        "src/run/CLAUDE.md",
-        "src/run/CONCEPT.als",
-        "src/run/CONCEPT.md",
-        "src/run/mod.rs",
+        "src/order/CLAUDE.md",
+        "src/order/CONCEPT.als",
+        "src/order/CONCEPT.md",
+        "src/order/mod.rs",
         "src/shared/mod.rs",
         "src/syncs/mod.rs",
-        "tests/run.rs",
+        "tests/order.rs",
     ];
     let project = new_project("rust", &more);
-    passes_its_own_check(&project, "test a_run_ends_once ... ok");
+    passes_its_own_check(&project, "test an_order_is_paid_once ... ok");
     let read = |file: &str| project.read(&format!("2026 Photos/{file}"));
     assert!(read("Cargo.toml").contains("name = \"project-2026-photos\"\n"));
     assert_eq!(folders(&read("four-loops.toml")), ["src", "src/syncs", "src/shared"]);
     assert_eq!(read("CLAUDE.md"), "@AGENTS.md\n");
-    assert!(read("AGENTS.md").contains("- **Run** (`src/run/`): "));
+    assert!(read("AGENTS.md").contains("- **Order** (`src/order/`): "));
     let format = at(&project, "2026 Photos", "cargo fmt --check");
     assert_eq!(format.code(), 0, "{}", format.stdout());
 }
@@ -143,13 +143,13 @@ fn a_new_python_project_passes_and_checks() {
         "Makefile",
         "pyproject.toml",
         "src/project_2026_photos/__init__.py",
-        "src/project_2026_photos/run/CLAUDE.md",
-        "src/project_2026_photos/run/CONCEPT.als",
-        "src/project_2026_photos/run/CONCEPT.md",
-        "src/project_2026_photos/run/__init__.py",
+        "src/project_2026_photos/order/CLAUDE.md",
+        "src/project_2026_photos/order/CONCEPT.als",
+        "src/project_2026_photos/order/CONCEPT.md",
+        "src/project_2026_photos/order/__init__.py",
         "src/project_2026_photos/shared/__init__.py",
         "src/project_2026_photos/syncs/__init__.py",
-        "tests/test_run.py",
+        "tests/test_order.py",
     ];
     let project = new_project("python", &more);
     passes_its_own_check(&project, "Ran 2 tests in ");
@@ -164,7 +164,7 @@ fn a_new_python_project_passes_and_checks() {
 /// Each of these names would shadow what the example's own tests use, or be no name in a `use` or an `import`.
 #[test]
 fn a_name_that_the_language_keeps_still_gives_a_project_that_passes_its_tests() {
-    let (rust, python) = (("rust", "test a_run_ends_once ... ok"), ("python", "Ran 2 tests in "));
+    let (rust, python) = (("rust", "test an_order_is_paid_once ... ok"), ("python", "Ran 2 tests in "));
     for ((language, tests), folder) in [(rust, "test"), (rust, "Type"), (python, "async"), (python, "types")] {
         let project = Project::new();
         at(&project, folder, &format!("four-loops init {language}")).lines(0);
@@ -187,18 +187,18 @@ fn each_claim_of_the_example_can_break() {
     common::alloy();
     let project = Project::new();
     at(&project, "photos", "four-loops init rust").lines(0);
-    let file = "photos/src/run/CONCEPT.als";
+    let file = "photos/src/order/CONCEPT.als";
     let claims = project.read(file);
     for (from, to, broken) in [
-        ("  r in pre.started and no pre.outcome[r]\n", "  r in pre.started\n", vec!["EndsOnce", "ToldLater"]),
-        ("  r in pre.started and no pre.outcome[r]\n", "  no pre.outcome[r]\n", vec!["StartedFirst"]),
-        ("pre.outcome ++ r -> o\n", "pre.outcome\n", vec!["Story", "ToldLater"]),
-        ("  post.outcome = pre.outcome\n", "", vec!["EndsOnce", "StartedFirst", "ToldLater"]),
+        ("  o in pre.placed and no pre.payment[o]\n", "  o in pre.placed\n", vec!["PaidOnce", "ToldLater"]),
+        ("  o in pre.placed and no pre.payment[o]\n", "  no pre.payment[o]\n", vec!["PlacedFirst"]),
+        ("pre.payment ++ o -> p\n", "pre.payment\n", vec!["Story", "ToldLater"]),
+        ("  post.payment = pre.payment\n", "", vec!["PaidOnce", "PlacedFirst", "ToldLater"]),
     ] {
         assert_eq!(claims.matches(from).count(), 1, "{from}");
         project.write(file, &claims.replace(from, to));
         let said = at(&project, "photos", "four-loops check").stdout();
-        let named = ["EndsOnce", "StartedFirst", "Story", "ToldLater"];
+        let named = ["PaidOnce", "PlacedFirst", "Story", "ToldLater"];
         let error = |name: &&str| {
             let mut errors = said.lines().filter(|line| line.starts_with("error: claim: "));
             errors.any(|line| line.contains(&format!(": {name}: ")) || line.contains(&format!(": {name} breaks: ")))
@@ -634,7 +634,7 @@ fn lacks(project: &Project, file: &str, reason: &str) {
 /// Else the second run, which the first one asks for, would find sources, and give no more what is missing.
 #[test]
 fn a_new_project_is_given_whole_or_not_at_all() {
-    for (language, blocked) in [("python", "tests/test_run.py"), ("rust", "tests/run.rs")] {
+    for (language, blocked) in [("python", "tests/test_order.py"), ("rust", "tests/order.rs")] {
         let project = Project::new();
         project.write("tests", "Notes on the tests.\n");
         project.write("CLAUDE.md", "Speak French.\n");
@@ -695,15 +695,15 @@ fn settings_that_do_not_parse_and_links_are_left_as_they_are() {
 
 /// Else the page would show every agent the example as one of the project's own ideas.
 #[test]
-fn instructions_that_were_there_say_that_run_is_an_example() {
+fn instructions_that_were_there_say_that_order_is_an_example() {
     let project = Project::new();
     project.write("AGENTS.md", "# Photos\n\nSpeak French.\n");
     let stdout = project.ok(&["init", "python"]);
     assert_eq!(told(&stdout, "completed"), ["AGENTS.md"]);
     let text = project.read("AGENTS.md");
-    assert!(text.starts_with("# Photos\n\nSpeak French.\n\n- The concept *Run* is an example"), "{text}");
+    assert!(text.starts_with("# Photos\n\nSpeak French.\n\n- The concept *Order* is an example"), "{text}");
     let (lines, page) = text.split_once("\n\n<!-- four-loops:page").expect("the page, after a blank line");
-    assert!(lines.contains("run `make check`") && page.contains("- **Run** (`src/"), "{text}");
+    assert!(lines.contains("run `make check`") && page.contains("- **Order** (`src/"), "{text}");
     let given = Project::new();
     given.ok(&["init", "python"]);
     let end = lines.split_once("- The concept").unwrap().1;
@@ -720,7 +720,7 @@ fn a_link_between_the_two_instructions_needs_nothing() {
         project.ok(&["init", "rust"]);
         assert_eq!(std::fs::read_link(project.root().join(link)).unwrap(), Path::new(to));
         let text = project.read(to);
-        assert!(text.starts_with("# Photos\n\n- The concept *Run* is an example"), "{text}");
+        assert!(text.starts_with("# Photos\n\n- The concept *Order* is an example"), "{text}");
         assert!(text.ends_with("<!-- /four-loops:page -->\n"), "no import of itself: {text}");
     }
 }

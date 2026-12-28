@@ -1,0 +1,55 @@
+-- Order: the sentences of CONCEPT.md, each stated so that it can break.
+
+-- What the entry speaks of. Item and payment are identities: nothing depends on what they are.
+sig Item {}
+sig Payment {}
+sig Order { items: some Item }
+
+-- What is known at one moment: the entry's State, as far as a claim needs it.
+sig State { placed: set Order, payment: Order -> lone Payment }
+
+-- One predicate for each action: when it can happen, then every field of State after it.
+pred place[pre, post: State, o: Order] {
+  o not in pre.placed
+  post.placed = pre.placed + o
+  post.payment = pre.payment
+}
+pred pay[pre, post: State, o: Order, p: Payment] {
+  o in pre.placed and no pre.payment[o]
+  post.placed = pre.placed
+  post.payment = pre.payment ++ o -> p
+}
+-- Any action of the concept, each in parentheses of its own.
+pred step[pre, post: State] {
+  (some o: Order | place[pre, post, o]) or
+  (some o: Order, p: Payment | pay[pre, post, o, p])
+}
+
+-- What is true at every moment: only an order that was placed has a payment.
+pred sound[s: State] { s.payment.Payment in s.placed }
+
+-- "After an order is placed and paid for"
+assert PlacedFirst {
+  all pre, post: State | sound[pre] and step[pre, post] implies sound[post]
+}
+check PlacedFirst for 4
+
+-- "An order is paid once."
+assert PaidOnce {
+  all pre, post: State, o: Order |
+    step[pre, post] and some pre.payment[o] implies post.payment[o] = pre.payment[o]
+}
+check PaidOnce for 4
+
+-- "whoever asks later is told what was paid for it"
+assert ToldLater {
+  all a, b, c: State, o: Order, p: Payment |
+    pay[a, b, o, p] and step[b, c] implies c.payment[o] = p
+}
+check ToldLater for 4
+
+-- "After an order is placed and paid for, whoever asks later is told what was paid for it"
+run Story {
+  some disj a, b, c: State, o: Order, p: Payment |
+    no a.placed and no a.payment and place[a, b, o] and pay[b, c, o, p] and c.payment[o] = p
+} for 4
