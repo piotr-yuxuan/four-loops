@@ -5,7 +5,8 @@ all that four-loops needs. The project may be new or have years of code.
 
 `init` replaces nothing. It creates a file that is missing, completes four files that it knows how to complete, and
 leaves every other file as it is. It can be run again: a second time, it changes nothing, and
-after an update of four-loops it gives what is missing ([update a project](../how-to/update-what-init-gave.md)).
+after an update of four-loops it gives what is missing ([update a project](../how-to/update-what-init-gave.md)). The texts that it writes are
+four-loops' own, under the EUPL v1.2.
 
 ## A new project, or one that has code
 

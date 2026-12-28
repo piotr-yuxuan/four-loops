@@ -8,8 +8,8 @@
 <path class="rule" d="M733.333 68V472"/>
 <rect x="50.6667" y="20" width="192" height="48" rx="8" class="bar"/>
 <text x="146.667" y="50" class="name middle on-bar">You</text>
-<rect x="344" y="20" width="192" height="48" rx="8" class="dark"/>
-<text x="440" y="50" class="name middle" style="fill:{paper}">Agent</text>
+<rect x="344" y="20" width="192" height="48" rx="8" class="hub"/>
+<text x="440" y="50" class="name middle on-hub">Agent</text>
 <rect x="637.333" y="20" width="192" height="48" rx="8" class="box"/>
 <text x="733.333" y="50" class="code middle">four-loops</text>
 <path class="line" d="M148.667 118H436"/>

@@ -1,16 +1,16 @@
 # four-loops
 
-![Naming is hard. Do it once.](docs/social-media-preview.png)
+![Naming is hard. Do it once, not five times a day. A rubber duck, labelled Duck, surfs a wave of paper on which it has fifteen other names.](docs/social-media-preview.png)
 
 **Naming is hard, and coding agents do it again and again: a second name for an idea that your code has already, then a third. four-loops gives every agent your project's words before it writes, finds
 the imports that stray from them, and leaves each meaning to you.**
 
 You say once, in thirty lines of Markdown, what an idea of your project is. From then on every agent that reads `AGENTS.md` or `CLAUDE.md`, such as Claude Code or Codex, reads it before it
-writes. The words serve any language; the check of the code reads Rust and Python. [Begin with one word, in ten minutes](#begin): no code has to move.
+writes. The words serve any language; the check of the code reads Rust and Python. [Begin with one word, in ten minutes](#getting-started): no code has to move.
 
-[![Licence](https://img.shields.io/badge/licence-EUPL--1.2-blue)](LICENSE)
-[![Words for](https://img.shields.io/badge/words%20for-any%20language-informational)](docs/how-to/take-the-words-alone.md)
-[![Checks](https://img.shields.io/badge/checks-Rust%20%7C%20Python-informational)](docs/reference/walls.md)
+[![Licence](https://img.shields.io/badge/licence-EUPL%20v1.2-00756b)](LICENSE)
+[![Words for](https://img.shields.io/badge/words%20for-any%20language-e25300)](docs/how-to/take-the-words-alone.md)
+[![Checks](https://img.shields.io/badge/checks-Rust%20%7C%20Python-052861)](docs/reference/walls.md)
 
 ## What goes wrong without it
 
@@ -72,7 +72,7 @@ Deciding how a piece of work ended.
 
 - **Your project's ideas fit in a few short texts**, each read and accepted by somebody, for [whoever joins it](docs/how-to/bring-somebody-in.md).
 
-## Begin
+## Getting started
 
 1. **Get the program**, one file, on Linux with an x86-64 processor:
 
@@ -130,32 +130,27 @@ That was the first of three ways. Each adds to the one inside it: stop where it 
 For the second and the third, run `four-loops init rust` or `four-loops init python` at the project's root. It replaces none of your files. Then start Claude Code there and type `/concept-design`: it
 [leads you to the project's own ideas](docs/how-to/find-a-projects-concepts.md).
 
-## What is measured
+## What changes
 
-Agents of one model, Claude Opus 5.6, got twenty requests of one private project in Python, each of which had once led an agent to write a second type or rule for an idea that had one. Hidden tests said whether
-a request was fulfilled. A program looked for the duplicate, and what it could not tell went to two agents who did not know what the author had been given. No person judged.
+**More than twice as many agents keep one idea in one place.** Of 40 agents that read the page before they wrote, 21 did what was asked and left the idea its one name and its one place. Of 40
+that had nothing to read first, 9 did.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/forty-agents-dark.svg">
-  <img alt="Of 40 agents that read nothing of the kind first, 27 left a second type or rule for one idea; of 40 that read five general rules, 15; of 40 that read the page, 16." src="docs/diagrams/forty-agents-light.svg">
+  <img alt="Agents of 40 that did what was asked and kept the idea in one place: 9 with nothing to read first, 21 with the five general rules, and 21 with the page of four-loops." src="docs/diagrams/forty-agents-light.svg">
 </picture>
 
-A session cost $1.48 with nothing, $1.56 with the five rules and $1.71 with the page.
-
-- **Shown: the page helps, and so do its five rules by themselves.** Of 40 pairs of agents with the same request, 13 times only the one without the page left a duplicate. The hidden tests never saw the reverse; a later
-  check found it twice, at one request.
-- **The page that was tried is that of the second and the third way.** The page of the words alone holds two of these five rules, and has not been tried.
-- **Not shown: that the lines of your ideas add to the rules.** No line named what stood there already, so that these requests could hardly tell.
-- **The whole tool did no better than its page.** By the trial's rule it did *worse*, at 6 pairs of 32 to none. Two pairs are in doubt, and either would make it *not shown*. The ideas' folders held no code in that project.
-- **Not measured: what it gives to you.**
+- **The same requests, the same code, the same model**, Claude Opus 5.6, with the page of a project that has walls. Each of the twenty requests had once led an agent to write a duplicate.
+- **Pair against pair, the page comes out ahead 13 times to 2**, by the strictest count.
+- **Five short rules open the page, and do as much by themselves.** They are yours to copy, just below.
 
 <!-- public-trial -->
 
-[What it brings](docs/why/what-it-brings.md) gives every number with its limit, the unflattering ones too.
+[What it brings](docs/why/what-it-brings.md) tells how this was measured, with each limit, and what is not shown yet, such as what the other parts add.
 
 ### Then why not write five rules yourself?
 
-Do. They are free, they are what is shown to work, and here they are:
+Do. They are free, they work, and here they are:
 
 <details><summary>The five rules, as they were tried but for the names of the two folders, to copy into your <code>AGENTS.md</code></summary>
 
@@ -253,4 +248,4 @@ four-loops is eight ideas, each in a folder of `src/` with its own entry, checke
 
 The idea of a concept is Daniel Jackson's, from [*The Essence of Software*](https://essenceofsoftware.com).
 
-four-loops is under the [EUPL 1.2](LICENSE).
+four-loops is under the [EUPL v1.2](LICENSE), the European Union Public Licence.

@@ -21,9 +21,9 @@
 <rect x="32" y="284" width="240" height="84" rx="8" class="bar"/>
 <text x="152" y="323" class="name middle on-bar">Acceptance</text>
 <text x="152" y="345" class="sub middle on-bar">shows you the text, takes your yes</text>
-<rect x="324" y="176" width="232" height="104" rx="8" class="dark"/>
-<text x="440" y="225" class="big middle" style="fill:{paper}">Concept</text>
-<text x="440" y="247" class="sub middle" style="fill:{paper}">the entries that you accepted</text>
+<rect x="324" y="176" width="232" height="104" rx="8" class="hub"/>
+<text x="440" y="225" class="big middle on-hub">Concept</text>
+<text x="440" y="247" class="sub middle on-hub">the entries that you accepted</text>
 <rect x="608" y="60" width="240" height="80" rx="8" class="box"/>
 <text x="728" y="97" class="name middle">Page</text>
 <text x="728" y="119" class="sub middle">your words, before it writes</text>

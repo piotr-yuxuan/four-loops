@@ -32,7 +32,8 @@ STYLE = f"""
 .box {{ fill: {{paper}}; stroke: {{ink}}; stroke-width: 1.2; }}
 .raised {{ fill: {{raised}}; stroke: {{rule}}; stroke-width: 1.2; }}
 .bar {{ fill: {{bar}}; }}
-.dark {{ fill: {{ink}}; }}
+.hub {{ fill: {{hub}}; }}
+.on-hub {{ fill: {{on_hub}}; }}
 .ghost {{ fill: none; stroke: {{soft}}; stroke-width: 1.2; stroke-dasharray: 5 4; }}
 .mask {{ fill: {{paper}}; }}
 .line {{ fill: none; stroke: {{muted}}; stroke-width: 1.6; marker-end: url(#arrow); }}

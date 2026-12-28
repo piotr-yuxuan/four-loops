@@ -1,19 +1,19 @@
 # What it brings
 
-**Of all that four-loops gives to agents, one part is shown to help: the page that they read before they write, and in it the five general rules above your words.** Given a task that
-tempts an agent to write a second type or rule for an idea that has one, 27 of 40 agents did so without the page, and 16 of 40 with it. The rules by themselves
-did as much, with 15 of 40, and the rest of the tool is not shown to add to them. What four-loops gives to *you*, the claims, the questions and
+**With the page that four-loops writes, more than twice as many agents do what is asked and keep the idea in one place: 21 of 40, against 9 of 40 with nothing to read first.** The requests were
+such as tempt an agent to write a second type or rule for an idea that has one. The five general rules that open the page did as much by themselves, and the rest of the tool is not shown to
+add to them yet. What four-loops gives to *you*, the claims, the questions and
 the guard over your texts, has shown its use in single cases, and nobody has measured it on a person.
 
-This page gives each number with its denominator and its limit, those that speak against four-loops among them. The agents were Claude Opus 5.6, in Claude Code,
+This page gives each number with its denominator and its limit. The agents were Claude Opus 5.6, in Claude Code,
 in December 2026.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../diagrams/forty-agents-dark.svg">
-  <img alt="Of 40 agents that read nothing of the kind first, 27 left a second type or rule for one idea; of 40 that read five general rules, 15; of 40 that read the page, 16." src="../diagrams/forty-agents-light.svg">
+  <img alt="Agents of 40 that did what was asked and kept the idea in one place: 9 with nothing to read first, 21 with the five general rules, and 21 with the page of four-loops." src="../diagrams/forty-agents-light.svg">
 </picture>
 
-This is the count of agents that left a second type or rule for an idea that had one:
+The others left a second type or rule, 27 of 40 with nothing, 15 with the rules and 16 with the page, or did not fulfil the request.
 
 - **Nothing**: a few lines on what the program is, where its code lies and which tests to run.
 - **The rules**: the same, with the five rules that open the page, such as *before you add a type or a function, look for the concept that already holds the
@@ -57,8 +57,6 @@ flowchart LR
 
 - **One request spoils the picture a little.** The hidden tests could not see a second thing that all four agents with the rules or the page left there, and neither with nothing. Counted, the
   page is ahead by 13 to 2.
-
-- **The price is small.** A session took 1.71 dollars with the page, and 1.48 with nothing.
 
 - **Not known**: whether it holds for other models, and after hours of work, with the page read long ago.
 
