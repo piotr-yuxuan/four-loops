@@ -2,6 +2,9 @@
 //! Source files: the language of one, by its name, the syntax tree of its text, and the names at its top
 //! level, as `docs/reference/advice.md` says which they are.
 
+mod python;
+mod rust;
+
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
@@ -48,6 +51,14 @@ impl Language {
             "rs" => Some(Language::Rust),
             "py" => Some(Language::Python),
             _ => None,
+        }
+    }
+
+    /// The file by which a folder is a module itself.
+    pub fn inside(self) -> &'static str {
+        match self {
+            Language::Rust => "mod.rs",
+            Language::Python => "__init__.py",
         }
     }
 
@@ -106,8 +117,8 @@ impl Language {
     fn read(self, tree: &Tree, text: &str) -> Vec<Name> {
         let mut names = Vec::new();
         match self {
-            Language::Rust => items(tree.root_node(), text, &mut names),
-            Language::Python => definitions(tree.root_node(), text, &mut names),
+            Language::Rust => rust::items(tree.root_node(), text, &mut names),
+            Language::Python => python::definitions(tree.root_node(), text, &mut names),
         }
         names
     }
@@ -116,7 +127,10 @@ impl Language {
 impl Kind {
     /// Whether it is a type.
     pub fn is_type(self) -> bool {
-        !matches!(self, Kind::File | Kind::Module | Kind::Function)
+        match self {
+            Kind::Struct | Kind::Enum | Kind::Union | Kind::Trait | Kind::Type | Kind::Class => true,
+            Kind::File | Kind::Module | Kind::Function => false,
+        }
     }
 
     /// The word for it in a message.
@@ -143,135 +157,34 @@ impl Name {
         Some(Name { kind: Kind::File, name, line: 1, fields: Vec::new() })
     }
 
-    /// The name that a node declares in one of its fields, when that is an identifier.
-    fn declared(kind: Kind, node: Node, field: &str, text: &str) -> Option<Name> {
-        let mut name = node.child_by_field_name(field)?;
-        // What follows `type` in Python is a type itself, perhaps with parameters.
-        while matches!(name.kind(), "type" | "generic_type") {
-            name = name.named_child(0)?;
-        }
-        if !name.kind().ends_with("identifier") {
-            return None;
-        }
-        let mut fields = Vec::new();
-        if let Some(body) = node.child_by_field_name("body").filter(|_| kind.is_type()) {
-            for member in body.named_children(&mut body.walk()) {
-                let field = match member.kind() {
-                    "field_declaration" | "enum_variant" => member.child_by_field_name("name"),
-                    "expression_statement" => member.named_child(0).and_then(|child| child.child_by_field_name("left")),
-                    _ => None,
-                };
-                let field = field.filter(|field| field.kind().ends_with("identifier"));
-                fields.extend(field.map(|field| text[field.byte_range()].to_owned()));
-            }
-        }
-        let line = name.start_position().row + 1;
-        Some(Name { kind, name: text[name.byte_range()].to_owned(), line, fields })
+    /// The name that a node of a text is, when that is an identifier, with those of its fields.
+    fn read(kind: Kind, name: Node, fields: Vec<Node>, text: &str) -> Option<Name> {
+        let words = |node: Node| node.kind().ends_with("identifier").then(|| text[node.byte_range()].to_owned());
+        Some(Name {
+            kind,
+            name: words(name)?,
+            line: name.start_position().row + 1,
+            fields: fields.into_iter().filter_map(words).collect(),
+        })
     }
 }
 
 /// The folder that a source stands for as a module: its own for `mod.rs` and `__init__.py`, else the one of its name
 /// beside it, `src/run` for `src/run.rs`.
 pub fn module(file: &Path) -> PathBuf {
-    let within = file.ends_with("mod.rs") || file.ends_with("__init__.py");
+    let within = Language::of(file).is_some_and(|language| file.ends_with(language.inside()));
     if within { file.with_file_name("") } else { file.with_extension("") }
 }
 
 /// Whether a file holds tests alone, by its path from the project's root.
 pub fn is_test(file: &Path) -> bool {
     let name = file.file_name().and_then(|name| name.to_str()).unwrap_or_default();
-    let named = matches!(name, "tests.rs" | "conftest.py")
-        || name.ends_with("_test.py")
-        || (name.starts_with("test_") && name.ends_with(".py"));
+    let named = match Language::of(file) {
+        Some(Language::Rust) => name == "tests.rs",
+        Some(Language::Python) => name == "conftest.py" || name.ends_with("_test.py") || name.starts_with("test_"),
+        None => false,
+    };
     named || file.parent().is_some_and(|folder| folder.iter().any(|part| part == "tests"))
-}
-
-/// The items of Rust whose names are read, and what each is.
-const ITEMS: [(&str, Kind); 7] = [
-    ("struct_item", Kind::Struct),
-    ("enum_item", Kind::Enum),
-    ("union_item", Kind::Union),
-    ("trait_item", Kind::Trait),
-    ("type_item", Kind::Type),
-    ("function_item", Kind::Function),
-    ("mod_item", Kind::Module),
-];
-
-/// The calls that make a type in Python, `JobId = NewType("JobId", str)`.
-const TYPE_MAKERS: [&str; 5] = ["NewType", "TypedDict", "NamedTuple", "namedtuple", "Enum"];
-
-/// Reads the names of the items of a file in Rust, or of a module written inside one, but those that a test
-/// attribute marks. A module without a body is left to its file.
-fn items(parent: Node, text: &str, names: &mut Vec<Name>) {
-    let mut test = false;
-    for item in parent.named_children(&mut parent.walk()) {
-        let marks_test = || marks_test(&text[item.byte_range()]);
-        match item.kind() {
-            "line_comment" | "block_comment" => {}
-            "attribute_item" => test |= marks_test(),
-            "inner_attribute_item" if marks_test() => return,
-            kind => {
-                let declared = ITEMS.iter().find(|(item, _)| *item == kind && !test);
-                test = false;
-                let Some((_, kind)) = declared else { continue };
-                let module = item.child_by_field_name("body").filter(|_| *kind == Kind::Module);
-                if *kind != Kind::Module || module.is_some() {
-                    names.extend(Name::declared(*kind, item, "name", text));
-                }
-                if let Some(body) = module {
-                    items(body, text, names);
-                }
-            }
-        }
-    }
-}
-
-/// Whether an attribute makes what it stands on test code: `#[cfg(test)]`, `#[cfg(all(test, unix))]`,
-/// `#[test]`, `#[tokio::test]`, `#[rstest]`, `#[test_case(1)]`.
-fn marks_test(attribute: &str) -> bool {
-    let attribute: String = attribute.split_whitespace().collect();
-    let inside = attribute.trim_start_matches(['#', '!', '[']).trim_end_matches(']');
-    let (path, arguments) = inside.split_once('(').unwrap_or((inside, ""));
-    match path {
-        "cfg" => {
-            let every = arguments.strip_prefix("all(").unwrap_or(arguments);
-            every.split([',', ')']).any(|condition| condition == "test") && !arguments.starts_with("any(")
-        }
-        _ => matches!(path.rsplit("::").next(), Some("test" | "rstest" | "test_case")),
-    }
-}
-
-/// Reads the names that a file in Python defines at its root, those under an `if` or a `try` there included.
-fn definitions(parent: Node, text: &str, names: &mut Vec<Name>) {
-    for node in parent.named_children(&mut parent.walk()) {
-        match node.kind() {
-            "class_definition" => names.extend(Name::declared(Kind::Class, node, "name", text)),
-            "function_definition" => names.extend(Name::declared(Kind::Function, node, "name", text)),
-            "type_alias_statement" => names.extend(Name::declared(Kind::Type, node, "left", text)),
-            "expression_statement" => {
-                let assignment = node.named_child(0).filter(|assignment| makes_type(*assignment, text));
-                names.extend(assignment.and_then(|assignment| Name::declared(Kind::Type, assignment, "left", text)));
-            }
-            "decorated_definition"
-            | "if_statement"
-            | "elif_clause"
-            | "else_clause"
-            | "try_statement"
-            | "except_clause"
-            | "finally_clause"
-            | "block" => definitions(node, text, names),
-            _ => {}
-        }
-    }
-}
-
-/// Whether an assignment in Python makes a type: annotated `TypeAlias`, or from a call that makes one.
-fn makes_type(assignment: Node, text: &str) -> bool {
-    let last = |node: Node| text[node.byte_range()].rsplit('.').next().unwrap_or_default().to_owned();
-    let annotated = assignment.child_by_field_name("type").is_some_and(|annotation| last(annotation) == "TypeAlias");
-    let call = assignment.child_by_field_name("right").filter(|right| right.kind() == "call");
-    let maker = call.and_then(|call| call.child_by_field_name("function")).map(last);
-    annotated || maker.is_some_and(|maker| TYPE_MAKERS.contains(&maker.as_str()))
 }
 
 #[cfg(test)]
@@ -364,7 +277,7 @@ fn real() {}
             ("#[cfg(feature = \"test\")]", false),
             ("#[derive(Debug)]", false),
         ] {
-            assert_eq!(marks_test(attribute), test, "{attribute}");
+            assert_eq!(rust::marks_test(attribute), test, "{attribute}");
         }
     }
 

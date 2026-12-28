@@ -68,7 +68,7 @@ Every change follows the skill `workflow:plans`: load it before the first edit. 
 - A change that alters what a command prints updates `docs/reference/` and the tutorial in the same
   commit.
 - A decision about the tool whose reasons will be asked for again is a page of `docs/decisions/`, in
-  MADR's short form.
+  the short form of [MADR](https://adr.github.io/madr/); page 0001 there says how it is used here.
 - The hook of `.claude/settings.json` runs the `four-loops` on `PATH`, which `make install` puts there from
   this tree. After a merge that changes the hook, or what `check` says, install it again.
 
@@ -199,6 +199,8 @@ src/syncs/           the synchronizations, one file per reaction: `check.rs`, al
 src/shared/          values without meaning: days, digests, paths, lines typed, sentences, files read,
                      found and written, the words of names, the syntax trees of sources and the names
                      at their top level, where git keeps a repository
+src/shared/source/rust.rs
+                     the names of a source in Rust; `python.rs`, of one in Python
 template/            what `four-loops init` gives a project, embedded in the binary by `build.rs` and
                      `src/syncs/template.rs`: `common/` to each; `new/`, and `rust/` or `python/`, to
                      one without sources. A name ends in `.tmpl`, and `dot-` begins one that begins

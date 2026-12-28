@@ -159,8 +159,11 @@ pub fn init(language: Language) -> Result<u8, Stop> {
 /// in Rust, `src/`; in Python, the one package there; `src/` too where it cannot be told which folder holds the code.
 fn concepts(language: Language, verb: &str, new: bool, package: &str, files: &[String]) -> (String, String) {
     if new {
-        let below = if language == Language::Rust { String::new() } else { format!("/{package}") };
-        return (format!("src{below}"), String::new());
+        let concepts = match language {
+            Language::Rust => "src".to_owned(),
+            Language::Python => format!("src/{package}"),
+        };
+        return (concepts, String::new());
     }
     let chosen = |concepts: String| {
         let told = format!(
@@ -181,13 +184,16 @@ fn concepts(language: Language, verb: &str, new: bool, package: &str, files: &[S
         ("src".to_owned(), told)
     };
     let src = files.iter().any(|file| file.starts_with("src/"));
-    if language == Language::Rust {
-        return if src { chosen("src".into()) } else { untold("crates/groceries/src") };
+    match language {
+        Language::Rust if src => chosen("src".into()),
+        Language::Rust => untold("crates/groceries/src"),
+        Language::Python => {
+            let packages = files.iter().filter_map(|file| file.strip_prefix("src/")?.strip_suffix("/__init__.py"));
+            let packages: Vec<&str> = packages.filter(|package| !package.contains('/')).collect();
+            let [package] = packages[..] else { return untold(if src { "src/groceries" } else { "groceries" }) };
+            chosen(format!("src/{package}"))
+        }
     }
-    let packages = files.iter().filter_map(|file| file.strip_prefix("src/")?.strip_suffix("/__init__.py"));
-    let packages: Vec<&str> = packages.filter(|package| !package.contains('/')).collect();
-    let [package] = packages[..] else { return untold(if src { "src/groceries" } else { "groceries" }) };
-    chosen(format!("src/{package}"))
 }
 
 /// A name that cargo and Python take, made of a folder's: its ASCII letters and digits in lower case, with this

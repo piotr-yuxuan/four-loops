@@ -189,7 +189,7 @@ impl Walls {
             if let Some(folder) = self.beside(file) {
                 let within = self.place(&folder);
                 let crossing = imports.iter().filter(|import| !may_import(&within, &self.target(import, true)));
-                let moved = folder.join(if language == Language::Rust { "mod.rs" } else { "__init__.py" });
+                let moved = folder.join(language.inside());
                 verified.notes.push(format!(
                     "{}: the code of {} is not in its folder yet: {} of its imports will cross a wall once it is {}",
                     slashed(file),
@@ -260,7 +260,10 @@ impl Walls {
     fn beside(&self, file: &Path) -> Option<PathBuf> {
         let language = Language::of(file).filter(|_| self.sources.contains(file))?;
         let folder = file.with_extension("");
-        let package = language == Language::Python && self.sources.contains(&folder.join("__init__.py"));
+        let package = match language {
+            Language::Rust => false,
+            Language::Python => self.sources.contains(&folder.join(language.inside())),
+        };
         (self.declares(&folder) && !package).then_some(folder)
     }
 
