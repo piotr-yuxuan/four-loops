@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: EUPL-1.2
 #
 # Every check, both binaries and the book, at each push; on main, once they pass, a release where
-# the version has no tag, and the book on GitHub Pages, both only while the repository is
-# public.  The checks and the book are in the Makefile, and docs/how-to/release-a-version.md
+# the commit bears the tag of its version, and the book on GitHub Pages, both only while the
+# repository is public.  The checks and the book are in the Makefile, and docs/how-to/release-a-version.md
 # describes this file.
 name: CI/CD
 
@@ -132,14 +132,17 @@ jobs:
           pattern: four-loops-*
           path: archives
           merge-multiple: true
-      - name: Release the version that has no tag
+      # The tag comes with the commit, from the export: this job may not create one.
+      - name: Release the version whose tag is on this commit
         run: |
           version=$(cargo metadata --locked --no-deps --format-version 1 | jq --exit-status --raw-output '.packages[0].version')
-          tag=$(git ls-remote origin "refs/tags/$version")
-          if [ -n "$tag" ]; then
-            echo "$version has its tag already: raise the version in Cargo.toml to release again"
+          tag=$(git ls-remote origin "refs/tags/$version" | cut -f 1)
+          if [ "$tag" != "$GITHUB_SHA" ]; then
+            echo "the tag $version is not on this commit: raise the version in Cargo.toml to release again"
+          elif gh release view "$version" >/dev/null 2>&1; then
+            echo "$version is released already"
           else
-            gh release create "$version" --target "$GITHUB_SHA" --title "$version" --generate-notes archives/*.tar.gz
+            gh release create "$version" --verify-tag --title "$version" --generate-notes archives/*.tar.gz
           fi
         env:
           GH_TOKEN: ${{ github.token }}
