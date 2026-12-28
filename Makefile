@@ -37,7 +37,7 @@ workflows:
 	@actionlint
 
 test:
-	@cargo test --locked -j $(CARGO_JOBS) -- --test-threads=$(TEST_THREADS)
+	@cargo test --locked --no-fail-fast -j $(CARGO_JOBS) -- --test-threads=$(TEST_THREADS)
 
 # four-loops' own concepts, in src/, checked by the binary under development.
 concepts:

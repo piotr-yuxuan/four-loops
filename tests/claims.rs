@@ -727,9 +727,9 @@ fn claims_open_no_file_of_the_project() {
 /// the disk. Alloy's names hold no dot, and so neither can the folders on the way.
 #[test]
 fn claims_open_no_file_elsewhere_on_the_disk() {
-    // On macOS a symbolic link stands there, and Alloy tells where it leads.
-    let place = std::fs::canonicalize("/tmp").unwrap();
-    let folder = tempfile::Builder::new().prefix("claims").tempdir_in(place).unwrap();
+    // On macOS `/tmp` leads to `/private/tmp`, and `private` is a keyword of Alloy: the claims open the link, and Alloy
+    // tells where it leads.
+    let folder = tempfile::Builder::new().prefix("claims").tempdir_in("/tmp").unwrap();
     std::fs::write(folder.path().join("thing.als"), "sig Thing {}\n").unwrap();
     let thing = folder.path().join("thing");
     let opened = thing.to_str().unwrap().trim_start_matches('/');
@@ -738,8 +738,8 @@ fn claims_open_no_file_elsewhere_on_the_disk() {
     let output = run.stdout();
     assert_eq!((run.code(), summary(&run).as_str()), (1, NOT_CHECKED), "{output}");
     let refused = format!(
-        "error: claim: src/shelf/CONCEPT.als: claims open no file but those of Alloy's own library, and not {}.als",
-        thing.display()
+        "error: claim: src/shelf/CONCEPT.als: claims open no file but those of Alloy's own library, and not {}",
+        thing.with_extension("als").canonicalize().unwrap().display()
     );
     assert!(output.lines().any(|line| line == refused), "{output}");
 }
