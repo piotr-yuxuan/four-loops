@@ -97,9 +97,9 @@ This is the shortest loop, and the one that turns most often.
 
 **Out:** you look for an idea, by its name.
 
-**Back:** you find your own words. `four-loops ask basket` says what the word means here and, in Rust or Python, which types and functions hold it. Where the code is [laid out by its
+**Back:** you find your own words. `four-loops ask basket` says what the word means here and, in Rust, Python or Clojure, which types and functions hold it. Where the code is [laid out by its
 concepts](../how-to/bring-existing-code-under-its-concepts.md), one folder holds the idea, and its entry says what it is for. When you no
-longer recognise your ideas in code in Rust or Python, [our skill for Claude Code](../how-to/look-for-ideas-that-drifted.md) reads it against your entries, mends what they
+longer recognise your ideas in code in Rust, Python or Clojure, [our skill for Claude Code](../how-to/look-for-ideas-that-drifted.md) reads it against your entries, mends what they
 already settle, and asks you the rest.
 
 ## Ask for explanations and diagrams too

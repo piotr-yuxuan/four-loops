@@ -16,7 +16,7 @@ None of these parts needs another but the words, and none asks you to move code 
 |---|---|---|---|
 | agents call one idea by several names | **the words**: one short text for each idea | ten minutes for the first word | no code moves; any language; no Java, no hook |
 | the rules of one idea contradict each other | **claims** for that idea alone | a few lines of Alloy, which an agent writes, each beside the sentence that it tries to break; Java | the other ideas need none, and no wall is needed |
-| two ideas lean on each other's insides | **walls**, in Rust or Python | the code of both, moved beside their texts | code that has no text beside it stays where it is, and is not judged |
+| two ideas lean on each other's insides | **walls**, in Rust, Python or Clojure | the code of both, moved beside their texts | code that has no text beside it stays where it is, and is not judged |
 | an agent edits a meaning without you, or you want help to find your ideas | **the hook and the skills**, for Claude Code | `four-loops init` | other agents read the same page as before |
 
 So *words and claims, without walls* is a sound way to stay, and so is *walls around the two ideas that matter most, and the other code as it is*.

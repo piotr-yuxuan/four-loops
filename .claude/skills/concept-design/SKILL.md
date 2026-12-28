@@ -72,7 +72,8 @@ Read [criteria.md](criteria.md): the form of an entry, the criteria, the moves; 
 what people can do by the purpose that it serves: as few concepts as serve, seldom more than nine, which the owner can
 answer for; a small program may have one or two. A thing that serves no purpose of its own is a part of a concept that
 does. Put them in one table: concept, purpose, folder, what of today's code it gathers, by name and file. The folder is
-`<concepts>/<name>/`, with the `concepts` of `four-loops.toml`. Keep the owner's words where they serve. Write the
+`<concepts>/<name>/`, with the `concepts` of `four-loops.toml`. In Clojure, that of *Shopping list* is `shopping_list/`, whose
+namespace is `shopping-list`. Keep the owner's words where they serve. Write the
 proposals, then run `four-loops page`: whoever starts a session before the owner accepts finds their names there.
 Run it again when a proposal comes, goes or changes its name. Whoever commits the page commits the proposals that it
 names with it, or the check fails in every other clone. The walls hold between proposed concepts too: the check

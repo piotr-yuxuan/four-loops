@@ -24,7 +24,8 @@ come one at a time, and first those on the edge between the new idea and the oth
 items by itself, or once somebody has put them away?
 
 The agent writes a proposal in a new folder, `src/groceries/pantry/`: `CONCEPT.proposed.md` and, where a sentence can be put to
-the test, `CONCEPT.proposed.als`. It writes one more beside each entry that your answers change. None of the entries
+the test, `CONCEPT.proposed.als`. In Clojure, a concept of two words such as *Shopping list* has the folder `shopping_list/`, whose namespace is
+`groceries.shopping-list`. It writes one more beside each entry that your answers change. None of the entries
 that you accepted changes until you say so.
 
 ## Accept it at a terminal

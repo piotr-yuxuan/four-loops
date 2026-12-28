@@ -122,7 +122,7 @@ concepts](../how-to/find-a-projects-concepts.md) has an agent lead you to all of
 | | In concept design | In four-loops |
 |---|---|---|
 | **Takes** | purpose, operational principle, state, actions | four of the sections of [an entry](../reference/entry.md), the text of a concept |
-| | no concept refers to another | [a wall](../reference/walls.md) between their folders, in Rust and in Python |
+| | no concept refers to another | [a wall](../reference/walls.md) between their folders, in Rust, Python and Clojure |
 | | synchronizations stand outside | a folder of their own, which may import every concept |
 | **Adds** | | what the concept is not, and what is done there and nowhere else: two more sections, which every entry has |
 | | | words to avoid, which agents read on [the page](../reference/page.md) before they write |

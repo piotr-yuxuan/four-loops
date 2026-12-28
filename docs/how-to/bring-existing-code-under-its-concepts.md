@@ -22,7 +22,8 @@ src/order/CONCEPT.md
 ```
 
 This is a sound state to be in. Rust reads `src/order.rs` as it always did, and nothing crosses a wall
-yet, because no code lies behind one. In Python the order is the same, and [the last section](#in-python) says what differs.
+yet, because no code lies behind one. In Python the order is the same, and [a section at the end](#in-python) says what differs. In Clojure
+nothing has to move, and [the walls hold at once](#in-clojure).
 
 You take one file at a time, and stop when you like:
 
@@ -165,6 +166,17 @@ written: .four-loops/walls/import-linter.ini
   becomes `from ..config import LIMIT`, and `from . import config` becomes `from .. import config`. An absolute import, such
   as `from groceries.config import LIMIT`, stays as it is, and so does every import of `groceries.order`.
 - **Until the move, put no `__init__.py` in `src/groceries/order/`**: Python would load that folder in place of `order.py`.
+
+## In Clojure
+
+`src/groceries/order.clj` counts as lying in `src/groceries/order/` already, since the namespace `groceries.order` can be loaded from nowhere else.
+The walls hold for it as soon as you accept the entry of *Order*, and no note counts what waits. So here the imports are mended before you accept, and
+nothing moves after.
+
+- **Propose the entries, and accept none yet.** The check notes each import that will cross a wall once you accept, and fails nothing.
+- **Accept one concept at a time**, once [the imports between it and the concepts accepted before it are mended](mend-an-import-that-crosses-a-wall.md).
+- **Move a file only where it lies elsewhere**, such as `src/groceries/util/orders.clj`: into `src/groceries/order/`, with its `ns` and each
+  `require` that names it.
 
 ## See also
 

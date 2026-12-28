@@ -13,7 +13,7 @@ flowchart TD
   J -->|"no"| U["It judges entries and walls. Where there are claims and no error, they are undecided: status 3"]
   F -->|"no"| L{"Which language?"}
   L -->|"Python"| I["import-linter judges the walls"]
-  L -->|"Rust"| N["CI judges none of it, and your machine does"]
+  L -->|"Rust or Clojure"| N["CI judges none of it, and your machine does"]
 ```
 
 ## Add it to the project's own check
