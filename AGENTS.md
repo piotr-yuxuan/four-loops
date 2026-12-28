@@ -209,6 +209,8 @@ docs/                tutorials, how-to guides, reference and `why/`, the explana
                      `diagrams/` makes each diagram, light and dark, from one source and one palette
 tests/               integration tests, and as fixtures the claims of a real project and the names that
                      two histories added, each remark on them judged
+evals/               what was measured of projects that use four-loops: the programs, their tables, and how to
+                     make them again. `docs/why/` tells what they show
 LICENSE              the EUPL 1.2
 .github/workflows/ci-cd.yml
                      the checks, the binaries, the book and the release on GitHub, told in
