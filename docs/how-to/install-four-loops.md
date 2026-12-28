@@ -145,7 +145,7 @@ To learn it on an example first, follow a tutorial: [a new project in
 Python](../tutorials/a-new-project-in-python.md) or [an existing project in
 Rust](../tutorials/an-existing-project-in-rust.md).
 
-For a project of your own, go to the folder that is, or will be, its root, and name its language, `rust` or `python`:
+For a project of your own, go to the folder that is, or will be, its root, and name its language, `rust`, `python` or `clojure`:
 
 ```console
 $ cd ~/groceries

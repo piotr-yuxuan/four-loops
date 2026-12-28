@@ -2,6 +2,7 @@
 //! The walls: each concept has one folder, and no concept's folder imports another's. Whether one file
 //! may import another is decided here and nowhere else, as `docs/reference/walls.md` says it.
 
+mod clojure;
 mod configuration;
 mod python;
 mod rust;
@@ -24,6 +25,7 @@ pub struct Walls {
     syncs: PathBuf,
     shared: PathBuf,
     sources: BTreeSet<PathBuf>,
+    namespaces: clojure::Namespaces,
 }
 
 /// Where a file lies, or where an import leads.
@@ -114,20 +116,24 @@ impl fmt::Display for Verified {
 }
 
 impl Walls {
-    /// The walls of these folders, each a path from the project's root, in a project with these sources:
-    /// every file of Rust and of Python that git sees in it, wherever it lies. Other files are passed over.
+    /// The walls of these folders, each a path from the project's root, in a project with these files, wherever they
+    /// lie. Those in a language that is not read are passed over, but that a name in Clojure may lead to one in Java.
     pub fn declare(
         concepts: impl IntoIterator<Item = PathBuf>,
         syncs: &str,
         shared: &str,
-        sources: impl IntoIterator<Item = PathBuf>,
+        files: impl IntoIterator<Item = PathBuf>,
     ) -> Walls {
+        let mut sources: BTreeSet<PathBuf> = files.into_iter().collect();
+        let namespaces = clojure::Namespaces::among(&sources);
+        sources.retain(|file| Language::of(file).is_some());
         Walls {
             concepts: concepts.into_iter().collect(),
             proposed: BTreeSet::new(),
             syncs: syncs.into(),
             shared: shared.into(),
-            sources: sources.into_iter().filter(|file| Language::of(file).is_some()).collect(),
+            sources,
+            namespaces,
         }
     }
 
@@ -141,9 +147,22 @@ impl Walls {
         Walls { proposed: proposed.into_iter().collect(), ..self }
     }
 
+    /// Reads which namespaces these texts declare, each with the path of its file: without them, no import of a source
+    /// in Clojure leads anywhere. Those in other languages are passed over.
+    pub fn knowing<'a>(mut self, texts: impl IntoIterator<Item = (&'a Path, &'a str)>) -> Walls {
+        let texts = texts.into_iter().filter(|(file, _)| Language::of(file) == Some(Language::Clojure));
+        texts.for_each(|(file, text)| self.namespaces.read(file, text));
+        self
+    }
+
     /// Where a file or a folder lies: in the nearest concept's folder, itself or one above it, else in the
-    /// synchronizations, else in the shared folder, else elsewhere.
+    /// synchronizations, else in the shared folder, else elsewhere. A file in Clojure lies in the folder of its own name
+    /// beside it, `src/order/` for `src/order.clj`: put there, it would be another namespace.
     pub fn place(&self, file: &Path) -> Place {
+        let file = match Language::of(file) {
+            Some(Language::Clojure) => &file.with_extension(""),
+            Some(Language::Rust | Language::Python) | None => file,
+        };
         let concept = file.ancestors().find(|folder| self.concepts.contains(*folder));
         match concept {
             Some(folder) => Place::Concept(folder.to_owned()),
@@ -170,6 +189,7 @@ impl Walls {
             let imports = match language {
                 Language::Rust => rust::imports(&self.sources, file, text),
                 Language::Python => python::imports(&self.sources, file, text),
+                Language::Clojure => clojure::imports(&self.namespaces, file, text),
             };
             let from = self.place(file);
             verified.files += 1;
@@ -186,10 +206,10 @@ impl Walls {
                     ahead.push(crossing(later, there));
                 }
             }
-            if let Some(folder) = self.beside(file) {
+            if let (Some(folder), Some(inside)) = (self.beside(file), language.inside()) {
                 let within = self.place(&folder);
                 let crossing = imports.iter().filter(|import| !may_import(&within, &self.target(import, true)));
-                let moved = folder.join(language.inside());
+                let moved = folder.join(inside);
                 verified.notes.push(format!(
                     "{}: the code of {} is not in its folder yet: {} of its imports will cross a wall once it is {}",
                     slashed(file),
@@ -256,13 +276,15 @@ impl Walls {
     }
 
     /// The folder whose code a file is while it lies beside it: `src/run/` for `src/run.rs`, and for
-    /// `gallery/run.py` as long as `gallery/run/` holds no `__init__.py`, since Python then loads `run.py`.
+    /// `gallery/run.py` as long as `gallery/run/` holds no `__init__.py`, since Python then loads `run.py`. In Clojure
+    /// such a file lies in the folder already.
     fn beside(&self, file: &Path) -> Option<PathBuf> {
         let language = Language::of(file).filter(|_| self.sources.contains(file))?;
+        let inside = language.inside()?;
         let folder = file.with_extension("");
         let package = match language {
-            Language::Rust => false,
-            Language::Python => self.sources.contains(&folder.join(language.inside())),
+            Language::Rust | Language::Clojure => false,
+            Language::Python => self.sources.contains(&folder.join(inside)),
         };
         (self.declares(&folder) && !package).then_some(folder)
     }

@@ -9,7 +9,7 @@ most five questions wait for you. You need it on an occasion:
 - you read the code or its messages, and no longer recognise the ideas of your entries.
 
 Do not make a habit of it: as a routine, such a reading finds little but helpers and repeated lines. To know who holds
-one word, `four-loops ask <word>` answers at once. The code has to be in Rust or Python, whose names alone
+one word, `four-loops ask <word>` answers at once. The code has to be in Rust, Python or Clojure, whose names alone
 four-loops reads, and the project needs entries, since the code is compared with them. If it has none, [find its concepts](find-a-projects-concepts.md) first.
 
 The example is `groceries`, a program with one basket. It has just learnt to let two people share one. An agent wrote `BasketV2` beside the `Basket`

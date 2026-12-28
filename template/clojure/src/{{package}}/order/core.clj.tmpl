@@ -1,0 +1,22 @@
+(ns {{name}}.order.core
+  "Order: what somebody buys, and what they paid for it.
+
+  `CONCEPT.md`, beside this file, says what that means.")
+
+;; What was paid for an order, and when.
+(defrecord Payment [pence at])
+
+;; What somebody buys, when they placed it and, once it is paid, its payment; nil while it waits.
+(defrecord Order [items placed payment])
+
+(defn place
+  "Places an order for these items, known by their names alone, at this moment."
+  [items now]
+  (->Order items now nil))
+
+(defn pay
+  "Pays for the order. One that is paid keeps the payment that it has, which the exception holds."
+  [order payment]
+  (when-let [paid (:payment order)]
+    (throw (ex-info "the order is paid already" {:payment paid})))
+  (assoc order :payment payment))

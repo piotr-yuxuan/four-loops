@@ -59,7 +59,7 @@ created: four-loops.toml
 Next, once that is committed, start a new session of Claude Code here, since one that runs already has no hook, and ask for the skill concept-design: it leads you to the project's own concepts.
 ```
 
-For a project in Rust, it is `four-loops init rust`. Among [what it gives](../reference/template.md) are the settings, which
+For a project in Rust it is `four-loops init rust`, and in Clojure `four-loops init clojure`. Among [what it gives](../reference/template.md) are the settings, which
 say where the concepts are to live, and the two skills of this sitting: `concept-design`, which leads it, and
 `cold-reader`, which reads its outcome. Add them to git with the line that `init` prints, then commit.
 

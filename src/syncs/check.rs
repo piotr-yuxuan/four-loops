@@ -19,6 +19,7 @@ use crate::journal::{Event, What};
 use crate::page;
 use crate::question::Question;
 use crate::shared::file;
+use crate::shared::source::Language;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Level {
@@ -217,8 +218,12 @@ impl Checked {
     fn walls(&mut self, project: &Project) {
         let read = || -> Result<_, String> {
             let Some(walls) = project.walls()? else { return Ok(None) };
-            let sources = project.sources(walls.sources(), |file| project.settings.reads(file))?;
-            let verified = walls.verify(sources.iter().map(|(file, text)| (file.as_path(), text.as_str())));
+            // A source in Clojure says itself which namespace it is, wherever it lies.
+            let is_clojure = |file: &Path| Language::of(file) == Some(Language::Clojure);
+            let sources = project.sources(walls.sources(), |file| project.settings.reads(file) || is_clojure(file))?;
+            let texts = || sources.iter().map(|(file, text)| (file.as_path(), text.as_str()));
+            let walls = walls.knowing(texts());
+            let verified = walls.verify(texts().filter(|(file, _)| project.settings.reads(file)));
             Ok(Some((verified, entry_revised::configuration(project, &walls)?)))
         };
         let (verified, configuration) = match read() {

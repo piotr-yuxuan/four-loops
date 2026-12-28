@@ -1,0 +1,20 @@
+(ns {{name}}.order-test
+  "The sentences of the entry of *Order*, the `CONCEPT.md` of its folder, each held to by the code."
+  (:require [clojure.test :refer [deftest is]]
+            [{{name}}.order.core :as order])
+  (:import (clojure.lang ExceptionInfo)))
+
+(def monday #inst "2026-01-05T12:00:00Z")
+
+(deftest whoever-asks-later-is-told-what-was-paid
+  (let [placed (order/place ["milk" "eggs"] monday)
+        paid (order/pay placed (order/->Payment 340 monday))]
+    (is (nil? (:payment placed)) "it waits to be paid")
+    (is (= (order/->Payment 340 monday) (:payment paid)))
+    (is (= ["milk" "eggs"] (:items paid)))
+    (is (= monday (:placed paid)))))
+
+(deftest an-order-is-paid-once
+  (let [paid (order/pay (order/place ["milk" "eggs"] monday) (order/->Payment 340 monday))
+        refused (is (thrown? ExceptionInfo (order/pay paid (order/->Payment 500 monday))))]
+    (is (= (order/->Payment 340 monday) (:payment (ex-data refused))) "the first stands")))

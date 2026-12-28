@@ -1,0 +1,12 @@
+(ns {{name}}.tests
+  "Runs the tests of every file below `test/` whose name ends in `_test`, by `clojure -M:test`."
+  (:require [clojure.java.io :as io]
+            [clojure.test :as test]))
+
+(defn -main []
+  (doseq [file (file-seq (io/file "test"))
+          :when (re-find #"_test\.cljc?$" (str file))]
+    (load-file (str file)))
+  (let [tested (filter #(some (comp :test meta) (vals (ns-interns %))) (all-ns))
+        {:keys [fail error]} (apply test/run-tests tested)]
+    (System/exit (if (zero? (+ fail error)) 0 1))))

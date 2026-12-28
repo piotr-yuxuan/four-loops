@@ -204,5 +204,5 @@ leave it out where another project there, or another worktree, uses four-loops. 
 ## Go on to the walls
 
 If the project becomes one that you arrange by its concepts, name `syncs` and `shared` in `four-loops.toml`, move each entry to
-the folder of its code, and run `four-loops init python` or `four-loops init rust`, which gives the hook and the skills. [Bring
+the folder of its code, and run `four-loops init` with its language, `rust`, `python` or `clojure`, which gives the hook and the skills. [Bring
 existing code under its concepts](bring-existing-code-under-its-concepts.md) tells the rest.

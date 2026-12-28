@@ -2,6 +2,7 @@
 //! Source files: the language of one, by its name, the syntax tree of its text, and the names at its top
 //! level, as `docs/reference/advice.md` says which they are.
 
+pub mod clojure;
 mod python;
 mod rust;
 
@@ -15,6 +16,7 @@ use tree_sitter::{InputEdit, Node, Parser, Point, Tree};
 pub enum Language {
     Rust,
     Python,
+    Clojure,
 }
 
 /// What a name names.
@@ -27,9 +29,11 @@ pub enum Kind {
     Enum,
     Union,
     Trait,
-    /// An alias, or in Python a type made by a call.
+    /// An alias; in Python, a type made by a call; in Clojure, a `deftype` or a schema.
     Type,
     Class,
+    Record,
+    Protocol,
     Function,
 }
 
@@ -50,15 +54,17 @@ impl Language {
         match file.extension()?.to_str()? {
             "rs" => Some(Language::Rust),
             "py" => Some(Language::Python),
+            "clj" | "cljc" | "cljs" | "bb" => Some(Language::Clojure),
             _ => None,
         }
     }
 
-    /// The file by which a folder is a module itself.
-    pub fn inside(self) -> &'static str {
+    /// The file by which a folder is a module itself; none in Clojure, where a folder is none.
+    pub fn inside(self) -> Option<&'static str> {
         match self {
-            Language::Rust => "mod.rs",
-            Language::Python => "__init__.py",
+            Language::Rust => Some("mod.rs"),
+            Language::Python => Some("__init__.py"),
+            Language::Clojure => None,
         }
     }
 
@@ -108,6 +114,7 @@ impl Language {
         let grammar = match self {
             Language::Rust => tree_sitter_rust::LANGUAGE,
             Language::Python => tree_sitter_python::LANGUAGE,
+            Language::Clojure => tree_sitter_clojure_orchard::LANGUAGE,
         };
         let mut parser = Parser::new();
         parser.set_language(&grammar.into()).expect("the grammar is of the parser's version");
@@ -119,6 +126,7 @@ impl Language {
         match self {
             Language::Rust => rust::items(tree.root_node(), text, &mut names),
             Language::Python => python::definitions(tree.root_node(), text, &mut names),
+            Language::Clojure => clojure::definitions(clojure::top(tree.root_node()), text, &mut names),
         }
         names
     }
@@ -129,6 +137,7 @@ impl Kind {
     pub fn is_type(self) -> bool {
         match self {
             Kind::Struct | Kind::Enum | Kind::Union | Kind::Trait | Kind::Type | Kind::Class => true,
+            Kind::Record | Kind::Protocol => true,
             Kind::File | Kind::Module | Kind::Function => false,
         }
     }
@@ -144,6 +153,8 @@ impl Kind {
             Kind::Trait => "trait",
             Kind::Type => "type",
             Kind::Class => "class",
+            Kind::Record => "record",
+            Kind::Protocol => "protocol",
             Kind::Function => "function",
         }
     }
@@ -159,7 +170,9 @@ impl Name {
 
     /// The name that a node of a text is, when that is an identifier, with those of its fields.
     fn read(kind: Kind, name: Node, fields: Vec<Node>, text: &str) -> Option<Name> {
-        let words = |node: Node| node.kind().ends_with("identifier").then(|| text[node.byte_range()].to_owned());
+        let is_name =
+            |node: Node| node.kind().ends_with("identifier") || ["sym_name", "kwd_name"].contains(&node.kind());
+        let words = |node: Node| is_name(node).then(|| text[node.byte_range()].to_owned());
         Some(Name {
             kind,
             name: words(name)?,
@@ -172,19 +185,23 @@ impl Name {
 /// The folder that a source stands for as a module: its own for `mod.rs` and `__init__.py`, else the one of its name
 /// beside it, `src/run` for `src/run.rs`.
 pub fn module(file: &Path) -> PathBuf {
-    let within = Language::of(file).is_some_and(|language| file.ends_with(language.inside()));
+    let within = Language::of(file).and_then(Language::inside).is_some_and(|inside| file.ends_with(inside));
     if within { file.with_file_name("") } else { file.with_extension("") }
 }
 
 /// Whether a file holds tests alone, by its path from the project's root.
 pub fn is_test(file: &Path) -> bool {
     let name = file.file_name().and_then(|name| name.to_str()).unwrap_or_default();
+    let below = |folder: &str| file.parent().is_some_and(|parent| parent.iter().any(|part| part == folder));
     let named = match Language::of(file) {
         Some(Language::Rust) => name == "tests.rs",
         Some(Language::Python) => name == "conftest.py" || name.ends_with("_test.py") || name.starts_with("test_"),
+        Some(Language::Clojure) => {
+            name.rsplit_once('.').is_some_and(|(stem, _)| stem.ends_with("_test")) || below("test")
+        }
         None => false,
     };
-    named || file.parent().is_some_and(|folder| folder.iter().any(|part| part == "tests"))
+    named || below("tests")
 }
 
 #[cfg(test)]
@@ -196,6 +213,11 @@ mod tests {
         for (file, language) in [
             ("src/run/mod.rs", Some(Language::Rust)),
             ("gallery/run/__init__.py", Some(Language::Python)),
+            ("src/gallery/run.clj", Some(Language::Clojure)),
+            ("src/gallery/run.cljc", Some(Language::Clojure)),
+            ("src/gallery/run.cljs", Some(Language::Clojure)),
+            ("scripts/run.bb", Some(Language::Clojure)),
+            ("deps.edn", None),
             ("src/run/CONCEPT.md", None),
             ("Makefile", None),
         ] {
@@ -210,6 +232,8 @@ mod tests {
             assert!(!language.tree(text).root_node().has_error(), "{language:?}");
         }
         assert!(Language::Python.tree("use crate::run;\n").root_node().has_error());
+        assert!(!Language::Clojure.tree("(ns gallery.run)\n").root_node().has_error());
+        assert!(Language::Clojure.tree("(ns gallery.run\n").root_node().has_error());
     }
 
     /// The names of a text, each as its word and its name.
@@ -333,6 +357,65 @@ finally:
     }
 
     #[test]
+    fn the_names_of_a_source_in_clojure_are_those_at_its_top_level() {
+        let text = r#"(ns groceries.order)
+(defrecord Payment [^String method paid-at])
+(deftype Secret [value])
+(defprotocol Pays (pay [this order]))
+(s/defschema receipt {:id s/Str})
+(s/defrecord Stamp [at :- s/Inst, by :- s/Str])
+(def OrderLine "A line." [:map {:closed true} [:product :string] [:how-many [:maybe [:map [:deep :int]]]]])
+(def Sent (m/schema [:and [:map [:at :time]] [:fn known]]))
+(def ^:private Hidden [:enum 1 2])
+(def limit 3) (def LIMIT 3) (def DEFAULT-LINE 3) (def Max-lines 3) (def Py_FLAGS_x 1) (def X 1)
+(defonce Once 1)
+(defn place "Places." [items] (defn deep [] 1))
+(defn- check [order] order)
+(defmacro with-order [& body] `(defn inner [] ~@body))
+(defmulti told :kind)
+(defmethod told :paid [_] 1)
+(s/def ::order map?)
+(declare later)
+#?(:clj (defn on-the-jvm []) :cljs (defn in-a-browser []))
+#?@(:clj [(defn spliced [])])
+(let [rate 2] (defn at-rate [] rate))
+(do (when true (def Within [:map])))
+(with-test (defn tried []) (is (= 1 1)))
+(comment (defn thrown []))
+#_(defn away [])
+(deftest an-order-is-paid (defn inside []))
+(defroutes routes)
+"#;
+        let expected = [
+            "record Payment",
+            "type Secret",
+            "protocol Pays",
+            "type receipt",
+            "record Stamp",
+            "type OrderLine",
+            "type Sent",
+            "type Hidden",
+            "function place",
+            "function check",
+            "function with-order",
+            "function told",
+            "function on-the-jvm",
+            "function in-a-browser",
+            "function spliced",
+            "function at-rate",
+            "type Within",
+            "function tried",
+        ];
+        assert_eq!(names(Language::Clojure, text), expected);
+        let read = Language::Clojure.names(text);
+        let fields: Vec<String> = read[..8].iter().map(|name| name.fields.join(" ")).collect();
+        assert_eq!(fields, ["method paid-at", "value", "", "", "at by", "product how-many", "at", ""]);
+        assert_eq!(read[1].line, 3);
+        // Of a file whose brackets are not closed, what can be read is.
+        assert_eq!(names(Language::Clojure, "(defrecord Payment [at])\n(defn broken [\n")[0], "record Payment");
+    }
+
+    #[test]
     fn a_file_bears_its_own_name_or_that_of_its_folder() {
         for (file, name) in [
             ("src/importing/session.rs", Some("session")),
@@ -343,6 +426,8 @@ finally:
             ("src/main.rs", None),
             ("src/lib.rs", None),
             ("mod.rs", None),
+            ("src/gallery/run/core.clj", Some("core")),
+            ("src/gallery/run_log.cljs", Some("run_log")),
             ("src/run/CONCEPT.md", None),
         ] {
             assert_eq!(Name::of(Path::new(file)).map(|name| name.name).as_deref(), name, "{file}");
@@ -361,6 +446,13 @@ finally:
             ("src/latest.rs", false),
             ("src/test_run.rs", false),
             ("gallery/contests.py", false),
+            ("src/gallery/run_test.clj", true),
+            ("src/gallery/run_test.cljc", true),
+            ("test/gallery/fixtures.clj", true),
+            ("tests/gallery/fixtures.clj", true),
+            ("src/gallery/latest.clj", false),
+            ("test/gallery/run.py", false),
+            ("test/run.rs", false),
         ] {
             assert_eq!(is_test(Path::new(file)), test, "{file}");
         }
@@ -378,6 +470,7 @@ finally:
             (Language::Rust, "// \u{e9}\nstruct A;\n", "// \u{e8}\nstruct B;\n", "B"),
             (Language::Rust, "#[cfg(test)]\nstruct A;\n", "struct A;\n", "A"),
             (Language::Python, "", "@overload\ndef f(a): ...\ndef f(a, b): ...\n", "f"),
+            (Language::Clojure, "(defn f [])\n", "(defrecord A [b])\n(defn f [c])\n", "A"),
         ] {
             let found: Vec<String> = language.added(before, after).into_iter().map(|name| name.name).collect();
             assert_eq!(found.join(" "), added, "{before:?} then {after:?}");

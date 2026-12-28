@@ -14,7 +14,8 @@ fn walls(root: &str, sources: &[(&str, &str)]) -> Walls {
 }
 
 fn verify(root: &str, sources: &[(&str, &str)]) -> Verified {
-    walls(root, sources).verify(sources.iter().map(|(file, text)| (Path::new(*file), *text)))
+    let texts = || sources.iter().map(|(file, text)| (Path::new(*file), *text));
+    walls(root, sources).knowing(texts()).verify(texts())
 }
 
 /// The crossings of a file, each as `<line> <import>`, in a project whose other files import nothing.
@@ -61,6 +62,27 @@ const PYTHON: [&str; 9] = [
 /// The crossings of `src/gallery/importing/session.py`.
 fn python(text: &str) -> Vec<String> {
     crossings("src/gallery", &PYTHON, "src/gallery/importing/session.py", text)
+}
+
+const CLOJURE: [(&str, &str); 10] = [
+    ("src/gallery.clj", "(ns gallery)"),
+    ("src/gallery/run.clj", "(ns gallery.run)"),
+    ("src/gallery/run/session.cljc", "(ns gallery.run.session)"),
+    ("src/gallery/importing/session.clj", "(ns gallery.importing.session)"),
+    ("src/gallery/photos/core.clj", "(ns gallery.photos.core)"),
+    ("src/gallery/photos/album/print_all.clj", "(ns gallery.photos.album.print-all)"),
+    ("src/gallery/syncs.clj", "(ns gallery.syncs)"),
+    ("src/gallery/shared/ids.clj", "(ns gallery.shared.ids)"),
+    ("src/gallery/parsing.clj", "(ns gallery.parsing)"),
+    ("java/gallery/run/Timer.java", "package gallery.run; public class Timer {}"),
+];
+
+/// The crossings of `src/gallery/importing/reader.clj`, each as `<line> <import>`.
+fn clojure(text: &str) -> Vec<String> {
+    let mut sources = CLOJURE.to_vec();
+    sources.push(("src/gallery/importing/reader.clj", text));
+    let verified = verify("src/gallery", &sources);
+    verified.crossings.iter().map(|crossing| format!("{} {}", crossing.line, crossing.path)).collect()
 }
 
 #[test]
@@ -266,6 +288,245 @@ fn an_import_from_the_projects_root_is_found() {
 fn words_in_the_text_of_python_import_nothing() {
     let text = "\"\"\"\nfrom gallery.run import Outcome\n\"\"\"\n# import gallery.run\nx = 'import gallery.run'\n";
     assert_eq!(python(text), [""; 0]);
+}
+
+/// What `ns` brings in, and the functions of the same names.
+#[test]
+fn a_namespace_that_is_required_crosses() {
+    let ns = "(ns gallery.importing.reader\n  \"Reads.\"\n  (:require [clojure.string :as string]\n            [gallery.run :as run :refer [start]]\n            \
+              gallery.photos.core\n            [gallery.importing.session :as session]\n            [gallery.parsing :as parsing]\n            \
+              [gallery.shared.ids])\n  (:use gallery.syncs)\n  (:require-macros [gallery.run.session]))\n";
+    assert_eq!(clojure(ns), ["4 gallery.run", "5 gallery.photos.core", "9 gallery.syncs", "10 gallery.run.session"]);
+    assert_eq!(
+        clojure("(require '[gallery.run :as run] 'gallery.photos.core)\n"),
+        ["1 gallery.run", "1 gallery.photos.core"]
+    );
+    assert_eq!(
+        clojure("(use 'gallery.run)\n(require 'gallery.photos.album.print-all)\n").len(),
+        2,
+        "`-` is `_` in a path"
+    );
+    assert_eq!(clojure("(ns a (:require [gallery.run :as-alias run]))\n(= ending ::run/failed)\n"), ["1 gallery.run"]);
+    // Where a namespace is named and nothing else can be, it may be of one word.
+    for text in ["(ns a (:require [run :as run]))", "(ns a (:require run))", "(require '[run :as run])", "(use 'run)"] {
+        let sources = [("src/run/core.clj", "(ns run)"), ("src/importing/reader.clj", text)];
+        assert_eq!(verify("src", &sources).crossings.len(), 1, "{text}");
+    }
+}
+
+#[test]
+fn each_name_after_a_prefix_is_an_import() {
+    let vector = "(ns a (:require [gallery [run :as run]\n [photos.core]\n parsing]))\n";
+    assert_eq!(clojure(vector), ["1 gallery.run", "2 gallery.photos.core"]);
+    assert_eq!(clojure("(ns a (:use (gallery run syncs)))\n"), ["1 gallery.run", "1 gallery.syncs"]);
+    assert_eq!(clojure("(require '(gallery run syncs))\n"), ["1 gallery.run", "1 gallery.syncs"]);
+    // Without a quote, it is no name but the value of one, or a call.
+    assert_eq!(clojure("(require [gallery run] (known gallery.run/all))\n"), ["1 gallery.run/all"]);
+}
+
+/// Every branch is read, as if it stood in the place of the conditional.
+#[test]
+fn a_reader_conditional_hides_no_import() {
+    for text in [
+        "(ns a (:require [gallery.run #?@(:cljs [:include-macros true])]))\n",
+        "(ns a (:require [gallery.run #?(:clj :refer :cljs :refer-macros) [start]]))\n",
+        "(ns a (:require #?(:clj [gallery.run :as run])))\n",
+        "(ns a #?(:clj (:require [gallery.run :as run])))\n",
+        "(ns a (:require #?@(:clj [[gallery.run :as run]])))\n",
+        "#?(:clj (ns a (:require [gallery.run :as run])) :cljs (ns a))\n",
+    ] {
+        assert_eq!(clojure(text), ["1 gallery.run"], "{text}");
+    }
+    let declared = [
+        (
+            "src/gallery/run/core.cljc",
+            "#?(:clj (ns gallery.run.core) :cljs (ns gallery.run.core (:require [cljs.js])))",
+        ),
+        ("src/gallery/importing/reader.clj", "(ns a (:require [gallery.run.core]))"),
+    ];
+    assert_eq!(verify("src/gallery", &declared).crossings.len(), 1);
+}
+
+#[test]
+fn a_dotted_symbol_counts_wherever_it_stands() {
+    let text = "(defn end [run]\n  (gallery.run/finish run)\n  #'gallery.run/finish\n  `(gallery.run/finish ~run)\n  \
+                (map 'gallery.photos.core/title [])\n  (in-ns 'gallery.run)\n  ^gallery.run.Outcome run)\n";
+    let expected = [
+        "2 gallery.run/finish",
+        "3 gallery.run/finish",
+        "4 gallery.run/finish",
+        "5 gallery.photos.core/title",
+        "6 gallery.run",
+        "7 gallery.run.Outcome",
+    ];
+    assert_eq!(clojure(text), expected);
+    // Of one word, nothing tells it from an alias; of another library, it leads nowhere.
+    assert_eq!(clojure("(run/finish) (gallery/run) (clojure.string/trim s) (.close w) (gallery.other/x)\n"), [""; 0]);
+}
+
+/// By the entry of Wall: a keyword with the whole, dotted name of a namespace.
+#[test]
+fn a_keyword_with_the_whole_name_of_a_namespace_crosses() {
+    assert_eq!(clojure("(when (= ending :gallery.run/failed) (retry))\n"), ["1 :gallery.run/failed"]);
+    assert_eq!(clojure("#:gallery.run{:ending 1}\n"), ["1 #:gallery.run"]);
+    assert_eq!(clojure("(let [{:keys [gallery.run/ending]} run] ending)\n"), ["1 gallery.run/ending"]);
+    assert_eq!(clojure("(let [{:gallery.run/keys [ending]} run] ending)\n"), ["1 :gallery.run/keys"]);
+    let user = [
+        ("src/user.clj", "(ns user)"),
+        ("src/run/core.clj", "(ns run)"),
+        ("src/importing/reader.clj", ":user/name :run/failed ::run/failed ::failed :failed #::run{:a 1} :x.y/z"),
+    ];
+    assert_eq!(verify("src", &user).to_string().split(',').next(), Some("3 files and 0 imports read"));
+}
+
+/// A class leads to the source in Java that declares it, else to the namespace that does.
+#[test]
+fn a_class_leads_to_what_declares_it() {
+    for text in [
+        "(ns a (:import (gallery.run Outcome)))\n",
+        "(ns a (:import gallery.run.Outcome))\n",
+        "(ns a (:import [gallery.run Outcome]))\n",
+        "(import 'gallery.run.Outcome)\n",
+        "(import '(gallery.run Outcome))\n",
+        "(import gallery.run.Outcome)\n",
+        "(ns a (:import (gallery.run Outcome$Builder)))\n",
+    ] {
+        assert_eq!(clojure(text)[0].split('$').next(), Some("1 gallery.run.Outcome"), "{text}");
+    }
+    assert_eq!(clojure("(ns a (:import (gallery.run Outcome Run) (java.util UUID)))\n").len(), 2);
+    let forms = "(gallery.run.Outcome. 1)\n(gallery.run.Outcome/create)\n#gallery.run.Outcome{:a 1}\n";
+    assert_eq!(clojure(forms).len(), 3);
+    // `Timer` is written in Java, in a folder that is no concept's, though the namespace of its package is Run's.
+    assert_eq!(clojure("(ns a (:import (gallery.run Timer)))\n(gallery.run.Timer. 1)\n"), [""; 0]);
+    let within = [
+        ("src/gallery/run/Timer.java", ""),
+        ("src/gallery/importing/reader.clj", "(ns a (:import (gallery.run Timer)))"),
+    ];
+    let verified = verify("src/gallery", &within);
+    assert_eq!((verified.crossings.len(), verified.to_string().starts_with("1 file and 1 import read")), (1, true));
+}
+
+#[test]
+fn what_is_thrown_away_or_written_in_a_text_imports_nothing() {
+    let text = "(comment (require '[gallery.run :as run]) gallery.run/start)\n#_(gallery.run/start)\n; gallery.run/start\n\
+                \"gallery.run/start\"\n(ns a \"gallery.run\" (:require #_[gallery.run :as run] [clojure.set]))\n";
+    assert_eq!(clojure(text), [""; 0]);
+}
+
+/// Only Clojure's own `import` and `comment` are read as such.
+#[test]
+fn a_method_or_a_function_of_the_same_name_is_code() {
+    for text in [
+        "(reify Imports (import [_ rows] (gallery.run/start rows)))\n",
+        "(defrecord Remark [] Commenting (comment [this text] (gallery.run/start text)))\n",
+        "(import db gallery.run/schema)\n",
+        "(import (:body request) {:then gallery.run/start})\n",
+        "(import (known rows gallery.run/start))\n",
+        "(import (known gallery.run))\n",
+        "(require db 'gallery.run/start)\n",
+        "(use db '(gallery.run/start rows))\n",
+    ] {
+        assert_eq!(clojure(text).len(), 1, "{text}");
+    }
+    // At the top level it is no method, a branch standing in the place of its conditional; nor are parameters a class.
+    for text in [
+        "(comment [run] (gallery.run/start run))\n",
+        "#?(:clj (comment [run] (gallery.run/start run)))\n",
+        "#?@(:clj [(comment [run] (gallery.run/start run))])\n",
+    ] {
+        assert_eq!(clojure(text), [""; 0], "{text}");
+    }
+    for text in ["(import [gallery.run Outcome])\n", "(try (import [gallery.run Outcome]) (catch Exception _ nil))\n"] {
+        assert_eq!(clojure(text), ["1 gallery.run.Outcome"], "{text}");
+    }
+    let method = ("src/importing/reader.clj", "(reify Imports (import [run rows] rows))");
+    assert_eq!(verify("src", &[("src/run/core.clj", "(ns run)"), method]).crossings, []);
+}
+
+#[test]
+fn a_namespace_is_found_by_its_ns_the_nearest_first() {
+    let importing = ("src/gallery/importing/reader.clj", "(ns a (:require [example.server]))");
+    // No path tells which namespace this is.
+    let elsewhere = [("src/gallery/run/any.clj", "(ns example.server)"), importing];
+    assert_eq!(verify("src/gallery", &elsewhere).crossings.len(), 1);
+    // Two others declare it, and both come first by their paths; one is Importing's.
+    let others =
+        [("examples/server.clj", "(ns example.server)"), ("src/gallery/importing/a.clj", "(ns example.server)")];
+    let run = ("src/gallery/run/reader.clj", "(ns a (:require [example.server]))");
+    let several = verify("src/gallery", &[others[0], others[1], elsewhere[0], run]);
+    assert_eq!((several.crossings.len(), several.imports), (0, 1), "one import, to the file beside it");
+    assert_eq!(
+        verify("src/gallery", &[others[0], others[1], run]).crossings.len(),
+        1,
+        "to Importing's, which is nearer"
+    );
+    // The same number of folders apart: the first by its path, which is Photos' and not Run's.
+    let even = [("src/gallery/photos/s.clj", "(ns example.server)"), elsewhere[0], importing];
+    assert!(verify("src/gallery", &even).said[0].contains("between importing and photos"));
+    for before in
+        ["(comment\n(ns old.name)\n)\n", "#_\n(ns old.name)\n", "\"\n(ns old.name)\n\"\n", "; (ns old.name)\n"]
+    {
+        let text = format!("{before}(ns example.server)\n");
+        let verified = verify("src/gallery", &[("src/gallery/run/any.clj", &text), importing]);
+        assert_eq!(verified.crossings.len(), 1, "{before}");
+    }
+}
+
+/// `gallery.run` can be loaded from `src/gallery/run.clj` alone, so that this file lies in Run's folder as it is.
+#[test]
+fn clojure_code_beside_its_folder_lies_in_it() {
+    let run = ("src/gallery/run.clj", "(ns gallery.run (:require [gallery.importing.reader]))");
+    let importing = ("src/gallery/importing/reader.clj", "(ns gallery.importing.reader (:require [gallery.run]))");
+    let verified = verify("src/gallery", &[run, importing]);
+    let files: Vec<&str> = verified.crossings.iter().map(|crossing| crossing.file.as_str()).collect();
+    assert_eq!((files, verified.notes.len()), (vec![run.0, importing.0], 0));
+    assert_eq!(verified.to_string(), "2 files and 2 imports read, 0 files in no concept's folder");
+    let session = ("src/gallery/run/session.clj", "(ns gallery.run.session (:require [gallery.run]))");
+    assert_eq!(verify("src/gallery", &[("src/gallery/run.clj", "(ns gallery.run)"), session]).crossings, []);
+    // The synchronizations may import all, and nobody them.
+    let syncs = ("src/gallery/syncs.clj", "(ns gallery.syncs (:require [gallery.run] [gallery.importing.reader]))");
+    assert_eq!(verify("src/gallery", &[syncs, ("src/gallery/run.clj", "(ns gallery.run)")]).crossings, []);
+}
+
+/// No file of Clojure stands for the root: each lies where its path says.
+#[test]
+fn clojure_has_no_root() {
+    let core = ("src/gallery/core.clj", "(ns gallery.core (:require [gallery.run]))");
+    let sources =
+        [core, CLOJURE[0], CLOJURE[1], ("src/gallery/importing/reader.clj", "gallery.core/start gallery.x/y")];
+    let verified = verify("src/gallery", &sources);
+    assert_eq!(verified.crossings, []);
+    assert_eq!(verified.elsewhere, ["src/gallery/core.clj", "src/gallery.clj"]);
+}
+
+#[test]
+fn a_namespace_of_a_proposed_concept_will_cross() {
+    let sources = [
+        ("src/gallery/later.clj", "(ns gallery.later (:require [gallery.run]))"),
+        ("src/gallery/run/core.clj", "(ns gallery.run)"),
+    ];
+    let texts = || sources.iter().map(|(file, text)| (Path::new(*file), *text));
+    let walls = walls("src/gallery", &sources).proposing([PathBuf::from("src/gallery/later")]).knowing(texts());
+    let verified = walls.verify(texts());
+    assert_eq!((verified.crossings.len(), verified.notes.len()), (0, 1));
+    assert!(verified.notes[0].contains("once the owner accepts later"), "{:?}", verified.notes);
+}
+
+/// A crate in Rust is compiled to a module of Python, and a folder of Clojure never is.
+#[test]
+fn a_folder_is_a_module_of_python_by_what_it_holds() {
+    let package = ("src/gallery/__init__.py", "");
+    let file = |text| ("src/gallery/importing/session.py", text);
+    let count = |sources: &[(&str, &str)]| {
+        let verified = verify("src/gallery", sources);
+        (verified.imports, verified.crossings.len())
+    };
+    let native = ("src/gallery/native/lib.rs", "");
+    assert_eq!(count(&[package, native, file("from gallery import native\n")]), (1, 0));
+    assert_eq!(count(&[package, ("src/gallery/run/lib.rs", ""), file("from gallery import run\n")]), (1, 1));
+    let (clojure, python) = (("src/web/a.clj", ""), ("src/web/b/c.py", ""));
+    assert_eq!(count(&[package, clojure, file("import web\n")]), (0, 0), "another library's");
+    assert_eq!(count(&[package, clojure, python, file("import web\n")]), (1, 0));
 }
 
 /// An import of each folder from each folder: the table, whose rows are where the file lies.
@@ -623,4 +884,26 @@ fn the_head_of_the_configuration_gives_its_command() {
     let text = walls("src/gallery", &[("src/gallery/run/__init__.py", "")]).configuration().unwrap();
     let command = "PYTHONPATH=src lint-imports .four-loops/walls/import-linter.ini";
     assert_eq!(text.lines().next().unwrap(), format!("# From the project's root: {command}"));
+}
+
+/// Tells what the walls say of any project, whose concepts' folders are taken for accepted: `WALLS_OF=<root>
+/// WALLS_AROUND="<folder> <folder>" cargo test --release --locked -- --ignored --nocapture walls_of_a_project`.
+#[test]
+#[ignore = "reads a project that WALLS_OF names"]
+fn walls_of_a_project() {
+    let named = |name: &str| std::env::var(name).unwrap_or_else(|_| panic!("{name} is to be set"));
+    let root = PathBuf::from(named("WALLS_OF"));
+    let files = crate::shared::file::below(&root).unwrap();
+    let files: Vec<PathBuf> = files.iter().map(|file| file.strip_prefix(&root).unwrap().to_owned()).collect();
+    let sources = files.iter().filter(|file| Language::of(file).is_some());
+    let texts: Vec<(&PathBuf, String)> =
+        sources.map(|file| (file, String::from_utf8_lossy(&std::fs::read(root.join(file)).unwrap()).into())).collect();
+    let texts = || texts.iter().map(|(file, text)| (file.as_path(), text.as_str()));
+    let around = named("WALLS_AROUND");
+    let walls = Walls::declare(around.split(' ').map(PathBuf::from), "syncs", "shared", files.clone()).knowing(texts());
+    let verified = walls.verify(texts());
+    for Crossing { file, line, path, from, to } in &verified.crossings {
+        println!("{file}:{line}: {path} | {} -> {}", walls.name(from), walls.name(to));
+    }
+    println!("{} files, {} imports, {} crossings", verified.files, verified.imports, verified.crossings.len());
 }

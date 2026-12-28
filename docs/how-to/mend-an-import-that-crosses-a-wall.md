@@ -7,6 +7,7 @@ to mend them.
 
 The example is a small program that does the shopping, `groceries`. It has three concepts: *Basket*, what somebody is about to buy; *Order*, what they
 bought and what paid for it; and *Pantry*, what is at home already. Each mending is shown in Python, and folded under it in Rust.
+In Clojure the moves are the same, on what `:require` and `:import` name.
 
 ## See what crosses
 

@@ -310,30 +310,34 @@ impl Project {
         self.concept(named).is_ok_and(|other| other.folder == found.folder)
     }
 
-    /// The sources that git sees, wherever they lie, each by its path from the root.
-    pub fn code(&self) -> Result<BTreeSet<PathBuf>, String> {
+    /// The files that git sees, each by its path from the root.
+    fn files(&self) -> Result<BTreeSet<PathBuf>, String> {
         let files = file::below(&self.root)?;
-        let files = files.iter().filter(|file| Language::of(file).is_some());
-        Ok(files.filter_map(|file| file.strip_prefix(&self.root).ok().map(Path::to_owned)).collect())
+        Ok(files.iter().filter_map(|file| file.strip_prefix(&self.root).ok().map(Path::to_owned)).collect())
+    }
+
+    /// The sources among them, wherever they lie.
+    pub fn code(&self) -> Result<BTreeSet<PathBuf>, String> {
+        Ok(self.files()?.into_iter().filter(|file| Language::of(file).is_some()).collect())
     }
 
     /// The walls of its concepts that have a `CONCEPT.md`, those that are only proposed told apart, in a project with
-    /// the sources that git sees; none where the settings name no folder for them, and nothing is then read.
+    /// the files that git sees; none where the settings name no folder for them, and nothing is then read.
     pub fn walls(&self) -> Result<Option<Walls>, String> {
         if self.settings.walls.is_none() {
             return Ok(None);
         }
-        Ok(self.walls_with(self.code()?))
+        Ok(self.walls_with(self.files()?))
     }
 
-    /// The same walls, in a project with these sources, each a path from the root.
-    pub fn walls_with(&self, sources: impl IntoIterator<Item = PathBuf>) -> Option<Walls> {
+    /// The same walls, in a project with these files, each a path from the root, none of which is read.
+    pub fn walls_with(&self, files: impl IntoIterator<Item = PathBuf>) -> Option<Walls> {
         let Folders { syncs, shared } = self.settings.walls.as_ref()?;
         let folders = |proposed: bool| {
             let concepts = self.concepts.iter().filter(move |found| found.written.is_none() == proposed);
             concepts.map(|found| PathBuf::from(&found.folder))
         };
-        Some(Walls::declare(folders(false), syncs, shared, sources).proposing(folders(true)))
+        Some(Walls::declare(folders(false), syncs, shared, files).proposing(folders(true)))
     }
 
     /// Those of these sources that are to be read, each by its path from the root, with its text.

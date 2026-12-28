@@ -1,7 +1,8 @@
 # The walls between concepts
 
 Each concept has one folder, and no concept's folder imports another's. The walls are that rule, applied
-to the imports of the project's sources in Rust (`.rs`) and in Python (`.py`) by `four-loops check`.
+to the imports of the project's sources in Rust (`.rs`), in Python (`.py`) and in Clojure (`.clj`, `.cljc`, `.cljs` and `.bb`)
+by `four-loops check`.
 
 ```mermaid
 flowchart TB
@@ -42,6 +43,13 @@ So where `src/groceries/` and `src/groceries/basket/` are both concepts' folders
 lies in *basket*, and an import between the two crosses a wall, in either direction. Around a concept that is only
 proposed no wall stands yet, and the check [tells of those to come](#what-will-cross-a-wall).
 
+In Clojure, a file also lies in the folder of its own name beside it: `src/groceries/order.clj` lies in `src/groceries/order/`,
+since only there can the namespace `groceries.order` be loaded from. Nothing is to be moved. The same holds for `syncs.clj` and `shared.clj`.
+
+A concept has one folder. Of one in Clojure whose code is split between `src/clj/groceries/order/` and
+`src/cljs/groceries/order/`, only what is in the folder that holds the `CONCEPT.md` is within the walls. Keep `.clj`, `.cljc` and
+`.cljs` side by side, below one folder of sources.
+
 ## What may import what
 
 | A file in | another concept | the synchronizations | the shared folder | elsewhere | what the root holds |
@@ -55,6 +63,9 @@ proposed no wall stands yet, and the check [tells of those to come](#what-will-c
 What it holds itself, its own or passed on, is reached by `crate::Payment` or `from groceries import Payment`.
 The root as a whole counts too, since everything else comes in through it: `use crate::*`,
 `use crate as root`, `extern crate self as root`, `import groceries`, `from groceries import *`.
+
+In Clojure nothing is the root, for each namespace is reached by its own full name: `src/groceries.clj` and `src/groceries/core.clj` lie
+elsewhere, as `src/cli.rs` does.
 
 Test code counts as any other.
 
@@ -80,19 +91,47 @@ expressions, and among the tokens of a macro, `$crate` included; and `extern cra
   found from the project's root, as in `from src.groceries.order import Payment`; one whose first name is not there either is
   another library's, and is left out.
 - A module leads to its `__init__.py`, else to its file, else to its folder, which may do without an
-  `__init__.py`.
+  `__init__.py` where it holds sources in Python, or in Rust, of which a module is compiled.
 - What stands after `import`, or between `from` and `import`, is a module. One that git does not see, such as a
   `_version.py` that is generated or a compiled `.so`, lies where its path says. A name after `from groceries import` that
   is no module seen by git is one that `groceries` holds.
 
-**Not read**, in either language:
+**In Clojure**: every name that leads to a namespace of the project, wherever it stands in the file.
+
+- A namespace is found by the `ns` of the sources that git sees in the project, at their top level, in whatever folder of
+  sources they lie. `-` and `_` count as one. Of several files that declare one, it is the one that shares the most leading
+  folders with the file that imports, then the first by its path. A namespace that none declares is another library's, and is left out.
+- What `:require`, `:use`, `:require-macros` and `:use-macros` name in `ns`, and what `(require '...)` and `(use '...)` name, is a
+  namespace, with `:as-alias` too. After a prefix, `[groceries [order :as order] basket]`, each name is one import.
+- A symbol that holds a dot counts anywhere else: `groceries.order/pay` without a `require`, `#'groceries.order/pay`, one that is quoted, or
+  in the body of a macro. What stands before the slash is the namespace.
+- A keyword written with the whole name of a namespace that holds a dot counts, `:groceries.order/paid`, and so do a map
+  `#:groceries.order{...}` and a name in `:keys`. `::order/paid` is written with an alias, whose `require` is read.
+- A class is a name whose last part begins with a capital, `groceries.order.Payment`, `groceries.order.Payment.` or
+  `groceries.order.Payment/create`, and each of those that `(:import (groceries.order Payment Order))` or `(import ...)` names.
+  It leads to the source in Java whose path ends with its name, where git sees one, else to the namespace before its last part. What follows a `$` is left out.
+- Every branch of a reader conditional is read, as if it stood in the place of the conditional.
+
+What stands in `(comment ...)` or after `#_` is no import. A method of the project that is named `comment` or `import` is
+code, and is read: `(comment [this text] ...)` within another form is taken for one, as long as no name in the vector holds a dot. So is what a function
+named `import` is given.
+
+**Not read**, in any language:
 
 - a name that another file passes on: an import is judged by where it leads first;
 - imports made as the program runs (`importlib`), or by text (`include!`, `#[path = "..."]`);
 - a path that begins with a name already in scope, such as that of a child module, `basket::Basket`;
 - in Python, an attribute reached through a module that was imported, `groceries.order.Payment` after
   `import groceries.basket`;
-- crates and packages of their own: one crate per concept is not known to the walls.
+- crates and packages of their own: one crate per concept is not known to the walls;
+- in Clojure, a name that a namespace passes on, `(def pay order/pay)`, a file loaded by its path, `(load "order/session")`, and a name made
+  from a text, `(symbol "groceries.order" "pay")`;
+- in Clojure, a keyword or a symbol whose namespace has one word, `:order/paid` or `order/pay`: nothing tells it from an alias or
+  from a plain key;
+- in Clojure, what a function of the project that is named `comment` is given;
+- in Clojure, a namespace that git does not see, such as a generated one, and a class to which `gen-class` gives another
+  name than that of its namespace;
+- the imports of a source in Java, a module of JavaScript required by a string, and files of EDN.
 
 Of a file that does not parse, what can be read is. A path in a comment or in a string is none, and neither
 is `pub(in crate::order)`, which imports nothing.
@@ -140,6 +179,8 @@ otherwise make the check fail.
 
 ## Code beside its folder
 
+This is the case of Rust and of Python alone: in Clojure, such a file [lies in the folder already](#where-a-file-lies).
+
 In an existing project, a concept's code often lies beside its folder at first: `src/order.rs` beside
 `src/order/`, which holds the `CONCEPT.md`. Such a file lies elsewhere until its owner moves it. Nothing that
 it imports crosses, nor does an import that leads to it, and it gives one note:
@@ -163,7 +204,7 @@ So a flat project comes under its walls one concept at a time.
 14 files and 31 imports read, 2 files in no concept's folder: src/cli.rs, src/main.rs
 ```
 
-The files are the sources in Rust and in Python that git sees below the folders of the settings,
+The files are the sources in Rust, in Python and in Clojure that git sees below the folders of the settings,
 `concepts`, `syncs` and `shared`, or [beside one of them](#code-beside-its-folder), as `src/syncs.rs` is. The imports
 are those that lead inside the project. The last number is that of the files that lie elsewhere: neither in a concept's
 folder, nor in the synchronizations' or the shared one. Three of them at most are named; of more, whose code waits to be moved,

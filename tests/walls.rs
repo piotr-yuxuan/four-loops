@@ -68,6 +68,39 @@ fn check_fails_on_an_import_that_crosses_and_says_where_it_belongs() {
     );
 }
 
+/// In Clojure a file beside a concept's folder is in it, and a name leads where the files of the whole project say.
+#[test]
+fn check_fails_on_what_crosses_in_clojure() {
+    let files = |importing| {
+        [
+            ("src/gallery/run.clj", "(ns gallery.run (:require [gallery.importing.reader :as reader]))\n"),
+            ("src/gallery/importing/reader.clj", importing),
+            ("src/gallery/run/Timer.java", "package gallery.run;\npublic class Timer {}\n"),
+            ("java/gallery/run/Clock.java", "package gallery.run;\npublic class Clock {}\n"),
+            ("test/gallery/run_test.clj", "(ns gallery.run-test (:require [gallery.run :as run]))\n"),
+        ]
+    };
+    let crossing = "(ns gallery.importing.reader\n  (:require [gallery.run :as run])\n  (:import (gallery.run Clock\n    \
+                    Timer)))\n(= ending :gallery.run/failed)\n#:gallery.run{:ending 1}\n(let [{:keys [gallery.run/ending]} \
+                    run])\n(require '[gallery.run :as-alias later])\n";
+    let project = project(["gallery/run", "gallery/importing"], &files(crossing));
+    let lines = said(&project, 1);
+    assert_eq!(lines.len(), 3, "{lines:?}");
+    let begins = [
+        "error: wall: src/gallery/importing/reader.clj:2: 6 imports cross the wall between importing and run: \
+         `gallery.run`, :4 `gallery.run.Timer`, :5 `:gallery.run/failed`, :6 `#:gallery.run`, :7 `gallery.run/ending`, \
+         :8 `gallery.run`.",
+        "error: wall: src/gallery/run.clj:1: `gallery.importing.reader` crosses the wall between run and importing.",
+        "walls: 2 files and 8 imports read, 0 files in no concept's folder",
+    ];
+    for (line, begin) in lines.iter().zip(begins) {
+        assert!(line.starts_with(begin), "{line}");
+    }
+    project.write("src/gallery/run.clj", "(ns gallery.run)\n");
+    project.write("src/gallery/importing/reader.clj", "(ns gallery.importing.reader (:import (gallery.run Clock)))\n");
+    assert_eq!(said(&project, 0), ["walls: 2 files and 1 import read, 0 files in no concept's folder"]);
+}
+
 #[test]
 fn what_lies_in_no_folder_of_the_settings_is_not_read() {
     let project = rust("use crate::shared::day;\n");
