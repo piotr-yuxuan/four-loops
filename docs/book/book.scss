@@ -27,6 +27,10 @@ h2 { font-size: 1.42rem; margin: 2.7rem 0 0.9rem; }
 h3 { font-size: 1.12rem; margin: 2rem 0 0.6rem; }
 a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
+/* A diagram is as wide as the text, and no wider */
+main img { max-width: 100%; height: auto; }
+main picture { display: block; margin: 1.6rem 0; }
+
 /* The head of a page */
 #title-block-header { margin: 2rem 0 1.4rem; }
 #title-block-header h1.title { font-size: 2.2rem; font-weight: 500; line-height: 1.16; letter-spacing: -0.018em; margin: 0; }
