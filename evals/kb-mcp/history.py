@@ -46,12 +46,12 @@ def main() -> None:
         (int(git(checkout, "log", "-1", "--format=%ct", commit)), commit, what)
         for commit, what in named
     )
-    print("when, UTC", "what", "Python files", "physical lines", "lines of code", sep="\t")
+    print("day", "what", "Python files", "physical lines", "lines of code", sep="\t")
     for second, commit, what in dated:
         listed = git(checkout, "ls-tree", "-r", commit, "--", "src").splitlines()
         files = [sizes(checkout, row.split()[2]) for row in listed if row.endswith(".py")]
-        when = datetime.fromtimestamp(second, UTC).strftime("%Y-%m-%d %H:%M")
-        print(when, what, len(files), *map(sum, zip(*files, strict=True)), sep="\t")
+        day = datetime.fromtimestamp(second, UTC).date()
+        print(day, what, len(files), *map(sum, zip(*files, strict=True)), sep="\t")
 
 
 if __name__ == "__main__":
