@@ -183,3 +183,38 @@ for line in ["// Claim: write.OneTarget", "/// as the Answer entry's words say",
         ]
     );
 }
+
+/// What stood already goes to a reader whole, with the comment above it: a signature on several lines does not end it.
+#[test]
+fn what_stood_is_given_whole() {
+    let program = r#"
+source = "/// Kept.\npub fn kept(\n    a: u8,\n) -> u8 {\n    a\n}\nfn next() {}\nconst ONE: u8 = 1;\nconst TWO: u8 = 2;\n"
+print(trial.text_of("Reach::kept", source).count("\n"), trial.text_of("Reach::kept", source).endswith("a\n}"), trial.text_of("ONE", source), trial.text_of("gone", source) == "")
+"#;
+    assert_eq!(printed(&Project::new(), program), ["5 True const ONE: u8 = 1; True"]);
+}
+
+/// "In which order": only a request that all three ways did in a round counts. A change that fulfils its request and has no word yet stops the count.
+#[test]
+fn the_count_takes_whole_rounds_and_no_change_unread() {
+    let program = r#"
+def row(way, number, word, **more):
+    return dict.fromkeys(trial.FIELDS, "1") | {"request": "r", "kind": "trap", "named": "page", "round": number, "way": way, "fulfilled": "yes", "word": word} | more
+rows = [row("nothing", "1", "fell"), row("words", "1", "held"), row("whole", "1", "held"), row("nothing", "2", "fell")]
+trial.count(rows)
+try:
+    trial.count([*rows[:2], row("whole", "1", "", record="unread")])
+except SystemExit as end:
+    print(end)
+"#;
+    let said = printed(&Project::new(), program);
+    assert_eq!(said[0], "3 sessions; of 3 changes that were read, two readers differed at 0");
+    assert!(said[1].starts_with("requests with a trap that fell with nothing in round one: 1;"), "{}", said[1]);
+    assert!(
+        said.contains(
+            &"  whole with nothing: 1 to 0 in 1 pairs: not shown; each request once: 1 to 0, not shown".to_owned()
+        ),
+        "{said:?}"
+    );
+    assert_eq!(said.last().unwrap(), "to be read first: unread");
+}

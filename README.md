@@ -93,7 +93,8 @@ Then take the one word that your agents get wrong today, and follow [Your first 
 - **Faults come to light.** Writing down what the ideas of one running program promise together brought out three, past more than five hundred tests that passed.
 - **You can still explain your own program**, and [so can whoever joins it](docs/how-to/bring-somebody-in.md).
 
-<!-- public-trial -->
+**On a public project, a trial that anybody can repeat showed nothing either way.** Its requests were too easy: Claude Opus 5.6 gave an idea a second place in 12 of 48 changes on its own, in 9 with the page of four-loops, and in 10 with
+all of four-loops, whose sessions cost 7% more. [Measured on a public project](docs/why/measured-on-a-public-project.md) has every count, and what the project gained and what it cost.
 
 [What it brings](docs/why/what-it-brings.md) says how this was measured.
 

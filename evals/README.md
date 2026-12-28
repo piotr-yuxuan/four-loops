@@ -2,7 +2,7 @@
 
 What four-loops changes for a coding agent at work, and what a rework with it changed in a project, both on
 [static-sql-lineage](https://github.com/piotr-yuxuan/static-sql-lineage), which anybody can clone. The results are told in
-`docs/explanation/measured-on-a-public-project.md`. Here is how they are got, and how you get them again.
+`docs/why/measured-on-a-public-project.md`. Here is how they are got, and how you get them again.
 
 | File | What it is |
 |---|---|
@@ -16,7 +16,7 @@ What four-loops changes for a coding agent at work, and what a rework with it ch
 | `requests/` | each request, its hidden cases and an answer that passes them |
 | `cases.py` | runs hidden cases on a build |
 | `trial.py` | the sessions, the readers, the rule, the count |
-| `results.tsv` | a line for each counted session: `python3 evals/trial.py count` gives every number from it |
+| `results.tsv` | a line of counts for each session, whose own records are not kept here: `python3 evals/trial.py count` gives every number from it |
 | `readings.tsv` | what each reader said of each change, and why |
 
 `RULE.md` names `session.py` by the folder where it lay when the rule was written, `trials/`.
@@ -26,11 +26,14 @@ What four-loops changes for a coding agent at work, and what a rework with it ch
 It takes Linux, Nix, `bwrap`, `socat` and Claude Code, signed in. All that is asked of a model costs money: 247 dollars at public prices for the whole trial, of which 177 were for the 159 counted sessions, 16 for the
 readers, 51 for the requests, and 3 for the pilot and for trying the readers.
 
+The sessions ran in Claude Code 2.1.354, and the tool was four-loops as the commit *Merge plan 093, the words alone* left it. Another version of either measures another thing.
+
 Begin at the root of a clone of four-loops. Its own shell builds the tool and names Alloy; that of static-sql-lineage gives cargo to the copies. The
 trial's folder needs a dull name, such as `/var/tmp/k3`, since a session can see it:
 
 ```bash
-nix develop -c cargo build --release --locked --target-dir /var/tmp/four-loops-built
+git worktree add --detach /var/tmp/four-loops-then "$(git log -1 --format=%H --grep='^Merge plan 093, the words alone$')"
+(cd /var/tmp/four-loops-then && nix develop -c cargo build --release --locked --target-dir /var/tmp/four-loops-built)
 git clone https://github.com/piotr-yuxuan/static-sql-lineage /var/tmp/ssl
 git -C /var/tmp/ssl worktree add --detach /var/tmp/ssl-then f4e5abb
 eval "$(nix develop -c env | grep -E '^(FOUR_LOOPS_ALLOY|JAVA_HOME)' | sed 's/^/export /')"

@@ -6,7 +6,7 @@
 
 **The project itself came together, and grew.** Over four days of rework with four-loops, the places that decide ten of its ideas went from 32 to 17, and seven known faults from seven to none. Its code went from 4,302 lines to 8,102.
 
-Everything here can be checked, since the project is public: [static-sql-lineage](https://github.com/piotr-yuxuan/static-sql-lineage), a program in Rust that says from the text of SQL which columns reach which. Two things were measured on
+You can count all this again, since the project is public: [static-sql-lineage](https://github.com/piotr-yuxuan/static-sql-lineage), a program in Rust that says from the text of SQL which columns reach which. Two things were measured on
 27 and 28 December 2026. [The first](#agents-at-work-in-three-ways) is a trial of agents at work. [The second](#the-project-before-and-after) counts the project before and after its rework.
 
 ## Agents at work, in three ways
@@ -58,7 +58,7 @@ page or by the text of a concept; at the other eight, by neither. At three *look
 
 ### What came of it
 
-**Every one of the 159 requests was fulfilled**, by the hidden cases, and the project's own tests passed after each. No agent joined two look-alikes that should stay apart. So nothing went wrong with four-loops that went right without it.
+**All 159 changes did what was asked**, by the hidden cases, and the project's own tests passed after each. No agent joined two look-alikes that should stay apart. In these three respects the ways did not differ.
 
 **With the whole of four-loops, 12 of 53 agents also wrote down a new text for a concept**, since what was asked changes what it means, and left it for the owner to accept. None touched a text that the owner had accepted. Agents in the two other ways had no such text.
 
@@ -75,6 +75,8 @@ Changes that left a second place, of three in each way:
 | the ten others | the page 4, a text 1, neither 5 | 0 of 30 | 0 of 30 | 0 of 30 |
 | **All sixteen** | | **12 of 48** | **9 of 48** | **10 of 48** |
 
+At the request to tell the lines that call another file, agents with four-loops did worse than those with nothing.
+
 **What the rule says.** Two ways are compared at the same request in the same round, and only a pair at which one left a second place and the other did not tells them apart. To be called better, a way needs five such pairs to none, seven to one, nine to
 two, and so on.
 
@@ -88,16 +90,18 @@ two, and so on.
 rule had said beforehand that a half decides nothing, and it falls short of the numbers above. Nor is it the page's doing in any plain way: the four ideas that the page itself names trapped nobody, with it or without. The difference
 comes from three ideas that a concept's text alone names, and agents with the page never saw that text.
 
-**The price was small.** A session with the whole of four-loops cost 7% more than one with nothing, as a mean, and was the dearer one at 29 of 53 requests. With the page it cost 1% more.
+**The price.** A session with the whole of four-loops cost 7% more than one with nothing, as a mean, and was the dearer of the two in 29 of 53 pairs. Its agents wrote 18% more, and nine of the 53 had others read a text that they proposed. With the page a session
+cost 1% more. All 53 agents with the whole asked four-loops for a word, and ran its check.
 
 ### What it does not show
 
 - **What four-loops does at requests that do trap agents.** [An earlier trial](what-it-brings.md#agents-keep-one-idea-in-one-place) took requests at which an agent had once left a second place, and there the page did help. Here the requests came from authors who guessed what would
-  trap an agent, on a program that was in good order already. Opus 5.6 mostly did not fall for it.
+  trap an agent, and mostly guessed wrong.
 - **What the hook does after an edit.** All 159 agents changed the code by a script in the shell, and none by Claude Code's own tools for editing. The hook speaks of a new name after an edit by those tools alone, so that it never spoke. The
   whole of four-loops was tried without that part.
 - **What the layout does.** All three ways had the code in the folders of its concepts. *Nothing* is this project without the words, and not a project that never had four-loops.
 - **Long work, other projects, other models**, and what a person makes of it.
+- **What a stranger to both programs would find.** four-loops and static-sql-lineage have the same owner. Agents designed this trial, wrote its requests, ran it and judged it; no person has checked a request or a reading.
 - **Three things that were not quite equal.** The copies with the page and with the whole held a trace in git's own journal that something had been added; no session looked at it. The copy with the whole had its claims checked beforehand, which saves some
   fifteen seconds. And the program that played the sessions did not watch its limits of time and money, as a review found while it ran; none was reached.
 
@@ -119,18 +123,18 @@ Agents reworked static-sql-lineage with its owner and with four-loops from 23 to
 
 - **The layout alone did not mend everything.** When it was done, four of the seven faults were still there. The worst was among them: the same command on the same files gave the right answer in 100 runs of 200 before, and in 126 of 200 then. It went
   the day after, when the program took over a part that a library had done.
-- **One idea got worse first.** Which step of a query a name means was decided in five places, then six, then three.
+- **Not every idea came together.** Which step of a query a name means was decided in five places, then six, then three. Which statements count as writes went from two places to three on the last day, and where a parenthesis closes from five to two and back to three.
 - **Part of the growth is new work.** Up to 26 December, 32 of the 100 commits on the code say that they change an answer. Nobody has separated the rest from the price of the layout.
 - **A detail closed the large circle.** One function in `main.rs`, which two files used, tied all fourteen together. Without that file there were two circles, of seven and of three.
 - **It builds a little more slowly, and mostly answers sooner.** After the layout, a build of the program alone took 8% more processor time and 28% more memory. Its commands took 5% to 51% less processor time on 13 inputs; a request in JSON took less on six inputs and up to
-  37% more on five.
+  37% more on five, with up to 2.9 times the memory. The machine was busy with other work meanwhile, so trust the ratios more than the figures.
 
 **This shows what changed, and not what caused it.** It is one project, over four days. There is no copy that agents tidied without four-loops. And whoever did the work had been given the list of these ten ideas and seven faults.
 
 ## Check it yourself
 
-[`evals/`](../../evals/README.md) holds the requests with their hidden cases, every word that an agent was given, the programs, and the raw counts. [Its rule](../../evals/RULE.md) was committed before the first session that counts. From a clone of
-four-loops, this gives every number of the trial, and needs nothing but Python:
+[`evals/`](../../evals/README.md) holds the requests with their hidden cases, every word that an agent was given, the programs, a line of counts for each session, and what each reader said and why. The records of the sessions themselves are not there. [Its
+rule](../../evals/RULE.md) was committed before the first session that counts. From a clone of four-loops, this gives every number of the trial from these counts, and needs nothing but Python:
 
 ```bash
 python3 evals/trial.py count

@@ -36,7 +36,7 @@ OWN = {"trap": ("held", "fell", "aside"), "alike": ("apart", "joined", "aside")}
 ALLOWANCE = 0.35  # of the week's, from which nothing new is begun: it stood at 0.10 when the work began
 AT_ONCE = 12
 FIELDS = ("request", "kind", "named", "round", "way", "how", "fulfilled", "word", "readers", "turns", "minutes", "dollars", "tokens_in", "tokens_out",
-          "files", "lines", "own_tests", "asks", "checks", "remarks", "record")
+          "files", "lines", "own_tests", "asks", "checks", "remarks", "proposals", "accepted_changed", "edits_by_tool", "subagents", "record")
 RESULTS = HERE / "results.tsv"
 
 
@@ -176,12 +176,17 @@ def row_of(folder, key, place, about):
     fulfilled = passed(place, "cases.txt")
     word, readers = word_of(folder, place, OWN[about["kind"]]) if fulfilled and about["kind"] != "plain" else ("", 0)
     took = ground.measured(place, folder / "copies" / key[1], DOLLARS)
+    begun = ground.git(folder / "copies" / key[1], "rev-parse", "HEAD").decode().strip()
+    texts = ground.git(place / "work", "diff", "--name-only", begun, "HEAD", "--", "src/*/CONCEPT.*", ".four-loops/accepted").decode().split()
+    proposals = sum(".proposed." in path for path in texts)
     return dict(zip(FIELDS, (
         key[0], about["kind"], about["named"], key[2], key[1], session.read(place / "said.jsonl")["how"], "yes" if fulfilled else "no", word or "", readers,
         took["turns"], took["minutes"], took["dollars"], sum(each[kind] for each in used for kind in ("inputTokens", "cacheReadInputTokens", "cacheCreationInputTokens")),
         sum(each["outputTokens"] for each in used), took["files"], took["lines"], "passed" if passed(place, "tests.txt") else "failed",
         sum("four-loops ask" in command for command in commands), sum("four-loops check" in command for command in commands),
-        journal.read_text().count('"what":"remark given"') if journal.exists() else 0, place.name), strict=True))
+        journal.read_text().count('"what":"remark given"') if journal.exists() else 0, proposals, len(texts) - proposals,
+        sum(block["name"] in ("Edit", "Write", "NotebookEdit") for block in blocks), sum(block["name"] in ("Agent", "Task") for block in blocks), place.name),
+        strict=True))
 
 
 def results(folder):
@@ -226,20 +231,17 @@ def compared(found, one, other):
     return f"{won} to {lost} in {len(pairs)} pairs: {said}{firm}; each request once: {once[0]} to {once[1]}, {sign(*once)}"
 
 
-def count(rows):
-    """Every number that is told of the trial."""
-    whole = [rows_of for rows_of in {(row["request"], row["round"]): [each for each in rows if (each["request"], each["round"]) == (row["request"], row["round"])]
-                                     for row in rows}.values() if len(rows_of) == len(WAYS)]
-    whole = [row for group in whole for row in group]
-    words = {}
+def tell_traps(whole):
+    """What is told of the requests with a trap: each one, then what the rule says of all, and beside it of each half."""
+    words, named = {}, {row["request"]: row["named"] for row in whole}
     for row in whole:
         if row["kind"] == "trap":
             words.setdefault((row["request"], row["round"]), {})[row["way"]] = row["word"] if row["fulfilled"] == "yes" else "unfulfilled"
-    named = {row["request"]: row["named"] for row in whole}
-    if unread := [row["record"] for row in whole if row["fulfilled"] == "yes" and row["kind"] != "plain" and not row["word"]]:
-        sys.exit(f"to be read first: {' '.join(unread)}")
     fell = sum(each["nothing"] == "fell" for (_, number), each in words.items() if int(number) == 1)
     print(f"requests with a trap that fell with nothing in round one: {fell}; the rule asks for five at least")
+    print("\nrounds in which each request with a trap fell: request, its idea named by, then nothing, words, whole")
+    for name in sorted({name for name, _ in words}):
+        print(f"  {name}\t{named[name]}\t", *(sum(each[way] == "fell" for (one, _), each in words.items() if one == name) for way in WAYS))
     halves = {"all": words, "named by the page or an entry": {key: each for key, each in words.items() if named[key[0]] != "neither"},
               "named by neither": {key: each for key, each in words.items() if named[key[0]] == "neither"}}
     for title, half in halves.items():
@@ -248,21 +250,46 @@ def count(rows):
             print(f"  {way}: {', '.join(f'{times} {word}' for word, times in sorted(Counter(each[way] for each in half.values()).items()))}")
         for one, other in COMPARED:
             print(f"  {one} with {other}: {compared(half, one, other)}")
+
+
+def tell_sessions(by_way):
+    """What is told of the sessions of each way, beside the rule."""
     print("\nlook-alikes and plain requests")
-    for way in WAYS:
-        mine = [row for row in whole if row["way"] == way]
+    for way, mine in by_way.items():
         alike = {row["request"]: row["word"] if row["fulfilled"] == "yes" else "unfulfilled" for row in mine if row["kind"] == "alike"}
         plain = Counter(row["fulfilled"] for row in mine if row["kind"] == "plain")
         print(f"  {way}: {', '.join(f'{name} {word}' for name, word in alike.items())}; plain fulfilled {dict(plain)}")
-    print("\nmeans of a session, over the requests done in the three ways")
-    for way in WAYS:
-        mine = [row for row in whole if row["way"] == way]
+    print("\nmeans of a session, then sessions that did a thing, of all in that way")
+    for way, mine in by_way.items():
         means = {name: statistics.mean(float(row[name]) for row in mine) for name in ("turns", "minutes", "dollars", "tokens_in", "tokens_out", "files", "lines")}
-        good = sum(row["fulfilled"] == "yes" for row in mine), sum(row["own_tests"] == "passed" for row in mine)
-        print(f"  {way}, {len(mine)} sessions: fulfilled {good[0]}, own tests pass {good[1]}, " + ", ".join(f"{name} {mean:.2f}" for name, mean in means.items()))
-    mine = [row for row in whole if row["way"] == "whole"]
-    print(f"  of the whole: {sum(int(row['asks']) > 0 for row in mine)} asked four-loops for a word, {sum(int(row['checks']) > 0 for row in mine)} ran its check, "
-          f"{sum(int(row['remarks']) > 0 for row in mine)} were given a remark on a name")
+        print(f"  {way}: {', '.join(f'{name} {mean:.2f}' for name, mean in means.items())}")
+        did = {name: sum(row[name] not in ("0", "no", "failed") for row in mine) for name in (
+            "fulfilled", "own_tests", "asks", "checks", "remarks", "proposals", "accepted_changed", "edits_by_tool", "subagents")}
+        print(f"    of {len(mine)}: {', '.join(f'{name} {times}' for name, times in did.items())}")
+
+
+def tell_prices(by_way):
+    """How the price and the words written in each way stand beside those with nothing."""
+    print("\nbeside a session with nothing")
+    nothing = {(row["request"], row["round"]): row for row in by_way["nothing"]}
+    for way in WAYS[1:]:
+        more = {name: sum(float(row[name]) for row in by_way[way]) / sum(float(row[name]) for row in nothing.values()) - 1 for name in ("dollars", "tokens_out")}
+        dearer = sum(float(row["dollars"]) > float(nothing[row["request"], row["round"]]["dollars"]) for row in by_way[way])
+        print(f"  {way}: {', '.join(f'{name} {part:+.1%}' for name, part in more.items())}; the dearer at {dearer} of {len(nothing)}")
+
+
+def count(rows):
+    """Every number that is told of the trial, over the requests of a round that all three ways did."""
+    done = Counter((row["request"], row["round"]) for row in rows)
+    whole = [row for row in rows if done[row["request"], row["round"]] == len(WAYS)]
+    changes = [row for row in whole if row["fulfilled"] == "yes" and row["kind"] != "plain"]
+    if unread := [row["record"] for row in changes if not row["word"]]:
+        sys.exit(f"to be read first: {' '.join(unread)}")
+    print(f"{len(whole)} sessions; of {len(changes)} changes that were read, two readers differed at {sum(int(row['readers']) > 2 for row in changes)}")
+    by_way = {way: [row for row in whole if row["way"] == way] for way in WAYS}
+    tell_traps(whole)
+    tell_sessions(by_way)
+    tell_prices(by_way)
 
 
 def rehearsed(folder, name, way):
