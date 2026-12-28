@@ -51,9 +51,9 @@
 <text x="301" y="510" class="sub middle">with two ways for it to end</text>
 <rect x="104" y="193" width="224" height="68" rx="8" class="bar"/>
 <text x="216" y="224" class="name middle on-bar">You type yes</text>
-<text x="216" y="246" class="sub middle on-bar">and the words are yours</text>
+<text x="216" y="246" class="sub middle on-bar">to a short text: an entry</text>
 <rect x="338" y="296" width="204" height="96" rx="10" class="hub"/>
 <text x="440" y="342" class="big middle on-hub">Your words</text>
-<text x="440" y="367" class="sub middle on-hub">one short text for each idea</text>
+<text x="440" y="367" class="sub middle on-hub">one entry for each concept</text>
 <text x="104" y="181" class="label hot">start here</text>
 </svg>

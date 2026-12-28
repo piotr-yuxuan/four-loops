@@ -213,9 +213,10 @@ LICENSE              the EUPL 1.2
 .github/workflows/ci-cd.yml
                      the checks, the binaries, the book and the release on GitHub, told in
                      `docs/how-to/release-a-version.md`
-evals/               what anybody can measure again: a trial of agents on a public project, `RULE.md` and `trial.py`, and
-                     `before-after/`, that project counted at three commits; `RESULTS.md` tells all that
-                     came of it, and `README.md` how to run both
+evals/               what anybody can measure again: a trial of agents on a public project, `RULE.md` and `trial.py`;
+                     `before-after/`, that project counted at three commits, and `kb-mcp/`, another at two
+                     versions. `RESULTS.md` tells all that came of the first two, `README.md` how to run
+                     them, and `docs/why/` what it all shows
 scripts/             the build of the optimised native solver, the links to Alloy, a JDK and this
                      solver that `make install` makes beside the binary, and what `make measure` runs
 ```

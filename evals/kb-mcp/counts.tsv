@@ -1,0 +1,32 @@
+what	0.1.27	0.2.1	how it was counted
+src: Python files	134	43	files that git tracks
+src: physical lines	24708	7253	every line of these files
+src: lines of code	20393	5981	not blank, and more than a comment; docstrings count, as in the project's own rule
+src: lines of code outside docstrings	17826	5306	the same rule
+src: tokens of code	150791	46881	Python's tokenizer; no comment, docstring or layout, so that no line break counts
+src: types	260	61	class definitions and type statements, inner ones included
+src: functions with a body	941	406	def and async def, methods and inner ones too; a docstring, ... or pass is no body
+src: longest function	154	76	lines from its def to its end
+src: functions over 60 lines	36	2	the same
+src: functions of complexity above 10	0	0	McCabe, by ruff C901, with no exemption
+src: highest complexity	10	10	ruff C901
+src: complexity, 90th percentile	5	5	ruff C901, nearest rank, over the functions with a body
+src: groups of modules that import each other in circles	0	0	import statements that run; a module loaded by its name in a text is not seen
+src: such groups, with the imports for type checkers	1	0	every import statement
+src: modules in the largest of these	2	0	the same
+dependencies to run	20	10	pyproject.toml
+dependencies to develop	6	5	pyproject.toml
+packages locked	72	55	uv.lock, for every platform, kb-mcp aside
+commands	20	20	those that can be run, from the program's own parser
+options and arguments	190	76	each that the help of a command shows, --help aside, summed over the commands
+options and arguments by name	49	31	the same, each name once
+settings	28	7	variables in the first or second cell of a row of docs/reference/settings.md
+tests: Python files	117	23	files that git tracks
+tests: physical lines	61941	6229	every line of these files
+tests: collected	4532	502	pytest --collect-only tests; each case of a parametrized test is one
+entries: words of CONCEPT.md	0	4635	what white space separates
+entries: lines of CONCEPT.als	0	1112	every line of these files
+docs: words of docs/reference/concepts.md	11152	0	what white space separates; the concepts were defined there before the entries
+docs: Markdown pages	61	26	docs/ and README.md, as git tracks them
+docs: words	158560	24564	what white space separates, code and tables included
+AGENTS.md: words	1785	1872	what white space separates

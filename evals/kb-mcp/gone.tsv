@@ -1,0 +1,308 @@
+what	lines	feature	how sure
+observability/__init__.py	15	telemetry, log files, progress bars	gone
+observability/http.py	118	telemetry, log files, progress bars	gone
+observability/observed.py	387	telemetry, log files, progress bars	gone
+observability/progress.py	111	telemetry, log files, progress bars	gone
+observability/telemetry.py	151	telemetry, log files, progress bars	gone
+evaluation/agents.py	794	evaluation through agents	gone
+search/adapters/__init__.py	1	reranking	gone
+search/adapters/reranking.py	172	reranking	gone
+search/app/reranking.py	80	reranking	gone
+search/domain/reranking.py	63	reranking	gone
+cli/commands/reranker.py	92	reranking	gone
+cli/options/reranker.py	59	reranking	gone
+cli/app/__init__.py	1	check, doctor and model check	gone
+cli/app/doctor.py	42	check, doctor and model check	gone
+cli/commands/check.py	30	check, doctor and model check	gone
+cli/commands/doctor.py	32	check, doctor and model check	gone
+cli/commands/model.py	57	check, doctor and model check	gone
+cli/options/check.py	53	check, doctor and model check	gone
+cli/options/doctor.py	70	check, doctor and model check	gone
+cli/options/model.py	48	check, doctor and model check	gone
+cli/commands/index.py	28	fetch, prepare, index and embed as commands of their own	gone
+cli/commands/sources.py	54	fetch, prepare, index and embed as commands of their own	gone
+cli/domain/sources.py	160	fetch, prepare, index and embed as commands of their own	gone
+cli/options/_sources.py	136	fetch, prepare, index and embed as commands of their own	gone
+cli/options/embed.py	61	fetch, prepare, index and embed as commands of their own	gone
+cli/options/fetch.py	107	fetch, prepare, index and embed as commands of their own	gone
+cli/options/index.py	61	fetch, prepare, index and embed as commands of their own	gone
+cli/options/prepare.py	87	fetch, prepare, index and embed as commands of their own	gone
+cli/runs.py	325	runs recorded, resumed and echoed as a command to copy	gone
+cli/recorded.py	316	runs recorded, resumed and echoed as a command to copy	gone
+cli/planned.py	142	runs recorded, resumed and echoed as a command to copy	gone
+cli/domain/command_line.py	87	runs recorded, resumed and echoed as a command to copy	gone
+mirror/files.py	167	Markdown files on the disk, one for each document	gone
+mirror/conversions.py	241	conversion by pandoc, with its cache	in doubt
+cli/domain/echo.py	138	runs recorded, resumed and echoed as a command to copy	in doubt
+cli/options/refresh.py::run_id	8	a period to read, dry runs and samples	gone
+cli/options/refresh.py::refused	19	a period to read, dry runs and samples	gone
+cli/options/refresh.py::described	15	a period to read, dry runs and samples	gone
+cli/options/_common.py::Verbose	16	JSON output, levels of detail and of logs	gone
+cli/options/_common.py::Quiet	16	JSON output, levels of detail and of logs	gone
+cli/options/_common.py::add_output_options	32	JSON output, levels of detail and of logs	gone
+cli/options/_common.py::Gone	15	carrying over from earlier versions	gone
+cli/options/evaluate.py::positive	8	evaluation of models, cuts and depths, with its measures and default rules	gone
+cli/options/evaluate.py::depth	8	evaluation of models, cuts and depths, with its measures and default rules	gone
+cli/options/evaluate.py::unapplied	6	evaluation of models, cuts and depths, with its measures and default rules	gone
+cli/options/evaluate.py::unsampled	6	evaluation of models, cuts and depths, with its measures and default rules	gone
+cli/options/evaluate.py::refused	14	evaluation of models, cuts and depths, with its measures and default rules	gone
+cli/options/evaluate.py::sampling	10	evaluation of models, cuts and depths, with its measures and default rules	gone
+cli/options/evaluate.py::reranked	17	evaluation of models, cuts and depths, with its measures and default rules	gone
+cli/options/evaluate.py::prepared	27	evaluation through agents	gone
+cli/options/evaluate.py::202-296	95	evaluation through agents	gone
+evaluation/golden.py::chosen	11	evaluation of models, cuts and depths, with its measures and default rules	gone
+evaluation/measures.py::Measures	26	evaluation of models, cuts and depths, with its measures and default rules	gone
+evaluation/measures.py::DefaultRule	16	evaluation of models, cuts and depths, with its measures and default rules	gone
+evaluation/measures.py::Verdict	64	evaluation of models, cuts and depths, with its measures and default rules	gone
+evaluation/measures.py::measure	30	evaluation of models, cuts and depths, with its measures and default rules	gone
+evaluation/measures.py::verdict	89	evaluation of models, cuts and depths, with its measures and default rules	gone
+evaluation/measures.py::reciprocal_ranks	14	evaluation of models, cuts and depths, with its measures and default rules	gone
+evaluation/measures.py::percentile	6	evaluation of models, cuts and depths, with its measures and default rules	gone
+evaluation/measures.py::holm	11	evaluation of models, cuts and depths, with its measures and default rules	gone
+evaluation/measures.py::averages	11	evaluation of models, cuts and depths, with its measures and default rules	gone
+evaluation/measures.py::Costs	16	evaluation of models, cuts and depths, with its measures and default rules	gone
+evaluation/measures.py::IndexMeasures	46	evaluation of models, cuts and depths, with its measures and default rules	gone
+evaluation/measures.py::Arm	21	evaluation of models, cuts and depths, with its measures and default rules	gone
+evaluation/measures.py::IndexesEvaluated	10	evaluation of models, cuts and depths, with its measures and default rules	gone
+evaluation/measures.py::DepthsEvaluated	11	evaluation of models, cuts and depths, with its measures and default rules	gone
+evaluation/measures.py::table	43	evaluation of models, cuts and depths, with its measures and default rules	gone
+evaluation/measures.py::shown	5	evaluation of models, cuts and depths, with its measures and default rules	gone
+evaluation/measures.py::grouped	7	evaluation of models, cuts and depths, with its measures and default rules	gone
+evaluation/measures.py::Quote	9	evaluation through agents	gone
+evaluation/measures.py::AgentAnswer	12	evaluation through agents	gone
+evaluation/measures.py::Harness	10	evaluation through agents	gone
+evaluation/measures.py::Graded	18	evaluation through agents	gone
+evaluation/measures.py::grade	32	evaluation through agents	gone
+evaluation/measures.py::Difference	9	evaluation through agents	gone
+evaluation/measures.py::GradeVerdict	7	evaluation through agents	gone
+evaluation/measures.py::interval	11	evaluation through agents	gone
+evaluation/measures.py::ask_verdict	24	evaluation through agents	gone
+evaluation/measures.py::AgentRunOutcome	17	evaluation through agents	gone
+evaluation/measures.py::Results	13	evaluation through agents	gone
+evaluation/measures.py::RunsPrepared	10	evaluation through agents	gone
+evaluation/rankings.py::EvaluatedIndex	8	evaluation of models, cuts and depths, with its measures and default rules	gone
+evaluation/rankings.py::Counted	34	evaluation of models, cuts and depths, with its measures and default rules	gone
+evaluation/rankings.py::Arms	10	evaluation of models, cuts and depths, with its measures and default rules	gone
+evaluation/rankings.py::seed_of	5	evaluation of models, cuts and depths, with its measures and default rules	gone
+evaluation/rankings.py::running	15	evaluation of models, cuts and depths, with its measures and default rules	gone
+evaluation/rankings.py::warns	5	evaluation of models, cuts and depths, with its measures and default rules	gone
+evaluation/rankings.py::library_of	9	evaluation of models, cuts and depths, with its measures and default rules	gone
+evaluation/rankings.py::warned	20	evaluation of models, cuts and depths, with its measures and default rules	gone
+evaluation/rankings.py::prepared	52	evaluation of models, cuts and depths, with its measures and default rules	gone
+evaluation/rankings.py::measured	79	evaluation of models, cuts and depths, with its measures and default rules	gone
+evaluation/rankings.py::verdicts	57	evaluation of models, cuts and depths, with its measures and default rules	gone
+evaluation/rankings.py::depth_verdict	19	evaluation of models, cuts and depths, with its measures and default rules	gone
+evaluation/rankings.py::of_indexes	37	evaluation of models, cuts and depths, with its measures and default rules	gone
+evaluation/rankings.py::of_depths	54	evaluation of models, cuts and depths, with its measures and default rules	gone
+mcp/app/surface.py::ServedPrompt	14	the search tool, sorting by date, three prompts, weak-match warnings, reading by heading, a scope as a tree	gone
+mcp/app/surface.py::prompts	73	the search tool, sorting by date, three prompts, weak-match warnings, reading by heading, a scope as a tree	gone
+cli/commands/serve.py::checking	13	the search tool, sorting by date, three prompts, weak-match warnings, reading by heading, a scope as a tree	gone
+cli/options/serve.py::tool_names	9	the search tool, sorting by date, three prompts, weak-match warnings, reading by heading, a scope as a tree	gone
+cli/options/serve.py::reranking_off	8	reranking	gone
+mcp/app/tools.py::Ranking.strength	14	the search tool, sorting by date, three prompts, weak-match warnings, reading by heading, a scope as a tree	gone
+mcp/app/tools.py::snippet_of	17	the search tool, sorting by date, three prompts, weak-match warnings, reading by heading, a scope as a tree	gone
+mcp/app/tools.py::Library.scope_of	5	the search tool, sorting by date, three prompts, weak-match warnings, reading by heading, a scope as a tree	gone
+mcp/app/tools.py::Library.sole_scope	16	the search tool, sorting by date, three prompts, weak-match warnings, reading by heading, a scope as a tree	gone
+mcp/app/tools.py::Library.search	78	the search tool, sorting by date, three prompts, weak-match warnings, reading by heading, a scope as a tree	gone
+mcp/app/tools.py::sole_scope	14	the search tool, sorting by date, three prompts, weak-match warnings, reading by heading, a scope as a tree	gone
+mcp/app/tools.py::1051-1061	11	the search tool, sorting by date, three prompts, weak-match warnings, reading by heading, a scope as a tree	gone
+mcp/app/tools.py::1070-1101	32	the search tool, sorting by date, three prompts, weak-match warnings, reading by heading, a scope as a tree	gone
+mcp/app/tools.py::1176-1187	12	the search tool, sorting by date, three prompts, weak-match warnings, reading by heading, a scope as a tree	gone
+mcp/app/tools.py::1195-1197	3	the search tool, sorting by date, three prompts, weak-match warnings, reading by heading, a scope as a tree	gone
+mcp/app/tools.py::reranked	48	reranking	gone
+mcp/app/tools.py::continued	14	reranking	gone
+mcp/app/tools.py::Library.rerank_with	4	reranking	gone
+mcp/app/tools.py::Library.ranked	29	evaluation of models, cuts and depths, with its measures and default rules	gone
+mcp/app/tools.py::Library.cited	9	evaluation through agents	gone
+mcp/app/tools.py::about	34	persons with ids of their own and names joined by guess	in doubt
+mcp/app/responses.py::notes	10	the search tool, sorting by date, three prompts, weak-match warnings, reading by heading, a scope as a tree	gone
+mcp/app/responses.py::tree	24	the search tool, sorting by date, three prompts, weak-match warnings, reading by heading, a scope as a tree	gone
+mcp/app/responses.py::activity	10	persons with ids of their own and names joined by guess	in doubt
+mcp/app/responses.py::person	20	persons with ids of their own and names joined by guess	in doubt
+mcp/app/responses.py::roles	9	persons with ids of their own and names joined by guess	in doubt
+search/domain/search.py::tree_key	8	the search tool, sorting by date, three prompts, weak-match warnings, reading by heading, a scope as a tree	gone
+search/domain/search.py::tree_order	69	the search tool, sorting by date, three prompts, weak-match warnings, reading by heading, a scope as a tree	gone
+search/domain/search.py::strong	13	the search tool, sorting by date, three prompts, weak-match warnings, reading by heading, a scope as a tree	gone
+search/index.py::chunks	26	other ways to cut a text	gone
+search/index.py::section_chunks	19	other ways to cut a text	gone
+search/index.py::section_paths	34	other ways to cut a text	gone
+search/index.py::around	13	other ways to cut a text	gone
+search/index.py::Chunker	9	other ways to cut a text	gone
+search/index.py::sources_digest	6	an index kept apart from the documents, brought up to date file by file, and a vector cache with its prune	in doubt
+search/index.py::Put	9	an index kept apart from the documents, brought up to date file by file, and a vector cache with its prune	in doubt
+search/index.py::Skipped	8	an index kept apart from the documents, brought up to date file by file, and a vector cache with its prune	in doubt
+search/index.py::Held	13	an index kept apart from the documents, brought up to date file by file, and a vector cache with its prune	in doubt
+search/index.py::Change	17	an index kept apart from the documents, brought up to date file by file, and a vector cache with its prune	in doubt
+search/index.py::IndexCounts	48	an index kept apart from the documents, brought up to date file by file, and a vector cache with its prune	in doubt
+search/index.py::Pruned	44	an index kept apart from the documents, brought up to date file by file, and a vector cache with its prune	in doubt
+search/index.py::Filled	39	an index kept apart from the documents, brought up to date file by file, and a vector cache with its prune	in doubt
+search/builds.py::Writer.describe	20	an index kept apart from the documents, brought up to date file by file, and a vector cache with its prune	in doubt
+search/builds.py::Writer.skip	7	an index kept apart from the documents, brought up to date file by file, and a vector cache with its prune	in doubt
+search/builds.py::Writer.update	64	an index kept apart from the documents, brought up to date file by file, and a vector cache with its prune	in doubt
+search/builds.py::update	27	an index kept apart from the documents, brought up to date file by file, and a vector cache with its prune	in doubt
+search/builds.py::fill	59	an index kept apart from the documents, brought up to date file by file, and a vector cache with its prune	in doubt
+search/builds.py::aside	17	an index kept apart from the documents, brought up to date file by file, and a vector cache with its prune	in doubt
+search/builds.py::101-123	23	an index kept apart from the documents, brought up to date file by file, and a vector cache with its prune	in doubt
+search/reader.py::awaiting	11	an index kept apart from the documents, brought up to date file by file, and a vector cache with its prune	in doubt
+search/reader.py::Reader.held	28	an index kept apart from the documents, brought up to date file by file, and a vector cache with its prune	in doubt
+search/reader.py::Reader.documents	16	an index kept apart from the documents, brought up to date file by file, and a vector cache with its prune	in doubt
+search/reader.py::Reader.keys	10	an index kept apart from the documents, brought up to date file by file, and a vector cache with its prune	in doubt
+search/reader.py::Reader.embedded	14	an index kept apart from the documents, brought up to date file by file, and a vector cache with its prune	in doubt
+search/vectors.py	362	an index kept apart from the documents, brought up to date file by file, and a vector cache with its prune	in doubt
+search/index.py::prefixes_said	5	check, doctor and model check	gone
+search/persons.py::aliases_digest	5	an index kept apart from the documents, brought up to date file by file, and a vector cache with its prune	in doubt
+search/persons.py::JoinOutcome	10	an index kept apart from the documents, brought up to date file by file, and a vector cache with its prune	in doubt
+search/reader.py::Reader.recent	14	the search tool, sorting by date, three prompts, weak-match warnings, reading by heading, a scope as a tree	in doubt
+search/indexing.py::MirrorMissingError	4	an index kept apart from the documents, brought up to date file by file, and a vector cache with its prune	in doubt
+search/indexing.py::ChangedMeanwhileError	4	an index kept apart from the documents, brought up to date file by file, and a vector cache with its prune	in doubt
+search/indexing.py::outcome_of	28	an index kept apart from the documents, brought up to date file by file, and a vector cache with its prune	in doubt
+search/indexing.py::Embedding	9	an index kept apart from the documents, brought up to date file by file, and a vector cache with its prune	in doubt
+search/indexing.py::document_files	14	an index kept apart from the documents, brought up to date file by file, and a vector cache with its prune	in doubt
+search/indexing.py::digested	11	an index kept apart from the documents, brought up to date file by file, and a vector cache with its prune	in doubt
+search/indexing.py::differences	13	an index kept apart from the documents, brought up to date file by file, and a vector cache with its prune	in doubt
+search/indexing.py::read_document	25	an index kept apart from the documents, brought up to date file by file, and a vector cache with its prune	in doubt
+search/indexing.py::build_index	79	an index kept apart from the documents, brought up to date file by file, and a vector cache with its prune	in doubt
+search/indexing.py::change_of	58	an index kept apart from the documents, brought up to date file by file, and a vector cache with its prune	in doubt
+search/indexing.py::updated	55	an index kept apart from the documents, brought up to date file by file, and a vector cache with its prune	in doubt
+search/indexing.py::update_index	59	an index kept apart from the documents, brought up to date file by file, and a vector cache with its prune	in doubt
+search/indexing.py::filled_outcome	12	an index kept apart from the documents, brought up to date file by file, and a vector cache with its prune	in doubt
+search/indexing.py::to_fill	17	an index kept apart from the documents, brought up to date file by file, and a vector cache with its prune	in doubt
+search/indexing.py::fill_and_prune	17	an index kept apart from the documents, brought up to date file by file, and a vector cache with its prune	in doubt
+search/persons.py::person_id	11	persons with ids of their own and names joined by guess	gone
+search/persons.py::by_attendance	16	persons with ids of their own and names joined by guess	gone
+search/persons.py::first_word	5	persons with ids of their own and names joined by guess	gone
+search/persons.py::Activity	9	persons with ids of their own and names joined by guess	in doubt
+search/reader.py::Reader.roles	14	persons with ids of their own and names joined by guess	in doubt
+config/settings.py::telemetry_address	5	telemetry, log files, progress bars	gone
+config/settings.py::Logs	15	telemetry, log files, progress bars	gone
+config/settings.py::Telemetry	16	telemetry, log files, progress bars	gone
+config/settings.py::shared_values	12	telemetry, log files, progress bars	gone
+config/settings.py::local_address	8	reranking	gone
+config/settings.py::Rerank	43	reranking	gone
+config/settings.py::Sources	6	sources and other settings by layers: file, environment, flags	in doubt
+config/settings.py::bare	7	sources and other settings by layers: file, environment, flags	in doubt
+config/settings.py::kind_of	25	sources and other settings by layers: file, environment, flags	in doubt
+config/settings.py::setting_paths	15	sources and other settings by layers: file, environment, flags	in doubt
+config/settings.py::settings_model	35	sources and other settings by layers: file, environment, flags	in doubt
+config/settings.py::values_of	9	sources and other settings by layers: file, environment, flags	in doubt
+config/settings.py::variable	5	sources and other settings by layers: file, environment, flags	in doubt
+config/settings.py::Ignored	8	sources and other settings by layers: file, environment, flags	in doubt
+config/settings.py::Loaded	20	sources and other settings by layers: file, environment, flags	in doubt
+config/settings.py::refuse_not_a_source	17	sources and other settings by layers: file, environment, flags	in doubt
+config/settings.py::flattened	23	sources and other settings by layers: file, environment, flags	in doubt
+config/settings.py::refuse_secrets	8	sources and other settings by layers: file, environment, flags	in doubt
+config/settings.py::environment_values	42	sources and other settings by layers: file, environment, flags	in doubt
+config/settings.py::overlapping	5	sources and other settings by layers: file, environment, flags	in doubt
+config/settings.py::without_secrets	8	sources and other settings by layers: file, environment, flags	in doubt
+config/settings.py::with_secrets	15	sources and other settings by layers: file, environment, flags	in doubt
+config/file.py::decoded	8	sources and other settings by layers: file, environment, flags	in doubt
+config/file.py::named_sources	28	sources and other settings by layers: file, environment, flags	in doubt
+sources/registry.py	105	sources and other settings by layers: file, environment, flags	in doubt
+sources/declaration.py::key_of	12	a period to read, dry runs and samples	gone
+sources/declaration.py::Option	17	a period to read, dry runs and samples	gone
+sources/stages.py::Check	8	check, doctor and model check	gone
+mirror/markdown.py::SourceFile	30	Markdown files on the disk, one for each document	gone
+mirror/markdown.py::Dumper	9	Markdown files on the disk, one for each document	gone
+mirror/markdown.py::flow	6	Markdown files on the disk, one for each document	gone
+mirror/markdown.py::dump	7	Markdown files on the disk, one for each document	gone
+mirror/markdown.py::in_order	7	Markdown files on the disk, one for each document	gone
+mirror/markdown.py::load	79	Markdown files on the disk, one for each document	gone
+sources/atlassian/__init__.py::PeriodError	4	a period to read, dry runs and samples	gone
+sources/atlassian/__init__.py::Period	18	a period to read, dry runs and samples	gone
+sources/atlassian/__init__.py::moment	22	a period to read, dry runs and samples	gone
+sources/atlassian/__init__.py::period_rule	10	a period to read, dry runs and samples	gone
+sources/atlassian/declared.py::since_at	5	a period to read, dry runs and samples	gone
+sources/atlassian/declared.py::until_at	5	a period to read, dry runs and samples	gone
+sources/atlassian/declared.py::period_refused	18	a period to read, dry runs and samples	gone
+sources/atlassian/declared.py::44-60	17	a period to read, dry runs and samples	gone
+sources/atlassian/declared.py::email_without_token	9	sources and other settings by layers: file, environment, flags	in doubt
+sources/atlassian/fetch/apis.py::attachment	14	attached files	gone
+sources/atlassian/fetch/apis.py::attachments_request	8	attached files	gone
+sources/atlassian/fetch/apis.py::issue_attachment	19	attached files	gone
+sources/atlassian/fetch/apis.py::listed_attachments	5	attached files	gone
+sources/atlassian/fetch/apis.py::probe_request	5	whole reads by turns, the period that each scope covers, tombstones and probes	in doubt
+sources/atlassian/fetch/apis.py::whereabouts	5	whole reads by turns, the period that each scope covers, tombstones and probes	in doubt
+sources/atlassian/fetch/apis.py::issue_probe_request	5	whole reads by turns, the period that each scope covers, tombstones and probes	in doubt
+sources/atlassian/fetch/apis.py::issue_whereabouts	8	whole reads by turns, the period that each scope covers, tombstones and probes	in doubt
+sources/atlassian/fetch/apis.py::project_listing_request	12	whole reads by turns, the period that each scope covers, tombstones and probes	in doubt
+sources/atlassian/fetch/__init__.py::Attachment	17	attached files	gone
+sources/atlassian/fetch/__init__.py::skip_reason	10	attached files	gone
+sources/atlassian/fetch/__init__.py::Coverage	49	whole reads by turns, the period that each scope covers, tombstones and probes	in doubt
+sources/atlassian/fetch/__init__.py::FetchWindow	7	whole reads by turns, the period that each scope covers, tombstones and probes	in doubt
+sources/atlassian/fetch/__init__.py::fetch_window	26	whole reads by turns, the period that each scope covers, tombstones and probes	in doubt
+sources/atlassian/fetch/__init__.py::whole_read_due	9	whole reads by turns, the period that each scope covers, tombstones and probes	in doubt
+sources/atlassian/fetch/__init__.py::ProbeAnswer	8	whole reads by turns, the period that each scope covers, tombstones and probes	in doubt
+sources/atlassian/fetch/__init__.py::Tombstone	27	whole reads by turns, the period that each scope covers, tombstones and probes	in doubt
+sources/atlassian/fetch/__init__.py::after_probes	28	whole reads by turns, the period that each scope covers, tombstones and probes	in doubt
+sources/atlassian/fetch/__init__.py::too_many_gone	6	whole reads by turns, the period that each scope covers, tombstones and probes	in doubt
+sources/atlassian/fetch/__init__.py::answer_of	12	whole reads by turns, the period that each scope covers, tombstones and probes	in doubt
+sources/atlassian/fetch/__init__.py::probing_order	13	whole reads by turns, the period that each scope covers, tombstones and probes	in doubt
+sources/atlassian/fetch/__init__.py::ScopeReads	39	whole reads by turns, the period that each scope covers, tombstones and probes	in doubt
+sources/atlassian/fetch/__init__.py::Absence	101	whole reads by turns, the period that each scope covers, tombstones and probes	in doubt
+sources/atlassian/fetch/__init__.py::FetchConfiguration	34	a period to read, dry runs and samples	gone
+sources/atlassian/fetch/__init__.py::configuration_of	21	a period to read, dry runs and samples	gone
+sources/atlassian/fetch/fetching.py::Fetching.track	15	whole reads by turns, the period that each scope covers, tombstones and probes	in doubt
+sources/atlassian/fetch/fetching.py::Fetching.probe_absent	30	whole reads by turns, the period that each scope covers, tombstones and probes	in doubt
+sources/atlassian/fetch/fetching.py::Fetching.probe	33	whole reads by turns, the period that each scope covers, tombstones and probes	in doubt
+sources/atlassian/fetch/fetching.py::Fetching.track_project	22	whole reads by turns, the period that each scope covers, tombstones and probes	in doubt
+sources/atlassian/fetch/fetching.py::Fetching.count_files	19	attached files	gone
+sources/atlassian/fetch/fetching.py::Fetching.complete	23	attached files	gone
+sources/atlassian/fetch/fetching.py::Fetching.files	35	attached files	gone
+sources/atlassian/fetch/fetching.py::Fetching.keep	27	attached files	gone
+sources/atlassian/fetch/fetching.py::plan_fetch	28	a period to read, dry runs and samples	gone
+sources/atlassian/fetch/fetching.py::preflight	20	a period to read, dry runs and samples	gone
+sources/atlassian/fetch/raw_store.py::RawStore.put_pending	4	whole reads by turns, the period that each scope covers, tombstones and probes	in doubt
+sources/atlassian/fetch/raw_store.py::RawStore.pending	7	whole reads by turns, the period that each scope covers, tombstones and probes	in doubt
+sources/atlassian/fetch/raw_store.py::RawStore.was_listed	4	whole reads by turns, the period that each scope covers, tombstones and probes	in doubt
+sources/atlassian/fetch/raw_store.py::RawStore.listed_ids	12	whole reads by turns, the period that each scope covers, tombstones and probes	in doubt
+sources/atlassian/fetch/raw_store.py::RawStore.holders	6	whole reads by turns, the period that each scope covers, tombstones and probes	in doubt
+sources/atlassian/fetch/raw_store.py::RawStore.put_project	8	whole reads by turns, the period that each scope covers, tombstones and probes	in doubt
+sources/atlassian/fetch/raw_store.py::RawStore.put_searched	7	whole reads by turns, the period that each scope covers, tombstones and probes	in doubt
+sources/atlassian/fetch/raw_store.py::RawStore.searched	7	whole reads by turns, the period that each scope covers, tombstones and probes	in doubt
+sources/atlassian/fetch/raw_store.py::RawStore.coverage	29	whole reads by turns, the period that each scope covers, tombstones and probes	in doubt
+sources/atlassian/fetch/raw_store.py::RawStore.put_coverage	35	whole reads by turns, the period that each scope covers, tombstones and probes	in doubt
+sources/atlassian/fetch/raw_store.py::RawStore.tombstones	39	whole reads by turns, the period that each scope covers, tombstones and probes	in doubt
+sources/atlassian/fetch/raw_store.py::RawStore.put_tombstones	18	whole reads by turns, the period that each scope covers, tombstones and probes	in doubt
+sources/atlassian/fetch/raw_store.py::RawStore._put_ids	7	whole reads by turns, the period that each scope covers, tombstones and probes	in doubt
+sources/atlassian/fetch/raw_store.py::RawStore._ids	13	whole reads by turns, the period that each scope covers, tombstones and probes	in doubt
+sources/atlassian/fetch/raw_store.py::RawStore.stored_ids	5	whole reads by turns, the period that each scope covers, tombstones and probes	in doubt
+sources/atlassian/fetch/raw_store.py::_record_json	11	whole reads by turns, the period that each scope covers, tombstones and probes	in doubt
+sources/atlassian/fetch/raw_store.py::RawStore.add_blobs	6	attached files	gone
+sources/atlassian/fetch/raw_store.py::RawStore._check_blobs	7	attached files	gone
+sources/atlassian/fetch/raw_store.py::RawStore._merge_blobs	6	attached files	gone
+sources/atlassian/fetch/raw_store.py::RawStore.blob	7	attached files	gone
+sources/atlassian/fetch/raw_store.py::RawStore.put_blob	9	attached files	gone
+sources/atlassian/fetch/site.py::SiteClient.file	12	attached files	gone
+sources/atlassian/fetch/site.py::verified_by_public_cas	21	check, doctor and model check	gone
+sources/atlassian/fetch/site.py::public_trust	13	check, doctor and model check	gone
+sources/atlassian/fetch/site.py::access	33	check, doctor and model check	gone
+sources/atlassian/fetch/site.py::checks	19	check, doctor and model check	gone
+sources/atlassian/fetch/site.py::kept_why	36	carrying over from earlier versions	gone
+sources/atlassian/fetch/site.py::adopt_former_session	33	carrying over from earlier versions	gone
+sources/atlassian/prepare/__init__.py::attached	9	attached files	gone
+sources/atlassian/prepare/__init__.py::unlinked	14	attached files	gone
+sources/atlassian/prepare/__init__.py::link_targets	21	attached files	gone
+sources/atlassian/prepare/__init__.py::owned	8	Markdown files on the disk, one for each document	gone
+sources/atlassian/prepare/layout.py::asset_path	8	attached files	gone
+sources/atlassian/prepare/layout.py::confluence_path	11	Markdown files on the disk, one for each document	gone
+sources/atlassian/prepare/layout.py::issue_path	5	Markdown files on the disk, one for each document	gone
+sources/atlassian/prepare/layout.py::tree_path	5	Markdown files on the disk, one for each document	gone
+sources/atlassian/prepare/layout.py::Catalogue.tree	39	Markdown files on the disk, one for each document	gone
+sources/atlassian/prepare/layout.py::place	54	Markdown files on the disk, one for each document	gone
+sources/worklog/fetch/app/fetching.py::carried_over	32	carrying over from earlier versions	gone
+sources/worklog/fetch/domain/copies.py::Carried	8	carrying over from earlier versions	gone
+sources/worklog/fetch/domain/org.py::pandoc_input	20	conversion by pandoc, with its cache	in doubt
+sources/worklog/fetch/domain/worklog.py::linked_back	18	links from a transcript back to its meeting	gone
+sources/worklog/fetch/domain/worklog.py::worklog_globs	5	Markdown files on the disk, one for each document	gone
+sources/worklog/settings.py::WorklogTable	21	sources and other settings by layers: file, environment, flags	in doubt
+sources/atlassian/settings.py::ConfluenceTable	13	sources and other settings by layers: file, environment, flags	in doubt
+sources/atlassian/settings.py::JiraTable	13	sources and other settings by layers: file, environment, flags	in doubt
+sources/chat/settings.py::ChatTable	14	sources and other settings by layers: file, environment, flags	in doubt
+sources/worklog/prepare/adapters/__init__.py	1	Markdown files on the disk, one for each document	gone
+sources/worklog/prepare/adapters/owned.py	16	Markdown files on the disk, one for each document	gone
+sources/worklog/prepare/domain/layout.py	53	Markdown files on the disk, one for each document	gone
+sources/worklog/prepare/app/prepare.py::WorklogPlanned	14	a period to read, dry runs and samples	gone
+sources/worklog/prepare/app/prepare.py::plan_worklog	14	a period to read, dry runs and samples	gone
+every statement elsewhere that logs, traces, measures or shows progress	326	telemetry, log files, progress bars	gone
+imports and constants of the modules above, in proportion to what went of each	668	what these features share with others in a module	gone
+imports and constants of the modules above, in proportion to what went of each	498	what these features share with others in a module	in doubt

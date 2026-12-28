@@ -32,6 +32,7 @@ book:
     - part: "Do one thing"
       chapters:
         - docs/how-to/install-four-loops.md
+        - docs/how-to/take-only-a-part.md
         - docs/how-to/take-the-words-alone.md
         - docs/how-to/find-a-projects-concepts.md
         - docs/how-to/turn-a-glossary-into-entries.md
@@ -68,6 +69,7 @@ book:
     - part: "Understand why"
       chapters:
         - docs/why/one-idea-one-name.md
+        - docs/why/written-again-from-seven-ideas.md
         - docs/why/what-it-brings.md
         - docs/why/measured-on-a-public-project.md
         - docs/why/how-the-parts-work-together.md
