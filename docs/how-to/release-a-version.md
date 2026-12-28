@@ -1,8 +1,8 @@
 # Release a version
 
-This guide is for whoever keeps four-loops. It publishes a version on GitHub, where [the install
-guide](install-four-loops.md) has everybody fetch the program. You raise the version and push `main`. One workflow, **CI/CD**, in
-`.github/workflows/ci-cd.yml`, does the rest, and only while the repository is public.
+This guide is for whoever keeps four-loops. It publishes a version on GitHub and on crates.io, from where [the install
+guide](install-four-loops.md) has everybody take the program. You raise the version and push `main`. One workflow, **CI/CD**, in
+`.github/workflows/ci-cd.yml`, makes the release on GitHub, and only while the repository is public. Then you publish the crate.
 
 ## Raise the version
 
@@ -25,6 +25,40 @@ same name on the commit that you pushed. Its notes link to the changes since the
 A version is released once. As long as `main` holds one that has its tag, a push releases nothing. A version that has none yet, since a
 check failed for instance, is released by the next push that passes, whatever that push changes.
 
+## Publish the crate
+
+Do it once the release is on GitHub, since `cargo binstall` takes the program from there.
+
+1. Take a clean clone of the public repository, at the release, since the crate keeps the hash of the commit that it was made from.
+   The shell brings Rust, and the build also needs the C compiler of your machine:
+
+   ```console
+   $ git clone --branch 0.3.0 https://github.com/piotr-yuxuan/four-loops four-loops-0.3.0
+   $ cd four-loops-0.3.0
+   $ nix develop
+   ```
+
+2. Log in, the first time, with a token from [your account on crates.io](https://crates.io/settings/tokens):
+
+   ```console
+   $ cargo login
+   ```
+
+3. Read the list of what the crate holds. It has the sources and what they embed, as `include` says in `Cargo.toml`, and no page of `docs/`:
+
+   ```console
+   $ cargo package --list
+   ```
+
+4. Publish it. Cargo first builds the program from the crate alone:
+
+   ```console
+   $ cargo publish --locked
+   ```
+
+**A version on crates.io stays there for good.** `cargo yank --version 0.3.0 four-loops` keeps new projects from taking one that is
+wrong, and deletes nothing.
+
 ## Publish the first version
 
 GitHub starts no run when a private repository becomes public. So the first release waits for the next push to `main`, or for a run that
@@ -40,14 +74,15 @@ you start by hand:
    $ gh workflow run ci-cd.yml --ref main
    ```
 
-5. Once the release is there, follow the install guide on a machine with Linux and on one with macOS.
+5. Once the release is there, [publish the crate](#publish-the-crate).
+6. Follow the install guide, with cargo and without, on a machine with Linux and on one with macOS.
 
 ## Know what a push starts
 
 | Job | What it does | When |
 |---|---|---|
 | `check` | `make check` in `nix develop`, on Linux and on macOS | at each push to any branch, and for a pull request from a fork |
-| `build` | the program for Linux and for macOS; each one then follows the install guide, and checks the claims of a new project | likewise |
+| `build` | the program for Linux and for macOS, and the crate, from which cargo builds the program again; each program then follows the install guide, and checks the claims of a new project | likewise |
 | `book` | the documentation as a book, by `make book`, which refuses a broken link and a page that the book does not list | likewise |
 | `release` | the release, with both archives, where the version has no tag | on `main` of the public repository, once `check` and `build` have passed |
 | `pages` | the book on GitHub Pages | on `main` of the public repository, once `check` and `book` have passed |
@@ -68,6 +103,4 @@ you start by hand:
 | `book` failed | Mend the link or the list that it names, and push again. The release does not wait for it, and the former book stays in place. |
 | `pages` failed, and Pages is not turned on | Turn it on, then start a new run, both as [for the first version](#publish-the-first-version). |
 | `release` says that the version has its tag already | Raise the version. A tag keeps its version even after its release is deleted. |
-| The program that was released is wrong | Mend it, and release a higher version. Leave the wrong one there, marked as a pre-release, so that `latest` leads elsewhere. |
-
-four-loops is not on [crates.io](https://crates.io): `publish = false` in `Cargo.toml` keeps it from being sent there by mistake.
+| The program that was released is wrong | Mend it, and release a higher version. Leave the wrong one there, marked as a pre-release, so that `latest` leads elsewhere, and yank its crate. |

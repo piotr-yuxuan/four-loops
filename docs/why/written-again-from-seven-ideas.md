@@ -36,7 +36,7 @@ flowchart LR
 1. **What is it for?** The owner answered in two lines. One was to give their agents "good context and understanding of my work". The other was a question of their own: "who told me about x three months ago?"
 2. **Which few ideas serve that?** Seven, where there had been twelve: Copy, Search, Answer, Person, Sign-in, Consent and Evaluation. *Stage*, *store* and *connector* went. They say how a program works, and not what it does for somebody.
 3. **What does each one promise?** Small cases settled it, each with two endings. A page is taken off the site: does it vanish from my copy, or stay, and be said to be gone? The owner took the second.
-4. **Do the promises hold together?** Strangers read each text, and a solver tried to break its sentences, before a line was written.
+4. **Do the promises hold together?** Agents that knew nothing of the project read each text, and a solver tried to break its sentences, before a line was written.
 
 Then the old source was put away, and one agent wrote the program from the seven texts. It answered its first question twelve minutes later, and within the hour it had every feature that was to be kept. Reviews and mending took three hours more that day, and the evenings of
 that day and the next.
@@ -67,7 +67,7 @@ This gain has a cause of its own. A trial had shown on 2 December that an answer
 
 A test checks what its author understood. Where the understanding is wrong, the test is wrong with it, and it passes.
 
-- **Readers who had the seven texts, and none of the code, found three faults of the new program.** For one of them, a test held the wrong answer to be right: the search was said to have got worse, when a document that it used to find had merely been forgotten.
+- **Fresh agents that saw the seven texts, and none of the code, asked questions that led to three faults of the new program.** For one of them, a test held the wrong answer to be right: the search was said to have got worse, when a document that it used to find had merely been forgotten.
 - **An agent that held the code against the texts found nine places where the two had parted.** Each was mended in the code.
 - **Claims about what several ideas promise together led to three more in it**, while 501 tests passed. Asked what lay below one document, the program said "Nothing was found", though it had never read another project that might have held it.
 

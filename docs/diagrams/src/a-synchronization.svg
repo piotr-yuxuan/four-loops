@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 356" width="880" height="356" role="img" aria-labelledby="a-synchronization-title a-synchronization-desc">
+<title id="a-synchronization-title">Three concepts, and the rule that ties them</title>
+<desc id="a-synchronization-desc">Commenting, Posting and Notifying, of which none names another. A rule outside them ties the three: when Commenting says that somebody commented, and Posting says who wrote the post, Notifying tells that author.</desc>
+<!-- style -->
+<rect class="mask" width="880" height="356" rx="14"/>
+<path class="line" d="M160 208V164Q160 156 168 156H262Q270 156 270 148V114"/>
+<path class="line" d="M440 208V114"/>
+<path class="line-hot" d="M610 108V148Q610 156 618 156H712Q720 156 720 164V202"/>
+<rect x="190" y="32" width="500" height="76" rx="8" class="bar"/>
+<text x="440" y="67" class="name middle on-bar">When somebody comments, tell the post's author</text>
+<text x="440" y="89" class="sub middle on-bar">a synchronization, outside the three</text>
+<text x="215" y="146" class="label middle">when</text>
+<text x="454" y="150" class="label">where</text>
+<text x="665" y="146" class="label middle hot">then</text>
+<rect x="32" y="208" width="256" height="88" rx="8" class="box"/>
+<text x="160" y="248" class="name middle">Commenting</text>
+<text x="160" y="270" class="sub middle">somebody comments on an item</text>
+<rect x="312" y="208" width="256" height="88" rx="8" class="box"/>
+<text x="440" y="248" class="name middle">Posting</text>
+<text x="440" y="270" class="sub middle">who wrote which post</text>
+<rect x="592" y="208" width="256" height="88" rx="8" class="box"/>
+<text x="720" y="248" class="name middle">Notifying</text>
+<text x="720" y="270" class="sub middle">a message reaches somebody</text>
+<text x="440" y="330" class="label middle">none of the three names another</text>
+</svg>

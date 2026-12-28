@@ -9,8 +9,8 @@ most five questions wait for you. You need it on an occasion:
 - you read the code or its messages, and no longer recognise the ideas of your entries.
 
 Do not make a habit of it: as a routine, such a reading finds little but helpers and repeated lines. To know who holds
-one word, `four-loops ask <word>` answers at once. The project needs entries, since the code is compared with them. If it has
-none, [find its concepts](find-a-projects-concepts.md) first.
+one word, `four-loops ask <word>` answers at once. The code has to be in Rust or Python, whose names alone
+four-loops reads, and the project needs entries, since the code is compared with them. If it has none, [find its concepts](find-a-projects-concepts.md) first.
 
 The example is `photos`, a program that keeps pictures in albums. It has just learnt to keep films too. An agent wrote `Photo` where
 the project already said *picture*: no word is wrong and no wall is crossed, yet one idea now has two names.

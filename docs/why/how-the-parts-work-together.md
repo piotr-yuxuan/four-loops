@@ -30,7 +30,7 @@ the tool helps.
   anybody.
 - **Neither calls the other.** Were *Claim* to write questions, nobody could understand or change the one without the other.
 - **What joins them is written between them**: *when a claim breaks, a question is asked, with the case that broke it.* four-loops calls this a
-  **synchronization**, after Daniel Jackson. Each is one file of `src/syncs/`, the only folder that may import every concept.
+  **synchronization**, after [Daniel Jackson](concept-design.md). Each is one file of `src/syncs/`, the only folder that may import every concept.
 
 These are the synchronizations of today:
 

@@ -12,7 +12,7 @@
 
 A test checks what its author understood. What each concept *means*, written down apart from the code, gives readers and a solver something else to judge by:
 
-- **Readers who see the entries alone.** In kb-mcp, readers who had the seven entries and none of the code found three faults of the new program. For one, a test held the wrong answer to be right.
+- **Readers who see the entries alone.** In kb-mcp, fresh agents that saw the seven entries and none of the code asked questions that led to three faults of the new program. For one, a test held the wrong answer to be right.
 - **An agent that holds the code against the entries.** In kb-mcp it found nine places where the two had parted, all mended in the code.
 - **Claims about what several concepts promise together.** In the new kb-mcp they led to three faults while 501 tests passed. Writing them down found more than running them did.
 - **A solver on the entries themselves.** In four-loops, it broke four sentences of eight entries.

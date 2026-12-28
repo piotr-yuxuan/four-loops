@@ -23,7 +23,7 @@ book:
     tools: []
   chapters:
     - file: index.md
-      text: "Getting started"
+      text: "Begin here"
     - part: "Learn"
       chapters:
         - docs/tutorials/your-first-word.md
@@ -68,7 +68,9 @@ book:
         - docs/reference/environment.md
     - part: "Understand why"
       chapters:
+        - docs/why/four-loops.md
         - docs/why/one-idea-one-name.md
+        - docs/why/concept-design.md
         - docs/why/written-again-from-seven-ideas.md
         - docs/why/what-it-brings.md
         - docs/why/measured-on-a-public-project.md

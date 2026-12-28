@@ -118,7 +118,7 @@ Deciding how a piece of work ended.
 - **The word to avoid** is the one that the agent was about to use.
 - **The last line** says where the deciding is done.
 
-four-loops calls such an idea a **concept**, after Daniel Jackson: a purpose, served by something that the program keeps in mind and by some
+four-loops calls such an idea a **concept**, after [Daniel Jackson](concept-design.md): a purpose, served by something that the program keeps in mind and by some
 actions. *Run* is one, since the program does something for you with it. `Outcome` is not: it is a part of what a run keeps.
 
 ## The same edit, with the entry
