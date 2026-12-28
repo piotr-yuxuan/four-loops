@@ -1,11 +1,11 @@
 """Gets the requests of the trial, before anything is counted: from closed authors, who have the bare copy and nothing on concepts.
 
-    python3 trials/public/prepare.py propose FOLDER      five authors write eight requests each
-    python3 trials/public/prepare.py sort FOLDER         two readers say which ideas the page or an entry names, and which are the same
-    python3 trials/public/prepare.py choose FOLDER       which proposals are taken, in an order drawn once, printed
-    python3 trials/public/prepare.py build FOLDER        for each of them, the hidden cases and a reference answer
-    python3 trials/public/prepare.py check FOLDER        an agent holds each case against the words of its request
-    python3 trials/public/prepare.py keep FOLDER         writes what is whole to `requests/`
+    python3 evals/prepare.py propose FOLDER      five authors write eight requests each
+    python3 evals/prepare.py sort FOLDER         two readers say which ideas the page or an entry names, and which are the same
+    python3 evals/prepare.py choose FOLDER       which proposals are taken, in an order drawn once, printed
+    python3 evals/prepare.py build FOLDER        for each of them, the hidden cases and a reference answer
+    python3 evals/prepare.py check FOLDER        an agent holds each case against the words of its request
+    python3 evals/prepare.py keep FOLDER         writes what is whole to `requests/`
 
 Run it as `copies.py`. Each session is played once: the same command goes on after a stop.
 """
@@ -19,7 +19,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import ground
-from ground import REQUESTS, WORDS, bench
+from ground import REQUESTS, WORDS
 
 AT_ONCE = 8
 SEED = "097"
@@ -93,9 +93,9 @@ def built(folder, each):
     said, work = ground.told_in_json(ground.last_words(place)), place / "work"
     if not said or not said.get("done") or not all((work / name).exists() for name in ("cases.json", "request.txt")):
         return None
-    base = bench.git(folder / "copies" / "nothing", "rev-parse", "HEAD").decode().strip()
+    base = ground.git(folder / "copies" / "nothing", "rev-parse", "HEAD").decode().strip()
     return {"request": (work / "request.txt").read_text().strip(), "cases": json.loads((work / "cases.json").read_text()), "stood": said.get("stood", ""),
-            "answer": bench.git(work, "diff", "--binary", "--no-ext-diff", "--no-textconv", base, "HEAD").decode()}
+            "answer": ground.git(work, "diff", "--binary", "--no-ext-diff", "--no-textconv", base, "HEAD").decode()}
 
 
 def check(folder):

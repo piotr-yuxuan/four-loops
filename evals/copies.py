@@ -1,7 +1,7 @@
 """Makes the three copies of static-sql-lineage that the trial compares, and says whether they differ by what they should alone.
 
-    python3 trials/public/copies.py make FOLDER CLONE TOOL     from a clone of static-sql-lineage, with the binary of four-loops TOOL
-    python3 trials/public/copies.py try FOLDER
+    python3 evals/copies.py make FOLDER CLONE TOOL     from a clone of static-sql-lineage, with the binary of four-loops TOOL
+    python3 evals/copies.py try FOLDER
 
 Run it in `nix develop` of static-sql-lineage, which gives cargo, with FOUR_LOOPS_ALLOY_JAR and JAVA_HOME set as for four-loops itself, and
 FOUR_LOOPS_ALLOY_NATIVE where there is one. The crates are fetched once, into FOLDER/crates: the closed sessions have no network. FOLDER needs a
@@ -18,7 +18,7 @@ import sys
 from pathlib import Path
 
 import ground
-from ground import COMMIT, HERE, WAYS, bench
+from ground import COMMIT, HERE, WAYS
 
 # What tells an agent of concepts in the project as it is, or serves its owner alone. The layout and the code stay.
 LEFT_OUT = [f":!{path}" for path in (HERE / "left-out.txt").read_text().split()]
@@ -55,7 +55,7 @@ def fetch(folder, clone):
     half = folder / "half-fetched"
     shutil.rmtree(half, ignore_errors=True)
     half.mkdir()
-    bench.unpack(clone, COMMIT, half)
+    ground.unpack(clone, COMMIT, half)
     subprocess.run(["cargo", "vendor", "--locked", "--versioned-dirs", folder / "crates" / "vendor"], cwd=half, check=True, capture_output=True)
     revision = re.search(r'polyglot", rev = "(\w+)"', (half / "Cargo.toml").read_text())[1]
     (folder / "crates" / "config.toml").write_text("\n".join([
@@ -66,12 +66,12 @@ def fetch(folder, clone):
 
 def bare(folder, clone, made):
     """The copy *nothing*, built and tested."""
-    half = bench.new_copy(folder)
-    bench.unpack(clone, COMMIT, half, LEFT_OUT)
-    bench.git(half, "apply", HERE / "bare.patch")
+    half = ground.new_copy(folder)
+    ground.unpack(clone, COMMIT, half, LEFT_OUT)
+    ground.git(half, "apply", HERE / "bare.patch")
     (half / "AGENTS.md").write_text(INSTRUCTIONS)
     (half / "CLAUDE.md").write_text("@AGENTS.md\n")
-    bench.commit(half)
+    ground.commit(half)
     for command in (("test", "--locked"), ("clippy", "--locked", "--all-targets")):  # the second for whoever asks clippy, so that no session builds the engine
         good, said = ground.behind(folder, half, "cargo", *command)
         if not good:
@@ -88,7 +88,7 @@ def make(folder, clone, tool):
     alloy = {name: str(Path(os.environ[name]).resolve()) for name in ("FOUR_LOOPS_ALLOY_JAR", "JAVA_HOME", "FOUR_LOOPS_ALLOY_NATIVE") if name in os.environ}
     if natives := alloy.pop("FOUR_LOOPS_ALLOY_NATIVE", None):  # which may lie in the home, that a session does not see
         shutil.copytree(natives, folder / "tool" / "natives", dirs_exist_ok=True)
-        alloy["FOUR_LOOPS_ALLOY_NATIVE"] = str(bench.TOOLS / "natives")
+        alloy["FOUR_LOOPS_ALLOY_NATIVE"] = str(ground.TOOL / "natives")
     (folder / "tool" / "alloy.json").write_text(json.dumps(alloy | {"FOUR_LOOPS_CACHE": str(ground.CACHE)}))
     if not (folder / "crates" / "config.toml").exists():
         fetch(folder, clone)
@@ -98,7 +98,7 @@ def make(folder, clone, tool):
     for way in ("whole", "words"):
         shutil.rmtree(copies[way], ignore_errors=True)
         ground.copied(copies["nothing"], copies[way])
-    given = bench.git(clone, "archive", COMMIT, "--", *OF_THE_TOOL)
+    given = ground.git(clone, "archive", COMMIT, "--", *OF_THE_TOOL)
     subprocess.run(["tar", "-x", "-C", copies["whole"]], input=given, check=True)
     for command in ("page", "check"):
         good, said = ground.behind(folder, copies["whole"], "four-loops", command, way="whole")
@@ -109,16 +109,16 @@ def make(folder, clone, tool):
 
     (copies["words"] / "AGENTS.md").write_text(f"{INSTRUCTIONS}\n{words_alone(page_of(copies['whole']))}")
     for way in ("whole", "words"):
-        bench.git(copies[way], "add", "-A")
-        bench.git(copies[way], "-c", "commit.gpgsign=false", "commit", "-q", "--amend", "--no-edit")
-        bench.git(copies[way], "reflog", "expire", "--expire=now", "--all")  # which would tell that something was added
-        bench.git(copies[way], "gc", "-q", "--prune=now")
+        ground.git(copies[way], "add", "-A")
+        ground.git(copies[way], "-c", "commit.gpgsign=false", "commit", "-q", "--amend", "--no-edit")
+        ground.git(copies[way], "reflog", "expire", "--expire=now", "--all")  # which would tell that something was added
+        ground.git(copies[way], "gc", "-q", "--prune=now")
 
 
 def wrong_with(folder):
     """What is wrong with the copies, if anything."""
     copies = {way: folder / "copies" / way for way in WAYS}
-    files = {way: bench.files_of(copy) for way, copy in copies.items()}
+    files = {way: ground.files_of(copy) for way, copy in copies.items()}
     tool = re.compile(r"\.claude/.+|\.four-loops/.+|four-loops\.toml|src/\w+/(CONCEPT\.(md|als)|CLAUDE\.md)")
     for way in ("words", "whole"):
         differ = {path for path, _ in files["nothing"].items() ^ files[way].items()} - {"AGENTS.md"}
@@ -133,7 +133,7 @@ def wrong_with(folder):
     if "four-loops" in (copies["words"] / "AGENTS.md").read_text():
         yield "the words name the tool"
     for way, copy in copies.items():
-        if bench.git(copy, "rev-list", "--count", "HEAD").strip() != b"1" or bench.git(copy, "status", "--porcelain"):
+        if ground.git(copy, "rev-list", "--count", "HEAD").strip() != b"1" or ground.git(copy, "status", "--porcelain"):
             yield f"{way} does not lie as its one commit"
 
 

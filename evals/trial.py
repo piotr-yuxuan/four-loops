@@ -1,12 +1,12 @@
 """The trial: the same requests in three ways, blind readers of what they left, and the rule. RULE.md, beside this file, says what is decided by it, and how.
 
-    python3 trials/public/trial.py dry FOLDER REQUEST       a request in its three ways, its answer played by a stand-in for nothing
-    python3 trials/public/trial.py pilot FOLDER REQUEST     a request in its three ways, which counts for its cost alone
-    python3 trials/public/trial.py run FOLDER UNTIL         all that the order asks for, until it is done, something stops it, or the clock says
+    python3 evals/trial.py dry FOLDER REQUEST       a request in its three ways, its answer played by a stand-in for nothing
+    python3 evals/trial.py pilot FOLDER REQUEST     a request in its three ways, which counts for its cost alone
+    python3 evals/trial.py run FOLDER UNTIL         all that the order asks for, until it is done, something stops it, or the clock says
                                                            UNTIL, such as 06:30
-    python3 trials/public/trial.py read FOLDER              two blind readers for each change, a third where they differ
-    python3 trials/public/trial.py results FOLDER           writes `results.tsv`, a line for each session, and `readings.tsv`, one for each reading
-    python3 trials/public/trial.py count [TSV]              every number that is told, from that file alone
+    python3 evals/trial.py read FOLDER              two blind readers for each change, a third where they differ
+    python3 evals/trial.py results FOLDER           writes `results.tsv`, a line for each session, and `readings.tsv`, one for each reading
+    python3 evals/trial.py count [TSV]              every number that is told, from that file alone
 
 Run it as `copies.py`. No request is begun once FOLDER/stop is there, once the money could run out, or once the week's allowance is used up to what is
 said here. The same command goes on from there.
@@ -26,7 +26,7 @@ from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from pathlib import Path
 
 import ground
-from ground import HERE, REQUESTS, WAYS, WORDS, bench, session
+from ground import HERE, REQUESTS, WAYS, WORDS, session
 
 COMPARED = (("whole", "nothing"), ("words", "nothing"), ("whole", "words"))
 ROUNDS = (1, 2, 3)
@@ -55,7 +55,7 @@ def order():
 
 
 def places(folder):
-    return bench.places(folder, [key for group in order() for key in group])
+    return ground.places(folder, [key for group in order() for key in group])
 
 
 def play(folder, name, way, place, plan=None):
@@ -88,7 +88,7 @@ def halted(folder, until, playing):
 def run(folder, until):
     at, playing, why = places(folder), {}, None
     waiting = [due for group in order() if (due := [key for key in group if not (at[key] / "tests.txt").exists()])]
-    with bench.alone(folder), ThreadPoolExecutor(AT_ONCE) as pool:
+    with ground.alone(folder), ThreadPoolExecutor(AT_ONCE) as pool:
         while True:
             while waiting and len(playing) + len(waiting[0]) <= AT_ONCE and not (why := why or halted(folder, until, [at[key] for key in playing.values()])):
                 playing |= {pool.submit(play, folder, key[0], key[1], at[key]): key for key in waiting.pop(0)}
@@ -175,7 +175,7 @@ def row_of(folder, key, place, about):
     journal = place / "work" / ".git" / "four-loops" / "journal.jsonl"
     fulfilled = passed(place, "cases.txt")
     word, readers = word_of(folder, place, OWN[about["kind"]]) if fulfilled and about["kind"] != "plain" else ("", 0)
-    took = bench.measured(place, folder / "copies" / key[1], DOLLARS)
+    took = ground.measured(place, folder / "copies" / key[1], DOLLARS)
     return dict(zip(FIELDS, (
         key[0], about["kind"], about["named"], key[2], key[1], session.read(place / "said.jsonl")["how"], "yes" if fulfilled else "no", word or "", readers,
         took["turns"], took["minutes"], took["dollars"], sum(each[kind] for each in used for kind in ("inputTokens", "cacheReadInputTokens", "cacheCreationInputTokens")),

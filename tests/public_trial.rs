@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: EUPL-1.2
 //! The rule and the runner of hidden cases of the trial on a public project, tried without paying. What they are to do is in
-//! `trials/public/RULE.md`.
+//! `evals/RULE.md`.
 
 mod common;
 
@@ -11,7 +11,7 @@ use common::Project;
 
 /// What a program in Python prints that has imported `trial.py`.
 fn printed(project: &Project, program: &str) -> Vec<String> {
-    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("trials/public");
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("evals");
     let start = format!("import json, sys\nsys.path.insert(0, '{}')\nimport ground, trial\n", folder.display());
     project.write("given.py", &format!("{start}{program}"));
     project.shell("python3 -B given.py").lines(0)
@@ -62,7 +62,7 @@ fn a_case_fails_by_each_thing_that_it_expects() {
     );
     let runs = |cases: &str| {
         project.write("cases.json", cases);
-        let runner = Path::new(env!("CARGO_MANIFEST_DIR")).join("trials/public/cases.py");
+        let runner = Path::new(env!("CARGO_MANIFEST_DIR")).join("evals/cases.py");
         project
             .shell(&format!(
                 "chmod +x said.sh; python3 -B '{}' cases.json said.sh > said.txt; echo $?; grep -oE '^(right|WRONG)' said.txt || true",
