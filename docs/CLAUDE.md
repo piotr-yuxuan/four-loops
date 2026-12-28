@@ -40,7 +40,8 @@ The pages are in English first. `README.<language>.md` and `docs/<language>/`, w
   has changed, `make book` names the translation, and the book tells its reader. Catch them up before a release: note what `git hash-object
   <English page>` prints, translate what the command that `make book` prints shows, then write what you noted in the last line.
 - Nor need a new page: in the book, the English one stands for a translation that is not there yet, and `make book` names it. A translated
-  page then links to the English one, `../../how-to/<page>.md`. A page that is moved or removed is so in each language at once.
+  page then links to the English one, `../../how-to/<page>.md`, and to none of its sections. A page that is moved or removed is so in each
+  language at once.
 - Read `vocabulary.csv` first. It gives one translation for each term, with what it means and where a translator stumbles; add there a term
   that you had to settle. Never vary a term for elegance.
 - `<language>/lexicon.md`, a page that English does without, tells the reader what the terms of four-loops mean. The first time that one of

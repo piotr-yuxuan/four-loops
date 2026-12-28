@@ -64,7 +64,8 @@ for language in en "${translations[@]}"; do
     fi
     if [ ! -e "$page" ]; then
       echo "$page: not translated yet, $english stands in its place" >&2
-      laid_out "$english" en > "$copy"
+      # The sections that it names have other names in the pages around it.
+      laid_out "$english" en | sed 's/\(]([^)#:]*\.md\)#[^)]*)/\1)/g' > "$copy"
       continue
     fi
     laid_out "$page" "$language" > "$copy"
