@@ -217,7 +217,7 @@ pub fn remarks(items: &[Item], edited: Edited, added: &[Name]) -> Vec<Remark> {
     };
     let mut told: Vec<Vec<String>> = Vec::new();
     let mut remarks = Vec::new();
-    for name in added.iter().filter(|name| name.kind != Kind::Function) {
+    for name in added.iter().filter(|name| name.kind.is_type() || matches!(name.kind, Kind::File | Kind::Module)) {
         let phrase = words(&name.name);
         if !told.iter().any(|earlier| same(earlier, &phrase)) {
             let meanings = items.iter().filter_map(|item| meant(item, &phrase)).filter(speaks);

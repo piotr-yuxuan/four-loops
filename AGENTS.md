@@ -199,6 +199,8 @@ src/syncs/           the synchronizations, one file per reaction: `check.rs`, al
 src/shared/          values without meaning: days, digests, paths, lines typed, sentences, files read,
                      found and written, the words of names, the syntax trees of sources and the names
                      at their top level, where git keeps a repository
+src/shared/source/rust.rs
+                     the names of a source in Rust; `python.rs`, of one in Python
 template/            what `four-loops init` gives a project, embedded in the binary by `build.rs` and
                      `src/syncs/template.rs`: `common/` to each; `new/`, and `rust/` or `python/`, to
                      one without sources. A name ends in `.tmpl`, and `dot-` begins one that begins
