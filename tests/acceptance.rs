@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! What the owner accepts, at a terminal of the tests' own: `four-loops accept` and `decline`, and what
 //! `check` says of what awaits them. Expectations come from `docs/reference/acceptance.md` and, for the last
 //! line of a check, from `docs/reference/commands.md`.

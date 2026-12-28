@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 import edu.mit.csail.sdg.alloy4.A4Reporter;
 import edu.mit.csail.sdg.alloy4.Err;
 import edu.mit.csail.sdg.alloy4.ErrorFatal;
@@ -48,6 +49,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.stream.Collectors;
 
 /**
  * The Alloy side of four-loops: it parses a file of claims, describes it, and runs commands on it, for the Rust
@@ -55,7 +57,8 @@ import java.util.TreeSet;
  * one line, a JSON object.
  *
  * <pre>
- * load     TEXT                   parse claims, a newline written \n, in place of the former, and describe them
+ * load     TEXT (NAME TEXT)...    parse claims, a newline written \n, in place of the former, and describe them; they may
+ *                                 open each text that follows by its name
  * probes   EXPRESSION...          expressions to evaluate in every instance that `run` and `holds` find
  * run      SCOPE EXPRESSION       whether an instance of the facts satisfies the expression
  * change   SCOPE EXPRESSION       whether two states satisfy it, in a copy of the claims with every field variable
@@ -85,6 +88,8 @@ public final class FourLoopsRunner {
     private final String warning;
     private final long timeoutNanos;
     private String text;
+    /** The texts that the claims may open, each by its name, which is the path that Alloy gives for it. */
+    private Map<String, String> modules = Map.of();
     private CompModule claims;
     private CompModule copy;
     private List<Expr> probes = List.of();
@@ -118,7 +123,7 @@ public final class FourLoopsRunner {
                 OUT.println(runner.answer(line.split("\t", -1)));
             } catch (Err e) {
                 boolean placed = e.pos.filename.equals(ROOT);
-                OUT.println(new Json().put("at", placed ? List.of(e.pos.y, e.pos.x) : null).put("error", oneLine(e)));
+                OUT.println(new Json().put("at", placed ? List.of(e.pos.y, e.pos.x) : null).put("error", runner.oneLine(e)));
             } catch (StackOverflowError e) {
                 OUT.println(new Json().put("error", "the translation recursed too deeply: a smaller scope or simpler formulas may pass"));
             } catch (OutOfMemoryError e) {
@@ -133,6 +138,8 @@ public final class FourLoopsRunner {
         return switch (words[0]) {
             case "load" -> {
                 text = words[1].translateEscapes();
+                modules = new HashMap<>();
+                for (int i = 2; i < words.length; i += 2) modules.put(words[i], words[i + 1].translateEscapes());
                 copy = null;
                 probes = List.of();
                 List<Json> warnings = new ArrayList<>();
@@ -164,14 +171,17 @@ public final class FourLoopsRunner {
         };
     }
 
-    private static String oneLine(Err e) {
-        return e.msg.replace('\n', ' ').trim();
+    /** What Alloy says, on one line, with the text that it speaks of when that is one which the claims open. */
+    private String oneLine(Err e) {
+        String where = modules.containsKey(e.pos.filename) ? "in `" + e.pos.filename + "`, which it opens: " : "";
+        return where + e.msg.replace('\n', ' ').trim();
     }
 
-    /** Parses a text of claims, which may open the modules of Alloy's own library and no other file. */
-    private static CompModule parse(String text, A4Reporter reporter) throws Err {
+    /** Parses a text of claims, which may open the modules of Alloy's own library, the texts given and no other file. */
+    private CompModule parse(String text, A4Reporter reporter) throws Err {
         Version.experimental = true;
-        Map<String, String> files = new HashMap<>(Map.of(ROOT, text));
+        Map<String, String> files = new HashMap<>(modules);
+        files.put(ROOT, text);
         CompModule world;
         try {
             world = CompUtil.parseEverything_fromFile(reporter, files, ROOT);
@@ -179,13 +189,16 @@ public final class FourLoopsRunner {
             if (!(e.getCause() instanceof FileNotFoundException)) throw e;
             // Alloy gives neither the place nor the name of the module, but a path that nobody wrote.
             for (Open open : CompUtil.parseOneModule(text).getOpens())
-                if (Util.class.getResource("/models/" + open.filename + ".als") == null)
-                    throw new ErrorFatal(new Pos(ROOT, open.pos.x, open.pos.y),
-                            "claims open no module but those of Alloy's own library, and `" + open.filename + "` is not one of them");
-            throw e;
+                if (Util.class.getResource("/models/" + open.filename + ".als") == null && !modules.containsKey(open.filename))
+                    throw new ErrorFatal(new Pos(ROOT, open.pos.x, open.pos.y), "claims open no module but "
+                            + modules.keySet().stream().sorted().map(name -> "`" + name + "`").collect(Collectors.joining(", "))
+                            + (modules.isEmpty() ? "" : " and ") + "those of Alloy's own library, and `" + open.filename + "` is not one of them");
+            throw new ErrorFatal("a text that it opens itself opens a file that is not there, as the check of that text says");
         }
+        files.keySet().removeAll(modules.keySet());
+        files.remove(ROOT);
         for (String file : files.keySet())
-            if (!file.equals(ROOT) && !file.startsWith(Util.jarPrefix()))
+            if (!file.startsWith(Util.jarPrefix()))
                 throw new ErrorFatal("claims open no file but those of Alloy's own library, and not " + file);
         return world;
     }
@@ -242,6 +255,13 @@ public final class FourLoopsRunner {
         return sigs;
     }
 
+    /** The signatures of the texts that the claims open: a case shows their atoms, and no check is made of them. */
+    private List<Sig> opened() {
+        List<Sig> opened = new ArrayList<>();
+        for (Sig sig : claims.getAllReachableSigs()) if (sig.isMeta == null && modules.containsKey(sig.pos.filename)) opened.add(sig);
+        return opened;
+    }
+
     /** The predicates and the functions of the claims, in the order that `holds` counts them; not the blocks of a `run`. */
     private List<Func> functions() {
         List<Func> functions = new ArrayList<>();
@@ -250,8 +270,6 @@ public final class FourLoopsRunner {
     }
 
     private Json describe() throws Err {
-        List<Json> sigs = new ArrayList<>();
-        for (Sig sig : sigs()) sigs.add(sig(sig));
         List<Json> functions = new ArrayList<>();
         for (Func function : functions())
             functions.add(new Json().put("name", strip(function.label)).put("line", function.pos.y).put("params", function.count())
@@ -270,16 +288,20 @@ public final class FourLoopsRunner {
                     .put("check", command.check).put("expects", command.expects).put("scope", scope.isEmpty() ? "for 3" : scope)
                     .put("line", command.pos.y));
         }
-        return new Json().put("time", time()).put("sigs", sigs).put("functions", functions).put("assertions", assertions).put("commands", commands);
+        return new Json().put("time", time()).put("sigs", described(sigs())).put("opened", described(opened())).put("functions", functions).put("assertions", assertions).put("commands", commands);
     }
 
-    private static Json sig(Sig sig) throws Err {
-        List<String> parents = new ArrayList<>();
-        if (sig instanceof SubsetSig subset) for (Sig parent : subset.parents) parents.add(strip(parent.label));
-        List<Json> fields = new ArrayList<>();
-        for (Field field : sig.getFields()) fields.add(new Json().put("name", strip(sig.label) + "." + field.label).put("type", field.type().toString()));
-        return new Json().put("name", strip(sig.label)).put("may_be_empty", sig.isOne == null && sig.isSome == null)
-                .put("within", parents).put("fields", fields);
+    private static List<Json> described(List<Sig> sigs) throws Err {
+        List<Json> described = new ArrayList<>();
+        for (Sig sig : sigs) {
+            List<String> parents = new ArrayList<>();
+            if (sig instanceof SubsetSig subset) for (Sig parent : subset.parents) parents.add(strip(parent.label));
+            List<Json> fields = new ArrayList<>();
+            for (Field field : sig.getFields()) fields.add(new Json().put("name", strip(sig.label) + "." + field.label).put("type", field.type().toString()));
+            described.add(new Json().put("name", strip(sig.label)).put("may_be_empty", sig.isOne == null && sig.isSome == null)
+                    .put("within", parents).put("fields", fields));
+        }
+        return described;
     }
 
     /**
@@ -424,7 +446,9 @@ public final class FourLoopsRunner {
         }
         Json atoms = new Json();
         Json facts = new Json();
-        for (Sig sig : sigs()) {
+        List<Sig> told = sigs();
+        told.addAll(opened());
+        for (Sig sig : told) {
             List<String> members = new ArrayList<>();
             for (A4Tuple tuple : solution.eval(sig)) members.add(tuple.atom(0));
             atoms.put(strip(sig.label), members);

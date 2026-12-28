@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! The walls as `four-loops check` finds them crossed, and their configuration for import-linter, written by
 //! `four-loops page`. Expectations come from `docs/reference/walls.md`; each form of an import is a unit test of
 //! `src/wall/`.

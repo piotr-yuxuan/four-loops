@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! The imports of a file of Python: `import` and `from ... import`, relative ones and those for types alone
 //! included.
 

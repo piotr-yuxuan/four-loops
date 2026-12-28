@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! A file of claims as the runner describes it: its declarations, each with its line, from 1, where a finding names it.
 
 use std::collections::BTreeSet;
@@ -73,6 +74,8 @@ pub struct Description {
     pub time: BTreeSet<Time>,
     pub warnings: Vec<Warning>,
     pub sigs: Vec<Sig>,
+    /// Those of the texts that the claims open, which a case shows and of which no check is made.
+    pub opened: Vec<Sig>,
     /// The predicates and the functions, whose places here are the runner's indices of them.
     pub functions: Vec<Function>,
     pub assertions: Vec<Assertion>,

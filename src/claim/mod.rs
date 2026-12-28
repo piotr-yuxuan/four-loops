@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! Claims: the sentences of an entry that a solver tries to break, stated in Alloy beside the
 //! entry. All that runs Alloy is here. The report of a file of claims is cached under a digest of
 //! all that decides it, so that an unchanged file starts no JVM.
@@ -10,6 +11,7 @@ mod keyword;
 mod sentence;
 mod settings;
 
+use std::collections::BTreeMap;
 use std::fs;
 
 use crate::shared::digest::digest;
@@ -24,6 +26,9 @@ pub use settings::Settings;
 
 /// The name of the file of a concept's claims, in its folder.
 pub const FILE: &str = "CONCEPT.als";
+
+/// The name of the file of the claims that several concepts keep together, in the folder of the synchronizations.
+pub const TIES: &str = "TIES.als";
 
 /// The code of the checks and of what they read of a file of claims, which keys the cache:
 /// a change to any runs Alloy again.
@@ -41,6 +46,8 @@ pub struct Item {
     /// The path of the claims from the project's root, which every message about them names.
     pub path: String,
     pub text: String,
+    /// The texts that the claims may open, by the name that they open each by.
+    pub opens: BTreeMap<String, String>,
 }
 
 impl Item {
@@ -107,15 +114,20 @@ impl Checker {
     /// for: the right one may load tomorrow.
     fn report(&mut self, item: &Item, fresh: bool) -> Result<Report, Failure> {
         let setup = &self.setup;
-        let decided = digest(format!("{}\n{}\n{}", setup.fingerprint(), CODE.concat(), item.text).as_bytes());
+        // A text of which the claims never write each part of the name is none that they open: `open Kept / Shelf` opens
+        // `Kept/Shelf` too.
+        let named = |name: &str| name.split('/').all(|part| item.text.contains(part));
+        let opened: Vec<_> = item.opens.iter().filter(|(name, _)| named(name)).collect();
+        let decided =
+            digest(format!("{}\n{}\n{}\n{opened:?}", setup.fingerprint(), CODE.concat(), item.text).as_bytes());
         let kept = setup.cache.join(format!("report-{}.json", &decided[7..23]));
         let report = fs::read_to_string(&kept).ok().and_then(|text| serde_json::from_str::<Report>(&text).ok());
         if let Some(report) = report.filter(|_| !fresh) {
             return Ok(Report { cached: true, ..report.at(&item.path) });
         }
         let mut runner = self.runner.take().map_or_else(|| Runner::start(setup), Ok)?;
-        let report = runner.load(&item.text).and_then(|description| {
-            let context = checks::Context { setup, text: &item.text, description: &description };
+        let report = runner.load(item).and_then(|description| {
+            let context = checks::Context { setup, item, description: &description };
             checks::Checks::new(&mut runner, context).run()
         });
         // Alloy may refuse a text and go on; any other failure ends the JVM.
@@ -145,7 +157,7 @@ mod tests {
         let folder = tempfile::tempdir().unwrap();
         let mut setup = Setup::from_environment(settings).expect("run in `nix develop`");
         setup.cache = folder.path().join("cache");
-        let item = Item { path: "src/shelf/CONCEPT.als".into(), text: text.into() };
+        let item = Item { path: "src/shelf/CONCEPT.als".into(), text: text.into(), opens: BTreeMap::new() };
         let mut checker = Checker { setup, runner: None };
         let first = checker.report(&item, false).unwrap();
         assert!(!first.cached, "the cache was empty");
@@ -162,7 +174,7 @@ mod tests {
         let mut checker = Checker { setup: Setup { cache: folder.path().join("cache"), ..setup }, runner: None };
         let mut refused = |word: &str| {
             let text = format!("sig B {{}}\nsig A {{ {word}: set B }}\n");
-            let item = Item { path: "src/shelf/CONCEPT.als".into(), text };
+            let item = Item { path: "src/shelf/CONCEPT.als".into(), text, opens: BTreeMap::new() };
             checker.report(&item, false).err().map(|failure| failure.to_string())
         };
         for word in keyword::KEYWORDS.split_whitespace() {
@@ -184,6 +196,66 @@ mod tests {
         let library = folder.path().join("libminisat.so");
         fs::write(&library, "").unwrap();
         assert_eq!(setup.optimised(), Some(library));
+    }
+
+    /// The claims of a shelf, which another file opens: an assertion that nothing checks is theirs to mend.
+    const SHELF: &str = "sig Book {}\nsig Shelf { on: set Book }\nassert Unasked { no none }\n";
+
+    /// Claims in the folder of the synchronizations, which may open these texts, and what the check of them gives.
+    fn opening(checker: &mut Checker, text: &str, opens: &[(&str, &str)]) -> Result<Report, Failure> {
+        let opens = opens.iter().map(|&(name, text)| (name.into(), text.into())).collect();
+        checker.report(&Item { path: "src/syncs/TIES.als".into(), text: text.into(), opens }, false)
+    }
+
+    /// No check is made of what is opened, and the case shows its things too. A line `module` changes nothing, though
+    /// Alloy looks for what is opened from there.
+    #[test]
+    fn a_file_opens_the_texts_that_it_is_given() {
+        let folder = tempfile::tempdir().unwrap();
+        let setup = Setup::from_environment(&Settings::default()).expect("run in `nix develop`");
+        let mut checker = Checker { setup: Setup { cache: folder.path().join("cache"), ..setup }, runner: None };
+        for (first, name) in [("", "Shelf"), ("module src/syncs/TIES\n", "Kept/Old_shelf"), ("", "Étagère")] {
+            let text = format!(
+                "{first}open {name} as S\nsig Loan {{ of: one S/Book }}\n\
+                 assert Gone {{ all l: Loan | no on.(l.of) }}\ncheck Gone for 2\n"
+            );
+            let report = opening(&mut checker, &text, &[(name, SHELF)]).unwrap();
+            assert_eq!(failed(&report), [(Kind::Asserted, "Gone")], "{name}");
+            let case = report.verdicts.iter().find_map(|v| v.claim.as_ref()?.counterexample.clone()).unwrap();
+            assert!(case.iter().any(|line| line.starts_with("Loan$") && line.contains(": of S/Book$")), "{case:#?}");
+            assert!(case.iter().any(|line| line.starts_with("S/Shelf$") && line.contains(": on S/Book$")), "{case:#?}");
+        }
+        let refused = |opened: &str, checker: &mut Checker| {
+            opening(checker, "open Shelf as S\nsig Loan { of: one S/Book }\n", &[("Shelf", opened)])
+                .unwrap_err()
+                .to_string()
+        };
+        let unread = refused("sig Book {}\nsig Shelf { on: set Novel }\n", &mut checker);
+        assert!(unread.starts_with("src/syncs/TIES.als: in `Shelf`, which it opens: "), "{unread}");
+        assert!(unread.contains("\"Novel\" cannot be found"), "{unread}");
+        let renamed = refused("sig Novel {}\nsig Shelf { on: set Novel }\n", &mut checker);
+        assert!(renamed.starts_with("src/syncs/TIES.als:2:"), "{renamed}");
+    }
+
+    #[test]
+    fn the_verdicts_change_with_an_opened_text() {
+        let folder = tempfile::tempdir().unwrap();
+        let setup = Setup::from_environment(&Settings::default()).expect("run in `nix develop`");
+        let mut checker = Checker { setup: Setup { cache: folder.path().join("cache"), ..setup }, runner: None };
+        let few = SHELF.replace("set Book", "lone Book");
+        // Alloy opens the second by the same name as if it were written without the spaces.
+        for (name, written) in [("Shelf", "Shelf"), ("Kept/Shelf", "Kept / Shelf")] {
+            let ties = format!("open {written} as S\nassert Few {{ all s: S/Shelf | lone s.on }}\ncheck Few for 2\n");
+            let mut checked = |shelf: &str, loan: &str| {
+                let report = opening(&mut checker, &ties, &[(name, shelf), ("Kept/Loan", loan)]).unwrap();
+                (report.cached, failed(&report).len())
+            };
+            assert_eq!(checked(SHELF, "sig Loan {}\n"), (false, 1), "{written}");
+            assert_eq!(checked(&few, "sig Loan {}\n"), (false, 0), "{written}: the shelf changed");
+            let reader = "sig Loan {}\nsig Reader {}\n";
+            assert_eq!(checked(&few, reader), (true, 0), "{written}: the file never names the loan");
+            assert_eq!(checked(SHELF, "sig Loan {}\n"), (true, 1), "{written}");
+        }
     }
 
     /// The checks that failed, each with its subject.

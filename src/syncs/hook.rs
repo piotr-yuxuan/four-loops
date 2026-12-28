@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! Claude Code's protocol for hooks, and it alone: one JSON object on standard input, and one on standard
 //! output, or nothing. `docs/reference/hook.md` gives each event and its answer.
 

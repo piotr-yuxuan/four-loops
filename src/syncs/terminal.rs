@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! The owner's terminal, where they accept and answer: what they are shown, and the line that they type.
 
 use std::io::{BufRead, IsTerminal, Write};

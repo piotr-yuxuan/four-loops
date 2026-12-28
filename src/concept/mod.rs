@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! Concepts: what each idea of a project is for, in the owner's words. The format of an entry, as
 //! `docs/reference/entry.md` gives it, is read here and nowhere else.
 

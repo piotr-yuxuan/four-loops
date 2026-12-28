@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! The owner reads the journal of the repository in which they are, and marks an event right or wrong.
 //! `docs/reference/journal.md` says what they are shown.
 

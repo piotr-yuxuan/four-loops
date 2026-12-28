@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! The project that `four-loops check` finds, and the entries that it reads there. Expectations come
 //! from `docs/reference/`: `settings.md` for the project and where its concepts are, `entry.md` for what
 //! is wrong with an entry, `commands.md` for what the check prints and its exit statuses.

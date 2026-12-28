@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! Paths, read without touching the disk.
 
 use std::path::{Component, Path, PathBuf};

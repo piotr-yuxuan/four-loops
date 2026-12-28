@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! The page of concepts and the folders' files, written by `four-loops page` and by `four-loops accept`, and
 //! compared by `four-loops check`. Expectations come from `docs/reference/page.md` and from the section *page* of
 //! `docs/reference/commands.md`.

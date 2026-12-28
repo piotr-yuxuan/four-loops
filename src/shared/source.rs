@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! Source files: the language of one, by its name, the syntax tree of its text, and the names at its top
 //! level, as `docs/reference/advice.md` says which they are.
 

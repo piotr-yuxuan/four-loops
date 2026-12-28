@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! Files: read, found as git sees them, and written whole.
 
 use std::fs::{self, Permissions};

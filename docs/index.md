@@ -36,7 +36,8 @@ first](explanation/concepts-first.md).
 - [Change what a concept means](how-to/change-what-a-concept-means.md)
 - [Answer a question](how-to/answer-a-question.md)
 - [Look for ideas that drifted](how-to/look-for-ideas-that-drifted.md), after a migration or when a second kind of thing arrives.
-- [State a claim](how-to/state-a-claim.md), and see whether it can break.
+- [State a claim](how-to/state-a-claim.md), and see whether it can break; and [claim what several concepts
+  keep](how-to/state-a-claim.md#claim-what-several-concepts-keep), through the code that joins them.
 - [Run the check in CI and before each commit](how-to/run-the-check-in-ci.md)
 - [Speed up Alloy](how-to/speed-up-alloy.md)
 - [Find out whether it helps](how-to/find-out-whether-it-helps.md): read what each part did and what came of it, and mark it.
@@ -47,7 +48,8 @@ first](explanation/concepts-first.md).
 - [Commands](reference/commands.md): every command, the files that it writes, and the exit statuses.
 - [The words of these pages](reference/words.md): what each means here, and what to say instead of others.
 - [The entry of a concept](reference/entry.md): the format of `CONCEPT.md`, and what is wrong with one.
-- [The claims of a concept](reference/claims.md): `CONCEPT.als`, the checks made on it, and what they say.
+- [The claims of a concept](reference/claims.md): `CONCEPT.als`, the checks made on it, and what they say; and `TIES.als`,
+  the claims across concepts.
 - [Acceptance](reference/acceptance.md): what awaits the owner, how they accept or decline it, and what is recorded.
 - [Questions](reference/questions.md): a decision put to the owner as a case with two endings, and their answer.
 - [The template](reference/template.md): what `four-loops init` gives a project, and what it does to a file that is there.
@@ -118,7 +120,7 @@ They are dated. A correction says that it is one.
 - [Decisions about the tool](decisions/0001-keep-decisions-about-the-tool-in-madr.md), one page for each
   choice whose reasons will be asked for again:
   [behaviour in a second file of Alloy](decisions/0002-behaviour-in-a-second-alloy-file.md), which is
-  proposed and waits for its answer.
+  proposed and waits for its answer, and [claims across concepts](decisions/0003-claim-across-concepts-beside-the-code.md).
 - [The tool at version 0.1](research/the-tool-at-0.1/README.md): its tutorial, its guides, its reference,
   its reasons, and the concepts of a real project in Rust as its example store.
 

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! `four-loops check`: all that is wrong with a project's concepts, as `docs/reference/commands.md` says
 //! it. It writes nothing in the project's tree.
 
@@ -84,7 +85,8 @@ impl Checked {
         checked.acceptances(project);
         checked.page(project);
         checked.walls(project);
-        checked.claims(project, &project.concepts.iter().collect::<Vec<_>>(), fresh);
+        let of_concepts = project.concepts.iter().filter_map(|found| Some((Some(found), found.claims.clone()?)));
+        checked.claims(project, of_concepts.chain(project.ties.iter().map(|ties| (None, ties.clone()))), fresh);
         checked.questions(project);
         checked.answered_by(project);
         checked
@@ -93,7 +95,7 @@ impl Checked {
     /// Checks the claims of one concept alone, as proposed.
     pub fn of_claims(project: &Project, found: &Found) -> Checked {
         let mut checked = Checked::default();
-        checked.claims(project, &[found], false);
+        checked.claims(project, found.claims.iter().map(|claims| (Some(found), claims.clone())), false);
         checked
     }
 
@@ -299,10 +301,15 @@ impl Checked {
         self.commands.extend(arguments.map(|then| format!("four-loops {then}")));
     }
 
-    /// Each check of the claims of these concepts that failed or has no verdict, and the line that counts them.
-    fn claims(&mut self, project: &Project, concepts: &[&Found], fresh: bool) {
-        let claimed = concepts.iter().filter_map(|found| Some((*found, found.claims.clone()?)));
-        let (concepts, items): (Vec<&Found>, Vec<claim::Item>) = claimed.unzip();
+    /// Each check of these files of claims that failed or has no verdict, and the line that counts them. Each comes with
+    /// its concept, or with none when it is that of several.
+    fn claims<'p>(
+        &mut self,
+        project: &Project,
+        claimed: impl Iterator<Item = (Option<&'p Found>, claim::Item)>,
+        fresh: bool,
+    ) {
+        let (concepts, items): (Vec<Option<&Found>>, Vec<claim::Item>) = claimed.unzip();
         if items.is_empty() {
             self.claims = "none".into();
             return;
@@ -339,11 +346,17 @@ impl Checked {
     }
 
     /// The findings of one report of the claims; the number of its checks that passed.
-    fn verdicts(&mut self, project: &Project, found: &Found, item: &claim::Item, report: &claim::Report) -> usize {
+    fn verdicts(
+        &mut self,
+        project: &Project,
+        found: Option<&Found>,
+        item: &claim::Item,
+        report: &claim::Report,
+    ) -> usize {
         for verdict in &report.verdicts {
             let place = verdict.line.map_or_else(|| item.path.clone(), |line| format!("{}:{line}", item.path));
             if let Some(claim) = &verdict.claim {
-                self.sentence(found, &format!("{place}: {}", claim_broken::name(verdict)), claim);
+                self.sentence(project, found, &format!("{place}: {}", claim_broken::name(verdict)), claim);
             }
             let (level, said) = match verdict.outcome {
                 claim::Outcome::Passed => continue,
@@ -360,7 +373,8 @@ impl Checked {
         self.claimed.extend(stated.filter_map(|verdict| claim_broken::event(found, verdict)));
         let checks = report.verdicts.iter().filter_map(|verdict| verdict.claim.as_ref()).filter(|claim| claim.check);
         let quotations = checks.filter_map(|claim| claim.sentence.as_deref());
-        self.quoted += found.entry.as_ref().map_or(0, |entry| entry.quoted(quotations));
+        let entry = found.and_then(|found| found.entry.as_ref().ok());
+        self.quoted += entry.map_or(0, |entry| entry.quoted(quotations));
         for claim::Warning { line, column, message } in &report.warned {
             self.found(Level::Note, "claim", format!("{}:{line}:{column}: Alloy warns: {message}", item.path));
         }
@@ -371,10 +385,13 @@ impl Checked {
         report.verdicts.iter().filter(|verdict| verdict.outcome == claim::Outcome::Passed).count()
     }
 
-    /// Holds a claim, named by its place, to the entry as proposed, where the sentence that it quotes must stand. A
-    /// sentence that only a proposal changes fails nothing: the claims are to follow it.
-    fn sentence(&mut self, found: &Found, claimed: &str, claim: &claim::Claim) {
-        let Ok(entry) = &found.entry else { return };
+    /// Holds a claim, named by its place, to the entry as proposed, where the sentence that it quotes must stand; one that
+    /// several concepts keep, to the entry of any. A sentence that only a proposal changes fails nothing: the claims are
+    /// to follow it.
+    fn sentence(&mut self, project: &Project, found: Option<&Found>, claimed: &str, claim: &claim::Claim) {
+        let among = found.map_or_else(|| project.concepts.iter().collect(), |found| vec![found]);
+        let entries: Result<Vec<_>, _> = among.iter().map(|found| found.entry.as_ref()).collect();
+        let Ok(entries) = entries else { return };
         let Some(sentence) = &claim.sentence else {
             if claim.check {
                 let message =
@@ -383,16 +400,24 @@ impl Checked {
             }
             return;
         };
-        if entry.holds(sentence) {
+        if entries.iter().any(|entry| entry.holds(sentence)) {
             return;
         }
-        let stood = matches!(&found.written, Some(Ok(written)) if written.holds(sentence));
-        let (level, why) = if stood {
-            (Level::Note, format!("changes: state the new sentence in {}", acceptance::proposal_of(claim::FILE)))
-        } else {
-            (Level::Error, "does not hold: the claims and the entry have drifted apart".into())
+        let stood = among.iter().find(|found| matches!(&found.written, Some(Ok(entry)) if entry.holds(sentence)));
+        let (level, why) = match (stood, found) {
+            (Some(stood), _) => {
+                let claims = found.map_or(claim::TIES.into(), |_| acceptance::proposal_of(claim::FILE));
+                (Level::Note, format!("which {} changes: state the new sentence in {claims}", stood.file))
+            }
+            (None, Some(found)) => {
+                let drifted = "does not hold: the claims and the entry have drifted apart";
+                (Level::Error, format!("which {} {drifted}", found.file))
+            }
+            (None, None) => {
+                (Level::Error, "which no entry holds: the claims and the entries have drifted apart".into())
+            }
         };
-        self.found(level, "claim", format!("{claimed} states \"{sentence}\", which {} {why}", found.file));
+        self.found(level, "claim", format!("{claimed} states \"{sentence}\", {why}"));
     }
 }
 

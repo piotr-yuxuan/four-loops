@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! The case that breaks a claim: data as the runner gives it, then the lines that a person reads.
 
 use std::collections::BTreeMap;
@@ -24,7 +25,8 @@ struct Variable {
 /// The case as `docs/reference/claims.md` writes it, without its indentation: the variables; the
 /// atoms that they name, then the others in the order of the signatures that declare them, one line each; the atoms
 /// of which there is nothing to tell.
-pub fn lines(case: &Case, sigs: &[Sig]) -> Vec<String> {
+pub fn lines<'s>(case: &Case, sigs: impl IntoIterator<Item = &'s Sig>) -> Vec<String> {
+    let sigs: Vec<&Sig> = sigs.into_iter().collect();
     let values = case.variables.iter().map(|variable| match variable.value.as_slice() {
         [one] => format!("{} = {one}", variable.name),
         some => format!("{} = {{{}}}", variable.name, some.join(", ")),
@@ -32,7 +34,7 @@ pub fn lines(case: &Case, sigs: &[Sig]) -> Vec<String> {
     let values = values.collect::<Vec<_>>().join(", ");
     let of = |sig: &Sig| case.atoms.get(&sig.name).map(Vec::as_slice).unwrap_or_default();
     let mut atoms: Vec<&String> = Vec::new();
-    for atom in sigs.iter().flat_map(of) {
+    for atom in sigs.iter().copied().flat_map(of) {
         if !atoms.contains(&atom) {
             atoms.push(atom);
         }
@@ -42,7 +44,7 @@ pub fn lines(case: &Case, sigs: &[Sig]) -> Vec<String> {
     atoms.sort_by_key(|atom| named.iter().position(|name| name == atom).unwrap_or(named.len()));
     let (mut told, mut bare) = (vec![values], Vec::new());
     for atom in atoms {
-        let holders = || sigs.iter().filter(|sig| of(sig).contains(atom));
+        let holders = || sigs.iter().copied().filter(|sig| of(sig).contains(atom));
         let within = holders().filter(|sig| !sig.within.is_empty()).map(|sig| format!("in {}", sig.name));
         let fields = holders().flat_map(|sig| &sig.fields).map(|field| {
             let tuples = case.facts.get(&field.name).into_iter().flatten();
