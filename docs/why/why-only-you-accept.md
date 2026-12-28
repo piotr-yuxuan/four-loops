@@ -6,17 +6,17 @@ every other, and only you are wrong about your own program.
 
 ## A change that nobody would notice
 
-The entry of *Run* holds the sentence *A run ends once*. You ask an agent to let an interrupted import be carried on, and the simplest code
-sets the interrupted run going again. Suppose that the agent may edit the entry:
+The entry of *Order* holds the sentence *An order is paid once*. You ask an agent to let people add milk to an order that they have paid for, and the simplest code
+opens the paid order again. Suppose that the agent may edit the entry:
 
-1. It changes the sentence to *A run may end more than once*, so that text and code agree.
+1. It changes the sentence to *An order may be paid more than once*, so that text and code agree.
 2. It changes the claim that states the sentence, so that the check passes.
 3. It commits the three together, with a clear message.
 
 Now look for the fault. The code does what you asked, the entry describes the code, and the claims hold. No tool can find anything wrong.
 
-**One thing disagrees, and it is in your head.** You still believe that a run ends once. When you next read "done at two", you will take it that
-nothing happened at noon, and you will give your next order on an idea that the program no longer has.
+**One thing disagrees, and it is in your head.** You still believe that an order is paid once. When you next read "paid on Tuesday", you will take it that
+nothing was paid on Monday, and you will give your next instruction on an idea that the program no longer has.
 
 So the entry is more than documentation. It is the place where the program and your idea of it are known to agree, because the last thing that
 happened to that text was that you read it and said yes.
@@ -37,8 +37,8 @@ statement lean towards approving it: of sixty-two who were asked whether a forma
 the errors leaned towards yes ([Siu and others](https://arxiv.org/abs/2305.17258)). Four habits of the tool come from this:
 
 - **You are asked with a case, not with a rule.**
-  Not "may a run leave a final state?", but Monday's import, the laptop that sleeps at noon, and the two lists that you might see in the
-  evening. In one experiment, on the tasks where the two ways of asking differed most, those who judged cases were right about 70% of the time, and those who chose between
+  Not "may a paid order be reopened?", but Monday's eggs, the milk that you add on Tuesday, and the two lists that you might see on
+  Wednesday. In one experiment, on the tasks where the two ways of asking differed most, those who judged cases were right about 70% of the time, and those who chose between
   texts 22 to 40% ([Prasad and others](https://drops.dagstuhl.de/entities/document/10.4230/LIPIcs.ECOOP.2026.22), the authors of the tool
   that was tried).
 
@@ -76,7 +76,7 @@ This is so once `four-loops init` has set the project up. With [the words alone]
 
 | An agent tries to | What happens |
 |---|---|
-| edit an entry or its claims with Claude Code's own tools | Refused by the deny rules of the project's `.claude/settings.json`, even where four-loops is not installed. They cover the folders right below that of the concepts; a deeper entry, such as `src/photos/album/CONCEPT.md` where the concepts are in `src/`, is guarded by [the hook](../reference/hook.md#beside-the-deny-rules) alone. |
+| edit an entry or its claims with Claude Code's own tools | Refused by the deny rules of the project's `.claude/settings.json`, even where four-loops is not installed. They cover the folders right below that of the concepts; a deeper entry, such as `src/groceries/basket/CONCEPT.md` where the concepts are in `src/`, is guarded by [the hook](../reference/hook.md#beside-the-deny-rules) alone. |
 | write one from the shell, by `sed -i`, `>`, `mv` or `git restore` | Refused by [the hook](../reference/hook.md), which reads the command and tells the agent to propose. |
 | run `four-loops accept` or `four-loops decline` | Refused by the hook, and by the command itself, which wants a terminal and finds none. |
 | write the entry from a script of its own, in a session that was not started at the project's root, or as another agent than Claude Code | **Not stopped.** The entry is changed. |
@@ -85,7 +85,7 @@ This is so once `four-loops init` has set the project up. With [the words alone]
   `.four-loops/accepted/` keeps a digest of the text to which you said yes, and `check` compares it each time:
 
   ```console
-  awaiting the owner: acceptance: Run changed since 2026-12-22: src/photos/run/CONCEPT.md
+  awaiting the owner: acceptance: Order changed since 2026-12-22: src/groceries/order/CONCEPT.md
   ```
 
 - **It is found, and not undone.** Until you look, agents may read the changed text. `git diff` shows the change.

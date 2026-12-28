@@ -1,34 +1,47 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 352" width="880" height="352" role="img" aria-labelledby="two-answers-title two-answers-desc">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 456" width="880" height="456" role="img" aria-labelledby="two-answers-title two-answers-desc">
 <title id="two-answers-title">One idea under two names, and two answers</title>
-<desc id="two-answers-desc">On Sunday an import goes well; on Monday the laptop sleeps half way. Asked on Tuesday how the last import ended, Outcome says interrupted, and ImportResult, which saved nothing on Monday, says success, which was Sunday.</desc>
+<desc id="two-answers-desc">On Monday you put milk in the basket; on Tuesday you buy last week's shopping again. Asked at the checkout what you are about to pay for, Basket says milk, and Cart, which the new button filled, says eggs and bread. By next month there are more: Trolley, BasketV2, CartManager, CartItemDTO, ShoppingBagService.</desc>
 <!-- style -->
-<rect class="mask" width="880" height="352" rx="14"/>
-<text x="206" y="44" class="eyebrow">SUNDAY</text>
-<text x="206" y="66" class="sub">an import goes well</text>
-<text x="430" y="44" class="eyebrow">MONDAY</text>
-<text x="430" y="66" class="sub">the laptop sleeps half way</text>
-<text x="654" y="44" class="eyebrow hot">TUESDAY</text>
-<text x="654" y="66" class="sub">how did the last import end?</text>
+<rect class="mask" width="880" height="456" rx="14"/>
+<text x="206" y="44" class="eyebrow">MONDAY</text>
+<text x="206" y="66" class="sub">you put milk in</text>
+<text x="430" y="44" class="eyebrow">TUESDAY</text>
+<text x="430" y="66" class="sub">you buy last week's again</text>
+<text x="654" y="44" class="eyebrow hot">AT THE CHECKOUT</text>
+<text x="654" y="66" class="sub">what am I about to pay for?</text>
 <path class="rule" d="M24 88H856"/>
 <path class="rule" d="M24 208H856"/>
-<text x="24" y="146" class="code">Outcome</text>
-<text x="24" y="168" class="sub">kept with each run</text>
-<text x="24" y="270" class="code">ImportResult</text>
-<text x="24" y="292" class="sub">saved when it ends</text>
+<path class="rule" d="M24 328H856"/>
+<text x="24" y="146" class="code">Basket</text>
+<text x="24" y="168" class="sub">what the screen shows</text>
+<text x="24" y="266" class="code">Cart</text>
+<text x="24" y="288" class="sub">what the button fills</text>
 <path class="line" d="M386 148H424"/>
 <path class="line" d="M610 148H648"/>
-<path class="line-hot" d="M296 300V320Q296 328 304 328H740Q748 328 748 320V306"/>
+<path class="line-hot" d="M610 268H648"/>
 <rect x="206" y="120" width="180" height="56" rx="8" class="box"/>
-<text x="296" y="153" class="name middle">done</text>
+<text x="296" y="153" class="name middle">milk</text>
 <rect x="430" y="120" width="180" height="56" rx="8" class="box"/>
-<text x="520" y="153" class="name middle">interrupted</text>
+<text x="520" y="153" class="name middle">milk</text>
 <rect x="654" y="120" width="202" height="56" rx="8" class="box"/>
-<text x="755" y="153" class="name middle">interrupted</text>
-<rect x="206" y="244" width="180" height="56" rx="8" class="box"/>
-<text x="296" y="277" class="name middle">success</text>
-<rect x="430" y="244" width="180" height="56" rx="8" class="ghost"/>
-<text x="520" y="277" class="sub middle">nothing saved</text>
-<rect x="654" y="244" width="202" height="56" rx="8" class="bar"/>
-<text x="755" y="269" class="name middle on-bar">success</text>
-<text x="755" y="288" class="sub middle on-bar">that was Sunday</text>
+<text x="755" y="153" class="name middle">milk</text>
+<rect x="206" y="240" width="180" height="56" rx="8" class="ghost"/>
+<text x="296" y="273" class="sub middle">not written yet</text>
+<rect x="430" y="240" width="180" height="56" rx="8" class="box"/>
+<text x="520" y="273" class="name middle">eggs, bread</text>
+<rect x="654" y="240" width="202" height="56" rx="8" class="bar"/>
+<text x="755" y="265" class="name middle on-bar">eggs, bread</text>
+<text x="755" y="284" class="sub middle on-bar">and no milk</text>
+<text x="24" y="364" class="eyebrow">BY NEXT MONTH</text>
+<rect x="24" y="382" width="106" height="44" rx="8" class="ghost"/>
+<text x="77" y="409" class="code middle">Trolley</text>
+<rect x="142" y="382" width="112" height="44" rx="8" class="ghost"/>
+<text x="198" y="409" class="code middle">BasketV2</text>
+<rect x="266" y="382" width="140" height="44" rx="8" class="ghost"/>
+<text x="336" y="409" class="code middle">CartManager</text>
+<rect x="418" y="382" width="140" height="44" rx="8" class="ghost"/>
+<text x="488" y="409" class="code middle">CartItemDTO</text>
+<rect x="570" y="382" width="188" height="44" rx="8" class="ghost"/>
+<text x="664" y="409" class="code middle">ShoppingBagService</text>
+<text x="776" y="409" class="code">...</text>
 </svg>

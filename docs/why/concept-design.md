@@ -41,13 +41,13 @@ one feels and to rank posts, and the second hid behind the first. Once each has 
 
 ### No concept knows another
 
-*When somebody comments, tell the author of the post* (same paper, section 4.5) belongs to no single concept: comments, posts and messages all take part.
+*When an item is missing at the door, pay it back* belongs to no single concept of a shop: the delivery, the order and the refund all take part.
 Put it in one of them, and you can no longer change or understand that one alone. It belongs outside, in a rule that Jackson calls a
-**synchronization**, or lately a *reaction*:
+**synchronization**, or lately a *reaction*, told by its *when*, *where* and *then* (same paper, section 4.5):
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../diagrams/a-synchronization-dark.svg">
-  <img alt="Commenting, Posting and Notifying, of which none names another. A rule outside them ties the three: when Commenting says that somebody commented, and Posting says who wrote the post, Notifying tells that author." src="../diagrams/a-synchronization-light.svg">
+  <img alt="Delivery, Order and Refund, of which none names another. A rule outside them ties the three: when Delivery says that an item is missing, and Order says what was paid for it, Refund pays it back." src="../diagrams/a-synchronization-light.svg">
 </picture>
 
 The program is then its concepts and these rules, and each rule can be read, added or taken out by itself.
@@ -87,17 +87,17 @@ These are arguments, a course and small studies, and none of them tried four-loo
 Take one idea, and a sheet of paper rather than the code, which has its own opinion.
 
 1. **Pick a word for something that your program does for somebody.**
-   In a program that keeps photographs, take *album*: not a list that is stored, but a way to gather pictures.
+   In a program that does your shopping, take *basket*: not a list that is stored, but a way to choose before you pay.
 
 2. **Say what nobody could do any more without it.**
-   *Manage albums* says nothing, since it would suit any program. *Find again the pictures that belong together* is a purpose.
+   *Manage baskets* says nothing, since it would suit any program. *Pay for what one sees and for nothing else* is a purpose.
 
 3. **Tell the shortest story that shows the purpose served.**
-   *After you put pictures in an album, you find them all there later, wherever their files lie.* If your story ends at *the record
+   *After you put items in the basket, it shows them all, and what it shows is what you pay for.* If your story ends at *the record
    is updated*, nobody has been served yet.
 
 4. **List what it must keep in mind, and what can happen to it.**
-   It keeps which pictures are in which album; somebody makes an album, adds a picture, takes one out. Leave out whatever no action
+   It keeps how many of each item are in it; somebody puts an item in, takes one out, empties it. Leave out whatever no action
    needs.
 
 5. **Put three questions to it.**
@@ -108,11 +108,11 @@ Take one idea, and a sheet of paper rather than the code, which has its own opin
    | Can it be understood without another concept? | Take out what belongs to the other, and tie the two from outside. |
    | Is it the only one for that purpose? | Merge the two, or retire one of the names. |
 
-6. **Say what ties it to the others**, each time in one sentence: *when a picture is deleted, it leaves its albums.*
+6. **Say what ties it to the others**, each time in one sentence: *when an order is paid, the basket is emptied.*
 
-Then try your text on a case. Somebody asks for an album that fills itself with the pictures of one summer. Your text says that a picture may be
-taken out, and this album would put it back. Either an album must also remember what was taken out, or this is another concept, a search that
-one keeps. Whichever you choose, you will have decided what *album* means before any code is written.
+Then try your text on a case. Somebody asks for a basket that fills itself each Friday with the usual things. Your text says that an item may be
+taken out, and this basket would put it back. Either a basket must also remember what was taken out, or this is another concept, a standing order
+that fills it. Whichever you choose, you will have decided what *basket* means before any code is written.
 
 From there, [Your first word](../tutorials/your-first-word.md) gives one idea to your agents in ten minutes, and [Find a project's
 concepts](../how-to/find-a-projects-concepts.md) has an agent lead you to all of them, one small case at a time.

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 496" width="880" height="496" role="img" aria-labelledby="one-change-of-meaning-title one-change-of-meaning-desc">
 <title id="one-change-of-meaning-title">One change of meaning, followed</title>
-<desc id="one-change-of-meaning-desc">The agent proposes that a run may be resumed; the check finds that the sentence A run ends once breaks; the agent puts a story with two endings to you; you answer; the agent writes your sentence in the proposal, and you accept it.</desc>
+<desc id="one-change-of-meaning-desc">The agent proposes that a paid order may take more items; the check finds that the sentence An order is paid once breaks; the agent puts a story with two endings to you; you answer; the agent writes your sentence in the proposal, and you accept it.</desc>
 <!-- style -->
 <rect class="mask" width="880" height="496" rx="14"/>
 <path class="rule" d="M146.667 68V472"/>
@@ -14,19 +14,19 @@
 <text x="733.333" y="50" class="code middle">four-loops</text>
 <path class="line" d="M148.667 118H436"/>
 <rect x="153.983" y="92" width="278.7" height="20" rx="3" class="mask"/>
-<text x="293.333" y="107" class="sub middle">let me carry on an interrupted import</text>
+<text x="293.333" y="107" class="sub middle">let me add milk to a paid order</text>
 <path class="line" d="M442 170H729.333"/>
 <rect x="465.067" y="144" width="243.2" height="20" rx="3" class="mask"/>
-<text x="586.667" y="159" class="sub middle">a proposal: a run may be resumed</text>
+<text x="586.667" y="159" class="sub middle">a proposal: a paid order grows</text>
 <path class="line-hot" d="M731.333 222H444"/>
 <rect x="497.017" y="196" width="179.3" height="20" rx="3" class="mask"/>
-<text x="586.667" y="211" class="sub middle hot">breaks: a run ends once</text>
+<text x="586.667" y="211" class="sub middle hot">breaks: an order is paid once</text>
 <path class="line" d="M438 274H150.667"/>
 <rect x="207.233" y="248" width="172.2" height="20" rx="3" class="mask"/>
 <text x="293.333" y="263" class="sub middle">one story, two endings</text>
 <path class="line" d="M148.667 326H436"/>
 <rect x="152.667" y="300" width="281.333" height="20" rx="3" class="mask"/>
-<text x="293.333" y="315" class="sub middle">2, I want to see that it stopped at noon</text>
+<text x="293.333" y="315" class="sub middle">2, I want to see both payments</text>
 <path class="line" d="M438 378H150.667"/>
 <rect x="178.833" y="352" width="229" height="20" rx="3" class="mask"/>
 <text x="293.333" y="367" class="sub middle">your sentence, in the proposal</text>

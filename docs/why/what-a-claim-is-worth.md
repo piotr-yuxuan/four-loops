@@ -6,71 +6,71 @@ written down. It says nothing of your code. How to write one is for [the referen
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../diagrams/a-sentence-that-breaks-dark.svg">
-  <img alt="The sentence is: a run ends once. The case: at one moment Run$1 is done; it is finished a second time, and at the next moment the same run is interrupted. Nothing forbids it." src="../diagrams/a-sentence-that-breaks-light.svg">
+  <img alt="The sentence is: an order is paid once. The case: at one moment Order$2 is paid by card; it is paid a second time, and at the next moment the same order is paid by voucher. Nothing forbids it." src="../diagrams/a-sentence-that-breaks-light.svg">
 </picture>
 
 ## A sentence that could be false
 
-*Run* carries out a piece of work and says how it ended. Its entry says *A run ends once*, and gives two actions: a run is started, and a run is
-finished with an outcome. If nothing prevents a run from being finished a second time, the sentence is a wish. A careful reader might notice. Alloy
+*Order* settles what somebody buys and what they paid for it. Its entry says *An order is paid once*, and gives two actions: an order is placed, and an order is
+paid, by card or by voucher. If nothing prevents an order from being paid a second time, the sentence is a wish. A careful reader might notice. Alloy
 looks for the case.
 
 To ask, one writes what the concept keeps in mind, and what each action does to it:
 
 ```alloy
-sig Work {}
-abstract sig Outcome {}
-one sig Done, Failed, Interrupted extends Outcome {}
-sig Run { work: one Work }
+sig Item {}
+abstract sig Payment {}
+one sig Card, Voucher extends Payment {}
+sig Order { items: some Item }
 
 -- What is known at one moment.
-sig State { started: set Run, outcome: Run -> lone Outcome }
+sig State { placed: set Order, payment: Order -> lone Payment }
 
-pred finish[pre, post: State, r: Run, o: Outcome] {
-  r in pre.started and no pre.outcome[r]
-  post.started = pre.started and post.outcome = pre.outcome ++ r -> o
+pred pay[pre, post: State, o: Order, p: Payment] {
+  o in pre.placed and no pre.payment[o]
+  post.placed = pre.placed and post.payment = pre.payment ++ o -> p
 }
 ```
 
-- **`sig` means "there are things of this kind".** A `State` is one moment: the runs that were started and, for each, at most one outcome (`lone`).
-- **An action compares two moments.** The first line of `finish` says when it can happen: the run was started, and has no outcome yet. The second says what is
+- **`sig` means "there are things of this kind".** A `State` is one moment: the orders that were placed and, for each, at most one payment (`lone`).
+- **An action compares two moments.** The first line of `pay` says when it can happen: the order was placed, and has no payment yet. The second says what is
   then different.
 
 The sentence is one more line, under the words that it states. `step` stands for either action:
 
 ```alloy
--- "A run ends once."
-assert EndsOnce {
-  all pre, post: State, r: Run |
-    step[pre, post] and some pre.outcome[r] implies post.outcome[r] = pre.outcome[r]
+-- "An order is paid once."
+assert PaidOnce {
+  all pre, post: State, o: Order |
+    step[pre, post] and some pre.payment[o] implies post.payment[o] = pre.payment[o]
 }
-check EndsOnce for 4
+check PaidOnce for 4
 ```
 
-In English: whichever action takes us from one moment to the next, a run that had an outcome still has the same one.
+In English: whichever action takes us from one moment to the next, an order that had a payment still has the same one.
 
 ## The three answers
 
 ### "Here is one"
 
-Take the words `and no pre.outcome[r]` out of `finish`, as somebody might forget to write them, and Alloy answers with a case:
+Take the words `and no pre.payment[o]` out of `pay`, as somebody might forget to write them, and Alloy answers with a case:
 
 ```console
-error: claim: src/photos/run/CONCEPT.als:23: EndsOnce breaks: "A run ends once."
-  pre = State$0, post = State$1, r = Run$1
-  State$0: started Run$0, Run$1; outcome Run$0 -> Failed$0, Run$1 -> Done$0
-  State$1: started Run$0, Run$1; outcome Run$0 -> Failed$0, Run$1 -> Interrupted$0
+error: claim: src/groceries/order/CONCEPT.als:23: PaidOnce breaks: "An order is paid once."
+  pre = State$0, post = State$1, o = Order$2
+  State$0: placed Order$2; payment Order$2 -> Card$0
+  State$1: placed Order$2; payment Order$2 -> Voucher$0
   ...
 ```
 
-- **This answer is certain.** Follow `Run$1`: at the first moment it is done, and at the next the same run is interrupted. You can check it by hand.
+- **This answer is certain.** Follow `Order$2`: at the first moment it is paid by card, and at the next the same order is paid by voucher. You can check it by hand.
 - **It says that two of your texts cannot both stand**: the sentence says too much, or the actions say too little. Which one is a matter of meaning, so it
   becomes a question to you.
 
 ### "There is none, up to four"
 
 - **This answer is certain too, for worlds of that size**, which is called the **scope**. It is no proof for larger ones.
-- **Too small a scope tests nothing.** Leave the mistake in, and ask `check EndsOnce for 1`: the claim holds, since one moment has no before and after.
+- **Too small a scope tests nothing.** Leave the mistake in, and ask `check PaidOnce for 1`: the claim holds, since one moment has no before and after.
 - **Most faults of this kind show in very small worlds.** That is a belief with good evidence, not a law: on Java data structures, cases of up to size three
   caught 91% of the faults planted in one structure, and 61% in another ([Marinov and others](https://www.cs.columbia.edu/~andoni/papers/TR921.pdf)).
 
@@ -83,7 +83,7 @@ The question was too hard for the time that it was given. `check` says `undecide
 ## Stated to be broken, not to be obeyed
 
 One can also state a sentence as a `fact`, a rule that every world must obey. It looks stronger, and it hides the fault: with the mistake still in
-`finish`, Alloy leaves out every world in which the mistake would show, as it was told to.
+`pay`, Alloy leaves out every world in which the mistake would show, as it was told to.
 
 - **A rule tells the solver what to believe. A claim asks it what follows.** This is why four-loops speaks of claims.
 - **A claim that nothing could break says nothing.** One that repeats an action's own condition holds whatever the entry means.
@@ -97,18 +97,18 @@ You choose which sentences to state. Four other questions can be put to any set 
 
 | Question | What a failure means | Example |
 |---|---|---|
-| Is it **consistent**? | no world satisfies every fact, so that every claim holds for want of a case | one fact says that some run never ends, another that every run does |
-| Is each thing **possible**, and each action? | what can never happen makes every claim about it hold for nothing | `finish` asks for a run that has an outcome and has none |
-| Are two things **distinct**? | one idea has been defined twice | the runs that have *ended* and the runs that are *finished* |
-| Is each **independent**? | what is stored twice can one day disagree | `State` keeps `over`, which a fact ties to `outcome` |
+| Is it **consistent**? | no world satisfies every fact, so that every claim holds for want of a case | one fact says that some order is never paid, another that every order is |
+| Is each thing **possible**, and each action? | what can never happen makes every claim about it hold for nothing | `pay` asks for an order that has a payment and has none |
+| Are two things **distinct**? | one idea has been defined twice | the orders that are *paid* and the orders that are *settled* |
+| Is each **independent**? | what is stored twice can one day disagree | `State` keeps `closed`, which a fact ties to `payment` |
 
 - **The last two see less in claims about two moments.**
-  *Distinct* compares nothing that takes a moment, such as `fun ended[s: State]: set Run`. *Independent* sees what a fact fixes, and not what the actions keep.
+  *Distinct* compares nothing that takes a moment, such as `fun paid[s: State]: set Order`. *Independent* sees what a fact fixes, and not what the actions keep.
   Where you suspect one idea under two names, state that they are the same, and hope that it breaks:
 
   ```alloy
-  assert EndedIsFinished { all s: State | ended[s] = finished[s] }
-  check EndedIsFinished for 4
+  assert PaidIsSettled { all s: State | paid[s] = settled[s] }
+  check PaidIsSettled for 4
   ```
 
 - **Both compare what the file says, and not what its words mean.**
@@ -121,8 +121,8 @@ You choose which sentences to state. Four other questions can be put to any set 
   `check` verifies that the quotation stands in the entry, word for word, and not that the formula under it means the same: a claim may hold and ask little.
   So it should be read once by somebody who tries to break it by hand.
 - **Whether the sentence is what you meant.** A definition that is clear, consistent and wrong passes everything.
-- **One idea under two names in two entries.** Nothing compares *Run* with another entry which, in other words, describes the same thing.
-- **The code.** The code may let a run end five times while every claim holds. A counterexample is often a good test to write.
+- **One idea under two names in two entries.** Nothing compares *Basket* with another entry, *Cart* say, which, in other words, describes the same thing.
+- **The code.** The code may charge an order five times while every claim holds. A counterexample is often a good test to write.
   The claims [across concepts](../reference/claims.md#claims-across-concepts), in `TIES.als`, come nearer: they say what the code that joins the concepts does, and ask whether a sentence survives it. But somebody
   wrote down what that code does. Where they misread it, or where it has changed since, the claim holds and the program does not.
 - **A long history.** A claim knows two moments, or the few that a story names. It cannot say *sooner or later*, and four-loops refuses the operators of time.
@@ -135,8 +135,8 @@ A concept need not have any. A sentence deserves one when three things are true:
 2. something would go wrong if it were;
 3. somebody might one day change it without noticing.
 
-**Half of the worth comes before the solver runs.** To write `finish`, somebody had to decide whether a run that was never started can be finished, and what
-becomes of its first outcome. Plain words let one step over such questions.
+**Half of the worth comes before the solver runs.** To write `pay`, somebody had to decide whether an order that was never placed can be paid, and what
+becomes of its first payment. Plain words let one step over such questions.
 
 **It adds to reading and does not replace it.** People who read ordinary texts, each with one contradiction planted in it, noticed 36% of them
 ([ContraDoc](https://arxiv.org/abs/2311.09182)).

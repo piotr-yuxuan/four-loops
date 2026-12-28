@@ -12,14 +12,14 @@ four-loops puts a small loop at each of the four places, so that you and your ag
 ## What is lost: dilution
 
 A good program rests on a few powerful concepts, each with a deep and precise meaning. A meaning is *deep* when it settles cases that nobody had
-listed: from *a run ends once* it follows that an import carried on after an interruption is a second run. A concept is *powerful* when much of
+listed: from *an order is paid once* it follows that milk added to an order already paid for is a second order. A concept is *powerful* when much of
 the program can be said with it.
 
 Dilution is how such a program turns into a large one that nobody can fathom. It comes in two kinds:
 
-- **Conceptual dilution: one idea, several names.** `Outcome`, `ImportResult` and `JobStatus` all say how work ended, each a little differently, and
-  none says it all.
-- **Semantic dilution: one name, several ideas.** A *result* is how an import ended, what a search found, and what a function returns. The word
+- **Conceptual dilution: one idea, several names.** `Basket`, `Cart`, `Trolley`, `BasketV2` and `ShoppingBagService` all hold what somebody is about to buy, each a little
+  differently, and none holds it all.
+- **Semantic dilution: one name, several ideas.** An *item* is a line on your list, a product on the shelf, and a line on the receipt. The word
   still stands everywhere, and means less each time.
 
 Each feeds the other. Whoever meets three weak names adds a fourth, and whoever meets a vague word uses it for one thing more.
@@ -35,14 +35,14 @@ contradictory, language models answered with code more than 60% of the time, rat
 
 Here is a week in which each step makes sense:
 
-| Day | What happens | What *done* means |
+| Day | What happens | What *delivered* means |
 |---|---|---|
-| Monday | You ask for a command that imports pictures. An import is done once every picture is in. | every picture is in |
-| Wednesday | One picture of four hundred cannot be read, and the import shows as failed. That is harsh, you say: count it as done. | nearly every picture is in |
-| Friday | The disk is full, and half the pictures are missing. The screen says done, which is what the agent understood on Wednesday. | nothing crashed |
-| Sunday | You empty the memory card, since the import was done. | every picture is in, as you remember it |
+| Monday | You ask an agent to say on the screen when an order is delivered: once everything is at your door. | everything is here |
+| Wednesday | The shop has no coriander left, and the order shows as failed. That is harsh, you say: count it as delivered. | nearly everything is here |
+| Friday | Half the shopping is missing. The screen says delivered, which is what the agent understood on Wednesday. | the van came |
+| Saturday | You did not look in the fridge, since the order was delivered. Your guests are at the table. | everything is here, as you remember it |
 
-You changed what a word means when you saw what it did to your program, as everybody does, and did not notice. Two hundred pictures are gone.
+You changed what a word means when you saw what it did to your program, as everybody does, and did not notice. There is no dinner.
 
 Research bears on parts of this:
 
@@ -72,9 +72,9 @@ Better instructions to agents mend the first half only. The other half needs som
 
 **Back:** where a sentence is in doubt, an agent can put [one small case with two endings](../reference/questions.md) to you, and you choose.
 
-Suppose that the entry of *Run* says: *a run is done only if nothing was left out.* On Wednesday your request contradicts that sentence, and an
-agent that has read it can say so. You might settle that a run may also end *incomplete*, and name what it left out. On Friday the screen then says *incomplete*, and the
-memory card stays full.
+Suppose that the entry of *Delivery* says: *an order is delivered only if nothing is missing.* On Wednesday your request contradicts that sentence, and an
+agent that has read it can say so. You might settle that an order may also arrive *in part*, and name what is missing. On Friday the screen then says *in part*, with the
+list, and you go to the shop on the corner.
 
 ### 2. Tell: your words and the agents
 
@@ -97,7 +97,7 @@ This is the shortest loop, and the one that turns most often.
 
 **Out:** you look for an idea, by its name.
 
-**Back:** you find your own words. `four-loops ask outcome` says what the word means here and, in Rust or Python, which types and functions hold it. Where the code is [laid out by its
+**Back:** you find your own words. `four-loops ask basket` says what the word means here and, in Rust or Python, which types and functions hold it. Where the code is [laid out by its
 concepts](../how-to/bring-existing-code-under-its-concepts.md), one folder holds the idea, and its entry says what it is for. When you no
 longer recognise your ideas in code in Rust or Python, [our skill for Claude Code](../how-to/look-for-ideas-that-drifted.md) reads it against your entries, mends what they
 already settle, and asks you the rest.

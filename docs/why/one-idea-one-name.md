@@ -6,65 +6,74 @@ that, why the usual remedies come too late, and what changes with it.
 
 ## One edit
 
-A small program in Python keeps pictures. Importing a folder of them may take an hour, so somebody gave work that lasts a place in the
-code: each piece of work is a *run*, and a run that ends gets an `Outcome`.
+A small program in Python does your shopping. What you are about to buy has a place in the code, a `Basket`, and the screen shows what is in it:
 
 ```python
-# src/photos/run/outcome.py: how a piece of work ended
-@dataclass(frozen=True)
-class Outcome:
-    ending: Literal["done", "failed", "interrupted"]
-    at: datetime
-    reasons: tuple[str, ...] = ()
-```
-
-Some weeks later you ask an agent: *Show the last import of pictures, with what went wrong.* It opens `src/photos/importing/`, finds no
-type there that says how an import went, and writes one:
-
-```python
-# src/photos/importing/session.py
+# src/groceries/basket/basket.py: what somebody is about to buy
 @dataclass
-class ImportResult:
-    finished_at: datetime
-    status: Literal["success", "error"]
-    errors: list[str]
+class Basket:
+    items: Counter[str]  # how many of each
 ```
 
-The code is tidy, its tests pass, and the screen shows what you asked for. You merge it.
+Some weeks later you ask an agent: *Let me buy last week's shopping again.* It opens `src/groceries/order/`, where the past orders are, finds no
+type there that holds things to buy, and writes one, with what it takes to run it:
+
+```python
+# src/groceries/order/again.py
+@dataclass
+class Cart:
+    lines: list[tuple[str, int]]
+    total: Decimal
+
+
+class CartManager:
+    def buy_again(self, last: Order) -> Cart: ...
+```
+
+The code is tidy, its tests pass, and there is a button that does what you asked for. You merge it.
 
 ## What the program now says
 
-On Sunday you import a folder, and all goes well. On Monday you import another, and the laptop goes to sleep half way. On Tuesday you ask for the last import:
+On Monday you put milk in the basket. On Tuesday you press the new button, and go to the checkout:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../diagrams/two-answers-dark.svg">
-  <img alt="On Sunday an import goes well; on Monday the laptop sleeps half way. Asked on Tuesday how the last import ended, Outcome says interrupted, and ImportResult, which saved nothing on Monday, says success, which was Sunday." src="../diagrams/two-answers-light.svg">
+  <img alt="On Monday you put milk in the basket; on Tuesday you buy last week's shopping again. Asked at the checkout what you are about to pay for, Basket says milk, and Cart, which the new button filled, says eggs and bread. By next month there are more: Trolley, BasketV2, CartManager, CartItemDTO, ShoppingBagService." src="../diagrams/two-answers-light.svg">
 </picture>
 
-The new command asks `ImportResult`, so the screen says *success*.
+The screen shows the `Basket`, with milk. The button pays for the `Cart`, with eggs and bread.
 
 - **The two answers disagree where it hurts.**
-  `ImportResult` cannot say *interrupted*, and nobody can tell from the code whether an import cannot be interrupted, or whether its author
-  did not know that the first type existed.
+  You pay for what you did not see, and nobody can tell from the code whether the two are meant to differ, or whether the author of the second
+  did not know that the first existed.
 
 - **Nothing warned you**: each type does exactly what its tests say.
 
 ## How it spreads
 
 - **The next agent copies it.**
-  It looks for the way in which this program says how work ends, and finds two. In one experiment, where one file of three departed from
+  It looks for the way in which this program holds what one buys, and finds two. In one experiment, where one file of three departed from
   what a model would have written by itself, 21% of the new code departed with it; with two files of three, 49%; with all three, 96%
   ([Zhu and others](https://arxiv.org/abs/2610.38244), a preprint).
 
-- **A change may reach one of the two places.**
-  You ask that a folder with one unreadable picture count as done, with a remark. An agent finds one of the two types, changes it, and tells
-  you truthfully that it is done.
+- **The names pile up.** Each of these was reasonable on its day:
 
-- **A word takes two meanings.**
-  Elsewhere in the program a *result* is what a search has found. Ask that results be kept for a month, and an agent may take you either way.
+  | Somebody asked for | An agent wrote |
+  |---|---|
+  | a page of offers | `Trolley`, in `offers/` |
+  | gift wrapping | `BasketV2`, beside `Basket`, so as not to break it |
+  | an app for the telephone | `CartItemDTO` and `CartResponse`, in `api/` |
+  | a voucher at the checkout | `CheckoutCart`, with a `CartTransactionManager` |
+  | a basket that two people share | `ShoppingBagService`, with a `BagState` of its own |
+
+- **A change may reach one of the places.**
+  You ask that nobody can order more than ten of anything. An agent finds one of these types, changes it, and tells you truthfully that it is done.
+
+- **A word takes several meanings.**
+  An *item* is now a line in the basket, a product on the shelf, and a line on the receipt. Ask that items be sorted, and an agent may take you any of three ways.
 
 - **You lose hold of your own program.**
-  You merged every one of these changes, and each was reasonable. Yet to say how the program knows that work has ended, you must now read
+  You merged every one of these changes, and each was reasonable. Yet to say what somebody is about to pay for, you must now read
   its code.
 
 The example is invented, but the fault is not: in one real project of 27 days, agents came to write eight types called `Outcome`, in eight
@@ -73,9 +82,9 @@ modules.
 ## Why the agent did it
 
 - **It was not careless.**
-  It read your request, which speaks of an import, and the folder of imports, which says nothing of runs. It wrote what the two suggested.
+  It read your request, which speaks of last week's shopping, and the folder of past orders, which says nothing of baskets. It wrote what the two suggested.
 
-- **It lacked one sentence**: *in this program, a piece of work that ends says so in one way, and here it is.*
+- **It lacked one sentence**: *in this program, what somebody is about to buy is in one place, and here it is.*
 
 - **It could not remember it either.**
   Somebody who had worked on the program in the spring might have. An agent begins each session without that memory.
@@ -84,42 +93,44 @@ modules.
 
 | Remedy | What it sees | What it misses here |
 |---|---|---|
-| Tests | the code does what its author meant | `ImportResult` does |
-| A finder of copies | texts and structures that repeat | the two types share no name, no field and no line |
+| Tests | the code does what its author meant | `Cart` does |
+| A finder of copies | texts and structures that repeat | `Basket` and `Cart` share no name, no field and no line |
 | A review of the change | a tidy new type | the type that it repeats is not in the change |
-| Renaming | names | `ImportOutcome` is still a second one |
+| Renaming | names | `BasketAgain` is still a second one |
 
 All four look at the code, and what is missing is not in the code.
 
 ## What is written first
 
 Each idea gets an *entry*: one file, `CONCEPT.md`, beside the code of the idea, or in a folder of words where the code is not yours to
-arrange. Here is a part of the one for *Run* ([the whole format](../reference/entry.md)), with what each line answers above:
+arrange. Here is a part of the one for *Basket* ([the whole format](../reference/entry.md)), with what each line answers above:
 
 ```markdown
-# Run
+# Basket
 
 ## Purpose
-Carry out a piece of work and say how it ended, so that nobody has to guess whether it was done.
+Hold what somebody is about to buy, so that they pay for what they see and for nothing else.
 
 ## Operational principle
-After a piece of work is started as a run, and the run ends, whoever asks later is told how it ended: done,
-failed with its reasons, or interrupted. A run ends once.
+After somebody puts items in the basket, it shows them all until it is emptied, and what it shows is what they
+pay for. When last week's shopping is bought again, its items join those that are there.
 
 ## Words to avoid
-- result: say outcome
+- cart: say basket
+- trolley: say basket
+- bag: say basket
 
 ## Done here and nowhere else
-Deciding how a piece of work ended.
+Deciding what somebody is about to pay for.
 ```
 
-- **The purpose** speaks to an agent that has just been asked to show an import.
-- **The operational principle**, a short story in which the idea does its work, says that work may be interrupted.
-- **The word to avoid** is the one that the agent was about to use.
+- **The purpose** speaks to an agent that has just been asked for a new way to buy.
+- **The operational principle**, a short story in which the idea does its work, says what becomes of the milk.
+- **The words to avoid** are those that the agents were about to use.
 - **The last line** says where the deciding is done.
 
 four-loops calls such an idea a **concept**, after [Daniel Jackson](concept-design.md): a purpose, served by something that the program keeps in mind and by some
-actions. *Run* is one, since the program does something for you with it. `Outcome` is not: it is a part of what a run keeps.
+actions. *Basket* is one, since the program does something for you with it. An item is not: it is a part of what a basket keeps.
 
 ## The same edit, with the entry
 
@@ -130,13 +141,13 @@ sequenceDiagram
   participant Page as The page in AGENTS.md
   participant Code
   Agent->>Page: reads it, as the session starts
-  Page-->>Agent: Run says how work ended. Avoid: result
-  You->>Agent: Show the last import, with what went wrong
-  Agent->>Code: looks for the last run that was an import
-  Code-->>You: Monday's import: interrupted
+  Page-->>Agent: Basket holds what one is about to buy. Avoid: cart
+  You->>Agent: Let me buy last week's shopping again
+  Agent->>Code: puts last week's items in the basket
+  Code-->>You: milk, eggs, bread: on the screen, and on the bill
 ```
 
-No type was added, and the screen is right on Tuesday.
+No type was added, and you pay for what you see.
 
 ## How much of it to write
 
@@ -148,7 +159,8 @@ No type was added, and the screen is right on Tuesday.
 ## What it does not do
 
 - **It protects only what it names.** An idea without an entry is as exposed as before.
-- **An agent may read a word and not keep to it.** The walls and the remarks on names are there for that.
+- **An agent may read a word and not keep to it.** The walls and the remarks on names are there for that. And no list of words catches `BasketV2`, which says the right
+  one: [look for ideas that drifted](../how-to/look-for-ideas-that-drifted.md) now and then.
 - **It helps most early in a project**, or when a second kind of something arrives.
 - **It does not compare an entry with what the code does.** That is for your tests, and for a person or an agent who reads both.
 
