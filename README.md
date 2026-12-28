@@ -35,20 +35,16 @@ Each step made sense. You changed what a word means when you saw what it did, an
 
 So meaning is diluted from both ends. One idea comes to bear several names, which is **conceptual dilution**. One name comes to bear several ideas, which is **semantic dilution**. More instructions mend only your agents' half. four-loops rests on a few concepts, strong enough for both of you to hold.
 
-## kb-mcp: 24,708 lines, then 7,253
+## Case studies
 
-[kb-mcp](https://github.com/piotr-yuxuan/kb-mcp) searches what one person can read at work, and quotes it to their coding agents. Agents had written it. Eight days under a strict budget, with every feature kept, had taken a seventh off its source. Then the maintainer used their own tool, `four-loops`, to define what kb-mcp is *for* in a way agents can read. Twelve ideas became seven, each was written down, and the program was written again from them in two days, with fewer features:
+Agents work on both of these programs, and both belong to four-loops' own maintainer. [kb-mcp](https://github.com/piotr-yuxuan/kb-mcp) searches what one person can read at work, and quotes it to their coding agents. [static-sql-lineage](https://github.com/piotr-yuxuan/static-sql-lineage) says from SQL alone which columns reach which. Each had come to decide the same thing in several places. With four-loops, the main ideas of each were settled afresh. kb-mcp was written again from them; static-sql-lineage was laid out by them a step at a time, and its core written again later.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/written-again-dark.svg">
-  <img alt="Lines of Python in the source of kb-mcp: 27,627 on 22 November, 23,908 on 30 November, after eight days of consolidation that kept every feature, 24,708 on 23 December, and 7,253 on 26 December, once it had been written again from seven concepts, with fewer features." src="docs/diagrams/written-again-light.svg">
-</picture>
+- **There is less to understand.** Eight days of tidying had hardly touched kb-mcp's logic. Once it was said what the program is for, whole features could go, and the rest now takes about half the code.
+- **A change has fewer places to go.** Most of what was decided in several places now has fewer, and no main idea's code reaches into another's. As static-sql-lineage's code moved, not one answer changed.
+- **Faults come out that no test had shown.** Asking what its ideas promise led to six in the new kb-mcp. One had it say "Nothing was found" of places that it had never read.
+- **You settle what an agent would have guessed.** A wiki page is taken down: does your copy of it vanish, or stay, marked as gone? Small cases like this one are put to you. In static-sql-lineage, the agent would have settled the first five otherwise, and three of those answers still stand.
 
-- **About half the size, like for like.** Leave out the features that its owner agreed to do without, and the old program was still about twice as large.
-- **Better answers.** On 144 questions about an invented company, they hold more of the expected words, even at the old length: they now quote the passages that answer, as an earlier trial had advised.
-- **Faults that no test had shown.** Fresh agents that saw only the seven texts, and none of the code, asked questions that led to three in the new program; for one of them, a test held the wrong answer to be right. Asking what the seven promise *together* led to three more, while 501 tests passed.
-
-It is one program, written again once: [the whole story](docs/why/written-again-from-seven-ideas.md) says what that shows, and what it does not. You need not write anything again: [take only a part](docs/how-to/take-only-a-part.md), one idea at a time.
+Neither program was also reworked without four-loops, so nobody can tell its share, and static-sql-lineage has grown meanwhile, partly with new work. The figures and the limits are in [kb-mcp's story](docs/why/written-again-from-seven-ideas.md), in [static-sql-lineage's](docs/why/measured-on-a-public-project.md) and in [What it brings](docs/why/what-it-brings.md). You need not go so far: [take only a part](docs/how-to/take-only-a-part.md), one idea at a time.
 
 ## Four loops, and the effort goes both ways
 
@@ -122,11 +118,10 @@ Then take the one word that your agents get wrong today, and follow [Your first 
 
 **Take a part, and keep your folders.** The entries may lie in `docs/words/` while no code moves, or inside the layers that you have. Claims need no walls, and code that belongs to no concept is left alone: [Take only a part](docs/how-to/take-only-a-part.md).
 
-## What else it brought
+## What trials show
 
-- **Code comes together.** [static-sql-lineage](https://github.com/piotr-yuxuan/static-sql-lineage), by the same maintainer, was laid out by its five concepts, one step at a time: 37 imports between them became none, and the 35 commits that moved its code changed not one answer.
-- **Agents say when a meaning changes.** In a trial on that project, 12 of 53 agents saw that a request added to what a concept means, wrote the new sentence, and left it for the owner's yes.
-- **Fewer agents stray where they used to.** At requests that had each led an agent astray before, 21 of 40 did the work and kept the idea in one place with what four-loops writes for them, and 9 of 40 without; its general rules, without the concepts, did as much. On static-sql-lineage, by then in good order, new requests were too easy to show a difference.
+- **Agents say when a meaning changes.** In a trial on static-sql-lineage, 12 of 53 agents saw that a request added to what a concept means, wrote the new sentence, and left it for the owner's yes.
+- **Fewer agents stray where they used to.** At requests that had each led an agent astray before, 21 of 40 did the work and kept the idea in one place with what four-loops writes for them, and 9 of 40 without; its general rules, without the concepts, did as much. On static-sql-lineage, in good order by then, new requests were too easy to show a difference.
 
 [What it brings](docs/why/what-it-brings.md) says more of each, and how far it goes.
 
