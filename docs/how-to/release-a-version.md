@@ -17,7 +17,10 @@ guide](install-four-loops.md) has everybody take the program. You raise the vers
    $ make check
    ```
 
-3. Commit the three files, and push `main`.
+3. Catch up the translations. `make book` names each page that has changed since it was translated, with the command that shows the change;
+   until then, the book tells its readers so.
+
+4. Commit all of it, and push `main`.
 
 Once the run has ended, [the releases](https://github.com/piotr-yuxuan/four-loops/releases) show the new version, with a tag of the
 same name on the commit that you pushed. Its notes link to the changes since the release before.
@@ -83,7 +86,7 @@ you start by hand:
 |---|---|---|
 | `check` | `make check` in `nix develop`, on Linux and on macOS | at each push to any branch, and for a pull request from a fork |
 | `build` | the program for Linux and for macOS, and the crate, from which cargo builds the program again; each program then follows the install guide, and checks the claims of a new project | likewise |
-| `book` | the documentation as a book, by `make book`, which refuses a broken link and a page that the book does not list | likewise |
+| `book` | the documentation as a book in four languages, by `make book`, which refuses a broken link and a page that the book does not list | likewise |
 | `release` | the release, with both archives, where the version has no tag | on `main` of the public repository, once `check` and `build` have passed |
 | `pages` | the book on GitHub Pages | on `main` of the public repository, once `check` and `book` have passed |
 
