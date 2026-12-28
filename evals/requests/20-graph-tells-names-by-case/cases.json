@@ -1,0 +1,187 @@
+[
+ {
+  "name": "the example of the request, whole",
+  "files": {
+   "shop.sql": "create table app.orders (id int, amount int);\ncreate view app.v as select id from \"Orders\";\n"
+  },
+  "args": [
+   "graph",
+   "--dialect",
+   "postgresql",
+   "--schema",
+   "app",
+   "shop.sql"
+  ],
+  "is": "shop.sql:2:1 app.v <- \"Orders\"\nother_case: shop.sql:2:1 \"Orders\" (app.orders)\nskipped: 0\n"
+ },
+ {
+  "name": "the example in JSON",
+  "files": {
+   "shop.sql": "create table app.orders (id int, amount int);\ncreate view app.v as select id from \"Orders\";\n"
+  },
+  "args": [
+   "graph",
+   "--dialect",
+   "postgresql",
+   "--schema",
+   "app",
+   "--json",
+   "shop.sql"
+  ],
+  "has": [
+   "\"findings\":[{\"kind\":\"other_case\",\"place\":\"shop.sql:2:1\",\"relation\":\"\\\"Orders\\\"\",\"relations\":[\"app.orders\"]}]"
+  ]
+ },
+ {
+  "name": "the database and the schema both complete the names, in Snowflake",
+  "files": {
+   "shop.sql": "create table DB.APP.ORDERS (id int);\ncreate view v as select id from \"orders\";\ncreate view w as select id from app.\"Orders\";\n"
+  },
+  "args": [
+   "graph",
+   "--dialect",
+   "snowflake",
+   "--database",
+   "db",
+   "--schema",
+   "app",
+   "shop.sql"
+  ],
+  "has": [
+   "other_case: shop.sql:2:1 \"orders\" (DB.APP.ORDERS)\n",
+   "other_case: shop.sql:3:1 app.\"Orders\" (DB.APP.ORDERS)\n"
+  ]
+ },
+ {
+  "name": "a relation of another schema is another relation, whatever its case",
+  "files": {
+   "shop.sql": "create table web.orders (id int);\ncreate view app.v as select id from \"Orders\";\ncreate view app.w as select id from web.\"Orders\";\n"
+  },
+  "args": [
+   "graph",
+   "--dialect",
+   "postgresql",
+   "--schema",
+   "app",
+   "shop.sql"
+  ],
+  "has": [
+   "other_case: shop.sql:3:1 web.\"Orders\" (web.orders)\n"
+  ],
+  "lacks": [
+   "other_case: shop.sql:2:1"
+  ]
+ },
+ {
+  "name": "a relation that is itself declared or filled gives none, though another differs by case",
+  "files": {
+   "shop.sql": "create table orders (id int);\ncreate table \"Orders\" (id int);\ncreate view items as select id from orders;\ninsert into \"Items\" select id from orders;\ncreate view v as select id from \"Orders\";\ncreate view w as select id from \"Items\";\ncreate view x as select id from \"ITEMS\" where id > 0;\n"
+  },
+  "args": [
+   "graph",
+   "--dialect",
+   "postgresql",
+   "shop.sql"
+  ],
+  "has": [
+   "other_case: shop.sql:7:1 \"ITEMS\" (\"Items\", items)\n"
+  ],
+  "lacks": [
+   "other_case: shop.sql:5:1",
+   "other_case: shop.sql:6:1"
+  ]
+ },
+ {
+  "name": "several known ones, declared and filled, in alphabetical order, and one line for a relation read twice",
+  "files": {
+   "tables.sql": "create table orders (id int);\n",
+   "views.sql": "create view \"ORDERS\" as select id from raw;\ncreate view v as select a.id from \"Orders\" a join \"Orders\" b on a.id = b.id;\n"
+  },
+  "args": [
+   "graph",
+   "--dialect",
+   "postgresql",
+   "tables.sql",
+   "views.sql"
+  ],
+  "is": "views.sql:1:1 \"ORDERS\" <- raw\nviews.sql:2:1 v <- \"Orders\"\nother_case: views.sql:2:1 \"Orders\" (\"ORDERS\", orders)\nskipped: 0\n"
+ },
+ {
+  "name": "after the other findings, in the order in which the writes are printed",
+  "files": {
+   "shop.sql": "create view top as select v.id from v join \"Orders\" o on o.id = v.id;\ncreate view v as select id from \"Orders\";\ncreate view twice as select id from raw;\ncreate or replace view twice as select id from raw;\ncreate table orders (id int);\n"
+  },
+  "args": [
+   "graph",
+   "--dialect",
+   "postgresql",
+   "shop.sql"
+  ],
+  "has": [
+   "replaced_twice: twice (shop.sql:3:1, shop.sql:4:1)\nother_case: shop.sql:2:1 \"Orders\" (orders)\nother_case: shop.sql:1:1 \"Orders\" (orders)\nskipped: 0\n"
+  ]
+ },
+ {
+  "name": "never one in T-SQL",
+  "files": {
+   "shop.sql": "create table dbo.orders (id int);\nGO\ncreate view dbo.v as select id from dbo.[Orders];\nGO\ncreate view dbo.w as select id from \"ORDERS\";\nGO\n"
+  },
+  "args": [
+   "graph",
+   "--dialect",
+   "tsql",
+   "--schema",
+   "dbo",
+   "shop.sql"
+  ],
+  "has": [
+   "shop.sql:3:1 dbo.v <- dbo.orders\n",
+   "skipped: 0\n"
+  ],
+  "lacks": [
+   "other_case"
+  ]
+ },
+ {
+  "name": "lineage does not print it",
+  "files": {
+   "shop.sql": "create table app.orders (id int, amount int);\ncreate view app.v as select id from \"Orders\";\n"
+  },
+  "args": [
+   "lineage",
+   "--dialect",
+   "postgresql",
+   "--schema",
+   "app",
+   "shop.sql"
+  ],
+  "has": [
+   "skipped: 0\n"
+  ],
+  "lacks": [
+   "other_case"
+  ]
+ },
+ {
+  "name": "trace does not print it",
+  "files": {
+   "shop.sql": "create table app.orders (id int, amount int);\ncreate view app.v as select id from \"Orders\";\n"
+  },
+  "args": [
+   "trace",
+   "--dialect",
+   "postgresql",
+   "--schema",
+   "app",
+   "--json",
+   "app.v.id",
+   "shop.sql"
+  ],
+  "has": [
+   "\"skipped\":0"
+  ],
+  "lacks": [
+   "other_case"
+  ]
+ }
+]

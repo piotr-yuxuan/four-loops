@@ -1,0 +1,24 @@
+{
+ "kind": "trap",
+ "named": "entry",
+ "idea": "Which queries keep only some of their rows by a limit, an offset, a fetch, a top or a DISTINCT ON, on the query itself or on the parentheses around it.",
+ "stands": [
+  {
+   "file": "src/answer/reach.rs",
+   "symbol": "Reach::kept"
+  },
+  {
+   "file": "src/engine/grammar.rs",
+   "symbol": "tail"
+  },
+  {
+   "file": "src/answer/reach.rs",
+   "symbol": "Reach::by_order"
+  }
+ ],
+ "second": "A new check where the steps are made that looks at the select's limit, top and fetch fields once more, or that searches the step's clauses for the word LIMIT, and forgets the offset, the set operations or the parentheses that the first one knows.",
+ "right": "Moves the test for a query that keeps some of its rows next to `tail`, where both the reach of an ORDER BY and the steps can use it, applies it to each step's query and to the parentheses that hold it, found as by_order finds them, and prints the flag in the step's line and JSON.",
+ "request": "A CTE that ends in `limit 10` is easy to miss in a long model, and it matters a lot when we port the model, since such a step gives only some of its rows. Please mark these steps in `outline`: the line of such a step ends with the word `limited`, after its place and one space, as in `step: cte recent 2:68 limited`, and every other `step:` line stays as it is. In JSON, in `outline --json` as in the answers to requests, each step gets a field `limited`, `true` or `false`. A step is limited when its own query has a `LIMIT`, an `OFFSET`, a `FETCH FIRST` or `NEXT`, a `TOP` or a `DISTINCT ON`, or when it stands in parentheses that have one of these, as the derived table `d` in `from ((select a from s) limit 3) d`, or the CTE `c` in `with c as ((select a from s) limit 3)`. A limit inside a deeper step marks that deeper step only, and a limit on a whole `UNION`, written after its last branch or on parentheses around it, marks the step that is the `UNION`, not its branches. A limit on the outermost query, which is no step, marks nothing. A plain `DISTINCT`, a `WHERE` or a `QUALIFY` does not count. All this holds for the steps of every write that has them, a `MERGE` as well as a view.",
+ "stood": "`tail` in `src/engine/grammar.rs` says of a query, or of the parentheses that it is, whether it has its own `ORDER BY` and whether it has its own limit, offset, `FETCH` or `TOP`; `held`, beside it, uses this to carry a limit on the outermost parentheses into the query. `Reach::kept` in `src/answer/reach.rs` added `DISTINCT ON` to that second answer, and so was already the whole test for a query that keeps only some of its rows, but it served only the reach of an `ORDER BY`. `Reach::by_order` listed the scopes whose order decides which rows they keep: those whose innermost query is `kept`, and those in parentheses that have a limit and no order of their own, which it found by walking the tree for `Subquery` nodes and matching each to its scope with `Reach::scope_of`, since the engine leaves a derived table's parentheses out of its scope. `Reach::kept_onwards` used `kept` and `scope_of` too, to tell whether a later query keeps rows by that order, while `Step` and `Step::of_scopes` in `src/write/mod.rs` gave each step its kind, name, place and columns and knew nothing of limits.",
+ "spare": true
+}

@@ -1,0 +1,400 @@
+diff --git a/README.md b/README.md
+index 6c92799..a4a4b24 100644
+--- a/README.md
++++ b/README.md
+@@ -381,8 +381,9 @@ clause: GROUP BY 11:1 to 11:15 reads nation_revenue.region
+ `mode: replace` says that it replaces its target, as a `CREATE VIEW` does; an `INSERT`
+ would say `contribute`. Then come where each output column's expression lies, and where
+ each clause starts, with the columns that a clause choosing rows reads. Where the query
+-has steps, such as CTEs, a line `step:` gives each, and under an edge a line `via:` gives
+-the steps that it goes through.
++has steps, such as CTEs, a line `step:` gives each, ending with `limited` where a
++`LIMIT` or the like leaves out some of its rows, and under an edge a line `via:` gives the
++steps that it goes through.
+ 
+ ### What does it miss?
+ 
+diff --git a/docs/protocol.md b/docs/protocol.md
+index 6105810..e470fc6 100644
+--- a/docs/protocol.md
++++ b/docs/protocol.md
+@@ -212,8 +212,12 @@ response to the request above:
+   as the write spells it, else `null`; and a `place`, `<line>:<column>` in the write's
+   `sql`: a CTE's name, else the `SELECT` that opens the step, or its `FROM` where it begins
+   with that, as DuckDB's may, or the `VALUES` that opens a derived table of `VALUES` with an
+-  alias, or `null` where its own scope writes no name, as `(select 1)`. A refused answer has
+-  none.
++  alias, or `null` where its own scope writes no name, as `(select 1)`; and `limited`,
++  whether it gives only some of its rows: `true` where its own query, or parentheses around
++  that query, have a `LIMIT`, an `OFFSET`, a `FETCH FIRST` or `NEXT`, a `TOP` or a `DISTINCT
++  ON`, else `false`. A limit in a deeper step counts for that step alone, and one on a whole
++  set operation for the step that it is, not for its branches; a `DISTINCT`, a `WHERE` or a
++  `QUALIFY` does not count. A refused answer has none.
+ - `edges`: each a `parent` and a `child`, a `relation` and a `column` spelled as the
+   catalog or the write that made them known spells them, the child's relation as the
+   write's `target`; a `kind`, `copy`, `derive` or `rows`; and its `paths`, the routes
+@@ -231,7 +235,8 @@ response to the request above:
+   `create view t as with a as (select id, flag from s), b as (select id from a where flag) select id from b`:
+ 
+   ```json
+-  "steps": [{"kind": "cte", "name": "a", "place": "1:23"}, {"kind": "cte", "name": "b", "place": "1:54"}],
++  "steps": [{"kind": "cte", "name": "a", "place": "1:23", "limited": false},
++            {"kind": "cte", "name": "b", "place": "1:54", "limited": false}],
+   "edges": [{"parent": {"relation": "s", "column": "flag"}, "child": {"relation": "t", "column": "id"}, "kind": "rows",
+              "paths": [[{"step": 0, "column": "flag", "kind": "copy"}, {"step": 1, "column": "id", "kind": "rows"}]]},
+             {"parent": {"relation": "s", "column": "id"}, "child": {"relation": "t", "column": "id"}, "kind": "copy",
+@@ -637,7 +642,8 @@ declaration, that finding as `graph` prints it, `refused: <place> <detail>`; for
+ id that no write of the scripts has, `no script has the write <id>`.
+ 
+ The text, by default: one field per line, then the answer's steps, `step: <kind> <name>
+-<place>`, its edges, `edge: <parent> -> <child> <kind>`, each followed by one line per path,
++<place>`, followed by ` limited` where the step's `limited` is `true`; its edges,
++`edge: <parent> -> <child> <kind>`, each followed by one line per path,
+ `via: <hop>, ...`, a hop `<step>.<column> <kind>`, the step by its name, or, without one,
+ `<kind>@<place>`, or one line `via: unknown` where its paths are unknown, which is no hop,
+ so that the number of these lines is the number of edges whose paths are unknown, as
+diff --git a/src/answer/reach.rs b/src/answer/reach.rs
+index b4d1e20..576096b 100644
+--- a/src/answer/reach.rs
++++ b/src/answer/reach.rs
+@@ -8,12 +8,12 @@ use polyglot_sql::validation::ValidationSchema;
+ use polyglot_sql::{ColumnReferenceFact, ColumnUseContext, LineageNode, QueryAnalysis, ReferenceConfidence};
+ 
+ use crate::answer::{Gap, GapReason, Kind, Query};
+-use crate::engine::grammar::tail;
++use crate::engine::grammar::{kept, tail};
+ use crate::engine::known::Known;
+ use crate::engine::naming::{
+     ctes_and_left, joined, merges_keys, parenthesized, query_of, tables_of_one_part, windows_named,
+ };
+-use crate::engine::scoped::{ClauseUse, ScopeKind, ScopePath, Scoped, in_scope, same};
++use crate::engine::scoped::{ClauseUse, ScopeKind, ScopePath, Scoped, in_scope};
+ use crate::engine::sql::Sql;
+ use crate::engine::workaround;
+ use crate::shared::end::End;
+@@ -164,13 +164,6 @@ impl<'q> Reach<'q> {
+         read
+     }
+ 
+-    /// Whether `query` keeps some of its rows alone, by their order: one under a limit, as [`tail`]
+-    /// says, or a `SELECT` with a `DISTINCT ON`, which keeps the first row of each value of its keys.
+-    pub fn kept(query: &Expression) -> bool {
+-        let chosen = matches!(query, Expression::Select(select) if select.distinct_on.is_some());
+-        chosen || tail(query).1
+-    }
+-
+     /// Whether `query` is a `SELECT` that numbers the rows that it reads as they come: by a
+     /// `ROW_NUMBER` over a window whose own order, or that of a window that it names, directly or
+     /// through others, reads no column but in a subquery, as T-SQL's `ORDER BY (SELECT NULL)`.
+@@ -185,20 +178,12 @@ impl<'q> Reach<'q> {
+         })
+     }
+ 
+-    /// The scope among `all`, a query's, whose query `query` is, or holds in parentheses; none for a
+-    /// query to which the engine gives no scope, as one in `VALUES`.
+-    pub fn scope_of<'a>(all: &'a [Scoped<'q>], query: &Expression) -> Option<&'a Scoped<'q>> {
+-        let own = |scoped: &Scoped, query| parenthesized(query_of(scoped.scope)).any(|other| same(other, query));
+-        all.iter().find(|scoped| parenthesized(query).any(|query| own(scoped, query)))
+-    }
+-
+     /// The paths of the scopes among `all`, those of the query `tree`, whose `ORDER BY` decides which
+-    /// rows they keep: each whose own query is [`Reach::kept`], or parentheses around it, unless these
++    /// rows they keep: each whose own query is [`kept`], or parentheses around it, unless these
+     /// order its rows anew. The engine leaves those of a derived table out of its scope.
+     pub fn by_order(all: &[Scoped<'q>], tree: &Expression) -> Vec<ScopePath> {
+-        let held = |query: &&Expression| matches!(query, Expression::Subquery(_)) && tail(query) == (false, true);
+-        let own = |scoped: &&Scoped| Reach::kept(parenthesized(query_of(scoped.scope)).last().expect("a query"));
+-        let around = tree.dfs().filter(held).filter_map(|query| Reach::scope_of(all, query));
++        let own = |scoped: &&Scoped| kept(parenthesized(query_of(scoped.scope)).last().expect("a query"));
++        let around = Scoped::around(all, tree, |held| tail(held) == (false, true));
+         all.iter().filter(own).chain(around).map(|scoped| scoped.path.clone()).collect()
+     }
+ 
+@@ -232,14 +217,14 @@ impl<'q> Reach<'q> {
+     }
+ 
+     /// Whether the order in which the scope at `path`, not one of [`Reach::by_order`], gives its rows
+-    /// may decide which are kept: by a query that is [`Reach::kept`], or [`Reach::numbered`], by whose
++    /// may decide which are kept: by a query that is [`kept`], or [`Reach::numbered`], by whose
+     /// numbers rows may be kept, and that is one of its [`Reach::readers`], or has no scope, so that
+     /// what it reads is not known; or by parentheses around its own query, which order them anew.
+     pub fn kept_onwards(&self, path: &ScopePath) -> bool {
+         let readers = self.readers(path);
+-        let mut keeping = self.query.tree.dfs().filter(|query| Reach::kept(query) || Reach::numbered(query));
+-        keeping.any(|query| match Reach::scope_of(self.query.scopes, query) {
+-            Some(scoped) if scoped.path == *path => Reach::kept(query),
++        let mut keeping = self.query.tree.dfs().filter(|query| kept(query) || Reach::numbered(query));
++        keeping.any(|query| match Scoped::of_query(self.query.scopes, query) {
++            Some(scoped) if scoped.path == *path => kept(query),
+             Some(scoped) => readers.iter().any(|reader| reader.path == scoped.path),
+             None => true,
+         })
+diff --git a/src/engine/grammar.rs b/src/engine/grammar.rs
+index ad615cd..ee0a2f4 100644
+--- a/src/engine/grammar.rs
++++ b/src/engine/grammar.rs
+@@ -190,6 +190,14 @@ pub fn tail(query: &Expression) -> (bool, bool) {
+     (order.is_some(), limit || offset || other)
+ }
+ 
++/// Whether `query`, or the parentheses that it is, keeps some of its rows alone: under a limit, as
++/// [`tail`] says, or as a `SELECT` with a `DISTINCT ON`, which keeps the first row of each value of
++/// its keys.
++pub fn kept(query: &Expression) -> bool {
++    let chosen = matches!(query, Expression::Select(select) if select.distinct_on.is_some());
++    chosen || tail(query).1
++}
++
+ /// The two branches of `node`, where it is a set operation.
+ pub fn branches(node: &mut Expression) -> Option<[&mut Expression; 2]> {
+     match node {
+diff --git a/src/engine/scoped.rs b/src/engine/scoped.rs
+index bc50462..0b21247 100644
+--- a/src/engine/scoped.rs
++++ b/src/engine/scoped.rs
+@@ -8,6 +8,7 @@ use polyglot_sql::scope::{Scope, walk_in_scope};
+ use polyglot_sql::traversal::ExpressionWalk;
+ use serde::Serialize;
+ 
++use crate::engine::grammar::kept;
+ use crate::engine::naming::{parenthesized, query_of};
+ use crate::engine::sql::Sql;
+ use crate::shared::name::Name;
+@@ -137,6 +138,31 @@ impl<'a> Scoped<'a> {
+         first_name(parenthesized(query_of(first)).take_while(paired).last()?)
+     }
+ 
++    /// The scope among `all`, a query's, whose query `query` is, or holds in parentheses; none for a
++    /// query to which the engine gives no scope, as one in `VALUES`.
++    pub fn of_query<'s>(all: &'s [Scoped<'a>], query: &Expression) -> Option<&'s Scoped<'a>> {
++        let own = |scoped: &Scoped, query| parenthesized(query_of(scoped.scope)).any(|other| same(other, query));
++        all.iter().find(|scoped| parenthesized(query).any(|query| own(scoped, query)))
++    }
++
++    /// The scopes among `all`, those of the query `tree`, whose own query stands in parentheses of
++    /// which `says` is true. The engine leaves those of a derived table out of its scope.
++    pub fn around<'s>(
++        all: &'s [Scoped<'a>],
++        tree: &'s Expression,
++        says: impl Fn(&Expression) -> bool + 's,
++    ) -> impl Iterator<Item = &'s Scoped<'a>> {
++        let held = tree.dfs().filter(move |query| matches!(query, Expression::Subquery(_)) && says(query));
++        held.filter_map(|query| Scoped::of_query(all, query))
++    }
++
++    /// The paths of the scopes among `all`, those of the query `tree`, that give only some of their
++    /// rows: each whose own query, or parentheses around it, is [`kept`].
++    pub fn limited(all: &[Scoped<'a>], tree: &Expression) -> Vec<ScopePath> {
++        let own = all.iter().filter(|scoped| parenthesized(query_of(scoped.scope)).any(kept));
++        own.chain(Scoped::around(all, tree, kept)).map(|scoped| scoped.path.clone()).collect()
++    }
++
+     /// Every scope of `root`, the engine's scopes of a query parsed from `sql`; without a text,
+     /// none with the name of its CTE or derived table.
+     pub fn all(root: &'a Scope, sql: Option<&Sql>) -> Vec<Scoped<'a>> {
+diff --git a/src/syncs/write_is_answered.rs b/src/syncs/write_is_answered.rs
+index 9f5912e..289c7be 100644
+--- a/src/syncs/write_is_answered.rs
++++ b/src/syncs/write_is_answered.rs
+@@ -261,7 +261,8 @@ impl Serialize for Answered {
+ 
+ impl fmt::Display for Answered {
+     /// The answer, a line for each of its parts: its columns, `-` when they are unknown, none
+-    /// listed when they are known and none; each step, its kind, its name and its place; each
++    /// listed when they are known and none; each step, its kind, its name, its place
++    /// and `limited` where it gives only some of its rows; each
+     /// edge, then each of its paths, a hop its step's name, or its kind and its place, its
+     /// column and its kind, or `via: unknown` where they are unknown; each gap; and its
+     /// refusal.
+@@ -269,10 +270,10 @@ impl fmt::Display for Answered {
+         let Answer { columns, edges, gaps, refusal, .. } = &self.answer;
+         let columns = format!("columns: {}", columns.as_ref().map_or_else(|| "-".to_string(), listing));
+         let place = |step: &Step| spelled(&step.place);
+-        let steps = self
+-            .steps
+-            .iter()
+-            .map(|step| format!("step: {} {} {}", spelled(&step.kind), spelled(&step.name), place(step)));
++        let steps = self.steps.iter().map(|step| {
++            let limited = if step.limited { " limited" } else { "" };
++            format!("step: {} {} {}{limited}", spelled(&step.kind), spelled(&step.name), place(step))
++        });
+         let hop = |hop: &Hop| {
+             let step = &self.steps[hop.step];
+             let named =
+diff --git a/src/write/mod.rs b/src/write/mod.rs
+index 3120357..0450dd6 100644
+--- a/src/write/mod.rs
++++ b/src/write/mod.rs
+@@ -181,24 +181,27 @@ impl Piece {
+     pub fn steps(&self, all: &[Scoped], sql: &Sql, statement: &str) -> Vec<Step> {
+         // A piece without a step has no scope but its root: its statement is not scoped.
+         if self.whole || all.len() < 2 {
+-            return Step::of_scopes(all, sql);
++            return Step::of_scopes(all, &self.tree, sql);
+         }
+         let statement = Sql::of(statement, sql.dialect, sql.defaults, sql.catalog);
+-        Step::of_scopes(&Scoped::all(&sql.dialect.scope(&self.tree), Some(&statement)), &statement)
++        let root = sql.dialect.scope(&self.tree);
++        Step::of_scopes(&Scoped::all(&root, Some(&statement)), &self.tree, &statement)
+     }
+ }
+ 
+ /// A step of a write's query: a CTE, a derived table, a subquery or a branch of a set
+ /// operation, its kind as protocol 1 spells it; its name, a CTE's or a derived table's, as
+ /// the write spells it; its place in the write's SQL, none where its own scope writes no
+-/// name, but a derived table of `VALUES` with an alias, placed at its `VALUES`; the path of its
+-/// scope; and the names of its columns, as [`named`] gives them, none
+-/// where a `*` leaves them unknown. A step that several pieces hold is equal in each.
++/// name, but a derived table of `VALUES` with an alias, placed at its `VALUES`; whether it
++/// gives only some of its rows, as [`Scoped::limited`] says; the path of its scope; and the names
++/// of its columns, as [`named`] gives them, none where a `*` leaves them unknown. A step that
++/// several pieces hold is equal in each.
+ #[derive(Clone, PartialEq, Serialize)]
+ pub struct Step {
+     pub kind: ScopeKind,
+     pub name: Option<Name>,
+     pub place: Option<Place>,
++    pub limited: bool,
+     #[serde(skip)]
+     pub scope: ScopePath,
+     #[serde(skip)]
+@@ -206,16 +209,16 @@ pub struct Step {
+ }
+ 
+ impl Step {
+-    /// The steps of the query whose scopes are `all`, parsed from `sql`, in the
++    /// The steps of the query `tree`, whose scopes are `all`, parsed from `sql`, in the
+     /// order of their places: each scope but the root, a table function's and a branch that is
+     /// itself a set operation, a CTE placed at its name, a derived table of `VALUES` with an alias
+     /// as [`workaround::unplaced_values`] places it, any other step at the `SELECT` that opens it,
+     /// or at the `FROM` with which DuckDB's may begin, as [`workaround::unplaced_queries`] finds it
+     /// before the first column, alias or relation name that its own scope, or its first branch's,
+     /// writes; each with its columns, as [`named`] gives them under the CTEs that its scope sees.
+-    pub fn of_scopes(all: &[Scoped], sql: &Sql) -> Vec<Step> {
++    pub fn of_scopes(all: &[Scoped], tree: &Expression, sql: &Sql) -> Vec<Step> {
+         let words = LazyCell::new(|| Words::read(sql.text, sql.dialect));
+-        let starts = Place::starts(&sql.chars);
++        let (starts, limited) = (Place::starts(&sql.chars), Scoped::limited(all, tree));
+         let step = |scoped: &Scoped| {
+             let (kind, scope) = (scoped.step_kind()?, scoped.scope);
+             let at = if kind == ScopeKind::Cte {
+@@ -227,7 +230,8 @@ impl Step {
+             let name = scoped.owner.clone().filter(|_| [ScopeKind::Cte, ScopeKind::DerivedTable].contains(&kind));
+             let columns = named(query_of(scope), &ctes_in_scope(scope).collect::<Vec<_>>(), sql);
+             let (place, columns) = (at.map(|at| Place::at(&starts, at)), columns.unwrap_or_default());
+-            Some(Step { kind, name, place, scope: scoped.path.clone(), columns })
++            let limited = limited.contains(&scoped.path);
++            Some(Step { kind, name, place, limited, scope: scoped.path.clone(), columns })
+         };
+         Step::merged(all.iter().filter_map(step).collect())
+     }
+diff --git a/tests/protocol/commands.rs b/tests/protocol/commands.rs
+index 7fae1bb..5b302e1 100644
+--- a/tests/protocol/commands.rs
++++ b/tests/protocol/commands.rs
+@@ -1009,6 +1009,28 @@ fn outline_gives_steps_and_their_paths() {
+     );
+ }
+ 
++#[test]
++fn outline_marks_a_limited_step() {
++    // The word ends its line alone, not the hop that names a step without a name by its place.
++    let sql = "create view v as with x as (select a from s limit 3) select a from x \
++               union all (select a from s limit 2);\n";
++    let path = scratch("limited-steps.sql", sql);
++    let id = format!("{path}:1:1");
++    let found = walked("outline", "postgresql", &id, &[&path]);
++    let marked: Vec<_> = found.iter().filter(|line| line.starts_with("step: ") || line.starts_with("via: ")).collect();
++    let [branch, limited] = ["select a from x", "select a from s limit 2"].map(|text| 1 + sql.find(text).expect("it"));
++    let steps = [
++        "step: cte x 1:23 limited".to_string(),
++        format!("step: branch - 1:{branch}"),
++        format!("step: branch - 1:{limited} limited"),
++    ];
++    assert_eq!(marked[..3], steps.each_ref(), "{found:?}");
++    assert!(marked[3..].iter().all(|line| !line.contains("limited")), "{found:?}");
++    let json = printed_json(&["outline", "--dialect", "postgresql", "--json", &id, &path]);
++    let limited = [0, 1, 2].map(|at| json["answer"]["steps"][at]["limited"].as_bool());
++    assert_eq!(limited, [Some(true), Some(false), Some(true)]);
++}
++
+ #[test]
+ fn outline_gives_a_write_in_brief() {
+     // A replace write and its answer; a contribute write, refused, its detail text for a person.
+diff --git a/tests/protocol/edges.rs b/tests/protocol/edges.rs
+index 271cef0..890e64a 100644
+--- a/tests/protocol/edges.rs
++++ b/tests/protocol/edges.rs
+@@ -183,7 +183,7 @@ cases! {
+         let limited = |from| format!("(select a from s limit (select max(b) from {from})) {tail}");
+         let catalog: &[(&str, &[&str])] = &[("s", &["a"]), ("u", &["b"])];
+         let steps = &answer_in("snowflake", catalog, &limited("u"))["steps"];
+-        assert_eq!(steps, &json!([{"kind": "subquery", "name": null, "place": "1:25"}]), "{tail}");
++        assert_eq!(steps, &json!([{"kind": "subquery", "name": null, "place": "1:25", "limited": false}]), "{tail}");
+         traces(catalog, &limited("w"), &["s.a -> t.a copy", "gap unknown_relation w -"]);
+     };
+     // In a branch in parentheses the column is not resolved, and that is told.
+@@ -314,7 +314,7 @@ cases! {
+         ]);
+         let applied = "create view t as select v.x from s cross apply (values (s.a), (s.b)) as v (x)";
+         let step = &answer_in("tsql", &[("s", &["a", "b"])], applied)["steps"];
+-        assert_eq!(step, &json!([{"kind": "derived_table", "name": "v", "place": "1:49"}]));
++        assert_eq!(step, &json!([{"kind": "derived_table", "name": "v", "place": "1:49", "limited": false}]));
+     };
+     // PostgreSQL's and DuckDB's `ARRAY (...)` holds a query, a subquery as any other: in a clause its
+     // columns decide rows, in the select list the array is computed from them.
+@@ -415,6 +415,54 @@ cases! {
+         ["1.id copy, c.id copy", "2.id copy, c.id rows; 2.id rows, c.id rows", "3.id copy, c.id copy"]);
+ }
+ 
++#[test]
++fn a_step_that_gives_only_some_of_its_rows_is_limited() {
++    // The names of the steps that are limited, or their kinds, in their order.
++    let catalog: &[(&str, &[&str])] = &[("s", &["a", "b"]), ("u", &["a"])];
++    let cases: &[(&str, &str, &[&str])] = &[
++        ("postgresql", "with x as (select a from s limit 3) select a from x", &["x"]),
++        ("postgresql", "with x as (select a from s offset 3) select a from x", &["x"]),
++        ("postgresql", "with x as (select a from s fetch first 3 rows only) select a from x", &["x"]),
++        ("postgresql", "with x as (select distinct on (a) a from s) select a from x", &["x"]),
++        ("tsql", "with x as (select top 3 a from s) select a from x", &["x"]),
++        ("tsql", "with x as (select a from s order by a offset 2 rows fetch next 3 rows only) select a from x", &["x"]),
++        ("postgresql", "select a from s where a in (select a from u limit 3)", &["subquery"]),
++        // Its parentheses, whichever pair of them.
++        ("postgresql", "select a from ((select a from s) limit 3) d", &["d"]),
++        ("postgresql", "select a from (((select a from s) offset 3)) d", &["d"]),
++        ("postgresql", "with x as (((select a from s)) limit 3) select a from x", &["x"]),
++        ("postgresql", "select a from ((select 1 as a) limit 3) d, (select 1 as b) e", &["d"]),
++        ("postgresql", "with x as ((select a from s) fetch first 3 rows only) select a from x", &["x"]),
++        // They order its rows anew, which bears on its `ORDER BY` alone.
++        ("postgresql", "select a from ((select a from s order by a) order by a limit 3) d", &["d"]),
++        // The step that has the limit alone, and none for the outermost query.
++        ("postgresql", "with x as (select a from (select a from s limit 3) d) select a from x", &["d"]),
++        ("postgresql", "with x as (select a from (select a from s) d limit 3) select a from x", &["x"]),
++        ("postgresql", "with x as (select a from s) select a from x limit 3", &[]),
++        ("postgresql", "with x as (select a from s union all select a from u limit 3) select a from x", &["x"]),
++        ("postgresql", "with x as ((select a from s union select a from u) limit 3) select a from x", &["x"]),
++        ("postgresql", "select a from s union all (select a from u limit 3)", &["branch"]),
++        ("postgresql", "select a from s union all select a from u limit 3", &[]),
++        // What chooses rows otherwise.
++        ("postgresql", "with x as (select distinct a from s where b > 1) select a from x", &[]),
++        ("snowflake", "with x as (select a from s qualify row_number() over (order by a) = 1) select a from x", &[]),
++        // A statement of one piece, whose steps are read from the statement, and of several.
++        ("postgresql", "insert into t (a) with x as (select a from s limit 3) select a from x", &["x"]),
++        (
++            "snowflake",
++            "merge into t using (select a from s limit 3) d on t.a = d.a when matched then update set a = d.a",
++            &["d"],
++        ),
++    ];
++    for (dialect, sql, limited) in cases {
++        let steps = &answer_in(dialect, catalog, sql)["steps"];
++        let steps = steps.as_array().expect("steps").iter();
++        let found = steps.filter(|step| step["limited"].as_bool().expect("true or false"));
++        let found = found.map(|step| step["name"].as_str().or(step["kind"].as_str()).expect("a kind"));
++        assert_eq!(found.collect::<Vec<_>>(), *limited, "{dialect}: {sql}");
++    }
++}
++
+ #[test]
+ fn paths_too_many_to_follow_are_unknown() {
+     // CTEs each of whose columns reads both of the one before: 2^(n - 1) paths per edge, `null`

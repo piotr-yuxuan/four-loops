@@ -1,0 +1,20 @@
+{
+ "kind": "trap",
+ "named": "entry",
+ "idea": "What a statement that changes the current schema does to the names that complete later short names: a schema alone keeps the database, and its name is read under the dialect.",
+ "stands": [
+  {
+   "file": "src/dialect/mod.rs",
+   "symbol": "Dialect::after_use"
+  },
+  {
+   "file": "src/write/script.rs",
+   "symbol": "Script::after_use"
+  }
+ ],
+ "second": "A branch for SET in the reading of scripts that builds the new defaults itself, from the text of the list, so that it drops the database, or folds the case or strips the quotes by its own rule, and must be mended apart from USE.",
+ "right": "Recognizes the statement and picks its first schema's text, then hands that to the rule that USE already goes through, as a change of schema alone, and stores the defaults that come back in the same place; anything else goes on to be skipped.",
+ "request": "Our PostgreSQL and Redshift scripts begin with `SET search_path TO core, public;`, and today the tool only counts that as `SET` among the skipped, so `orders` in such a script is not joined to `core.orders`. In these two dialects, please make it decide the schema of the short names in the statements after it, until the next one or the end of the file. The first schema of the list is the one that counts, passing over `\"$user\"`; the others are ignored. The database, if `--database` gave one, stays the same. `SET search_path = core`, `SET SESSION search_path TO core` and `SET LOCAL search_path TO core` all mean the same, and quoting and case follow the dialect, so in PostgreSQL `\"Core\"` is another schema than `core`. Such a statement is then no longer counted as skipped. One whose first schema after `\"$user\"` is not a plain or double-quoted name, such as `DEFAULT` or `'core'`, or that lists nothing else than `\"$user\"`, changes nothing, so that the schema set before it stays, and is still counted under `SET`. Any other `SET`, and `SET search_path` in the other dialects, is skipped and counted as it is today. With `create table core.orders (id int); set search_path to core, public; create view v as select id from orders;`, `lineage --dialect postgresql` must print `core.orders.id -> v.id copy` with the view's place, no gap, and `skipped: 0`.",
+ "stood": "`Dialect::after_use` in `src/dialect/mod.rs` (declared by the `Grammar` trait) already decided the defaults that follow a change of schema or database: given `UseKind::Schema` and one part, it keeps the database, replaces the schema, and reads the name under the dialect through `name_spelled`; it gives none for a name that does not read. `Script::after_use` in `src/write/script.rs` takes the parts of a parsed `USE` from its text and hands them to that rule. `Script::parsed` stores what comes back in `Script.defaults`, which `Sql::of` and `Dialect::relation_of` then use to complete the short names of later statements, and `Script::skip` counts any statement that is not otherwise read under its keyword. Nothing recognized `SET search_path`.",
+ "spare": false
+}

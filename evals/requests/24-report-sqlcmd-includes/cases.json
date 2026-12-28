@@ -1,0 +1,143 @@
+[
+ {
+  "name": "an include is told as not read, with its place, and the writes around it are read",
+  "files": {
+   "deploy.sql": ":setvar DatabaseName \"Sales\"\n:on error exit\nCREATE VIEW dbo.vA AS\nSELECT Id FROM dbo.Orders\nGO\nPRINT 'views'\nGO\n:r \"./views.sql\"\nGO\nCREATE VIEW dbo.vB AS\nSELECT Id FROM dbo.vA\nGO\n"
+  },
+  "args": [
+   "graph",
+   "--dialect",
+   "tsql",
+   "deploy.sql"
+  ],
+  "is": "deploy.sql:3:1 dbo.vA <- dbo.Orders\ndeploy.sql:10:1 dbo.vB <- dbo.vA\nnot_read: deploy.sql:8:1 :r \"./views.sql\"\nskipped: 1 (PRINT 1)\n"
+ },
+ {
+  "name": "any case, spaces before the colon, and no comment after the line",
+  "files": {
+   "deploy.sql": ":R ./one.sql\n   :r ./two.sql -- the views\n :r \"./three.sql\"   /* the loads */\n:r \"./four--4.sql\"\n"
+  },
+  "args": [
+   "graph",
+   "--dialect",
+   "tsql",
+   "deploy.sql"
+  ],
+  "is": "not_read: deploy.sql:1:1 :R ./one.sql\nnot_read: deploy.sql:2:4 :r ./two.sql\nnot_read: deploy.sql:3:2 :r \"./three.sql\"\nnot_read: deploy.sql:4:1 :r \"./four--4.sql\"\nskipped: 0\n"
+ },
+ {
+  "name": "none in a comment or a string, nor for another line of SQLCMD",
+  "files": {
+   "deploy.sql": ":setvar Path \"./x\"\n:on error exit\n-- :r ./a.sql\n/*\n:r ./b.sql\n*/\nPRINT '\n:r ./c.sql\n'\nGO\n:r ./d.sql\n"
+  },
+  "args": [
+   "graph",
+   "--dialect",
+   "tsql",
+   "deploy.sql"
+  ],
+  "is": "not_read: deploy.sql:11:1 :r ./d.sql\nskipped: 1 (PRINT 1)\n"
+ },
+ {
+  "name": "in reading order among the other findings, in JSON",
+  "files": {
+   "a.sql": ":r ./one.sql\nEXEC (@sql)\nGO\n:r ./two.sql\nCREATE TABLE dbo.T (Id int)\nGO\nCREATE TABLE dbo.T (Id int)\nGO\n:r ./three.sql\n",
+   "b.sql": "EXEC (@sql)\nGO\n:r ./four.sql\n"
+  },
+  "args": [
+   "graph",
+   "--dialect",
+   "tsql",
+   "--format",
+   "jsonl",
+   "a.sql",
+   "b.sql"
+  ],
+  "is": "{\"finding\":{\"detail\":\":r ./one.sql\",\"kind\":\"not_read\",\"place\":\"a.sql:1:1\"}}\n{\"finding\":{\"detail\":\"dynamic SQL\",\"kind\":\"not_read\",\"place\":\"a.sql:2:1\"}}\n{\"finding\":{\"detail\":\":r ./two.sql\",\"kind\":\"not_read\",\"place\":\"a.sql:4:1\"}}\n{\"finding\":{\"kind\":\"declared_twice\",\"place\":\"a.sql:7:1\",\"relation\":\"dbo.T\"}}\n{\"finding\":{\"detail\":\":r ./three.sql\",\"kind\":\"not_read\",\"place\":\"a.sql:9:1\"}}\n{\"finding\":{\"detail\":\"dynamic SQL\",\"kind\":\"not_read\",\"place\":\"b.sql:1:1\"}}\n{\"finding\":{\"detail\":\":r ./four.sql\",\"kind\":\"not_read\",\"place\":\"b.sql:3:1\"}}\n{\"skipped\":0}\n"
+ },
+ {
+  "name": "lineage tells an include whose file is among the paths",
+  "files": {
+   "deploy.sql": ":r ./views.sql\nGO\n",
+   "views.sql": "CREATE TABLE dbo.S (Id int)\nGO\nCREATE VIEW dbo.V AS SELECT Id FROM dbo.S\nGO\n"
+  },
+  "args": [
+   "lineage",
+   "--dialect",
+   "tsql",
+   "deploy.sql",
+   "views.sql"
+  ],
+  "is": "dbo.S.Id -> dbo.V.Id copy views.sql:3:1\nnot_read: deploy.sql:1:1 :r ./views.sql\nskipped: 0\n"
+ },
+ {
+  "name": "trace tells it",
+  "files": {
+   "deploy.sql": "CREATE TABLE dbo.S (Id int)\nGO\nCREATE VIEW dbo.V AS SELECT Id FROM dbo.S\nGO\n:r ./more.sql\n"
+  },
+  "args": [
+   "trace",
+   "--dialect",
+   "tsql",
+   "dbo.V.Id",
+   "deploy.sql"
+  ],
+  "is": "dbo.S.Id -> dbo.V.Id copy deploy.sql:3:1\nnot_read: deploy.sql:5:1 :r ./more.sql\nskipped: 0\n"
+ },
+ {
+  "name": "uses tells it, in JSON under not_read",
+  "files": {
+   "deploy.sql": "CREATE TABLE dbo.S (Id int)\nGO\nCREATE VIEW dbo.V AS SELECT Id FROM dbo.S\nGO\n:r \"./more.sql\"\n"
+  },
+  "args": [
+   "uses",
+   "--dialect",
+   "tsql",
+   "--format",
+   "jsonl",
+   "dbo.S.Id",
+   "deploy.sql"
+  ],
+  "has": [
+   "{\"not_read\":{\"detail\":\":r \\\"./more.sql\\\"\",\"place\":\"deploy.sql:5:1\"}}\n",
+   "{\"skipped\":0}\n"
+  ]
+ },
+ {
+  "name": "a file that is not read as a whole stays so",
+  "files": {
+   "deploy.sql": ":r ./one.sql\nGO\n:r .\\views.sql\nGO\n"
+  },
+  "args": [
+   "graph",
+   "--dialect",
+   "tsql",
+   "deploy.sql"
+  ],
+  "has": [
+   "not_read: deploy.sql ",
+   "skipped: 0\n"
+  ],
+  "lacks": [
+   "not_read: deploy.sql:"
+  ]
+ },
+ {
+  "name": "another dialect has no such lines",
+  "files": {
+   "a.sql": "create view v as select a from s;\n:r ./b.sql\n"
+  },
+  "args": [
+   "graph",
+   "--dialect",
+   "duckdb",
+   "a.sql"
+  ],
+  "has": [
+   "a.sql:1:1 v <- s\n"
+  ],
+  "lacks": [
+   "not_read"
+  ]
+ }
+]

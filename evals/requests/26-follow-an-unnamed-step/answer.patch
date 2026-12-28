@@ -1,0 +1,387 @@
+diff --git a/README.md b/README.md
+index 6c92799..b8fb713 100644
+--- a/README.md
++++ b/README.md
+@@ -34,7 +34,8 @@ another tool column lineage over JSON.
+   `trace`, where a column comes from; `uses`, what a change to a column reaches;
+   `outline`, one write in brief; `lineage`, every write's edges at once. `trace` and
+   `uses` also start from a column of a CTE, named after its write's id, as in
+-  `marts.sql:3:1/paid.amount`.
++  `marts.sql:3:1/paid.amount`, or of a step without a name, such as a branch of a `UNION`,
++  as `outline` prints it: `marts.sql:3:1/branch@5:1.amount`.
+ - **Unknown is never taken for none**: what it cannot trace is a gap, with its reason;
+   a write that does not parse is refused; dynamic SQL, or a file that is not text, is
+   `not_read`; any other statement is counted as skipped; and `graph` tells each cycle of
+diff --git a/docs/protocol.md b/docs/protocol.md
+index 6105810..7e37b12 100644
+--- a/docs/protocol.md
++++ b/docs/protocol.md
+@@ -458,10 +458,12 @@ static-sql-lineage trace --dialect <name> [--format <format>] [--json] <write id
+   `t."b"` another column.
+ - `<write id>/<step>.<column>`: after the last `/`, where what precedes it is a write's id
+   as `graph` prints it, the column of a CTE or a derived table of that write that has a
+-  name, both read under the dialect. The walk takes at depth 1 the edges of that write
+-  whose paths have a hop at that column, of each step where several of the write have that
+-  name, in its answer's order, then goes on from their
+-  parents, for `trace`, or their children, for `uses`, as from a column. Its JSON's
++  name, both read under the dialect; or that of a step without a name, `<step>` being
++  `<kind>@<place>`, as `branch@5:1`, exactly as a `via:` line of `outline` prints it for
++  that write, its place in the file. A step that has a name is called by it only. The
++  walk takes at depth 1 the edges of that write whose paths have a hop at that column, of
++  each step where several of the write have that name, in its answer's order, then goes on
++  from their parents, for `trace`, or their children, for `uses`, as from a column. Its JSON's
+   `column` is `{"write", "step", "column"}`. A walk prints no path.
+ 
+ The writes that the walk needs are answered in migration order, each as protocol 1
+diff --git a/src/command.rs b/src/command.rs
+index bb6ee4a..5176235 100644
+--- a/src/command.rs
++++ b/src/command.rs
+@@ -340,7 +340,7 @@ impl Command {
+ 
+     /// The write of `graph` whose id is `argument`, in brief, answered with every write that
+     /// it depends on, transitively, against `catalog`: as JSON, or one field per line, then
+-    /// its answer as it displays, each step at its place in the file, then where each output
++    /// its answer as it displays, then where each output
+     /// column's expression starts and ends, then the words and the place of each of its
+     /// clauses, with where it ends and what it reads where the answer lists it, as
+     /// [`Command::in_file`] places them. Why not: [`Command::no_write`].
+@@ -382,14 +382,13 @@ impl Command {
+     }
+ 
+     /// `answer`, to the write that stands at `position` in its file, and the clauses of `location`,
+-    /// its location part, with the place in that file of each of their places: the steps', the
+-    /// clauses' and the expressions'.
++    /// its location part, with the place in that file of each of the clauses' places and of the
++    /// expressions': the steps have theirs already, as [`Gathered::of`] places them.
+     pub fn in_file(position: &Position, mut answer: Answered, mut location: Location) -> (Answered, Vec<Clause>) {
+-        let steps = answer.steps.iter_mut().filter_map(|step| step.place.as_mut());
+         let clauses = location.clauses.iter_mut().chain(&mut answer.clauses);
+         let clauses = clauses.flat_map(|clause| [&mut clause.place, &mut clause.end]);
+         let expressions = answer.expressions.iter_mut().flatten().flat_map(|(place, end)| [place, end]);
+-        steps.chain(clauses).chain(expressions).for_each(|place| *place = position.at(place.offset));
++        clauses.chain(expressions).for_each(|place| *place = position.at(place.offset));
+         (answer, location.clauses)
+     }
+ 
+diff --git a/src/syncs/column_is_followed.rs b/src/syncs/column_is_followed.rs
+index 5345f19..b21e479 100644
+--- a/src/syncs/column_is_followed.rs
++++ b/src/syncs/column_is_followed.rs
+@@ -13,10 +13,11 @@ use crate::shared::end::End;
+ use crate::shared::name::{Name, RelationName};
+ use crate::shared::text::listing;
+ use crate::syncs::write_is_answered::Answered;
+-use crate::write::{Finding, Graph, Scripted, Write};
++use crate::write::{Called, Finding, Graph, Scripted, Write};
+ 
+-/// Writes of scripts in migration order, each with its answer; what the scripts' reading and their
+-/// order find; and the catalog as the scripts' declarations give it.
++/// Writes of scripts in migration order, each with its answer, whose steps have their places in the
++/// write's file; what the scripts' reading and their order find; and the catalog as the scripts'
++/// declarations give it.
+ pub struct Gathered<'w> {
+     writes: Vec<&'w Write>,
+     pub answers: Vec<Answered>,
+@@ -55,7 +56,8 @@ impl<'w> Gathered<'w> {
+     /// The writes of `graph` that `from` gives by index and every write that one of them depends
+     /// on, transitively, in migration order, each answered with its text and the defaults in force
+     /// at its statement against `catalog`, as the scripts' declarations give it and the writes
+-    /// before it change it, under `dialect`, `full` or not, as [`Answered::of`] says.
++    /// before it change it, under `dialect`, `full` or not, as [`Answered::of`] says; then the
++    /// steps of each placed in its file, which is not where they stand in its statement.
+     pub fn of(
+         graph: &'w Graph,
+         from: impl IntoIterator<Item = usize>,
+@@ -64,9 +66,14 @@ impl<'w> Gathered<'w> {
+         full: bool,
+     ) -> Gathered<'w> {
+         let needed = Graph::transitive(&graph.writes, from, true);
+-        let writes: Vec<&Write> = needed.into_iter().map(|at| &graph.writes[at].write).collect();
++        let scripted: Vec<&Scripted> = needed.into_iter().map(|at| &graph.writes[at]).collect();
++        let writes: Vec<&Write> = scripted.iter().map(|scripted| &scripted.write).collect();
+         let declared = catalog.clone();
+-        let answers = Answered::all(&writes, &mut catalog, dialect, full);
++        let mut answers = Answered::all(&writes, &mut catalog, dialect, full);
++        for (Scripted { position, .. }, answered) in scripted.into_iter().zip(&mut answers) {
++            let places = answered.steps.iter_mut().filter_map(|step| step.place.as_mut());
++            places.for_each(|place| *place = position.at(place.offset));
++        }
+         Gathered { writes, answers, findings: &graph.findings, declared }
+     }
+ 
+@@ -131,30 +138,30 @@ impl<'w> Gathered<'w> {
+             || self.writes.iter().zip(&self.answers).any(output)
+     }
+ 
+-    /// The edges of the write at `at` whose paths have a hop at `column` of a step named `step`, of
+-    /// each where several have that name, in its answer's order; or why there is none, as
++    /// The edges of the write at `at` whose paths have a hop at `column` of a step called `step`, of
++    /// each where several are called so, in its answer's order; or why there is none, as
+     /// [`Gathered::no_hop`] says.
+-    pub fn through(&self, at: usize, step: &Name, column: &Name) -> Result<Vec<Joined<'_, Kind>>, String> {
++    pub fn through(&self, at: usize, step: &Called, column: &Name) -> Result<Vec<Joined<'_, Kind>>, String> {
+         let Answered { write, steps, answer, .. } = &self.answers[at];
+-        let named = (0..steps.len()).filter(|&at| steps[at].name.as_ref() == Some(step)).collect::<Vec<_>>();
+-        let edges = answer.through(&named, column).map(|edge| Joined {
++        let called = (0..steps.len()).filter(|&at| steps[at].called() == *step).collect::<Vec<_>>();
++        let edges = answer.through(&called, column).map(|edge| Joined {
+             parent: &edge.parent,
+             child: &edge.child,
+             kind: edge.kind,
+             writes: vec![write.as_str()],
+         });
+         let edges: Vec<_> = edges.collect();
+-        if edges.is_empty() { Err(self.no_hop(at, !named.is_empty(), step, column)) } else { Ok(edges) }
++        if edges.is_empty() { Err(self.no_hop(at, !called.is_empty(), step, column)) } else { Ok(edges) }
+     }
+ 
+-    /// Why no path of the write at `at` has a hop at the column `column` of a step named `step`,
+-    /// `named` where it has such a step: the write refused, with its reason; no such step; the
++    /// Why no path of the write at `at` has a hop at the column `column` of a step called `step`,
++    /// `known` where it has such a step: the write refused, with its reason; no such step; the
+     /// paths of some of its edges unknown, with their number; else the step lacks the column, or
+     /// the column reaches no column of the target.
+-    pub fn no_hop(&self, at: usize, named: bool, step: &Name, column: &Name) -> String {
++    pub fn no_hop(&self, at: usize, known: bool, step: &Called, column: &Name) -> String {
+         let Answered { write, answer, .. } = &self.answers[at];
+         let unknown = answer.unrouted();
+-        let why = match (&answer.refusal, named) {
++        let why = match (&answer.refusal, known) {
+             (Some(refusal), _) => format!("the write is refused, {}", refusal.reason),
+             (None, false) => "the write has no such step".to_string(),
+             (None, true) if unknown > 0 => format!("the paths of {unknown} of its edges are unknown"),
+@@ -165,7 +172,7 @@ impl<'w> Gathered<'w> {
+ }
+ 
+ /// Where `trace` and `uses` start: a relation's column, or the column of a step of a write, by the
+-/// write's id, with its target, the step's name and the column's.
++/// write's id, with its target, what the step is called and the column's name.
+ #[derive(Serialize)]
+ #[serde(untagged)]
+ pub enum Start<'w> {
+@@ -174,16 +181,16 @@ pub enum Start<'w> {
+         write: &'w str,
+         #[serde(skip)]
+         target: &'w RelationName,
+-        step: Name,
++        step: Called,
+         column: Name,
+     },
+ }
+ 
+ impl<'w> Start<'w> {
+     /// The start that `argument` names under `dialect`: after the last `/` whose part
+-    /// before it is the id of one of `writes`, `<step>.<column>`; else
+-    /// `<relation>.<column>`, the relation under `defaults`; its last part the column. Why
+-    /// not: neither.
++    /// before it is the id of one of `writes`, `<step>.<column>`, a step without a name as
++    /// [`Called::placed`] reads it; else `<relation>.<column>`, the relation under `defaults`; its
++    /// last part the column. Why not: neither.
+     pub fn read(
+         argument: &str,
+         writes: &'w [Scripted],
+@@ -193,8 +200,11 @@ impl<'w> Start<'w> {
+         let unnamed = || format!("{argument:?} is not <relation>.<column>");
+         // The relation or the step is read before the column, so that it is refused first.
+         if let Some((Write { id, target, .. }, named)) = Start::write(argument, writes) {
++            if let Some((step, column)) = Called::placed(named) {
++                return Ok(Start::Step { write: id, target, step, column: dialect.name_spelled(column)? });
++            }
+             let (step, column) = dialect.parts(named).ok_or_else(unnamed)?;
+-            let (step, column) = (dialect.name_spelled(&step)?, dialect.name_spelled(&column)?);
++            let (step, column) = (Called::Named(dialect.name_spelled(&step)?), dialect.name_spelled(&column)?);
+             return Ok(Start::Step { write: id, target, step, column });
+         }
+         let (relation, column) = dialect.parts(argument).ok_or_else(unnamed)?;
+diff --git a/src/syncs/write_is_answered.rs b/src/syncs/write_is_answered.rs
+index 9f5912e..ddfa545 100644
+--- a/src/syncs/write_is_answered.rs
++++ b/src/syncs/write_is_answered.rs
+@@ -262,22 +262,19 @@ impl Serialize for Answered {
+ impl fmt::Display for Answered {
+     /// The answer, a line for each of its parts: its columns, `-` when they are unknown, none
+     /// listed when they are known and none; each step, its kind, its name and its place; each
+-    /// edge, then each of its paths, a hop its step's name, or its kind and its place, its
++    /// edge, then each of its paths, a hop its step as [`Step::called`] calls it, its
+     /// column and its kind, or `via: unknown` where they are unknown; each gap; and its
+     /// refusal.
+     fn fmt(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
+         let Answer { columns, edges, gaps, refusal, .. } = &self.answer;
+         let columns = format!("columns: {}", columns.as_ref().map_or_else(|| "-".to_string(), listing));
+-        let place = |step: &Step| spelled(&step.place);
+         let steps = self
+             .steps
+             .iter()
+-            .map(|step| format!("step: {} {} {}", spelled(&step.kind), spelled(&step.name), place(step)));
++            .map(|step| format!("step: {} {} {}", spelled(&step.kind), spelled(&step.name), spelled(&step.place)));
+         let hop = |hop: &Hop| {
+-            let step = &self.steps[hop.step];
+-            let named =
+-                step.name.as_ref().map_or_else(|| format!("{}@{}", spelled(&step.kind), place(step)), Name::to_string);
+-            format!("{named}.{} {}", spelled(&hop.column), spelled(&hop.kind))
++            let step = self.steps[hop.step].called();
++            format!("{step}.{} {}", spelled(&hop.column), spelled(&hop.kind))
+         };
+         let edges = edges.iter().flat_map(|edge| {
+             let paths = edge.paths.iter().flatten().map(|path| format!("via: {}", listing(path.iter().map(hop))));
+diff --git a/src/write/mod.rs b/src/write/mod.rs
+index 3120357..d8516d5 100644
+--- a/src/write/mod.rs
++++ b/src/write/mod.rs
+@@ -4,11 +4,12 @@
+ 
+ use std::borrow::Cow;
+ use std::cell::LazyCell;
++use std::fmt;
+ 
+ use polyglot_sql::TokenType;
+ use polyglot_sql::expressions::Expression;
+ use polyglot_sql::traversal::ExpressionWalk;
+-use serde::Serialize;
++use serde::{Serialize, Serializer};
+ 
+ use crate::engine::grammar::{Grammar, held};
+ use crate::engine::known::Known;
+@@ -18,7 +19,7 @@ use crate::engine::sql::Sql;
+ use crate::engine::words::{Words, covered};
+ use crate::engine::workaround;
+ use crate::shared::name::{Name, RelationName};
+-use crate::shared::text::{repeated, unrepeated};
++use crate::shared::text::{repeated, spelled, unrepeated};
+ 
+ mod graph;
+ mod location;
+@@ -205,7 +206,52 @@ pub struct Step {
+     pub columns: Vec<Option<Name>>,
+ }
+ 
++/// What a step is called: its name, or, for one without a name, its kind, an `@` and its place, `-`
++/// for none.
++#[derive(Clone, PartialEq)]
++pub enum Called {
++    Named(Name),
++    Placed(String),
++}
++
++impl Called {
++    /// What `named`, `<step>.<column>`, calls a step without a name, and the text of the column
++    /// after it; none where it does not start in the form that [`Step::called`] gives one, which no
++    /// name has unquoted.
++    pub fn placed(named: &str) -> Option<(Called, &str)> {
++        let (step, column) = named.split_once('.')?;
++        let (kind, place) = step.split_once('@')?;
++        let of = |text: &str, held: fn(char) -> bool| !text.is_empty() && text.chars().all(held);
++        let number = |text: &str| of(text, |char| char.is_ascii_digit());
++        let placed = place == "-" || place.split_once(':').is_some_and(|(line, at)| number(line) && number(at));
++        let kind = of(kind, |char| char.is_ascii_alphabetic() || char == '_');
++        (kind && placed).then(|| (Called::Placed(step.to_string()), column))
++    }
++}
++
++impl fmt::Display for Called {
++    fn fmt(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
++        match self {
++            Called::Named(name) => name.fmt(formatter),
++            Called::Placed(placed) => formatter.write_str(placed),
++        }
++    }
++}
++
++impl Serialize for Called {
++    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
++        serializer.collect_str(self)
++    }
++}
++
+ impl Step {
++    /// What this step is called, by its place as it stands: for a step of a script's write, that in
++    /// the file, which the caller gives it.
++    pub fn called(&self) -> Called {
++        let placed = || Called::Placed(format!("{}@{}", spelled(&self.kind), spelled(&self.place)));
++        self.name.clone().map_or_else(placed, Called::Named)
++    }
++
+     /// The steps of the query whose scopes are `all`, parsed from `sql`, in the
+     /// order of their places: each scope but the root, a table function's and a branch that is
+     /// itself a set operation, a CTE placed at its name, a derived table of `VALUES` with an alias
+diff --git a/tests/protocol/commands.rs b/tests/protocol/commands.rs
+index 7fae1bb..5ab2e73 100644
+--- a/tests/protocol/commands.rs
++++ b/tests/protocol/commands.rs
+@@ -913,6 +913,75 @@ fn trace_and_uses_start_at_a_step() {
+     prints("trace-duckdb-incremental-c-a");
+ }
+ 
++#[test]
++fn trace_and_uses_start_at_a_step_without_a_name() {
++    // Each hop at a column that `outline` prints on a `via:` line is a start, as it prints it.
++    let sql = "create table s (id int, amount int, flag int);\ncreate table u (id int, amount int);\n\n\
++               create view v as\nselect id, amount from s where flag = 1\nunion all\nselect id, amount from u;\n\
++               create view w as select \"a.b\" from (select id as \"a.b\" from s where id in (select id from u));\n\
++               create view x as with c as (select amount from v) select amount from c;\n";
++    let path = scratch("steps-without-a-name.sql", sql);
++    let walk = |verb: &str, start: &str| walked(verb, "duckdb", &format!("{path}:{start}"), &[&path]);
++    let skipped = "skipped: 0".to_string();
++    let edges = [format!("s.amount -> v.amount copy {path}:4:1"), format!("s.flag -> v.amount rows {path}:4:1")];
++    let expected = [&edges[..], std::slice::from_ref(&skipped)].concat();
++    assert_eq!(walk("trace", "4:1/branch@5:1.amount"), expected);
++    assert_eq!(walk("trace", "4:1/branch@5:1.\"AMOUNT\""), expected);
++    let onwards = [format!("u.amount -> v.amount copy {path}:4:1"), format!("  v.amount -> x.amount copy {path}:9:1")];
++    assert_eq!(walk("uses", "4:1/branch@7:1.amount"), [&onwards[..], &[skipped]].concat());
++    for write in ["4:1", "8:1"] {
++        let outlined = walked("outline", "duckdb", &format!("{path}:{write}"), &[&path]);
++        let vias: Vec<&str> = outlined.iter().filter_map(|line| line.strip_prefix("via: ")).collect();
++        assert!(!vias.is_empty(), "{outlined:?}");
++        for hop in vias.iter().flat_map(|via| via.split(", ")) {
++            let (start, _) = hop.rsplit_once(' ').expect("a hop's kind");
++            assert!(walk("trace", &format!("{write}/{start}")).len() > 1, "{hop}");
++        }
++    }
++    let found = traced("trace", "duckdb", &format!("{path}:4:1/branch@5:1.amount"), &[&path]);
++    assert_eq!(found["column"], json!({"write": format!("{path}:4:1"), "step": "branch@5:1", "column": "amount"}));
++}
++
++#[test]
++fn trace_from_a_step_without_a_name_says_why_it_finds_nothing() {
++    // No such step; another kind there; a step that has a name; and a column that the step lacks.
++    let sql = "create table s (id int, amount int);\ncreate table u (id int, amount int);\n\n\
++               create view v as\nselect id, amount from s\nunion all\nselect id, amount from u;\n\n\
++               create view x as with c as (select amount from v) select amount from c;\n";
++    let path = scratch("no-step-without-a-name.sql", sql);
++    let (none, lacks) =
++        ("the write has no such step", "the step lacks the column, or the column reaches no column of the target");
++    let refused = [
++        ("4:1", "branch@9:9", none),
++        ("4:1", "subquery@5:1", none),
++        ("9:1", "cte@9:23", none),
++        ("4:1", "branch@5:1", lacks),
++    ];
++    for (write, step, why) in refused {
++        let column = if why == none { "amount" } else { "nope" };
++        let output = command(&["trace", "--dialect", "duckdb", &format!("{path}:{write}/{step}.{column}"), &path]);
++        let message = format!("no path of the write {path}:{write} has a hop at the column {column} of a step {step}");
++        assert_says(&output, &format!("{message}: {why}"));
++    }
++}
++
++#[test]
++fn a_step_of_a_statement_run_from_a_string_is_called_by_its_place_in_the_file() {
++    // The string stands further on in the file, and doubles its quotes before the second branch.
++    let sql = "create table dbo.s (a int, b int);\ncreate table dbo.u (a int);\ngo\n\
++               if not exists (select 1) exec dbo.sp_executesql @statement = N'create view dbo.v as\n\
++               select a from dbo.s where b = ''x'' union all select a from dbo.u'\n";
++    let path = scratch("steps-run-from-a-string.sql", sql);
++    let line = sql.lines().last().expect("the string's last line");
++    let second = 1 + line.rfind("select").expect("the second branch");
++    let id = format!("{path}:4:26");
++    let ask = |step: String| walked("trace", "tsql", &format!("{id}/{step}.a"), &[&path]);
++    assert_eq!(ask(format!("branch@5:{second}"))[0], format!("dbo.u.a -> dbo.v.a copy {id}"));
++    // Its place in the statement calls no step.
++    let output = command(&["trace", "--dialect", "tsql", &format!("{id}/branch@2:{}.a", second - 2), &path]);
++    assert_refused(&output, "the write has no such step");
++}
++
+ /// The script of a view of twelve CTEs whose paths are unknown, at 2:1; a view whose step
+ /// selects a column that nothing after it reads, at 3:1; and a refused view, at 4:1.
+ const HOPS: &str = "tests/scripts/snowflake/11-hops.sql";

@@ -1,0 +1,186 @@
+[
+ {
+  "name": "graph reads the listed paths in the list's order, blank lines ignored, no path on the command line",
+  "files": {
+   "a.sql": "create view a as select x from s;\n",
+   "b.sql": "create view b as select x from s;\n",
+   "c.sql": "create view c as select x from s;\n",
+   "list.txt": "\nc.sql\n\na.sql\n\n\nb.sql"
+  },
+  "args": [
+   "graph",
+   "--dialect",
+   "duckdb",
+   "--paths-from",
+   "list.txt"
+  ],
+  "is": "c.sql:1:1 c <- s\na.sql:1:1 a <- s\nb.sql:1:1 b <- s\nskipped: 0\n"
+ },
+ {
+  "name": "the listed paths come after those of the command line, and start from the working directory, not the list's",
+  "files": {
+   "a.sql": "create view a as select x from s;\n",
+   "b.sql": "create view b as select x from s;\n",
+   "c.sql": "create view c as select x from s;\n",
+   "release/a.sql": "create view d as select x from s;\n",
+   "release/list.txt": "a.sql\nb.sql\n"
+  },
+  "args": [
+   "graph",
+   "--dialect",
+   "duckdb",
+   "--paths-from",
+   "release/list.txt",
+   "c.sql"
+  ],
+  "is": "c.sql:1:1 c <- s\na.sql:1:1 a <- s\nb.sql:1:1 b <- s\nskipped: 0\n"
+ },
+ {
+  "name": "a list in UTF-8 with a byte order mark and CRLF names a directory, then a file",
+  "files": {
+   "views/z.sql": "create view a as select x from s;\n",
+   "views/deep/y.SQL": "create view b as select x from s;\n",
+   "views/notes.txt": "create view d as select x from s;\n",
+   "one.ddl": "create view c as select x from s;\n",
+   "list.txt": "﻿views\r\n\r\none.ddl\r\n"
+  },
+  "args": [
+   "graph",
+   "--dialect",
+   "duckdb",
+   "--paths-from",
+   "list.txt"
+  ],
+  "is": "views/deep/y.SQL:1:1 b <- s\nviews/z.sql:1:1 a <- s\none.ddl:1:1 c <- s\nskipped: 0\n"
+ },
+ {
+  "name": "trace takes its paths from a list in CRLF",
+  "files": {
+   "t.sql": "create table s (x int);\n",
+   "a.sql": "create view a as select x from s;\n",
+   "b.sql": "create view b as select x from a;\n",
+   "list.txt": "t.sql\r\na.sql\r\nb.sql\r\n"
+  },
+  "args": [
+   "trace",
+   "--dialect",
+   "duckdb",
+   "--paths-from",
+   "list.txt",
+   "b.x"
+  ],
+  "is": "a.x -> b.x copy b.sql:1:1\n  s.x -> a.x copy a.sql:1:1\nskipped: 0\n"
+ },
+ {
+  "name": "uses takes its paths from a list, one with a space and accents among them",
+  "files": {
+   "t.sql": "create table s (x int);\n",
+   "my views/été.sql": "create view a as select x from s;\n",
+   "b.sql": "create view b as select x from a;\n",
+   "list.txt": "t.sql\nmy views/été.sql\nb.sql\n"
+  },
+  "args": [
+   "uses",
+   "--dialect",
+   "duckdb",
+   "s.x",
+   "--paths-from",
+   "list.txt"
+  ],
+  "is": "s.x -> a.x copy my views/été.sql:1:1\n  a.x -> b.x copy b.sql:1:1\nskipped: 0\n"
+ },
+ {
+  "name": "outline takes its paths from a list",
+  "files": {
+   "t.sql": "create table s (x int);\n",
+   "a.sql": "create view a as select x from s;\n",
+   "list.txt": "t.sql\na.sql\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "duckdb",
+   "--paths-from",
+   "list.txt",
+   "a.sql:1:1"
+  ],
+  "has": [
+   "id: a.sql:1:1\n",
+   "target: a\n",
+   "edge: s.x -> a.x copy\n"
+  ]
+ },
+ {
+  "name": "lineage reads the paths of the command line where the list holds none",
+  "files": {
+   "a.sql": "create table s (x int);\ncreate view a as select x from s;\n",
+   "list.txt": "\n\n"
+  },
+  "args": [
+   "lineage",
+   "--dialect",
+   "duckdb",
+   "--paths-from",
+   "list.txt",
+   "a.sql"
+  ],
+  "is": "s.x -> a.x copy a.sql:2:1\nskipped: 0\n"
+ },
+ {
+  "name": "a list without a path, and none on the command line, cannot run",
+  "files": {
+   "a.sql": "create view a as select x from s;\n",
+   "list.txt": "\r\n\r\n"
+  },
+  "args": [
+   "lineage",
+   "--dialect",
+   "duckdb",
+   "--paths-from",
+   "list.txt"
+  ],
+  "status": 2,
+  "is": "",
+  "errors": [
+   "static-sql-lineage: list.txt lists no path\n"
+  ]
+ },
+ {
+  "name": "a list that does not exist is reported as a script that does not exist",
+  "files": {
+   "a.sql": "create view a as select x from s;\n"
+  },
+  "args": [
+   "graph",
+   "--dialect",
+   "duckdb",
+   "--paths-from",
+   "none.txt",
+   "a.sql"
+  ],
+  "status": 2,
+  "is": "",
+  "errors": [
+   "static-sql-lineage: none.txt does not read: No such file or directory"
+  ]
+ },
+ {
+  "name": "a list in none of the encodings, here the program's own binary, cannot run",
+  "files": {
+   "a.sql": "create view a as select x from s;\n"
+  },
+  "args": [
+   "graph",
+   "--dialect",
+   "duckdb",
+   "--paths-from",
+   "/proc/self/exe",
+   "a.sql"
+  ],
+  "status": 2,
+  "is": "",
+  "errors": [
+   "static-sql-lineage: /proc/self/exe is not a list of paths: not UTF-8, nor UTF-16 after a byte order mark\n"
+  ]
+ }
+]

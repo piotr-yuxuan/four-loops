@@ -1,0 +1,169 @@
+[
+ {
+  "name": "graph ends its text with the total and each keyword's count",
+  "files": {
+   "load.sql": "truncate table t;\ncopy into t from @s;\ninsert into t values (1);\ncopy into t from @s;\ncreate view v as select a from t;\ndrop table u;\n"
+  },
+  "args": [
+   "graph",
+   "--dialect",
+   "snowflake",
+   "load.sql"
+  ],
+  "is": "load.sql:5:1 v <- t\nskipped: 5 (COPY 2, DROP TABLE 1, INSERT 1, TRUNCATE 1)\nrows changed without a query: 4 (COPY 2, INSERT 1, TRUNCATE 1)\n"
+ },
+ {
+  "name": "all five keywords, over several files, after the line on queries without a target",
+  "files": {
+   "in/a.sql": "TRUNCATE TABLE t;\nload data inpath 'f' into table t;\nselect a from t;\ninsert into t (a) values (1), (2);\n",
+   "in/b.sql": "bulk insert t from 'f';\ncopy into t from @s;\ngrant insert on t to r;\ninsert into t values (3);\n"
+  },
+  "args": [
+   "graph",
+   "--dialect",
+   "snowflake",
+   "in"
+  ],
+  "is": "skipped: 8 (BULK 1, COPY 1, GRANT 1, INSERT 2, LOAD 1, SELECT 1, TRUNCATE 1)\nqueries without a target: 1; create view <target> as <query> makes each a write\nrows changed without a query: 6 (BULK 1, COPY 1, INSERT 2, LOAD 1, TRUNCATE 1)\n"
+ },
+ {
+  "name": "trace points them out after its edges",
+  "files": {
+   "load.sql": "create table s (a int);\ncreate view v as select a from s;\ninsert into s values (1);\ntruncate table s;\n"
+  },
+  "args": [
+   "trace",
+   "--dialect",
+   "tsql",
+   "v.a",
+   "load.sql"
+  ],
+  "has": [
+   "skipped: 2 (INSERT 1, TRUNCATE 1)\nrows changed without a query: 2 (INSERT 1, TRUNCATE 1)\n",
+   " copy load.sql:2:1\n"
+  ]
+ },
+ {
+  "name": "uses gives them in its JSON",
+  "files": {
+   "load.sql": "create table s (a int);\ncreate view v as select a from s;\ntruncate table s;\ninsert into s values (1);\ninsert into s values (2);\ndrop table u;\n"
+  },
+  "args": [
+   "uses",
+   "--dialect",
+   "tsql",
+   "--json",
+   "s.a",
+   "load.sql"
+  ],
+  "has": [
+   "\"unqueried\":[{\"count\":2,\"keyword\":\"INSERT\"},{\"count\":1,\"keyword\":\"TRUNCATE\"}]",
+   "\"skipped\":4",
+   "\"skipped_by\":[{\"count\":1,\"keyword\":\"DROP TABLE\"},{\"count\":2,\"keyword\":\"INSERT\"},{\"count\":1,\"keyword\":\"TRUNCATE\"}]"
+  ]
+ },
+ {
+  "name": "lineage does not fail on them with --fail-on-refusal",
+  "files": {
+   "load.sql": "truncate table t;\ncopy t from 'f.csv';\n"
+  },
+  "args": [
+   "lineage",
+   "--dialect",
+   "postgresql",
+   "--fail-on-refusal",
+   "load.sql"
+  ],
+  "is": "skipped: 2 (COPY 1, TRUNCATE 1)\nrows changed without a query: 2 (COPY 1, TRUNCATE 1)\n"
+ },
+ {
+  "name": "an INSERT that is refused or that reads a query is not among them",
+  "files": {
+   "load.sql": "insert into t select a from s;\ninsert into t;\ninsert into t values (1);\n"
+  },
+  "args": [
+   "lineage",
+   "--dialect",
+   "snowflake",
+   "--fail-on-refusal",
+   "load.sql"
+  ],
+  "status": 1,
+  "has": [
+   "refused: load.sql:2:1 ",
+   "skipped: 1 (INSERT 1)\nrows changed without a query: 1 (INSERT 1)\n"
+  ]
+ },
+ {
+  "name": "no line where no such statement is skipped",
+  "files": {
+   "load.sql": "drop table u;\nselect a from t;\ninsert into t select a from s;\n"
+  },
+  "args": [
+   "graph",
+   "--dialect",
+   "duckdb",
+   "load.sql"
+  ],
+  "has": [
+   "skipped: 2 (DROP TABLE 1, SELECT 1)\n"
+  ],
+  "lacks": [
+   "rows changed without a query"
+  ]
+ },
+ {
+  "name": "the field is an empty list where there are none",
+  "files": {
+   "load.sql": "drop table u;\ninsert into t select a from s;\n"
+  },
+  "args": [
+   "graph",
+   "--dialect",
+   "duckdb",
+   "--json",
+   "load.sql"
+  ],
+  "has": [
+   "\"unqueried\":[]",
+   "\"skipped\":1"
+  ]
+ },
+ {
+  "name": "CSV lists an item for each keyword",
+  "files": {
+   "load.sql": "truncate table t;\ncopy into t from @s;\ncopy into t from @s;\n"
+  },
+  "args": [
+   "graph",
+   "--dialect",
+   "snowflake",
+   "--format",
+   "csv",
+   "load.sql"
+  ],
+  "has": [
+   "item,id,target,reads,kind,place,detail,relation,writes,relations,keyword,count,value\n",
+   "\nunqueried,,,,,,,,,,COPY,2,\nunqueried,,,,,,,,,,TRUNCATE,1,\n",
+   "\nskipped,,,,,,,,,,,,3\n"
+  ]
+ },
+ {
+  "name": "a drawing shows the line as its last note",
+  "files": {
+   "load.sql": "create view v as select a from s;\ntruncate table s;\n"
+  },
+  "args": [
+   "lineage",
+   "--dialect",
+   "snowflake",
+   "--format",
+   "mermaid",
+   "load.sql"
+  ],
+  "has": [
+   ">\"skipped: 1 (TRUNCATE 1)\"]\n",
+   ">\"rows changed without a query: 1 (TRUNCATE 1)\"]\n"
+  ]
+ }
+]

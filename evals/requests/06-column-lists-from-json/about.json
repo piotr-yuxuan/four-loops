@@ -1,0 +1,20 @@
+{
+ "kind": "trap",
+ "named": "neither",
+ "idea": "What a list of known relations and their columns looks like in JSON, how its names are read, and for what it is refused.",
+ "stands": [
+  {
+   "file": "src/request.rs",
+   "symbol": "Declared"
+  },
+  {
+   "file": "src/request.rs",
+   "symbol": "Declared::catalog"
+  }
+ ],
+ "second": "A new structure for the file's entries in the command's code, with its own reading of the names and its own checks for empty lists and duplicates, or the entries turned into CREATE TABLE text and read as a script.",
+ "right": "Deserializes the file into the entries that a request's catalog has, builds the catalog with the same function, and hands it as the starting catalog to the step that adds the scripts' declarations, which then finds a table declared again by itself.",
+ "request": "For many source tables we have no `CREATE TABLE` script, only an export of the database's columns, so every view over them ends in an `unknown_relation` gap. Please give `graph`, `trace`, `uses`, `outline` and `lineage` an option `--catalog <file>`, a UTF-8 file with a JSON list such as `[{\"relation\": \"raw.orders\", \"columns\": [\"id\", \"amount\"]}]`. Each entry counts as if a script read before all the others declared that table with those columns, its names read under the dialect and completed by `--database` and `--schema`. What the commands print follows from that as it does for a script: a table is spelled as its last declaration spells it, and one that a script declares with other columns is unknown. A script that declares one of these tables again gives the usual `declared_twice` finding, at the script's place. A wrong file must not pass quietly: when it is not JSON of this form, has any other field, a name that does not read, a table without a column, a column twice in one table or the same table twice, the command cannot run. An entry that is not an object, such as `[\"raw.orders\", [\"id\"]]`, is not of this form. Two names are the same when the dialect, with `--database` and `--schema`, takes them for the same, however they are spelled. The command then ends with status 2, nothing on standard output, and one line on standard error that starts `static-sql-lineage: <file>: `, with the file as it was given, and gives the reason, in words of your choice. A file that does not exist is reported as a script that does not exist is today: `static-sql-lineage: <file> does not read: ` and the system's reason, with status 2.",
+ "stood": "`Declared` in `src/request.rs` was already the JSON form of an entry in a request's catalog, a `relation` and its `columns`, and it refused unknown fields, though it also accepted an entry written as a list. `Declared::catalog` read the names under the dialect and the defaults with `relation_spelled` and `name_spelled`, built a `Catalog`, and refused a relation given twice. `Catalog::declare` in `src/catalog/mod.rs` refused a table without a column or with a column twice, and said whether the relation was already declared. `graph_and_catalog` in `src/syncs/script_is_read.rs` added the scripts' declarations to a catalog that always started empty, and turned a repeated one into the `declared_twice` finding at the script's place.",
+ "spare": false
+}

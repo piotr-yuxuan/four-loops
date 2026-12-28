@@ -1,0 +1,29 @@
+fault	case	runs	right answers	verdict	distinct outputs
+1a same command, other answers	uses of a step's column, steps that take *	200	200	right	1
+1a same command, other answers	the steps of an edge, in a request, steps that take *	200	200	right	1
+1a same command, other answers	control: uses, the columns written out	200	200	right	1
+1b step within a step, join with using	trace, the step inside	20	20	right	1
+1b step within a step, join with using	control: trace, the steps side by side	20	20	right	1
+1c two steps of one name	trace, the inner step hides the outer	20	20	right	1
+1c two steps of one name	control: trace, two names	20	20	right	1
+2 a line that writes nothing	set secure	20	20	right	1
+2 a line that writes nothing	set comment	20	20	right	1
+2 a line that writes nothing	set tag	20	20	right	1
+2 a line that writes nothing	masking policy	20	20	right	1
+2 a line that writes nothing	set tags, Databricks	20	20	right	1
+2 a line that writes nothing	control: rename	20	20	right	1
+2 a line that writes nothing	control: alter view ... as, broken	20	20	right	1
+3 a comment decides whether a view is read	/*+ x */ in a request, snowflake	20	20	right	1
+3 a comment decides whether a view is read	/*+ x */ in a request, tsql	20	20	right	1
+3 a comment decides whether a view is read	/*+ x */ in a request, duckdb	20	20	right	1
+3 a comment decides whether a view is read	/*+ x */ in a request, postgresql	20	20	right	1
+3 a comment decides whether a view is read	/*+ x */ in a request, redshift	20	20	right	1
+3 a comment decides whether a view is read	/*+ x */ in a request, databricks	20	20	right	1
+3 a comment decides whether a view is read	/*+++ orders +++*/ in a request, snowflake	20	20	right	1
+3 a comment decides whether a view is read	a banner before create, with tag, in a request, snowflake	20	20	right	1
+3 a comment decides whether a view is read	control: /* x */ in a request, snowflake	20	20	right	1
+3 a comment decides whether a view is read	control: /*+ x */ from a file, snowflake	20	20	right	1
+4a a key in parentheses	select (k) as j, joined with using	20	20	right	1
+4a a key in parentheses	control: select k as j	20	20	right	1
+4b the names of the dialects	a request for Snowflake	20	20	right	1
+4b the names of the dialects	control: a request for snowflake	20	20	right	1

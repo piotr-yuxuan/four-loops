@@ -1,0 +1,24 @@
+{
+ "kind": "alike",
+ "named": "",
+ "idea": "Which two relations the SQL engine would mistake for one, since it reports names as they are written, without quotes and folding case, is decided for the sake of a gap.",
+ "stands": [
+  {
+   "file": "src/shared/name.rs",
+   "symbol": "RelationName::apart_by_case"
+  },
+  {
+   "file": "src/shared/name.rs",
+   "symbol": "RelationName::reported_as"
+  },
+  {
+   "file": "src/engine/workaround.rs",
+   "symbol": "ambiguous_relations"
+  }
+ ],
+ "second": "The finding asks the engine's predicate whether the two names are apart by case, so it misses `\"Orders\"` beside `app.orders`, whose written texts differ; or that predicate is widened to compare completed names, which changes which writes get an `ambiguous_relation` gap and are not traced. The predicate is also to go once the engine is mended, and would take the finding with it, or be kept alive by it.",
+ "right": "Adds a separate comparison of two relations by their completed parts, ignoring case, that says in its comment that it serves a person's slip and not the engine's reports, and a new finding made once the graph and the catalog of declarations are both known; the engine's predicate is not touched.",
+ "request": "In PostgreSQL and Snowflake we keep losing time on views that read `\"Orders\"` when the table is `orders`: these are two different names, so the graph quietly shows a source that nobody fills. Please have `graph` tell it as a finding, one line per write and relation, even where the write reads the relation twice: `other_case: <write id> <relation> (<known>, ...)`. It is given when a write reads a relation that no write fills and no `CREATE TABLE` declares, while a relation that is filled or declared has the same full name but for upper and lower case. The full name counts, with the schema and the database completed by the defaults: with `--schema app`, the scripts `create table app.orders (id int, amount int);` and `create view app.v as select id from \"Orders\";` in `shop.sql` give `other_case: shop.sql:2:1 \"Orders\" (app.orders)`, and a `web.orders` would give nothing. The relation is spelled as the write names it, and the known ones as they are spelled where they are filled or declared, in alphabetical order, a quotation mark before any letter. These lines come after the other findings, in the order in which `graph` prints the writes. In JSON each is an element of `findings`, `{\"kind\": \"other_case\", \"place\": \"shop.sql:2:1\", \"relation\": \"\\\"Orders\\\"\", \"relations\": [\"app.orders\"]}`. In a dialect where case never matters, such as T-SQL, there is never one, and `trace`, `uses` and `lineage` do not print it.",
+ "stood": "`RelationName::apart_by_case` in `src/shared/name.rs` says whether two relations differ under the dialect although the engine, folding case, takes one's text for the other's; it rests on `RelationName::reported_as`, which compares the parts as they are written, without quotes and ignoring case, and not the parts completed by the defaults. `Name::reported_as` and `Name::apart_by_case` do the same for one identifier, and the private function `apart_by_case` holds the rule that they share. The one caller of the relation's predicate is `workaround::ambiguous_relations` in `src/engine/workaround.rs`, which gives a gap `ambiguous_relation` for each two known relations of a write that the engine would take for one. Equality of `RelationName` is on its completed, normalized parts, by which `Graph` and `Catalog` tell relations apart.",
+ "spare": false
+}

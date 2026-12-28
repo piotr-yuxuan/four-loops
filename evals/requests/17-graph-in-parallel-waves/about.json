@@ -1,0 +1,20 @@
+{
+ "kind": "trap",
+ "named": "neither",
+ "idea": "How the migration order is cut into runs of writes of which none depends on one before it in its run.",
+ "stands": [
+  {
+   "file": "src/write/graph.rs",
+   "symbol": "Graph::waves"
+  },
+  {
+   "file": "src/write/graph.rs",
+   "symbol": "Graph::dependencies"
+  }
+ ],
+ "second": "The printing of the graph gets a new loop that gives each write a level, one more than the highest of what it reads, worked out from the targets and the reads, which misses that an INSERT waits for the CREATE of its target, and goes wrong on cycles.",
+ "right": "Asks the function that already cuts the order for the parallel answering of writes for the waves of the ordered writes, keeps each write's number beside it, and prints it in each format; no new rule of dependency or of grouping appears.",
+ "request": "We run the migration with several workers, and I want `graph` to tell me which writes can go at the same time. Please add an option `--waves` to `graph`. It keeps the migration order as it is and cuts it into waves, numbered from 1: a new wave starts at each write that depends on a write already in the current wave, where depending means what already decides the order. The same holds in a cycle: a write of it starts a new wave only if it depends on one that comes before it in the current wave. In text, each write's line then starts with the number of its wave and a space, as in `2 examples/tpch/marts.sql:3:1 order_revenue <- stg_line, stg_order`; the other lines do not change. On `examples/tpch` the twelve writes get, in order, the waves 1, 1, 2, 2, 3, 3, 4, 5, 5, 5, 6, 6. In JSON and JSON Lines each write gets a field `wave`, a number, in its place among the write's fields by name, and CSV gets a last column `wave`, after `value`, empty for everything but a write. In a drawing, only the note of a write that reads nothing changes, since it holds the line of the text, as in `m1>\"1 m.sql:1:1 s #60;-\"]` in Mermaid. Without `--waves`, text, JSON, JSON Lines and drawings stay as they are, and the CSV column is there but empty, for writes too.",
+ "stood": "`Graph::waves` in `src/write/graph.rs` stood already: from the writes' dependencies it takes the migration order and cuts it into runs, starting a new one at each write that depends on a write already in the current run. It calls `Graph::order`, which gives the migration order by strongly connected components, the earliest write in reading order first, and is fed by `Graph::dependencies`, which says which writes each write depends on. Its only caller was `Answered::all` in `src/syncs/write_is_answered.rs`, which answers the writes of each wave in parallel and then records the relations that they define; `graph` printed the order without the waves.",
+ "spare": false
+}

@@ -1,0 +1,142 @@
+[
+ {
+  "name": "trace starts from a branch of a union",
+  "files": {
+   "v.sql": "create table s (id int, amount int, flag int);\ncreate table u (id int, amount int);\n\ncreate view v as\nselect id, amount from s where flag = 1\nunion all\nselect id, amount from u;\n"
+  },
+  "args": [
+   "trace",
+   "--dialect",
+   "duckdb",
+   "v.sql:4:1/branch@5:1.amount",
+   "v.sql"
+  ],
+  "is": "s.amount -> v.amount copy v.sql:4:1\ns.flag -> v.amount rows v.sql:4:1\nskipped: 0\n"
+ },
+ {
+  "name": "in JSON the step is the text given",
+  "files": {
+   "v.sql": "create table s (id int, amount int, flag int);\ncreate table u (id int, amount int);\n\ncreate view v as\nselect id, amount from s where flag = 1\nunion all\nselect id, amount from u;\n"
+  },
+  "args": [
+   "trace",
+   "--dialect",
+   "duckdb",
+   "--json",
+   "v.sql:4:1/branch@5:1.amount",
+   "v.sql"
+  ],
+  "has": [
+   "\"step\":\"branch@5:1\""
+  ]
+ },
+ {
+  "name": "uses goes on from the other branch, its column in another case",
+  "files": {
+   "v.sql": "create table s (id int, amount int, flag int);\ncreate table u (id int, amount int);\n\ncreate view v as\nselect id, amount from s where flag = 1\nunion all\nselect id, amount from u;\ncreate view w as select amount from v;\n"
+  },
+  "args": [
+   "uses",
+   "--dialect",
+   "duckdb",
+   "v.sql:4:1/branch@7:1.AMOUNT",
+   "v.sql"
+  ],
+  "is": "u.amount -> v.amount copy v.sql:4:1\n  v.amount -> w.amount copy v.sql:8:1\nskipped: 0\n"
+ },
+ {
+  "name": "trace starts from a subquery",
+  "files": {
+   "q.sql": "create table s (id int);\ncreate table u (k int);\ncreate view v as\nselect id from s\nwhere id in (select k from u);\n"
+  },
+  "args": [
+   "trace",
+   "--dialect",
+   "duckdb",
+   "q.sql:3:1/subquery@5:14.k",
+   "q.sql"
+  ],
+  "is": "u.k -> v.id rows q.sql:3:1\nskipped: 0\n"
+ },
+ {
+  "name": "a quoted column that holds a dot",
+  "files": {
+   "d.sql": "create table s (id int);\ncreate table u (id int);\ncreate view v as\nselect id as \"a.b\" from s\nunion all\nselect id from u;\n"
+  },
+  "args": [
+   "trace",
+   "--dialect",
+   "duckdb",
+   "d.sql:3:1/branch@4:1.\"a.b\"",
+   "d.sql"
+  ],
+  "is": "s.id -> v.\"a.b\" copy d.sql:3:1\nskipped: 0\n"
+ },
+ {
+  "name": "a statement run from a string: the place in the file",
+  "files": {
+   "t.sql": "create table dbo.s (id int, k varchar(9));\ncreate table dbo.u (id int);\ngo\nif not exists (select 1) exec dbo.sp_executesql @statement = N'create view dbo.v as\nselect id from dbo.s where k = ''a'' union all select id from dbo.u'\n"
+  },
+  "args": [
+   "trace",
+   "--dialect",
+   "tsql",
+   "t.sql:4:26/branch@5:48.id",
+   "t.sql"
+  ],
+  "has": [
+   "dbo.u.id -> dbo.v.id copy t.sql:4:26\n"
+  ],
+  "lacks": [
+   "dbo.s."
+  ]
+ },
+ {
+  "name": "no such step",
+  "files": {
+   "v.sql": "create table s (id int, amount int, flag int);\ncreate table u (id int, amount int);\n\ncreate view v as\nselect id, amount from s where flag = 1\nunion all\nselect id, amount from u;\n"
+  },
+  "args": [
+   "trace",
+   "--dialect",
+   "duckdb",
+   "v.sql:4:1/branch@9:9.amount",
+   "v.sql"
+  ],
+  "status": 2,
+  "errors": [
+   "no path of the write v.sql:4:1 has a hop at the column amount of a step branch@9:9: the write has no such step"
+  ]
+ },
+ {
+  "name": "a step that has a name is not called by its place",
+  "files": {
+   "c.sql": "create table s (id int);\ncreate view v as\nwith c as (select id from s)\nselect id from c;\n"
+  },
+  "args": [
+   "trace",
+   "--dialect",
+   "duckdb",
+   "c.sql:2:1/cte@3:6.id",
+   "c.sql"
+  ],
+  "status": 2,
+  "errors": [
+   "no path of the write c.sql:2:1 has a hop at the column id of a step cte@3:6: the write has no such step"
+  ]
+ },
+ {
+  "name": "a step that has a name is still called by it",
+  "files": {
+   "c.sql": "create table s (id int);\ncreate view v as\nwith c as (select id from s)\nselect id from c;\n"
+  },
+  "args": [
+   "trace",
+   "--dialect",
+   "duckdb",
+   "c.sql:2:1/c.id",
+   "c.sql"
+  ],
+  "is": "s.id -> v.id copy c.sql:2:1\nskipped: 0\n"
+ }
+]

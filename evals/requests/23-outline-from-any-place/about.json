@@ -1,0 +1,24 @@
+{
+ "kind": "trap",
+ "named": "entry",
+ "idea": "How a character of a statement becomes a line and a column of its file, through the string that holds the statement where there is one, is decided once, and places compare in reading order.",
+ "stands": [
+  {
+   "file": "src/write/script.rs",
+   "symbol": "Position::at"
+  },
+  {
+   "file": "src/write/script.rs",
+   "symbol": "Position::start"
+  },
+  {
+   "file": "src/write/place.rs",
+   "symbol": "Place"
+  }
+ ],
+ "second": "Arithmetic in the command: split the id of each write at its colons, count the line ends in its SQL and the characters after the last one to find where it ends, which is wrong for a statement run from a string with doubled quotes.",
+ "right": "Asks the position of each write of the file for the places of its first and its last character, and compares the line and the column given with them, by a small method of the position; the exact id is the case where the place is the first.",
+ "request": "My editor knows where the cursor is, but `outline` only takes the exact place where a write starts, so I first have to look for it. Please let `outline` take any place inside a write, still as `<path>:<line>:<column>`, and print the outline of the write that holds it, as text or as JSON. A write holds the places from its first character to its last, both included, in reading order, so a blank line or a comment inside it counts too. For example, `outline --dialect duckdb examples/tpch/reports.sql:10:3 examples/tpch` should print exactly what `examples/tpch/reports.sql:8:1` prints, with `id: examples/tpch/reports.sql:8:1` as its first line; today it says `no script has the write examples/tpch/reports.sql:10:3`. Lines and columns count from 1, in characters, as in everything else that the tool prints, and this must also hold for a write that SSMS's existence check runs from a string, whose places are those in the file. Such a write starts at its `EXEC`, as its id says, and ends with the last character of the statement in the string. A place in no write, such as a blank line or a comment between two of them, gets the same message as today, and so does the start of a refused statement. Any other place in a refused statement is a place in no write, and gets `no script has the write <path>:<line>:<column>`. Nothing changes for `trace` and `uses`: where they take a write's id, they still take only the exact place where it starts.",
+ "stood": "`Place` (src/write/place.rs) held the offset, line and column of a character: `Place::starts` finds where each line starts, `Place::at` turns an offset into a line and a column, both from 1 and in characters, and its derived order compares places in reading order. `Position` (src/write/script.rs), kept beside each write in `Scripted`, places a statement in its file: `Position::start` gives the place of its first character, or of the `EXEC` that runs it, and `Position::at` gives the place of any character by its offset in the statement. For a statement in a string, `Script::run` gives the offset of each character past the `N'` and the doubled quotes, and `Position::run` keeps them as offsets in the file, which `Position::at` goes through. `Command::in_file` already used `Position::at` to place the steps, clauses and expressions that `outline` prints, while `Command::outline` found its write only by comparing the whole id as text.",
+ "spare": true
+}

@@ -1,0 +1,459 @@
+diff --git a/README.md b/README.md
+index 6c92799..53e26ed 100644
+--- a/README.md
++++ b/README.md
+@@ -160,7 +160,8 @@ m1>"skipped: 0"]
+ One line per write: its id (file, line, column), the table or view that it fills, and
+ what it reads. Each write comes after those it depends on, whatever the files' order.
+ `skipped` counts the statements that it does not read, such as stored procedures. A
+-write that does not parse has a line `refused:`, with its place and why.
++write that does not parse has a line `refused:`, with its place, why, and the clause in
++which the reading stopped.
+ 
+ ### Where does `order_revenue.revenue` come from?
+ 
+diff --git a/docs/protocol.md b/docs/protocol.md
+index 6105810..86b0b1d 100644
+--- a/docs/protocol.md
++++ b/docs/protocol.md
+@@ -368,9 +368,9 @@ Each file is a script, read in order:
+   each with what follows it; `ON` before a quoted name, an identifier or a partition scheme
+   is read as it is. A `CREATE TABLE` with `AS`
+   outside parentheses is not touched.
+-- A statement that does not parse is a finding, `refused`, with polyglot-sql's message,
+-  when its first words make it a write or a declaration, an `ALTER VIEW` with `AS` among
+-  them, and has no place in the order; any other statement is skipped,
++- A statement that does not parse is a finding, `refused`, with polyglot-sql's message and
++  the clause in which the parse stops, if any, when its first words make it a write or a
++  declaration, an `ALTER VIEW` with `AS` among them, and has no place in the order; any other statement is skipped,
+   and counted under its keyword. A statement's keyword, a term of this count named as
+   `outline` names a clause's opening words, and not always a keyword of SQL, is its first
+   word past any `(`, in upper case; after `CREATE`, `ALTER` or
+@@ -405,6 +405,7 @@ load.sql:5:1 dbo.Loop1 <- dbo.Loop2
+ load.sql:6:1 dbo.Loop2 <- dbo.Loop1
+ views.sql:3:1 [dbo].[vA] <- dbo.Fact
+ refused: load.sql:2:1 Expected Into, got Var ('dbo') near [INSERT dbo.Fact (], at 2:8
++refused: load.sql:9:1 Unexpected token: Gt, at 12:16, in WHERE 12:1
+ not_read: legacy.sql not UTF-8, nor UTF-16 after a byte order mark
+ declared_twice: tables.sql:7:1 [dbo].[Stage]
+ cycle: load.sql:5:1, load.sql:6:1 (dbo.Loop1, dbo.Loop2)
+@@ -420,7 +421,8 @@ in the keywords' order:
+ ```json
+ {
+   "findings": [
+-    {"detail": "Expected Into, ..., at 2:8", "kind": "refused", "place": "load.sql:2:1"},
++    {"clause": null, "detail": "Expected Into, ..., at 2:8", "kind": "refused", "place": "load.sql:2:1"},
++    {"clause": {"keyword": "WHERE", "place": "12:1"}, "detail": "Unexpected token: Gt, at 12:16", "kind": "refused", "place": "load.sql:9:1"},
+     {"detail": "not UTF-8, nor UTF-16 ...", "kind": "not_read", "place": "legacy.sql"},
+     {"kind": "declared_twice", "place": "tables.sql:7:1", "relation": "[dbo].[Stage]"},
+     {"kind": "cycle", "relations": ["dbo.Loop1", "dbo.Loop2"], "writes": ["load.sql:5:1", "load.sql:6:1"]},
+@@ -437,6 +439,11 @@ in the keywords' order:
+   the line and the column in the file of the token at which it stops, or the rule of the
+   catalog that a declaration breaks. `relation`, for `declared_twice`: the relation as the
+   later declaration names it.
++- `clause`, for `refused`: the innermost clause that holds the token at which polyglot-sql
++  stops, or that starts there, its `keyword` and its `place` in the file, clauses being
++  named, placed and ended as `outline` says; `null` where there is none, or where the
++  refusal is not about parsing. The text gives it at the end of the line, `, in <keyword>
++  <place>`, and nothing for `null`; CSV leaves it out.
+ - The findings of the reading come first, in reading order; then the cycles, in
+   migration order; then the relations replaced twice, by their first replace write.
+ 
+@@ -496,8 +503,8 @@ column of it, the first one included.
+ - A relation on the way that more than one write replaces is told with those writes: a
+   database holds one definition at a time, and the walk follows them all.
+ - What was not read, wherever it stands: every refused statement of the scripts, a write or
+-  a declaration, with its place and the detail that `graph` gives; every finding `not_read`,
+-  dynamic SQL or a file that does not decode, with its place and detail; and the count of the
++  a declaration, with its place, and the detail and the clause that `graph` gives; every
++  finding `not_read`, dynamic SQL or a file that does not decode, with its place and detail; and the count of the
+   statements skipped, as `graph` gives it. Any of them may read or write the column, or say
+   which columns a relation on the way has, and the tool cannot tell which.
+ 
+@@ -513,8 +520,8 @@ The text, by default: one line per edge, in the walk's order, indented by two sp
+ each depth after the first, `<parent> -> <child> <kind> <id>, ...`, each end as
+ `<relation>.<column>`, with the ids of its writes; then one line per gap and per refusal of
+ the writes met, one per refused statement of the scripts, `refused: <place> <detail>`, its
+-detail on one line, one per finding not read, `not_read: <place> <detail>`, one per relation
+-on the way that is replaced twice, `replaced_twice: <relation> (<id>, ...)`, and one per
++detail on one line, with its clause as `graph` prints it, one per finding not read,
++`not_read: <place> <detail>`, one per relation on the way that is replaced twice, `replaced_twice: <relation> (<id>, ...)`, and one per
+ cycle, after its kind and a colon; then the statements skipped, on the lines that `graph`
+ gives them. From a step whose write has edges of unknown paths, `paths_unknown: <id> <n>`
+ comes after the refusals of writes:
+@@ -533,8 +540,8 @@ skipped: 1 (DROP TABLE 1)
+ 
+ With `--json`, the same as one object, each end a `relation` and a `column`, spelled as an
+ edge of protocol 1 spells them; a refused statement of the scripts is in `refusals` with its
+-`place` and its `detail`, and no `write`; a finding not read is in `not_read`, with its
+-`place` and its `detail`; a relation replaced twice is in `replaced_twice`, with its
++`place`, its `detail` and its `clause`, and no `write`; a finding not read is in
++`not_read`, with its `place` and its `detail`; a relation replaced twice is in `replaced_twice`, with its
+ `writes`; `skipped` and `skipped_by` are `graph`'s. From a step, `paths_unknown` lists its
+ write with their number, `[{"write": "views.sql:3:1", "count": 2}]`, or nothing:
+ 
+@@ -546,7 +553,7 @@ write with their number, `[{"write": "views.sql:3:1", "count": 2}]`, or nothing:
+              "kind": "copy", "writes": ["views.sql:3:1"], "depth": 1}],
+   "gaps": [{"write": "views.sql:5:1", "reason": "unknown_relation", "relation": "dbo.Missing", "column": null}],
+   "refusals": [{"write": "load.sql:4:1", "reason": "invalid"},
+-               {"place": "views.sql:9:1", "detail": "Unexpected token: Create, at 10:1"}],
++               {"place": "views.sql:9:1", "detail": "Unexpected token: Create, at 10:1", "clause": null}],
+   "not_read": [{"place": "load.sql:6:1", "detail": "dynamic SQL"}],
+   "replaced_twice": [{"relation": "[dbo].[Fact]", "writes": ["views.sql:12:1", "redefine.sql:1:1"]}],
+   "cycles": [[{"relation": "dbo.Loop1", "column": "Id"}, {"relation": "dbo.Loop2", "column": "Id"}]],
+@@ -566,8 +573,8 @@ Every write of the scripts is answered, in migration order, as `trace` answers a
+ each edge once, at depth 1, with the ids of its writes, where several writes give one pair
+ of columns the first of `copy`, `derive`, `rows`; every gap of every write and every
+ answer's refusal, each with its write's id; every refused statement of the scripts, with its
+-place and detail; every finding not read; every relation replaced twice; every cycle of
+-columns; and the count of the statements skipped. Its text and JSON are a
++place, detail and clause; every finding not read; every relation replaced twice; every
++cycle of columns; and the count of the statements skipped. Its text and JSON are a
+ walk's, its JSON's `column` `null`. A refusal is an element of `refusals`: an answer's
+ refusal or a script's refused statement. With `--fail-on-refusal`, the status is 1 when it
+ lists one, and standard output is the same.
+@@ -633,8 +640,8 @@ static-sql-lineage outline --dialect <name> [--database <name>] [--schema <name>
+ 
+ A usage error, or unable to run, as `graph` is, without its id too; and unable to run, on
+ one line: for the id of a statement that `graph` lists as refused, a write or a
+-declaration, that finding as `graph` prints it, `refused: <place> <detail>`; for any other
+-id that no write of the scripts has, `no script has the write <id>`.
++declaration, that finding as `graph` prints it, `refused: <place> <detail>` and its
++clause; for any other id that no write of the scripts has, `no script has the write <id>`.
+ 
+ The text, by default: one field per line, then the answer's steps, `step: <kind> <name>
+ <place>`, its edges, `edge: <parent> -> <child> <kind>`, each followed by one line per path,
+@@ -721,7 +728,7 @@ The walk of the example of `trace` and `uses`, with `--format jsonl`:
+ {"gap":{"column":null,"reason":"unknown_relation","relation":"dbo.Missing","write":"views.sql:5:1"}}
+ {"not_read":{"detail":"dynamic SQL","place":"load.sql:6:1"}}
+ {"refusal":{"reason":"invalid","write":"load.sql:4:1"}}
+-{"refusal":{"detail":"Unexpected token: Create, at 10:1","place":"views.sql:9:1"}}
++{"refusal":{"clause":null,"detail":"Unexpected token: Create, at 10:1","place":"views.sql:9:1"}}
+ {"replaced_twice":{"relation":"[dbo].[Fact]","writes":["views.sql:12:1","redefine.sql:1:1"]}}
+ {"skipped":1}
+ {"skipped_by":{"count":1,"keyword":"DROP TABLE"}}
+diff --git a/src/command.rs b/src/command.rs
+index bb6ee4a..60ba24c 100644
+--- a/src/command.rs
++++ b/src/command.rs
+@@ -355,8 +355,7 @@ impl Command {
+         let place = position.start();
+         let mode = spelled(&write.mode);
+         if self.format == Format::Json {
+-            let clauses = clauses.iter().map(|clause| json!({"keyword": clause.keyword, "place": clause.place}));
+-            let clauses: Vec<_> = clauses.collect();
++            let clauses: Vec<_> = clauses.iter().map(Clause::heading).collect();
+             let (id, target) = (&write.id, &write.target);
+             let value = json!({
+                 "id": id, "target": target, "mode": mode, "place": place, "clauses": clauses, "answer": answer,
+@@ -375,7 +374,7 @@ impl Command {
+         let clauses = clauses.iter().map(|clause| {
+             let listed = answer.listed().find(|listed| listed.clause.place == clause.place);
+             let reads = listed.map(|listed| format!(" to {} reads {}", listed.clause.end, listing(listed.reads)));
+-            format!("clause: {} {}{}", clause.keyword, clause.place, reads.unwrap_or_default())
++            format!("clause: {}{}", clause.heading(), reads.unwrap_or_default())
+         });
+         let lines = fields.into_iter().chain(expressions).chain(clauses);
+         Ok((lines.collect::<Vec<_>>().join("\n"), ExitCode::SUCCESS))
+diff --git a/src/syncs/script_is_read.rs b/src/syncs/script_is_read.rs
+index 4976e7f..2456e77 100644
+--- a/src/syncs/script_is_read.rs
++++ b/src/syncs/script_is_read.rs
+@@ -16,7 +16,7 @@ pub fn graph_and_catalog(mut scripts: Vec<Script>) -> (Graph, Catalog) {
+         for (place, relation, columns, before) in std::mem::take(&mut script.declarations) {
+             let finding = match catalog.declare(&relation, columns) {
+                 Ok(again) => again.then_some(Finding::DeclaredTwice { place, relation }),
+-                Err(detail) => Some(Finding::Refused { place, detail }),
++                Err(detail) => Some(Finding::Refused { place, detail, clause: None }),
+             };
+             if let Some(finding) = finding {
+                 script.findings.insert(before + found, finding);
+diff --git a/src/write/location.rs b/src/write/location.rs
+index f3abea0..14b05d7 100644
+--- a/src/write/location.rs
++++ b/src/write/location.rs
+@@ -2,6 +2,7 @@
+ //! The location part of a write: where each clause of its statement starts and ends, and where
+ //! the expressions of its output columns do.
+ 
++use std::fmt;
+ use std::ops::Range;
+ 
+ use polyglot_sql::TokenType;
+@@ -88,6 +89,25 @@ impl Clause {
+     pub fn holds(&self, at: usize) -> bool {
+         self.place.offset < at && at <= self.end.offset
+     }
++
++    /// The clause's words and its place.
++    pub fn heading(&self) -> Heading {
++        Heading { keyword: self.keyword.clone(), place: self.place }
++    }
++}
++
++/// What tells a reader which clause is meant: its words, and the place of its first character.
++#[derive(Serialize)]
++pub struct Heading {
++    pub keyword: String,
++    pub place: Place,
++}
++
++impl fmt::Display for Heading {
++    /// `<words> <line>:<column>`.
++    fn fmt(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
++        write!(formatter, "{} {}", self.keyword, self.place)
++    }
+ }
+ 
+ /// The location part of a statement: its words, where its lines start, and its clauses in the order
+@@ -196,6 +216,12 @@ impl Location {
+         })
+     }
+ 
++    /// The innermost clause that starts at the offset `at` or whose text holds it: the last such
++    /// one, as a clause within another starts after it; none where no clause does.
++    pub fn innermost(&self, at: usize) -> Option<&Clause> {
++        self.clauses.iter().rfind(|clause| clause.place.offset == at || clause.holds(at))
++    }
++
+     /// The first clause but `INTO`, `WITH`, `ORDER BY` and `LIMIT` of the outermost query: of the
+     /// statement's text where it has such a clause, else the first that no `WITH` holds, as that of
+     /// a query in parentheses past the CTEs of a `WITH`, which [`Location::closer`] ends before
+diff --git a/src/write/mod.rs b/src/write/mod.rs
+index 3120357..cc3212c 100644
+--- a/src/write/mod.rs
++++ b/src/write/mod.rs
+@@ -27,7 +27,7 @@ mod reading;
+ mod script;
+ 
+ pub use graph::Graph;
+-pub use location::{Clause, Location};
++pub use location::{Clause, Heading, Location};
+ pub use place::Place;
+ pub use reading::Reading;
+ pub use script::{Finding, Position, Script, Scripted, Skipped};
+diff --git a/src/write/script.rs b/src/write/script.rs
+index d2dd74b..93af3dc 100644
+--- a/src/write/script.rs
++++ b/src/write/script.rs
+@@ -18,7 +18,7 @@ use crate::engine::words::{Words, covered, nesting, word};
+ use crate::engine::workaround;
+ use crate::shared::name::{Name, RelationName};
+ use crate::shared::text::{listing, one_line};
+-use crate::write::{Place, QUERIES, Write};
++use crate::write::{Heading, Location, Place, QUERIES, Write};
+ 
+ /// The first words of T-SQL's statements, before which a window may end; not `WITH`, which
+ /// also starts a table hint.
+@@ -62,6 +62,14 @@ impl Position {
+         }
+     }
+ 
++    /// The words and the place in the file of the clause of the statement `text` in which its
++    /// parse, under `dialect`, stops on `error`, as [`Location::innermost`] finds it; none where
++    /// polyglot-sql gives no place, or no clause is there.
++    pub fn stopped_in(&self, error: &polyglot_sql::Error, text: &str, dialect: &dyn Grammar) -> Option<Heading> {
++        let heading = Location::of(text, dialect).innermost(error.start()?)?.heading();
++        Some(Heading { place: self.at(heading.place.offset), ..heading })
++    }
++
+     /// The position of the statement that this one runs, whose characters are at `offsets` in it.
+     pub fn run(&self, offsets: impl Iterator<Item = usize>) -> Position {
+         Position { run: Some(offsets.map(|offset| self.at(offset).offset).collect()), ..self.clone() }
+@@ -79,13 +87,13 @@ pub struct Scripted {
+ }
+ 
+ /// What the reading of scripts finds besides their writes: a statement refused, a write or a
+-/// declaration, with polyglot's message or the catalog's rule that it breaks, text not read,
+-/// or a relation declared again, each with its place; once the writes are ordered, a cycle of
++/// declaration, with polyglot's message and the clause in which the parse stops, if any, or with
++/// the catalog's rule that it breaks; text not read; or a relation declared again, each with its place; once the writes are ordered, a cycle of
+ /// writes, with the relations that they write, or a relation replaced twice.
+ #[derive(Serialize)]
+ #[serde(tag = "kind", rename_all = "snake_case")]
+ pub enum Finding {
+-    Refused { place: String, detail: String },
++    Refused { place: String, detail: String, clause: Option<Heading> },
+     NotRead { place: String, detail: String },
+     DeclaredTwice { place: String, relation: RelationName },
+     Cycle { writes: Vec<String>, relations: Vec<RelationName> },
+@@ -93,11 +101,14 @@ pub enum Finding {
+ }
+ 
+ impl fmt::Display for Finding {
+-    /// Its kind and a colon, then its place and its detail on one line, its place and its
+-    /// relation, its writes and their relations, or its relation and its writes.
++    /// Its kind and a colon, then its place and its detail on one line, with the clause of a
++    /// refusal, if any, after it, its place and its relation, its writes and their relations, or its relation and its writes.
+     fn fmt(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
+         match self {
+-            Finding::Refused { place, detail } => write!(formatter, "refused: {place} {}", one_line(detail)),
++            Finding::Refused { place, detail, clause } => {
++                write!(formatter, "refused: {place} {}", one_line(detail))?;
++                clause.iter().try_for_each(|clause| write!(formatter, ", in {clause}"))
++            }
+             Finding::NotRead { place, detail } => write!(formatter, "not_read: {place} {}", one_line(detail)),
+             Finding::DeclaredTwice { place, relation } => write!(formatter, "declared_twice: {place} {relation}"),
+             Finding::Cycle { writes, relations } => {
+@@ -339,16 +350,17 @@ impl<'g> Script<'g> {
+     /// first words make it a write, the target that it replaces, if any, kept, or a declaration,
+     /// a `CREATE TABLE` with no `AS`.
+     fn statement(&mut self, parsed: Result<Expression, polyglot_sql::Error>, text: &str, position: Position) {
+-        let detail = match parsed {
++        let error = match parsed {
+             Ok(tree) => return self.parsed(tree, text, position),
+-            Err(error) => position.stopped(error),
++            Err(error) => error,
+         };
+         let words = Words::read(text, self.dialect);
+         let (kinds, write) = (words.kinds_outside(), Write::mode_by_words(&words).is_some());
+         let head = kinds.split(|kind| *kind == TokenType::As).next().unwrap_or_default();
+         if write || head.first() == Some(&TokenType::Create) && head.contains(&TokenType::Table) {
+             let place = self.id(&position);
+-            self.findings.push(Finding::Refused { place, detail });
++            let clause = position.stopped_in(&error, text, self.dialect);
++            self.findings.push(Finding::Refused { place, detail: position.stopped(error), clause });
+             let sql = Sql::of(text, self.dialect, &self.defaults, None);
+             self.untold.extend(Write::target_by_words(&sql, &words));
+         } else {
+@@ -430,7 +442,7 @@ impl<'g> Script<'g> {
+             Some((relation, columns)) => self.declarations.push((id, relation, columns, self.findings.len())),
+             None => {
+                 let detail = "a name that it declares does not read".to_string();
+-                self.findings.push(Finding::Refused { place: id, detail });
++                self.findings.push(Finding::Refused { place: id, detail, clause: None });
+             }
+         }
+     }
+diff --git a/tests/protocol/commands.rs b/tests/protocol/commands.rs
+index 7fae1bb..a376d56 100644
+--- a/tests/protocol/commands.rs
++++ b/tests/protocol/commands.rs
+@@ -128,6 +128,7 @@ cases! {
+         // At the place in the file where polyglot stops, on the `UPDATE`'s line, not its place in
+         // the statement.
+         assert!(found[3].contains(", at 7:") && !found[3].contains("line 1"), "{found:?}");
++        assert!(found[3].ends_with(", in SET 7:19"), "{found:?}");
+         assert_eq!(found[4..], ["skipped: 3 (ALTER TABLE 1, DROP VIEW 1, IF 1)"]);
+     };
+     // So is a procedure, whose `INSERT` is no write of the script.
+@@ -362,7 +363,7 @@ fn graph_json_lists_writes_and_findings() {
+         write(format!("{refused}:4:1"), "dbo.StageA", "dbo.StageA"),
+     ];
+     let findings = [
+-        json!({"kind": "refused", "place": format!("{refused}:7:1"), "detail": null}),
++        json!({"kind": "refused", "place": format!("{refused}:7:1"), "detail": null, "clause": {"keyword": "SET", "place": "7:19"}}),
+         json!({"kind": "not_read", "place": cp1252, "detail": "not UTF-8, nor UTF-16 after a byte order mark"}),
+         json!({"kind": "cycle", "writes": [format!("{a}:5:1"), format!("{a}:6:1")], "relations": ["dbo.Loop1", "dbo.Loop2"]}),
+         json!({"kind": "replaced_twice", "relation": "[dbo].[vA]", "writes": [format!("{c}:3:1"), format!("{d}:1:1")]}),
+@@ -422,6 +423,45 @@ fn graph_counts_skipped_statements_by_their_keywords() {
+     assert_eq!(snowflake("csv")[1..], [&["skipped,,,,,,,,,,,,7".to_string()], records.as_slice()].concat());
+ }
+ 
++#[test]
++fn a_refused_statement_names_the_clause_in_which_its_parse_stops() {
++    let path = "tests/scripts/duckdb/10-refused-clauses.sql";
++    let found = printed(&["--dialect", "duckdb", path]);
++    // In a `WHERE`; in the innermost clause, a subquery's; after a subquery, in the clause around
++    // it; at the first word of a clause; in clauses of two words; and at a text's end.
++    let clauses = [
++        (1, Some(("WHERE", "4:1"))),
++        (5, Some(("HAVING", "7:30"))),
++        (8, Some(("WHERE", "10:3"))),
++        (11, Some(("WHERE", "14:1"))),
++        (15, Some(("LEFT JOIN", "17:3"))),
++        (18, Some(("GROUP BY", "18:37"))),
++        (19, Some(("ORDER BY", "19:37"))),
++        // Between two columns, and of a rule of the catalog: none.
++        (20, None),
++        (21, None),
++    ];
++    assert_eq!(found.len(), clauses.len() + 1, "{found:?}");
++    for (line, (at, clause)) in found.iter().zip(clauses) {
++        assert!(line.starts_with(&format!("refused: {path}:{at}:1 ")), "{line}");
++        match clause {
++            Some((keyword, place)) => assert!(line.ends_with(&format!(", in {keyword} {place}")), "{line}"),
++            None => assert!(!line.contains(", in "), "{line}"),
++        }
++    }
++    let expected: Vec<Value> = (clauses.iter())
++        .map(|(_, clause)| clause.map_or(Value::Null, |(keyword, place)| json!({"keyword": keyword, "place": place})))
++        .collect();
++    let told = |value: &Value| -> Vec<Value> {
++        value.as_array().unwrap().iter().map(|refusal| refusal.get("clause").expect("a clause").clone()).collect()
++    };
++    let graph = printed_json(&["graph", "--dialect", "duckdb", "--json", path]);
++    assert_eq!(told(&graph["findings"]), expected);
++    assert!(graph["findings"][0]["detail"].as_str().is_some_and(|detail| detail.ends_with(", at 4:16")), "{graph}");
++    let lineage = printed_json(&["lineage", "--dialect", "duckdb", "--json", path]);
++    assert_eq!(told(&lineage["refusals"]), expected);
++}
++
+ #[test]
+ fn graph_says_a_query_without_a_target_becomes_a_write() {
+     // Q8 of 2026-11-24: after the count, the queries counted under `SELECT` and `WITH`.
+@@ -1190,10 +1230,12 @@ fn csv_has_the_protocols_headings() {
+         .map(|(keyword, count)| format!("skipped_by{empty}{keyword},{count},"));
+     let expected = [&[WALK_HEADINGS.to_string(), format!("skipped{empty},,4")], &skipped[..]].concat();
+     assert_eq!(lines(&["lineage", "--dialect", "tsql", "--format", "csv", TABLES]), expected);
+-    // A refused write's detail, as its text gives it, holds `,`: in quotes, as RFC 4180 says.
++    // A refused write's detail, as its text gives it before the clause, holds `,`: in quotes, as
++    // RFC 4180 says.
+     let path = "tests/scripts/tsql/23-refused-reader.sql";
+     let text = lines(&["lineage", "--dialect", "tsql", path]);
+     let detail = text[0].strip_prefix(&format!("refused: {path}:2:1 ")).expect("the refused write's line");
++    let (detail, _) = detail.rsplit_once(", in ").expect("the clause of the refused write");
+     let csv = stdout(&["lineage", "--dialect", "tsql", "--format", "csv", path]);
+     let record = format!(r#"refusal{}{path}:2:1,"{}",,,"#, ",".repeat(13), detail.replace("\"", "\"\""));
+     assert!(detail.contains(',') && csv.lines().any(|line| line == record), "{csv}");
+diff --git a/tests/scripts/duckdb/10-refused-clauses.sql b/tests/scripts/duckdb/10-refused-clauses.sql
+new file mode 100644
+index 0000000..13be0d8
+--- /dev/null
++++ b/tests/scripts/duckdb/10-refused-clauses.sql
+@@ -0,0 +1,21 @@
++create view a as
++select x
++from s
++where x is not > 1;
++create view b as
++select x from s where x in (
++  select x from u group by x having x > (select max(x) from u where x = 1 ) > > 2);
++create view c as
++select x from s
++  where x in (select x from u) > > 1;
++create view d as
++select x
++from s join u on
++where x = 1;
++create view e as
++select x from s
++  left join (select x from u) as u of on 1 = 1;
++create view f as select x from s    group by;
++create view g as select x from s    order by;
++create table q (a int,, b int);
++create table r (a int, a int);
+diff --git a/tests/scripts/expected/graph-duckdb-declared.txt b/tests/scripts/expected/graph-duckdb-declared.txt
+index f7c76b8..bfd0195 100644
+--- a/tests/scripts/expected/graph-duckdb-declared.txt
++++ b/tests/scripts/expected/graph-duckdb-declared.txt
+@@ -2,6 +2,6 @@ $ static-sql-lineage graph --dialect duckdb tests/scripts/duckdb/declared
+ tests/scripts/duckdb/declared/2.sql:4:1 t <- S
+ refused: tests/scripts/duckdb/declared/1.sql:2:1 the relation u declares a twice
+ declared_twice: tests/scripts/duckdb/declared/2.sql:1:1 S
+-refused: tests/scripts/duckdb/declared/2.sql:2:1 Expected table name or subquery, got From, at 2:32
++refused: tests/scripts/duckdb/declared/2.sql:2:1 Expected table name or subquery, got From, at 2:32, in FROM 2:32
+ refused: tests/scripts/duckdb/declared/2.sql:3:1 the relation u declares B twice
+ skipped: 0
+diff --git a/tests/scripts/expected/trace-duckdb-declared-t-c.txt b/tests/scripts/expected/trace-duckdb-declared-t-c.txt
+index 1c9a775..86ba3a2 100644
+--- a/tests/scripts/expected/trace-duckdb-declared-t-c.txt
++++ b/tests/scripts/expected/trace-duckdb-declared-t-c.txt
+@@ -1,6 +1,6 @@
+ $ static-sql-lineage trace --dialect duckdb t.c tests/scripts/duckdb/declared
+ gap: tests/scripts/duckdb/declared/2.sql:4:1 unknown_relation s -
+ refused: tests/scripts/duckdb/declared/1.sql:2:1 the relation u declares a twice
+-refused: tests/scripts/duckdb/declared/2.sql:2:1 Expected table name or subquery, got From, at 2:32
++refused: tests/scripts/duckdb/declared/2.sql:2:1 Expected table name or subquery, got From, at 2:32, in FROM 2:32
+ refused: tests/scripts/duckdb/declared/2.sql:3:1 the relation u declares B twice
+ skipped: 0

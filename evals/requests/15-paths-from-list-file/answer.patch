@@ -1,0 +1,315 @@
+diff --git a/README.md b/README.md
+index 6c92799..54a39d0 100644
+--- a/README.md
++++ b/README.md
+@@ -26,7 +26,8 @@ another tool column lineage over JSON.
+   `SELECT ... INTO`, `INSERT ... SELECT`, `UPDATE`, `DELETE` and `MERGE`.
+ - **Six dialects** in the default build, each with its own rules for quoting and case:
+   Snowflake, T-SQL, DuckDB, PostgreSQL, Redshift and Databricks.
+-- **Scripts as they are written**: folders of `.sql` files; T-SQL's `GO` batches,
++- **Scripts as they are written**: folders of `.sql` files, or the paths that
++  a file lists, with `--paths-from`; T-SQL's `GO` batches,
+   SQLCMD lines, bracketed names and statements without semicolons; UTF-8, or UTF-16
+   after a byte order mark; `USE`, and `--database` and `--schema`, to complete short
+   names; `CREATE TABLE` declarations for the columns of base tables.
+diff --git a/docs/protocol.md b/docs/protocol.md
+index 6105810..0bb99a8 100644
+--- a/docs/protocol.md
++++ b/docs/protocol.md
+@@ -308,7 +308,7 @@ Redshift and Databricks write them, in the order to migrate them in. Which relat
+ write reads needs no catalog.
+ 
+ ```
+-static-sql-lineage graph --dialect <name> [--database <name>] [--schema <name>] [--format <format>] [--json] <path>...
++static-sql-lineage graph --dialect <name> [--database <name>] [--schema <name>] [--format <format>] [--json] [--paths-from <file>] <path>...
+ ```
+ 
+ - `--dialect`: required; one of this build's, as `--describe` spells them.
+@@ -319,12 +319,18 @@ static-sql-lineage graph --dialect <name> [--database <name>] [--schema <name>]
+ - `--format`: `text`, by default, `json`, `jsonl`, `csv`, `mermaid` or `dot`, as *The
+   commands' formats* says; `--json` is `--format json`, and the two together a usage error.
+ - a path: a file, whatever its name, or a directory, whose files ending `.sql`, in any
+-  case and at any depth, are read sorted by path; at least one, read in the order given.
++  case and at any depth, are read sorted by path; at least one, unless `--paths-from` is
++  given, read in the order given.
++- `--paths-from`: a file that lists paths, one per line, each read as if it stood on the
++  command line, after those that do stand there. A line ends in LF or CRLF, and a blank one is
++  ignored. The list decodes as a script does, below.
+ 
+ A usage error, as *Uses* says: an option that `graph` does not know, or one without its
+-value; no dialect, or one that the build lacks; no path. Unable to run, with status 2,
+-nothing on standard output and one line on standard error: a default that is not one
+-identifier; a path that does not read.
++value; no dialect, or one that the build lacks; neither a path nor `--paths-from`. Unable
++to run, with status 2, nothing on standard output and one line on standard error: a default
++that is not one identifier; a path, or a list of paths, that does not read; a list that does
++not decode, `<file> is not a list of paths: not UTF-8, nor UTF-16 after a byte order mark`;
++a list without a path where the command line has none either, `<file> lists no path`.
+ 
+ Each file is a script, read in order:
+ 
+@@ -446,9 +452,9 @@ A column's edges, followed upstream through the writes that fill its relation to
+ that no write fills, or downstream through the writes that read it.
+ 
+ ```
+-static-sql-lineage trace --dialect <name> [--database <name>] [--schema <name>] [--format <format>] [--json] <relation>.<column> <path>...
+-static-sql-lineage uses --dialect <name> [--database <name>] [--schema <name>] [--format <format>] [--json] <relation>.<column> <path>...
+-static-sql-lineage trace --dialect <name> [--format <format>] [--json] <write id>/<step>.<column> <path>...
++static-sql-lineage trace --dialect <name> [--database <name>] [--schema <name>] [--format <format>] [--json] [--paths-from <file>] <relation>.<column> <path>...
++static-sql-lineage uses --dialect <name> [--database <name>] [--schema <name>] [--format <format>] [--json] [--paths-from <file>] <relation>.<column> <path>...
++static-sql-lineage trace --dialect <name> [--format <format>] [--json] [--paths-from <file>] <write id>/<step>.<column> <path>...
+ ```
+ 
+ - The options and the paths are `graph`'s, and the scripts are read as `graph` reads them.
+@@ -558,7 +564,7 @@ write with their number, `[{"write": "views.sql:3:1", "count": 2}]`, or nothing:
+ ## `lineage`
+ 
+ ```
+-static-sql-lineage lineage --dialect <name> [--database <name>] [--schema <name>] [--format <format>] [--json] [--fail-on-refusal] <path>...
++static-sql-lineage lineage --dialect <name> [--database <name>] [--schema <name>] [--format <format>] [--json] [--paths-from <file>] [--fail-on-refusal] <path>...
+ ```
+ 
+ Every write of the scripts is answered, in migration order, as `trace` answers a write.
+@@ -602,7 +608,7 @@ One write in brief: its target, its mode, its place, its answer, where its outpu
+ expressions start and end, and the places of its clauses.
+ 
+ ```
+-static-sql-lineage outline --dialect <name> [--database <name>] [--schema <name>] [--format <format>] [--json] <id> <path>...
++static-sql-lineage outline --dialect <name> [--database <name>] [--schema <name>] [--format <format>] [--json] [--paths-from <file>] <id> <path>...
+ ```
+ 
+ - The options and the paths are `graph`'s; `<id>`, a write's id as `graph` prints it.
+diff --git a/src/command.rs b/src/command.rs
+index bb6ee4a..75f0476 100644
+--- a/src/command.rs
++++ b/src/command.rs
+@@ -19,7 +19,7 @@ use crate::engine::known::Known;
+ use crate::format::{Format, Printed};
+ use crate::shared::name::{Name, RelationName};
+ use crate::shared::parallel::in_parallel;
+-use crate::shared::text::{listing, spelled};
++use crate::shared::text::{decoded, listing, spelled};
+ use crate::syncs::column_is_followed::{Gathered, Start};
+ use crate::syncs::script_is_read::graph_and_catalog;
+ use crate::syncs::write_is_answered::Answered;
+@@ -82,8 +82,11 @@ pub struct Options {
+     /// As --format json.
+     #[arg(long, conflicts_with = "format")]
+     json: bool,
++    /// A file that lists more paths, one per line, read after those given here.
++    #[arg(long, value_name = "FILE")]
++    paths_from: Option<PathBuf>,
+     /// A file, or a directory whose files ending `.sql` are read, sorted by path.
+-    #[arg(required = true)]
++    #[arg(required_unless_present = "paths_from")]
+     paths: Vec<PathBuf>,
+ }
+ 
+@@ -180,19 +183,21 @@ impl Verb {
+ }
+ 
+ /// A command to run: its verb, as the command line gives it, then its dialect, its
+-/// defaults and its format, as its options give them.
++/// defaults, its format and its paths, as its options give them.
+ pub struct Command {
+     verb: Verb,
+     dialect: Dialect,
+     defaults: Vec<Name>,
+     format: Format,
++    paths: Vec<PathBuf>,
+ }
+ 
+ impl Command {
+     /// The command that `verb` gives: `--dialect`, a dialect of the build; `--database` and
+     /// `--schema`, the defaults, a database without a schema taking the dialect's usual one.
+-    /// `--format`, or JSON for `--json`. Refused for a default that is not one identifier,
+-    /// and for `outline` in any format but text and JSON.
++    /// `--format`, or JSON for `--json`. The paths, then those that the file of `--paths-from`
++    /// lists. Refused for a default that is not one identifier, for `outline` in any format but
++    /// text and JSON, and for a list that [`Command::listed`] refuses or that leaves no path.
+     pub fn read(verb: Verb) -> Result<Command, String> {
+         let (_, options) = verb.parts();
+         let dialect = options.dialect;
+@@ -201,7 +206,22 @@ impl Command {
+             return Err("outline prints text or json".to_string());
+         }
+         let defaults = Defaults::given(options.database.clone(), options.schema.clone(), dialect).read(dialect)?;
+-        Ok(Command { verb, dialect, defaults, format })
++        let mut paths = options.paths.clone();
++        if let Some(list) = &options.paths_from {
++            paths.extend(Command::listed(list)?);
++            if paths.is_empty() {
++                return Err(format!("{} lists no path", list.display()));
++            }
++        }
++        Ok(Command { verb, dialect, defaults, format, paths })
++    }
++
++    /// The paths that the file `list` holds, one per line, which LF or CRLF ends, blank lines left
++    /// out. Why not: a file that does not read or does not decode.
++    fn listed(list: &Path) -> Result<Vec<PathBuf>, String> {
++        let bytes = std::fs::read(list).map_err(|error| Command::unread(list, &error))?;
++        let text = decoded(&bytes).map_err(|why| format!("{} is not a list of paths: {why}", list.display()))?;
++        Ok(text.lines().filter(|line| !line.trim().is_empty()).map(PathBuf::from).collect())
+     }
+ 
+     /// What the command prints and its status, or why it cannot run: a path that does not
+@@ -239,7 +259,7 @@ impl Command {
+     /// read does not.
+     pub fn scripts(&self) -> Result<Vec<Script<'_>>, String> {
+         let mut scripts = Vec::new();
+-        for given in &self.verb.parts().1.paths {
++        for given in &self.paths {
+             // The bytes of each file, on this thread, up to the first that does not read, which
+             // is reported once those before it are read, as they would panic first.
+             let mut read = Vec::new();
+diff --git a/src/shared/text.rs b/src/shared/text.rs
+index 3a699cc..362b5f5 100644
+--- a/src/shared/text.rs
++++ b/src/shared/text.rs
+@@ -7,6 +7,20 @@ use std::hash::Hash;
+ 
+ use serde::Serialize;
+ 
++/// The text that `bytes`, a file's, encode: UTF-16 after its byte order mark, which gives its
++/// order; else UTF-8, after its own or none. Why not, where they do not decode.
++pub fn decoded(bytes: &[u8]) -> Result<String, &'static str> {
++    let utf16 = |mark: [u8; 2], unit: fn([u8; 2]) -> u16| {
++        let (pairs, rest) = bytes.strip_prefix(&mark)?.as_chunks::<2>();
++        let text = char::decode_utf16(pairs.iter().map(|pair| unit(*pair))).collect::<Result<String, _>>();
++        Some(text.ok().filter(|_| rest.is_empty()))
++    };
++    let utf8 = || String::from_utf8(bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(bytes).to_vec()).ok();
++    let little = utf16([0xFF, 0xFE], u16::from_le_bytes);
++    let text = little.or_else(|| utf16([0xFE, 0xFF], u16::from_be_bytes)).unwrap_or_else(utf8);
++    text.ok_or("not UTF-8, nor UTF-16 after a byte order mark")
++}
++
+ /// The first of `items` that an earlier one equals.
+ pub fn repeated<T: Eq + Hash + Copy>(items: impl IntoIterator<Item = T>) -> Option<T> {
+     let mut seen = HashSet::new();
+diff --git a/src/write/script.rs b/src/write/script.rs
+index d2dd74b..81fd549 100644
+--- a/src/write/script.rs
++++ b/src/write/script.rs
+@@ -17,7 +17,7 @@ use crate::engine::sql::Sql;
+ use crate::engine::words::{Words, covered, nesting, word};
+ use crate::engine::workaround;
+ use crate::shared::name::{Name, RelationName};
+-use crate::shared::text::{listing, one_line};
++use crate::shared::text::{decoded, listing, one_line};
+ use crate::write::{Place, QUERIES, Write};
+ 
+ /// The first words of T-SQL's statements, before which a window may end; not `WITH`, which
+@@ -160,7 +160,7 @@ pub struct FileText<'g> {
+ impl<'g> FileText<'g> {
+     /// The text that `bytes`, a file's, hold under `dialect`; or why it is not read.
+     pub fn read(bytes: &[u8], dialect: &'g dyn Grammar) -> Result<FileText<'g>, String> {
+-        let text = FileText::decoded(bytes).ok_or("not UTF-8, nor UTF-16 after a byte order mark")?;
++        let text = decoded(bytes)?;
+         let tokens = dialect.tokens(&text).map_err(|error| error.to_string())?;
+         let mut chars: Vec<char> = text.chars().collect();
+         workaround::uncommented(&mut chars, &tokens);
+@@ -168,19 +168,6 @@ impl<'g> FileText<'g> {
+         Ok(FileText { chars, tokens, starts, dialect })
+     }
+ 
+-    /// The characters that `bytes` encode: UTF-16 after its byte order mark, which gives its order;
+-    /// else UTF-8, after its own or none. None where they do not decode.
+-    pub fn decoded(bytes: &[u8]) -> Option<String> {
+-        let utf16 = |mark: [u8; 2], unit: fn([u8; 2]) -> u16| {
+-            let (pairs, rest) = bytes.strip_prefix(&mark)?.as_chunks::<2>();
+-            let text = char::decode_utf16(pairs.iter().map(|pair| unit(*pair))).collect::<Result<String, _>>();
+-            Some(text.ok().filter(|_| rest.is_empty()))
+-        };
+-        let utf8 = || String::from_utf8(bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(bytes).to_vec()).ok();
+-        let little = utf16([0xFF, 0xFE], u16::from_le_bytes);
+-        little.or_else(|| utf16([0xFE, 0xFF], u16::from_be_bytes)).unwrap_or_else(utf8)
+-    }
+-
+     /// Whether the token at `at` is the first of its line.
+     pub fn opens_line(&self, at: usize) -> bool {
+         at == 0 || self.chars[self.tokens[at - 1].span.end..self.tokens[at].span.start].contains(&'\n')
+diff --git a/tests/protocol/commands.rs b/tests/protocol/commands.rs
+index 7fae1bb..6ad9be1 100644
+--- a/tests/protocol/commands.rs
++++ b/tests/protocol/commands.rs
+@@ -268,6 +268,78 @@ fn write_ids_are_their_places() {
+     assert_eq!(ids(&tsql(&[path])), places);
+ }
+ 
++/// `text` in UTF-16 after its byte order mark, each unit as `bytes` orders it.
++fn utf16(text: &str, bytes: fn(u16) -> [u8; 2]) -> Vec<u8> {
++    std::iter::once(0xFEFF).chain(text.encode_utf16()).flat_map(bytes).collect()
++}
++
++/// The path of `name` in the tests' scratch directory, a list of paths that holds `bytes`.
++fn list(name: &str, bytes: &[u8]) -> String {
++    let path = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
++    std::fs::write(&path, bytes).expect("a scratch list");
++    path.display().to_string()
++}
++
++#[test]
++fn paths_from_a_list_are_read_as_those_of_the_command_line() {
++    // A file, then a directory, after the path of the command line, in each encoding.
++    let (first, file, directory) = ("examples/tpch/staging.sql", "examples/tpch/marts.sql", "examples/legacy-estate");
++    let expected = printed(&["--dialect", "duckdb", first, file, directory]);
++    let (lf, crlf) = (format!("\n{file}\n \n{directory}"), format!("{file}\r\n\r\n{directory}\r\n"));
++    let lists = [
++        ("lf", lf.into_bytes()),
++        ("crlf", crlf.clone().into_bytes()),
++        ("utf8-bom", format!("\u{FEFF}{crlf}").into_bytes()),
++        ("utf16le", utf16(&crlf, u16::to_le_bytes)),
++        ("utf16be", utf16(&crlf, u16::to_be_bytes)),
++    ];
++    for (name, bytes) in lists {
++        let list = list(&format!("paths-{name}.txt"), &bytes);
++        assert_eq!(printed(&["--dialect", "duckdb", "--paths-from", &list, first]), expected, "{name}");
++    }
++}
++
++#[test]
++fn every_command_reads_paths_from_a_list() {
++    let path = "examples/tpch";
++    let list = list("paths-every.txt", path.as_bytes());
++    let commands: [&[&str]; 5] = [
++        &["graph"],
++        &["trace", "order_revenue.revenue"],
++        &["uses", "lineitem.l_discount"],
++        &["outline", "examples/tpch/reports.sql:8:1"],
++        &["lineage"],
++    ];
++    for command in commands {
++        let given = [command, &["--dialect", "duckdb"]].concat();
++        let listed = stdout(&[&given[..], &["--paths-from", &list]].concat());
++        assert_eq!(listed, stdout(&[&given[..], &[path]].concat()), "{command:?}");
++    }
++}
++
++#[test]
++fn a_list_that_gives_no_path_is_refused() {
++    let from = |list: &str| graph(&["--dialect", "duckdb", "--paths-from", list]);
++    // An accented letter in Windows-1252, and UTF-16 that ends within a unit.
++    for (name, bytes) in [("cp1252", &b"\xE9t\xE9.sql\r\n"[..]), ("half", b"\xFF\xFEa\0b")] {
++        let list = list(&format!("paths-{name}.txt"), bytes);
++        let why = "is not a list of paths: not UTF-8, nor UTF-16 after a byte order mark";
++        assert_says(&from(&list), &format!("{list} {why}"));
++    }
++    let empty = list("paths-empty.txt", b"\xEF\xBB\xBF\r\n\r\n");
++    assert_says(&from(&empty), &format!("{empty} lists no path"));
++    // It adds nothing to a path of the command line.
++    let path = "examples/tpch";
++    let beside = printed(&["--dialect", "duckdb", "--paths-from", &empty, path]);
++    assert_eq!(beside, printed(&["--dialect", "duckdb", path]));
++    // A list that does not exist is reported as a script is, and so is a script that it lists.
++    let none = "tests/scripts/none.txt";
++    let missing = graph(&["--dialect", "duckdb", none]);
++    assert_refused(&missing, none);
++    assert_eq!(from(none), missing);
++    assert_eq!(from(&list("paths-none.txt", none.as_bytes())), missing);
++}
++
+ #[cfg(unix)]
+ #[test]
+ fn a_link_to_a_directory_is_not_followed() {

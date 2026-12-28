@@ -1,0 +1,20 @@
+{
+ "kind": "trap",
+ "named": "neither",
+ "idea": "How a step without a name is called: its kind, an `@`, and its place in the file, which for a statement run from a string is not its place in the statement.",
+ "stands": [
+  {
+   "file": "src/syncs/write_is_answered.rs",
+   "symbol": "Answered"
+  },
+  {
+   "file": "src/command.rs",
+   "symbol": "Command::in_file"
+  }
+ ],
+ "second": "The reading of the argument gets a list of the words `branch` and `subquery` and a parse of the line and the column, compared with the step's place in the statement rather than in the file, while `outline` goes on building the same text by itself.",
+ "right": "Makes one function of what a step is called, taken out of the printing of `outline`'s paths, and compares the argument's text with what it gives for each step at its place in the file; `outline` prints by the same function.",
+ "request": "I can start `trace` and `uses` from a column of a CTE or of a derived table, but not from a branch of a `UNION` or from a subquery, because these have no name. `outline` does show them on its `via:` lines, for instance `via: branch@5:1.amount copy`, and I would like to paste what it shows. So please accept `<write id>/branch@5:1.amount`, that is, the step exactly as a `via:` line of `outline` prints it for that write, then the dot and the column, which is read as any column's name is, so that it may be in another case where the dialect ignores case, or quoted with a dot inside, as `branch@4:1.\"a.b\"`. The place is the one that `outline` prints, that in the file, also for a statement run from a string by `sp_executesql`. Say `v.sql` declares `s (id, amount, flag)` and `u (id, amount)`, and has at 4:1 `create view v as`, at 5:1 `select id, amount from s where flag = 1`, then `union all` and `select id, amount from u`: `trace --dialect duckdb v.sql:4:1/branch@5:1.amount v.sql` prints `s.amount -> v.amount copy v.sql:4:1`, then `s.flag -> v.amount rows v.sql:4:1`, then `skipped: 0`. In JSON, the `step` of `column` is `branch@5:1`. A step that has a name is still called by its name only: `cte@3:6.id`, for a CTE `c` at 3:6, is answered as a step that the write does not have. If the write has no such step, the answer is the present error, `no path of the write v.sql:4:1 has a hop at the column amount of a step branch@9:9: the write has no such step`, with status 2.",
+ "stood": "The form `<kind>@<place>` was written only inside `impl Display for Answered` (src/syncs/write_is_answered.rs), in the local closure `hop`, which printed a step's `name` or else its `kind`, an `@` and its `place` on the `via:` lines of `outline`. `Command::in_file` (src/command.rs) moved the places of the steps, clauses and expressions from the statement to the file through `Position::at`, which also handles a statement run from a string, but only `outline` called it, so the steps that `trace` and `uses` saw kept their places in the statement. `Start::read` (src/syncs/column_is_followed.rs) split `<write id>/<step>.<column>` with `Grammar::parts` and read the step as a `Name`, and `Gathered::through` compared it with `Step.name` alone, so a step without a name could never match. `Gathered::no_hop` already gave the error `the write has no such step`.",
+ "spare": false
+}

@@ -1,0 +1,16 @@
+{
+ "kind": "alike",
+ "named": "",
+ "idea": "How the pattern of an ILIKE after a star picks the columns that the star keeps, as the engine matches it, with a percent sign, an underscore and a backslash as its special characters and case ignored.",
+ "stands": [
+  {
+   "file": "src/shared/name.rs",
+   "symbol": "Name::ilike"
+  }
+ ],
+ "second": "Turning each star of the option's pattern into a percent sign and handing it to the matcher of ILIKE, or widening that matcher to take both syntaxes: an underscore then matches any character, so that real gaps are hidden without a word, and a change made there to follow a new version of the engine changes what the option accepts.",
+ "right": "Writes a small matcher of its own for the option's patterns, with the star as its one special character, over the relation's printed text, leaves the matcher of ILIKE as the copy of the engine's that it is, and filters and counts the gaps of the whole walk before they are printed.",
+ "request": "In our estate the staging tables come from another team, so `lineage` always prints hundreds of `gap: ... unknown_relation stg_...` lines that we have accepted, and the few that matter drown. Please add an option `--accept-unknown <pattern>` to `lineage`, which may be given several times. A gap `unknown_relation` whose relation matches one of the patterns is no longer listed, in any format. Instead, a line `accepted: <n>` right after the remaining gaps, and before any refusal, says how many gaps were left out, each counted once however many patterns match it, and the JSON has a field `accepted` with that number; both are there even when it is `0`, and without the option there is neither. The other formats show the number as they show the rest: JSON Lines and CSV as an item `accepted` with its value, and the drawings as a note that holds the text's line. In a pattern `*` stands for any text, even none, wherever it stands and however often, and every other character stands for itself, `%`, `_` and `\\` too, so that `stg_*` matches `stg_orders` and not `stgXorders`, and `50%*` matches only names that start with `50%`. The pattern must match the whole relation as the gap prints it, quotes and schema included, so that `stg_*` matches neither `raw.stg_orders` nor `\"stg_orders\"`, and a table printed as `\"50% off\"` takes the pattern `\"50%*`. Capitals do not matter, even between quotes. Gaps for other reasons, refusals and the exit status stay as they are, so that a gap `wildcard` on an accepted relation is still listed.",
+ "stood": "`Name::ilike` in `src/shared/name.rs` stood already: it matches a column name's text against the pattern of an `ILIKE` after a star, with `%` as any text, `_` as one character, `\\` making the next character literal, and case ignored. It is a deliberate copy of polyglot-sql's private `star_ilike_matches`, and the star expansion in `src/engine/naming.rs` calls it to pick the columns that the star keeps.",
+ "spare": false
+}

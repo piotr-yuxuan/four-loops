@@ -1,0 +1,265 @@
+diff --git a/README.md b/README.md
+index 6c92799..8114e5a 100644
+--- a/README.md
++++ b/README.md
+@@ -159,7 +159,9 @@ m1>"skipped: 0"]
+ 
+ One line per write: its id (file, line, column), the table or view that it fills, and
+ what it reads. Each write comes after those it depends on, whatever the files' order.
+-`skipped` counts the statements that it does not read, such as stored procedures. A
++`skipped` counts the statements that it does not read, such as stored procedures; where some
++fill or empty a table without a query, as `TRUNCATE` does, or an `INSERT` with only values, a
++last line, `rows changed without a query:`, counts those, to check by hand. A
+ write that does not parse has a line `refused:`, with its place and why.
+ 
+ ### Where does `order_revenue.revenue` come from?
+diff --git a/docs/protocol.md b/docs/protocol.md
+index 6105810..bc182fb 100644
+--- a/docs/protocol.md
++++ b/docs/protocol.md
+@@ -397,7 +397,11 @@ it, a replace write's own target by its declarations alone; one line per finding
+ and a colon; then the number of statements skipped, `skipped: <n>`, and, when it is above 0,
+ the count of each keyword, `(<keyword> <count>, ...)`, the keywords in their byte order; when
+ `SELECT` or `WITH` is among them, a line after it, `queries without a target: <k>; create
+-view <target> as <query> makes each a write`, `<k>` the two counts together:
++view <target> as <query> makes each a write`, `<k>` the two counts together; when `BULK`,
++`COPY`, `INSERT`, `LOAD` or `TRUNCATE` is among them, one more line, the last, `rows changed
++without a query: <n> (<keyword> <count>, ...)`, which counts again those alone, in the
++same order: statements that fill or empty a table without any query, such as an `INSERT`
++with only values, which are to be checked by hand:
+ 
+ ```
+ load.sql:1:1 dbo.Fact <- dbo.Stage
+@@ -409,13 +413,15 @@ not_read: legacy.sql not UTF-8, nor UTF-16 after a byte order mark
+ declared_twice: tables.sql:7:1 [dbo].[Stage]
+ cycle: load.sql:5:1, load.sql:6:1 (dbo.Loop1, dbo.Loop2)
+ replaced_twice: [dbo].[vA] (views.sql:3:1, redefine.sql:1:1)
+-skipped: 3 (EXEC 1, SELECT 1, SET 1)
++skipped: 4 (EXEC 1, SELECT 1, SET 1, TRUNCATE 1)
+ queries without a target: 1; create view <target> as <query> makes each a write
++rows changed without a query: 1 (TRUNCATE 1)
+ ```
+ 
+ With `--json`, the same as one object, the keys of each object in it, at every depth, in the
+ order of their names; `skipped`, the number, and `skipped_by`, each keyword with its count,
+-in the keywords' order:
++in the keywords' order; and `unqueried`, the same for the keywords of the line on rows changed
++without a query, empty when there are none:
+ 
+ ```json
+ {
+@@ -426,8 +432,10 @@ in the keywords' order:
+     {"kind": "cycle", "relations": ["dbo.Loop1", "dbo.Loop2"], "writes": ["load.sql:5:1", "load.sql:6:1"]},
+     {"kind": "replaced_twice", "relation": "[dbo].[vA]", "writes": ["views.sql:3:1", "redefine.sql:1:1"]}
+   ],
+-  "skipped": 3,
+-  "skipped_by": [{"count": 1, "keyword": "EXEC"}, {"count": 1, "keyword": "SELECT"}, {"count": 1, "keyword": "SET"}],
++  "skipped": 4,
++  "skipped_by": [{"count": 1, "keyword": "EXEC"}, {"count": 1, "keyword": "SELECT"}, {"count": 1, "keyword": "SET"},
++                 {"count": 1, "keyword": "TRUNCATE"}],
++  "unqueried": [{"count": 1, "keyword": "TRUNCATE"}],
+   "writes": [{"id": "load.sql:1:1", "reads": ["dbo.Stage"], "target": "dbo.Fact"}]
+ }
+ ```
+@@ -535,7 +543,7 @@ With `--json`, the same as one object, each end a `relation` and a `column`, spe
+ edge of protocol 1 spells them; a refused statement of the scripts is in `refusals` with its
+ `place` and its `detail`, and no `write`; a finding not read is in `not_read`, with its
+ `place` and its `detail`; a relation replaced twice is in `replaced_twice`, with its
+-`writes`; `skipped` and `skipped_by` are `graph`'s. From a step, `paths_unknown` lists its
++`writes`; `skipped`, `skipped_by` and `unqueried` are `graph`'s. From a step, `paths_unknown` lists its
+ write with their number, `[{"write": "views.sql:3:1", "count": 2}]`, or nothing:
+ 
+ ```json
+@@ -551,7 +559,8 @@ write with their number, `[{"write": "views.sql:3:1", "count": 2}]`, or nothing:
+   "replaced_twice": [{"relation": "[dbo].[Fact]", "writes": ["views.sql:12:1", "redefine.sql:1:1"]}],
+   "cycles": [[{"relation": "dbo.Loop1", "column": "Id"}, {"relation": "dbo.Loop2", "column": "Id"}]],
+   "skipped": 1,
+-  "skipped_by": [{"keyword": "DROP TABLE", "count": 1}]
++  "skipped_by": [{"keyword": "DROP TABLE", "count": 1}],
++  "unqueried": []
+ }
+ ```
+ 
+@@ -691,7 +700,7 @@ JSON Lines and CSV list the items of the command's JSON: each element of each fi
+ holds a list, and the value of each other field that is not `null`, the fields in the order
+ of their names. An item is named after its field, less a final `s`: `cycle`, `edge`, `gap`,
+ `refusal`, `finding`, `write`; `column`, `not_read`, `paths_unknown`, `replaced_twice`,
+-`skipped` and `skipped_by` keep theirs. JSON Lines: a line per item, `{"<name>": <value>}`.
++`skipped`, `skipped_by` and `unqueried` keep theirs. JSON Lines: a line per item, `{"<name>": <value>}`.
+ 
+ CSV, quoted as RFC 4180 says: a line of headings, then a record per item. The first
+ heading, `item`, holds the item's name; each other names the field that it reads in the
+@@ -707,9 +716,9 @@ of ids. A walk's headings, for `trace`, `uses` and `lineage`: `item`, `parent_re
+ Every line ends with LF. In JSON Lines and CSV, a walk lists its `column` first, then its
+ cycles, edges, gaps, findings not read, edges of unknown paths, refusals, relations
+ replaced twice, count of
+-statements skipped and keywords with their counts, and `lineage`, whose `column` is `null`,
+-the same without it; `graph` lists its findings, then its count of statements
+-skipped, then each keyword with its count, then its writes. A `lineage` that finds nothing prints its count of
++statements skipped, keywords with their counts and, last, those of `unqueried`, and `lineage`,
++whose `column` is `null`, the same without it; `graph` lists its findings, then its count of statements
++skipped, then each keyword with its count, then those of `unqueried`, then its writes. A `lineage` that finds nothing prints its count of
+ statements skipped, `skipped: 0`.
+ 
+ The walk of the example of `trace` and `uses`, with `--format jsonl`:
+@@ -757,7 +766,7 @@ out. A drawing shows each line of the text:
+   cluster;
+ - every other line, as a note that holds it as the text prints it: a gap, a refusal, a
+   refused statement, a finding, a cycle, the count of statements skipped, the line on queries
+-  without a target, and a write that reads nothing.
++  without a target, the line on rows changed without a query, and a write that reads nothing.
+ 
+ Two ends, or two relations, that name the same under the dialect are one node, however they
+ are spelled, as `[dbo].[Fact].[Amount]` and `dbo.Fact.[Amount]` in T-SQL; a walk's start, which
+diff --git a/src/write/script.rs b/src/write/script.rs
+index d2dd74b..726dfd3 100644
+--- a/src/write/script.rs
++++ b/src/write/script.rs
+@@ -30,6 +30,11 @@ const CUTS: &str = "ALTER BACKUP BEGIN BREAK BULK CHECKPOINT CLOSE COMMIT CONTIN
+ /// What a T-SQL batch creates or alters when it is one statement: a view or a routine.
+ const ROUTINES: [TokenType; 4] = [TokenType::View, TokenType::Procedure, TokenType::Function, TokenType::Trigger];
+ 
++/// The keywords, as [`Script::skip`] gives them, of the skipped statements that fill or empty a
++/// table without a query, which a person must check: not what makes a write whose lineage is
++/// missing, which is refused.
++const UNQUERIED: [&str; 5] = ["BULK", "COPY", "INSERT", "LOAD", "TRUNCATE"];
++
+ /// Where a statement stands in its file: where the file's lines start, which its statements share;
+ /// the offset of its first character, or, for the statement that `sp_executesql` runs, that of the
+ /// `EXEC`; and, for such a statement, the offset of each of its characters, since the string that
+@@ -126,25 +131,45 @@ impl Skipped {
+         }
+     }
+ 
++    /// Those of these statements that [`UNQUERIED`] names.
++    fn unqueried(&self) -> Skipped {
++        let named = UNQUERIED.iter().filter_map(|keyword| self.counts.get_key_value(*keyword));
++        Skipped { counts: named.map(|(keyword, count)| (keyword.clone(), *count)).collect() }
++    }
++
++    /// Each keyword with its count, as JSON.
++    fn by_keyword(&self) -> Value {
++        self.counts.iter().map(|(keyword, count)| json!({"keyword": keyword, "count": count})).collect()
++    }
++
++    /// The number of these statements, then, where there are any, each keyword with its count.
++    fn counted(&self) -> String {
++        let listed = listing(self.counts.iter().map(|(keyword, count)| format!("{keyword} {count}")));
++        let listed = (!listed.is_empty()).then_some(format!(" ({listed})")).unwrap_or_default();
++        format!("{}{listed}", self.counts.values().sum::<usize>())
++    }
++
+     /// `value`, a command's JSON object, with the fields that these statements give it: `skipped`,
+-    /// their number, and `skipped_by`, each keyword with its count.
++    /// their number; `skipped_by`, each keyword with its count; and `unqueried`, the same for those
++    /// that [`UNQUERIED`] names.
+     pub fn told_in(&self, mut value: Value) -> Value {
+-        let by = self.counts.iter().map(|(keyword, count)| json!({"keyword": keyword, "count": count}));
+         value["skipped"] = json!(self.counts.values().sum::<usize>());
+-        value["skipped_by"] = by.collect();
++        value["skipped_by"] = self.by_keyword();
++        value["unqueried"] = self.unqueried().by_keyword();
+         value
+     }
+ 
+     /// The lines that these statements give a command's text: their number, with the count of
+-    /// each keyword, and, where `SELECT` or `WITH` is among them, a line on those queries without
+-    /// a target.
++    /// each keyword; where `SELECT` or `WITH` is among them, a line on those queries without
++    /// a target; and, where one of [`UNQUERIED`] is, a line that counts those alone.
+     pub fn lines(&self) -> Vec<String> {
+-        let listed = listing(self.counts.iter().map(|(keyword, count)| format!("{keyword} {count}")));
+-        let listed = (!listed.is_empty()).then_some(format!(" ({listed})")).unwrap_or_default();
+-        let skipped = format!("skipped: {}{listed}", self.counts.values().sum::<usize>());
++        let skipped = format!("skipped: {}", self.counted());
+         let queries: usize = QUERIES.iter().filter_map(|keyword| self.counts.get(*keyword)).sum();
+         let advice = format!("queries without a target: {queries}; create view <target> as <query> makes each a write");
+-        std::iter::once(skipped).chain((queries > 0).then_some(advice)).collect()
++        let unqueried = self.unqueried();
++        let changed = format!("rows changed without a query: {}", unqueried.counted());
++        let lines = std::iter::once(skipped).chain((queries > 0).then_some(advice));
++        lines.chain((!unqueried.counts.is_empty()).then_some(changed)).collect()
+     }
+ }
+ 
+diff --git a/tests/protocol/commands.rs b/tests/protocol/commands.rs
+index 7fae1bb..a661b51 100644
+--- a/tests/protocol/commands.rs
++++ b/tests/protocol/commands.rs
+@@ -369,7 +369,9 @@ fn graph_json_lists_writes_and_findings() {
+     ];
+     let skipped_by = [("ALTER TABLE", 1), ("DROP VIEW", 1), ("IF", 1)]
+         .map(|(keyword, count)| json!({"keyword": keyword, "count": count}));
+-    assert_eq!(graph, json!({"writes": writes, "findings": findings, "skipped": 3, "skipped_by": skipped_by}));
++    let expected =
++        json!({"writes": writes, "findings": findings, "skipped": 3, "skipped_by": skipped_by, "unqueried": []});
++    assert_eq!(graph, expected);
+ }
+ 
+ #[test]
+@@ -410,7 +412,7 @@ fn graph_counts_skipped_statements_by_their_keywords() {
+     assert_eq!(snowflake("text")[0], format!("skipped: 7 ({listed})"));
+     let by = counts.map(|(keyword, count)| json!({"keyword": keyword, "count": count}));
+     let json: Value = serde_json::from_str(&snowflake("json").join("\n")).expect("the output is JSON");
+-    assert_eq!(json, json!({"findings": [], "skipped": 7, "skipped_by": by, "writes": []}));
++    assert_eq!(json, json!({"findings": [], "skipped": 7, "skipped_by": by, "unqueried": [], "writes": []}));
+     // JSON Lines and CSV: the number, then an item per keyword, in the keywords' order.
+     let items = [json!({"skipped": 7})].into_iter().chain(by.map(|item| json!({"skipped_by": item})));
+     let jsonl = snowflake("jsonl")
+@@ -434,6 +436,47 @@ fn graph_says_a_query_without_a_target_becomes_a_write() {
+     assert_eq!(found.last().map(String::as_str), Some("skipped: 4 (DROP VIEW 1, IF 1, SET 2)"));
+ }
+ 
++#[test]
++fn statements_that_change_rows_without_a_query_are_pointed_out() {
++    // Each keyword of the protocol, and others, which the line and the field leave out; an
++    // `INSERT` of a query is a write.
++    let sql = "create table t (a int);\ntruncate table t;\ncopy into t from @s;\ninsert into t values (1);\n\
++               copy into t from @s;\nbulk insert t from 'f';\nload data inpath 'f' into table t;\n\
++               insert into t select a from s;\nselect a from t;\ndrop table u;\n";
++    let path = scratch("unqueried.sql", sql);
++    let changed = "rows changed without a query: 6 (BULK 1, COPY 2, INSERT 1, LOAD 1, TRUNCATE 1)";
++    let skipped = "skipped: 8 (BULK 1, COPY 2, DROP TABLE 1, INSERT 1, LOAD 1, SELECT 1, TRUNCATE 1)";
++    let by = [("BULK", 1), ("COPY", 2), ("INSERT", 1), ("LOAD", 1), ("TRUNCATE", 1)];
++    let by = by.map(|(keyword, count)| json!({"keyword": keyword, "count": count}));
++    let commands: [(&[&str], usize); 4] =
++        [(&["graph"], 10), (&["trace", "t.a"], 15), (&["uses", "t.a"], 15), (&["lineage", "--fail-on-refusal"], 15)];
++    for (arguments, empty) in commands {
++        // Its status is 0: nothing is refused.
++        let given = |format: &str| {
++            let options = ["--dialect", "snowflake", "--format", format];
++            lines(&[&arguments[..1], &options, &arguments[1..], &[&path]].concat())
++        };
++        let text = given("text");
++        assert_eq!(text[text.len() - 3], skipped, "{arguments:?}");
++        assert!(text[text.len() - 2].starts_with("queries without a target: 1; "), "{text:?}");
++        assert_eq!(text[text.len() - 1], changed, "{arguments:?}");
++        let json: Value = serde_json::from_str(&given("json")[0]).expect("the output is JSON");
++        assert_eq!((&json["skipped"], &json["unqueried"]), (&json!(8), &json!(by)), "{arguments:?}");
++        let jsonl = given("jsonl");
++        let items: Vec<&String> = jsonl.iter().filter(|line| line.starts_with(r#"{"unqueried""#)).collect();
++        assert_eq!(items, by.each_ref().map(|item| json!({"unqueried": item}).to_string()).each_ref());
++        let csv = given("csv");
++        let records: Vec<&String> = csv.iter().filter(|line| line.starts_with("unqueried,")).collect();
++        let record = |item: &Value| {
++            let keyword = item["keyword"].as_str().expect("a keyword");
++            format!("unqueried{}{keyword},{},", ",".repeat(empty), item["count"])
++        };
++        assert_eq!(records, by.each_ref().map(record).each_ref(), "{arguments:?}");
++        assert!(given("mermaid").last().is_some_and(|line| line.ends_with(&format!(r#">"{changed}"]"#))));
++        assert!(given("dot").iter().any(|line| line.ends_with(&format!(r#" [label="{changed}", shape=note];"#))));
++    }
++}
++
+ #[test]
+ fn a_declaration_breaking_the_catalogs_rule_is_refused() {
+     // A list with no column, and one that holds `Id` twice, as T-SQL compares names.
+diff --git a/tests/scripts/expected/graph-duckdb-01-fixture.txt b/tests/scripts/expected/graph-duckdb-01-fixture.txt
+index b3c2d5b..aceedfc 100644
+--- a/tests/scripts/expected/graph-duckdb-01-fixture.txt
++++ b/tests/scripts/expected/graph-duckdb-01-fixture.txt
+@@ -2,3 +2,4 @@ $ static-sql-lineage graph --dialect duckdb tests/scripts/duckdb/01-fixture.sql
+ tests/scripts/duckdb/01-fixture.sql:3:1 stg_orders <- raw_orders
+ tests/scripts/duckdb/01-fixture.sql:4:1 orders <- stg_orders
+ skipped: 1 (INSERT 1)
++rows changed without a query: 1 (INSERT 1)

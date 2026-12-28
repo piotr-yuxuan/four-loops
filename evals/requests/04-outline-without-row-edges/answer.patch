@@ -1,0 +1,226 @@
+diff --git a/README.md b/README.md
+index 6c92799..d421347 100644
+--- a/README.md
++++ b/README.md
+@@ -382,7 +382,8 @@ clause: GROUP BY 11:1 to 11:15 reads nation_revenue.region
+ would say `contribute`. Then come where each output column's expression lies, and where
+ each clause starts, with the columns that a clause choosing rows reads. Where the query
+ has steps, such as CTEs, a line `step:` gives each, and under an edge a line `via:` gives
+-the steps that it goes through.
++the steps that it goes through. To read only how the values are made, `--no-rows` leaves
++out the edges of kind `rows` and what each clause reads.
+ 
+ ### What does it miss?
+ 
+diff --git a/docs/protocol.md b/docs/protocol.md
+index 6105810..ba5ff7f 100644
+--- a/docs/protocol.md
++++ b/docs/protocol.md
+@@ -602,12 +602,18 @@ One write in brief: its target, its mode, its place, its answer, where its outpu
+ expressions start and end, and the places of its clauses.
+ 
+ ```
+-static-sql-lineage outline --dialect <name> [--database <name>] [--schema <name>] [--format <format>] [--json] <id> <path>...
++static-sql-lineage outline --dialect <name> [--database <name>] [--schema <name>] [--format <format>] [--json] [--no-rows] <id> <path>...
+ ```
+ 
+ - The options and the paths are `graph`'s; `<id>`, a write's id as `graph` prints it.
+ - `--format` takes `text` or `json`; with `jsonl`, `csv`, `mermaid` or `dot`, it cannot run:
+   "outline prints text or json".
++- `--no-rows`, which `outline` alone takes, leaves out of the answer its edges of kind `rows`,
++  with their paths, and the clauses that it lists: the text has no `edge:` line of that kind,
++  nor the `via:` lines under it, and each `clause:` line ends after its place; in JSON, the
++  answer's `edges` hold none of that kind and its `clauses` are `[]`. The paths of the other
++  edges stay whole, their hops of kind `rows` too, and all else is the same, the outline's own
++  `clauses` among it.
+ - The answer is the write's, as `trace` answers it: the write and every write that it
+   depends on, transitively, are answered in migration order.
+ - A clause is placed at its first word, among the words outside parentheses and `CASE ...
+diff --git a/src/command.rs b/src/command.rs
+index bb6ee4a..a0a8e4e 100644
+--- a/src/command.rs
++++ b/src/command.rs
+@@ -142,7 +142,13 @@ pub enum Verb {
+         "The same, as JSON for a program:",
+         "$ static-sql-lineage outline --dialect duckdb --json examples/tpch/reports.sql:8:1 examples/tpch"
+     ))]
+-    Outline(Argument),
++    Outline {
++        /// Leave out the edges of kind `rows`, and what each clause reads.
++        #[arg(long)]
++        no_rows: bool,
++        #[command(flatten)]
++        given: Argument,
++    },
+     /// Every write's edges, as one lineage, with every gap and every refusal of the scripts.
+     #[command(after_help = examples!(
+         "What does the tool refuse, and what does it miss, in `reports.sql` read alone?",
+@@ -173,7 +179,7 @@ impl Verb {
+     fn parts(&self) -> (&str, &Options) {
+         match self {
+             Verb::Graph(options) | Verb::Lineage { options, .. } => ("", options),
+-            Verb::Trace(given) | Verb::Uses(given) | Verb::Outline(given) => (&given.argument, &given.options),
++            Verb::Trace(given) | Verb::Uses(given) | Verb::Outline { given, .. } => (&given.argument, &given.options),
+             Verb::Completions { .. } | Verb::Request => unreachable!("main prints completions and reads a request"),
+         }
+     }
+@@ -197,7 +203,7 @@ impl Command {
+         let (_, options) = verb.parts();
+         let dialect = options.dialect;
+         let format = if options.json { Format::Json } else { options.format };
+-        if matches!(verb, Verb::Outline(_)) && !matches!(format, Format::Text | Format::Json) {
++        if matches!(verb, Verb::Outline { .. }) && !matches!(format, Format::Text | Format::Json) {
+             return Err("outline prints text or json".to_string());
+         }
+         let defaults = Defaults::given(options.database.clone(), options.schema.clone(), dialect).read(dialect)?;
+@@ -211,7 +217,7 @@ impl Command {
+     /// graph as [`Command::graph`] spells it, `lineage` the whole lineage of every write, its
+     /// status 1 where `--fail-on-refusal` holds and it lists a refusal, `trace` and `uses` the walk
+     /// from the argument's column, upstream or downstream, over the lineage of the writes, and
+-    /// `outline` the argument's write in brief.
++    /// `outline` the argument's write in brief, without what decides rows where `--no-rows` holds.
+     #[tracing::instrument(level = "info", skip_all, fields(dialect = %self.dialect.name(), files = Empty, writes = Empty))]
+     pub fn run(&self) -> Result<(String, ExitCode), String> {
+         let (argument, _) = self.verb.parts();
+@@ -228,7 +234,7 @@ impl Command {
+                 let refused = fail_on_refusal && whole.refused();
+                 Ok((whole.printed(self.format), ExitCode::from(u8::from(refused))))
+             }
+-            Verb::Outline(_) => self.outline(&graph, catalog, argument),
++            Verb::Outline { no_rows, .. } => self.outline(&graph, catalog, argument, no_rows),
+             Verb::Trace(_) | Verb::Uses(_) => self.walked(&graph, catalog, argument),
+             Verb::Completions { .. } | Verb::Request => unreachable!("main prints completions and reads a request"),
+         }
+@@ -339,18 +345,26 @@ impl Command {
+     }
+ 
+     /// The write of `graph` whose id is `argument`, in brief, answered with every write that
+-    /// it depends on, transitively, against `catalog`: as JSON, or one field per line, then
++    /// it depends on, transitively, against `catalog`, the answer as [`Answered::without_rows`]
++    /// leaves it where `no_rows` holds: as JSON, or one field per line, then
+     /// its answer as it displays, each step at its place in the file, then where each output
+     /// column's expression starts and ends, then the words and the place of each of its
+     /// clauses, with where it ends and what it reads where the answer lists it, as
+     /// [`Command::in_file`] places them. Why not: [`Command::no_write`].
+-    pub fn outline(&self, graph: &Graph, catalog: Catalog, argument: &str) -> Result<(String, ExitCode), String> {
++    pub fn outline(
++        &self,
++        graph: &Graph,
++        catalog: Catalog,
++        argument: &str,
++        no_rows: bool,
++    ) -> Result<(String, ExitCode), String> {
+         let Some(at) = graph.writes.iter().position(|scripted| scripted.write.id == argument) else {
+             return Err(Command::no_write(graph, argument));
+         };
+         let gathered = Gathered::of(graph, [at], catalog, &self.dialect, true);
+         let Scripted { write, position } = &graph.writes[at];
+         let answer = gathered.answers.into_iter().find(|answer| answer.write == write.id).expect("its write's answer");
++        let answer = if no_rows { answer.without_rows() } else { answer };
+         let (answer, clauses) = Command::in_file(position, answer, Location::of(&write.sql, &self.dialect));
+         let place = position.start();
+         let mode = spelled(&write.mode);
+diff --git a/src/syncs/write_is_answered.rs b/src/syncs/write_is_answered.rs
+index 9f5912e..7d97c20 100644
+--- a/src/syncs/write_is_answered.rs
++++ b/src/syncs/write_is_answered.rs
+@@ -7,7 +7,7 @@ use std::fmt;
+ use serde::ser::SerializeStruct;
+ use serde::{Serialize, Serializer};
+ 
+-use crate::answer::{Answer, Hop, Query, Refusal};
++use crate::answer::{Answer, Hop, Kind, Query, Refusal};
+ use crate::catalog::Catalog;
+ use crate::engine::grammar::Grammar;
+ use crate::engine::known::Known;
+@@ -237,6 +237,15 @@ impl Answered {
+         Answered { write: id, steps: Vec::new(), expressions: None, answer, clauses: Vec::new() }
+     }
+ 
++    /// This answer without what says which columns decide its rows: its edges of kind `rows`, and
++    /// the clauses that it lists. The paths of its other edges stay whole.
++    pub fn without_rows(mut self) -> Answered {
++        self.answer.edges.retain(|edge| edge.kind != Kind::Rows);
++        self.answer.clauses.clear();
++        self.clauses.clear();
++        self
++    }
++
+     /// The clauses that the answer lists, each with what it reads.
+     pub fn listed(&self) -> impl Iterator<Item = Listed<'_>> {
+         self.clauses.iter().zip(&self.answer.clauses).map(|(clause, listed)| Listed { clause, reads: &listed.reads })
+diff --git a/tests/protocol/commands.rs b/tests/protocol/commands.rs
+index 7fae1bb..6dee92d 100644
+--- a/tests/protocol/commands.rs
++++ b/tests/protocol/commands.rs
+@@ -1009,6 +1009,70 @@ fn outline_gives_steps_and_their_paths() {
+     );
+ }
+ 
++/// A view whose value is counted from a step's rows; one whose key a join merges, so that its paths
++/// are unknown; and one whose edges of kind `derive` have hops of kind `rows`.
++const ROWS: &str = "create table s (id int, flag int); create table r (id int, k int);\n\
++    create view v as with c as (select id, flag from s where flag > 0) select count(*) as n, max(id) as m from c;\n\
++    create view w as with c as (select id as m, k from s join r using (id)) select m from c where k > 0;\n\
++    create view x as with a as (select id, flag from s where id > 0), b as (select id, flag from a where flag > 0)\
++    \x20select sum(id) as total, max(flag) as f from b;\n";
++
++#[test]
++fn outline_without_rows_leaves_out_what_decides_rows() {
++    // The lines of the whole outline but the edges of kind `rows`, each with the lines under it,
++    // and what each clause reads; and the same of its JSON.
++    let path = scratch("outline-without-rows.sql", ROWS);
++    let own = [2, 3, 4].map(|line| ("snowflake", format!("{path}:{line}:1"), path.as_str()));
++    let more = [
++        ("snowflake", format!("{STEPS}:2:1"), STEPS),
++        ("snowflake", format!("{HOPS}:2:1"), HOPS),
++        ("tsql", view(7), LINEAGE),
++        ("tsql", load(4), LINEAGE),
++    ];
++    for (dialect, id, path) in own.into_iter().chain(more) {
++        let ask = |options: &[&str]| lines(&[&["outline", "--dialect", dialect, &id, path], options].concat());
++        let (mut expected, mut under_rows) = (Vec::new(), false);
++        for line in ask(&[]) {
++            under_rows = if line.starts_with("via: ") {
++                under_rows
++            } else {
++                line.starts_with("edge: ") && line.ends_with(" rows")
++            };
++            let clause = line.starts_with("clause: ").then(|| line.split(" to ").next()).flatten();
++            if !under_rows {
++                expected.push(clause.unwrap_or(&line).to_string());
++            }
++        }
++        assert_eq!(ask(&["--no-rows"]), expected, "{id}");
++        if id.ends_with("outline-without-rows.sql:4:1") {
++            let edges: Vec<_> =
++                expected.iter().filter(|line| line.starts_with("edge: ") || line.starts_with("via: ")).collect();
++            let kept = [
++                "edge: s.id -> x.total derive",
++                "via: a.id copy, b.id copy",
++                "via: a.id rows, b.id copy",
++                "edge: s.flag -> x.f derive",
++                "via: a.flag copy, b.flag copy",
++                "via: a.flag copy, b.flag rows",
++            ];
++            assert_eq!(edges, kept);
++        }
++        let json = |options: &[&str]| -> Value { serde_json::from_str(&ask(options).join("\n")).expect("JSON") };
++        let mut whole = json(&["--json"]);
++        whole["answer"]["edges"].as_array_mut().expect("edges").retain(|edge| edge["kind"] != "rows");
++        whole["answer"]["clauses"] = json!([]);
++        assert_eq!(json(&["--no-rows", "--json"]), whole, "{id}");
++    }
++}
++
++#[test]
++fn outline_alone_takes_no_rows() {
++    for arguments in [&["graph"][..], &["trace", "dbo.vTop.Total"], &["uses", "dbo.vTop.Total"], &["lineage"]] {
++        let given = [arguments, &["--dialect", "tsql", "--no-rows", LINEAGE]].concat();
++        assert_usage_error(&command(&given), "--no-rows");
++    }
++}
++
+ #[test]
+ fn outline_gives_a_write_in_brief() {
+     // A replace write and its answer; a contribute write, refused, its detail text for a person.

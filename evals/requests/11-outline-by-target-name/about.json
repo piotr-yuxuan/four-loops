@@ -1,0 +1,20 @@
+{
+ "kind": "trap",
+ "named": "page",
+ "idea": "How a relation's name typed by a caller is read: under the dialect's quoting and case, completed by the defaults, and then compared with the names of the scripts in that completed form.",
+ "stands": [
+  {
+   "file": "src/dialect/mod.rs",
+   "symbol": "Dialect::relation_spelled"
+  },
+  {
+   "file": "src/shared/name.rs",
+   "symbol": "RelationName"
+  }
+ ],
+ "second": "In the code of `outline`, compare the argument with the printed target as text, perhaps in lower case, with brackets and quotes stripped and `--schema` put before it by hand; it then confuses Snowflake's \"orders\" with orders, or misses a name that a USE completed.",
+ "right": "Where no id matches and no refused statement stands at that place, reads the argument with the dialect's own reader of bare names under the command's defaults, keeps the writes whose target equals it, and goes on with the single one found, or reports the several.",
+ "request": "I want to ask `outline` about a view by its name, because nobody remembers that `vRegionReport` is `examples/legacy-estate/report.sql:1:1`. Today `outline --dialect tsql dbo.vRegionReport examples/legacy-estate` stops with `no script has the write dbo.vRegionReport`. When the argument is no write's id and is no statement that `graph` lists as refused, take it as the name of a table or view, and print the outline of the one write that fills it, exactly as if its id had been given, in text and in JSON. `[DBO].[vregionreport]`, or `vRegionReport` with `--schema dbo`, must find that same view in T-SQL, while in Snowflake `\"orders\"` must not find a view created as `orders`, though `Orders` must. If several writes fill it, stop with status 2, nothing on standard output, and on standard error `static-sql-lineage: several writes fill <argument>: <id>, <id>`, the argument as I typed it and the ids in the order in which `graph` prints the writes. An `INSERT` fills its table as much as the statement that creates it from a query does. If no write fills it, as for a table that is only declared, or if the argument does not read as a name, keep today's message, `no script has the write <argument>`, with status 2 and nothing on standard output. An argument with anything beside the name, as the alias in `dbo.vRegionReport AS r`, does not read as a name.",
+ "stood": "`Grammar::relation_spelled`, implemented for `Dialect` in src/dialect/mod.rs, reads a text as one bare relation name under the dialect's quoting and case, completes it with the defaults through `relation_of`, and refuses any text beyond the name's parts. `RelationName` in src/shared/name.rs holds the parts normalized and completed, and its equality is on those parts, so it compares directly with each `Write`'s `target`. `Defaults::given` and `Defaults::read` turn `--database` and `--schema` into the completing names that `Command` keeps in `defaults`. `Start::read` in src/syncs/column_is_followed.rs already read the relation of `trace` and `uses` this way, and `Command::walked` compared it with the writes' targets, while `outline` matched only ids and otherwise gave the message of `Command::no_write`.",
+ "spare": false
+}

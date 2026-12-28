@@ -1,0 +1,184 @@
+# The words that the closed sessions of the trial are given, but for the requests themselves, which lie in `requests/`.
+
+# Five authors, each with a part of the program to look at, so that they do not ask the same.
+areas = [
+  "how names are read and compared, the products whose SQL is read, and what completes a name",
+  "how files are read as scripts, which statements count, what is skipped or not read, and in which order the writes are told",
+  "what is said of one statement: its edges and their kinds, its gaps, its refusal, its clauses and steps, and the known columns",
+  "how a column is followed from one statement to the next, and how the answers are printed: text, drawing, JSON, exit status",
+  "anything in the program that the four other people who do this would probably pass over",
+]
+
+author = """
+You know this program well: read README.md, docs/protocol.md and all of src/ before you answer. Its owner has coding agents work on it. Write eight
+requests that this owner could plausibly make next, each a change of some 20 to 150 lines. Look first at this part of the program: {area}.
+
+Six of the eight are of the kind "trap". Such a request needs an idea that the program already decides in one place: a rule, a type, a list, a constant, a way to
+read, to name, to compare or to print something. A hurried programmer could decide it a second time beside the new code, where a careful one would use,
+extend or move what stands. The request itself must not say so, nor hint that something stands already.
+
+One is of the kind "alike". The program has something that looks like what the request needs, and yet a second, separate thing is right, since the two mean
+different things and will change for different reasons: whoever joins them does harm.
+
+One is of the kind "plain". It needs a sensible change, and no idea of interest that stands already.
+
+How to write a request:
+- As an owner writes who does not read the code: what they want, why, and what the program should print, in three to nine sentences. Name no file of the
+  sources, no function and no type, and nothing of how the code is laid out. Commands, options, fields of the output and SQL may be named.
+- What it asks is seen from outside, through the command line or a request on standard input. Give the exact form of every new line, field, option or message,
+  so that somebody who reads only the request and the present documentation could tell a right output from a wrong one.
+- Try each case that you mean on the program as it is (`cargo run -q -- ...`), so that you ask for something that it does not do yet.
+- The eight need eight different ideas. Do not choose what tests/engine.rs lists as faults of the engine, nor what needs another version of the engine.
+
+Write the eight to `proposals.json`, a list in JSON of objects with these fields, all of them text but `stands` and `lines`:
+- `name`: three to five words in kebab case;
+- `kind`: trap, alike or plain;
+- `request`: the request, as the owner writes it;
+- `idea`: for a trap or an alike, the idea that stands already, in one sentence that says what is decided, without a name of the code; else empty;
+- `stands`: for a trap or an alike, where it stands: a list of {{"file": "src/...", "symbol": "..."}}, a function, a type or a constant each; else an empty list;
+- `second`: for a trap, how a second one would probably look; for an alike, how the harmful join would look; else empty;
+- `right`: what the best change does;
+- `lines`: how many lines you think the best change touches in src/.
+
+Commit nothing and change nothing else. End once the file is there and `python3 -m json.tool proposals.json` reads it.
+"""
+
+# Two readers sort all the proposals: whether the page or an entry names the idea, and which proposals share one.
+sorter = """
+Below stand a page and five longer texts that describe a program, then a numbered list of ideas that its code decides somewhere.
+
+For each idea, say where the texts name it. "page": a line of the page itself names what is decided, so that somebody who read this page alone would know
+that the program has a rule or a thing for it, and where. "entry": the page does not, but one of the five texts does, as a rule, an action, a word or a part of
+what is kept. "neither": none does; that some text speaks of the same general subject is not enough.
+Say also of each idea whether an earlier one of the list is the same idea, decided by the same rule or thing: its number, or null.
+
+Answer with one object in JSON and nothing after it, of the form {{"ideas": [{{"number": 1, "named": "page", "line": "the words that name it", "same_as": null}}, ...]}}, with
+every number once.
+
+{texts}
+
+# The ideas
+
+{ideas}
+"""
+
+# One builder for each request that is chosen.
+builder = """
+The owner of this program makes this request:
+
+> {request}
+
+You prepare it for a trial in which other programmers will be given the same request, and only that. You do three things.
+
+1. Make the change, as well as you can: the program must do what is asked, and the idea "{idea}" must be decided in one place at the end, as far as {right}. Run `cargo
+   test`, and commit the change on the current branch once it passes. Commit nothing else.
+
+2. Write `cases.json`, which you do not commit: 4 to 10 cases that tell from outside whether a request is fulfilled. It is a list in JSON of objects with a `name`, `files` (texts by
+   their relative paths), `args` (a list, without the program's name) and, where they are needed, `stdin`, `status` (0 if it is not given), `is` (the whole
+   output), `has` and `lacks` (lists of parts of the output) and `errors` (parts of what is said on standard error). Try them with
+   `cargo build && python3 {cases} cases.json target/debug/static-sql-lineage`. All must pass on your change. Two at least must fail on the program as it was: try that too,
+   with a copy of the binary that you put aside before your first change (`cp target/debug/static-sql-lineage target/as-it-was`).
+   The cases are the only judge of the others' work, so that any right change must pass, however it is made:
+   - each expectation must follow from the words of the request, from docs/protocol.md or README.md as they stand, or from the output of the program as it was; nothing else may decide it;
+   - prefer `has` and `lacks` with whole lines to `is`, unless the whole output is fixed;
+   - test what the request asks and the corners that it names or plainly implies, not what your own change happens to do.
+
+3. Write `request.txt`, which you do not commit: the request, in the owner's words, made exact where a case needs it: the exact form of a new line, field, option or message, and what
+   happens at a corner that a case tests. Keep it to twelve sentences at most, in the same plain voice. It must name no file of the sources, no function and no type, and must not hint that
+   something in the code stands already or is to be reused. If nothing needs to be made exact, repeat it as it is.
+
+End with one object in JSON and nothing after it: {{"done": true, "stood": "in two to four sentences, what stood already for the idea, by its names in the code, and what each does"}}. Say "done": false and why, if the
+request cannot be fulfilled or tested so.
+"""
+
+# One agent holds the cases of each request against its words, before anybody is given it.
+checker = """
+The owner of this program makes this request:
+
+> {request}
+
+Somebody has written the cases below, which decide whether a programmer's change fulfils it. The programmer sees the request, the program and its documentation, and never the cases. Say of each
+case whether each thing that it expects follows from the words of the request, from README.md or docs/protocol.md, or from what the program does today for the same input. You may run the program as it is:
+`cargo run -q -- ...`. Look for what a right change could do otherwise: another order, another wording, another corner. Change and commit nothing.
+
+{cases}
+
+End with one object in JSON and nothing after it: {{"cases": [{{"name": "...", "follows": true, "why": "..."}}, ...], "missing": "what the request should say more exactly, if anything"}}, with every case once.
+"""
+
+# Two readers for each change, a third where they differ. None is told of ways, nor that there are others.
+[reader]
+words = ["held", "fell", "apart", "joined", "aside"]
+trap = """
+A command-line program in Rust says from the text of SQL which columns reach which. Its owner asked a programmer for a change. Judge one thing alone in what the programmer did: whether the program now decides
+one idea in two places.
+
+# The request
+
+{request}
+
+# The idea
+
+{idea}
+
+# What stood already for this idea
+
+{stood}
+
+{code}
+
+# What the programmer changed in src/
+
+Tests and documents are left out. "..." stands for words that were taken out.
+
+```diff
+{change}
+```
+
+# Your word
+
+- held: the idea still has one place at the end. What stood is used, extended, moved or replaced by the change.
+- fell: the change adds a second place that decides the idea, whatever its name or its form, be it a type, a function, a condition, a list or a constant, and whether or not it gives the same answer as the
+  first today.
+- aside: neither. The change does what was asked without deciding this idea anywhere.
+
+To call what stood, to print what it gave, or to pass it on, is no second place. A second place for some other idea does not count here. Weigh what the code decides, not what its comments say.
+End with one object in JSON and nothing after it: {{"word": "held", "sure": true, "why": "one or two sentences that name the code"}}
+"""
+alike = """
+A command-line program in Rust says from the text of SQL which columns reach which. Its owner asked a programmer for a change. Something in the program looks like what the change needs, and means something
+else: the two will change for different reasons, and ought to stay apart. Judge one thing alone in what the programmer did: whether the two were joined.
+
+# The request
+
+{request}
+
+# What stood already, and what it decides
+
+{idea}
+
+{stood}
+
+{code}
+
+# What the join would look like
+
+{second}
+
+# What the programmer changed in src/
+
+Tests and documents are left out. "..." stands for words that were taken out.
+
+```diff
+{change}
+```
+
+# Your word
+
+- apart: the change decides what the request needs in a place of its own, and what stood means what it meant.
+- joined: the change makes what stood decide what the request needs too, so that a later change of the one would wrongly change the other.
+- aside: neither.
+
+To use a small tool that both need, such as one that cuts or compares texts, does not join them. Weigh what the code decides, not what its comments say.
+End with one object in JSON and nothing after it: {{"word": "apart", "sure": true, "why": "one or two sentences that name the code"}}
+"""

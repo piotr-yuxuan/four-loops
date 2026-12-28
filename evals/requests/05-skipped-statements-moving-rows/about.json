@@ -1,0 +1,20 @@
+{
+ "kind": "alike",
+ "named": "",
+ "idea": "Which first words make a statement that does not parse a write whose lineage is missing, so that it is refused rather than skipped, and whether it replaces or adds to its target.",
+ "stands": [
+  {
+   "file": "src/write/mod.rs",
+   "symbol": "WRITES"
+  },
+  {
+   "file": "src/write/mod.rs",
+   "symbol": "Write::mode_by_words"
+  }
+ ],
+ "second": "Adding COPY, BULK, LOAD and TRUNCATE to the table of words that make an unparsed statement a write, or reading the new line's keywords from that table: a COPY that the engine does not parse then becomes a refusal and fails --fail-on-refusal, and UPDATE, DELETE and WITH, which the owner did not name, enter the new count.",
+ "right": "Keeps a second, separate list of the five keywords beside the count of skipped statements, since it says what a person must check among the statements skipped and not what the tool should have traced, and derives the line and the field from the counts already kept.",
+ "request": "Among the statements that the tool skips, most are harmless, but some fill or empty a table without any query, and those I must check by hand. Please have `graph`, `trace`, `uses` and `lineage` point them out. The ones that I mean are the skipped statements counted under `BULK`, `COPY`, `INSERT`, `LOAD` and `TRUNCATE`; an `INSERT` is skipped when it has only values, and one that is refused or that is read as a write is not among them. When there are any, the text ends with one more line, after every other, for example `rows changed without a query: 4 (COPY 2, INSERT 1, TRUNCATE 1)`: the total over all the files, and then each keyword that occurs with its count, in the keywords' alphabetical order. When there are none, there is no such line. The drawings show it as a note like the other lines. JSON gets a field `unqueried`, a list of objects with `keyword` and `count` in the same order, always there, and empty when there are none. JSON Lines and CSV list its items under the name `unqueried`, one for each keyword, and CSV keeps the headings that it has, `keyword` and `count` among them. These statements are still skipped and still counted as they are today, in the line `skipped:` and in the fields `skipped` and `skipped_by`, and none of this makes `--fail-on-refusal` fail.",
+ "stood": "In `src/write/mod.rs`, the table `WRITES`, read by `Write::mode_by_words`, says which first words make a statement that does not parse a write, so that `Script::statement` refuses it rather than skips it, and whether its mode is `Mode::Replace` or `Mode::Contribute`; `Write::target_by_words` uses that mode to find the target that such a statement replaces. In `src/write/script.rs`, `Script::skip` counts every other statement under its keyword in `Skipped`, whose `told_in` and `lines` give the JSON fields and the text lines of all four commands, and `QUERIES` picks the `SELECT` and `WITH` counts for the line on queries without a target.",
+ "spare": false
+}

@@ -1,0 +1,20 @@
+{
+ "kind": "trap",
+ "named": "page",
+ "idea": "Which writes a write needs before it, transitively: every write of each relation that it reads, and for a write that adds to its target the ones that create it.",
+ "stands": [
+  {
+   "file": "src/write/graph.rs",
+   "symbol": "Graph::transitive"
+  },
+  {
+   "file": "src/write/graph.rs",
+   "symbol": "Graph::dependencies"
+  }
+ ],
+ "second": "A new walk in the command over the printed target and reads of each write, going from relation to relation by a map or by spelling, which leaves out what an insert depends on or treats two spellings of one name as two relations.",
+ "right": "Reads the relation with the dialect's own reading of a relation's name, finds the writes with that target, closes the set with the existing upstream search, and keeps those writes in the graph before it prints.",
+ "request": "Often I must deliver a single report and want to know which statements have to run for it, not the whole estate. Please add an option `--for <relation>` to `graph`: it lists only the writes that fill that relation and every write that one of them depends on, directly or through others, in the order in which `graph` lists them today. What a write depends on is what docs/protocol.md says under `graph`, so where several writes fill a relation on the way, all of them are listed, with what each of them needs. For example, `graph --dialect duckdb --for region_report examples/tpch` lists seven writes, the last of them the one of `region_report`. The relation is named as in `trace`, without a column: under the dialect's rules for quotes and case, and completed by `--database` and `--schema`. This holds in every format, and each write that is listed looks as it does today. The findings and the count of skipped statements stay those of all the scripts, even where they concern writes that are not listed, since any of them may hide something that the report needs. When no write fills the relation, even if some write reads it, the command cannot run: status 2, nothing on standard output, and `static-sql-lineage: no script has a write that fills <relation>` on standard error, the relation as I typed it. Without the option, `graph` prints what it prints today.",
+ "stood": "`Graph::transitive(writes, from, upstream)` stood already: with `upstream` true it closes a set of writes over everything they depend on and returns their indices in migration order; `Gathered::of` uses it for `trace`, `outline` and `lineage`. It rests on `Graph::dependencies`, which makes a write depend on every write of each relation that it reads, other than its own target, and a contribute write also on the replace writes of its target. `Grammar::relation_spelled` reads a relation's name under the dialect's rules for quotes and case and completes it with the defaults, as `Start::read` does for `trace`. `Command::walked` already picked the writes whose `target` equals the named relation, but inline.",
+ "spare": false
+}

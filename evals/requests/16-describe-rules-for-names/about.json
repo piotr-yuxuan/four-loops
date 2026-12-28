@@ -1,0 +1,20 @@
+{
+ "kind": "trap",
+ "named": "page",
+ "idea": "Each dialect's own rules, among them its usual schema and how it treats the case of quoted and unquoted names, stand in one row per dialect.",
+ "stands": [
+  {
+   "file": "src/dialect/mod.rs",
+   "symbol": "Dialect::rules"
+  },
+  {
+   "file": "src/dialect/mod.rs",
+   "symbol": "Rules"
+  }
+ ],
+ "second": "A second table in the code of the description, a match over the six dialects that writes out the schema and the word for case of each; a dialect added or a rule corrected later then leaves the description saying something false.",
+ "right": "Builds the list from the dialects of the build, takes the schema and the rule for case from each one's existing row, and adds only the word that spells each rule for case.",
+ "request": "The editor plugin that calls the tool has to know how each dialect treats names, and I do not want its author to copy that out of the documentation. Please add a field `names` to the JSON of `--describe`: a list with one object per dialect of the build, in the order of `dialects`. Each object has three fields, in this order: `dialect`, its name; `default_schema`, the schema that a database given without one takes; and `case`. `case` is `upper` where an unquoted name is read in upper case and a quoted one as it is, `lower` where an unquoted name is read in lower case and a quoted one as it is, and `ignored` where case never tells two names apart, quoted or not. So Snowflake gives `{\"dialect\":\"snowflake\",\"default_schema\":\"PUBLIC\",\"case\":\"upper\"}`, PostgreSQL gives `public` and `lower`, and T-SQL gives `dbo` and `ignored`. DuckDB, Redshift and Databricks are `ignored` too, with `main`, `public` and `default`. The JSON stays on one line with no space between its parts, as it is today. The other fields of `--describe` stay as they are, and a build without a dialect does not list it.",
+ "stood": "`Dialect::rules` in `src/dialect/mod.rs` already held one `Rules` row per dialect, with its name, its rule for case (`case`, a `NormalizationStrategy`) and its usual schema (`schema`). `Dialect::default_schema` gives the schema from that row, and `Grammar::strategy` gives the rule for case, by which the engine normalizes names. `Dialect::built` lists the dialects of the build in their fixed order, and `Dialect` serializes as its name; `Description::of_build` in `src/describe.rs` already used both for `dialects`. Only the words `upper`, `lower` and `ignored` for the rules for case were missing.",
+ "spare": false
+}

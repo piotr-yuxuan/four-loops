@@ -1,0 +1,20 @@
+{
+ "kind": "trap",
+ "named": "neither",
+ "idea": "Which lines of a T-SQL file are SQLCMD's and belong to no statement: those whose first token, outside comments and strings, is a colon.",
+ "stands": [
+  {
+   "file": "src/write/script.rs",
+   "symbol": "FileText::separates"
+  },
+  {
+   "file": "src/write/script.rs",
+   "symbol": "FileText::batches"
+  }
+ ],
+ "second": "A scan of the raw text of the file, line by line, for lines that start with :r after trimming, which also finds those in block comments and in strings of several lines and counts places on its own.",
+ "right": "Lets the code that already finds the separating lines among the tokens hand them on instead of dropping them, tells an include by the token after the colon, and pushes the existing kind of finding at that line's place while the batches are read in order.",
+ "request": "Our T-SQL deployment scripts pull in other files with SQLCMD's `:r` lines, and the tool says nothing about them: I once took an answer for whole when half of the views were in files that it had never seen. In T-SQL, please report each such line as a finding `not_read` with its place, that of its colon, in every command that lists these findings. The detail is the line as written, from its colon to its last character and without a comment after it or the spaces before that comment, so the text is for instance `not_read: deploy.sql:8:1 :r \"./views.sql\"`, and JSON has the usual `kind`, `place` and `detail`. A `--` between the quotes of a file's name starts no comment. `:R` counts like `:r`, and is told as it is written; spaces before the colon are allowed, and the finding comes in reading order among the others. Report it even if the included file is also among the paths; following the include is not needed. A `:r` inside a comment or a string is no include, even where it starts a line there, and other lines of this kind, such as `:setvar` and `:on error exit`, stay silent as today. The writes before and after such a line are read as today, and the line is not counted as skipped. The other dialects stay as they are. A file that comes out as not read as a whole today stays so, with that one finding and none for its `:r` lines.",
+ "stood": "In `src/write/script.rs`, `FileText::separates` already recognised a line whose first token is a colon, along with `GO` lines, as separating two T-SQL batches; it worked on tokens, so comments and strings were already excluded. `FileText::batches` split the file's lines at those separators and dropped them, so `Script::read` passed only the batches to `Script::batch`. `Finding::NotRead` already carried a place and a detail for dynamic SQL and undecodable files, and `graph`, `trace`, `uses` and `lineage` already printed it. `FileText::statement` already gave the text and position of a run of tokens, and `Script::id` turned that position into a place.",
+ "spare": false
+}

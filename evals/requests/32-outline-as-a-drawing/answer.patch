@@ -1,0 +1,601 @@
+diff --git a/README.md b/README.md
+index 6c92799..886615a 100644
+--- a/README.md
++++ b/README.md
+@@ -42,7 +42,7 @@ another tool column lineage over JSON.
+   refused.
+ - **Output for people and for programs**: short text by default; JSON, JSON Lines or
+   CSV with `--format`; or a drawing, in Mermaid, which GitHub draws, or in DOT, for
+-  Graphviz. `outline` prints text or JSON only.
++  Graphviz. `outline` prints no JSON Lines or CSV.
+ - **A protocol for other tools**: one JSON request on standard input, one JSON
+   response on standard output; `--describe` gives a build's version, protocols and
+   dialects.
+@@ -378,6 +378,44 @@ clause: GROUP BY 11:1 to 11:15 reads nation_revenue.region
+ ```
+ </details>
+ 
++<details><summary>Mermaid output</summary>
++
++```console
++$ static-sql-lineage outline --dialect duckdb --format mermaid examples/tpch/reports.sql:8:1 examples/tpch
++```
++
++```mermaid
++flowchart LR
++subgraph c1["nation_revenue"]
++n1["region"]
++n4["revenue"]
++n5["orders"]
++end
++subgraph c2["region_report"]
++n2["region"]
++n3["revenue"]
++n6["average_order"]
++end
++n1 ==>|"copy"| n2
++n1 -.->|"rows"| n3
++n4 -->|"derive"| n3
++n5 -->|"derive"| n6
++n1 -.->|"rows"| n6
++n4 -->|"derive"| n6
++m1>"id: examples/tpch/reports.sql:8:1"]
++m2>"target: region_report"]
++m3>"mode: replace"]
++m4>"place: 8:1"]
++m5>"columns: region, revenue, average_order"]
++m6>"expression: region 9:8 to 9:13"]
++m7>"expression: revenue 9:16 to 9:27"]
++m8>"expression: average_order 9:41 to 9:66"]
++m9>"clause: SELECT 9:1"]
++m10>"clause: FROM 10:1"]
++m11>"clause: GROUP BY 11:1 to 11:15 reads nation_revenue.region"]
++```
++</details>
++
+ `mode: replace` says that it replaces its target, as a `CREATE VIEW` does; an `INSERT`
+ would say `contribute`. Then come where each output column's expression lies, and where
+ each clause starts, with the columns that a clause choosing rows reads. Where the query
+diff --git a/docs/protocol.md b/docs/protocol.md
+index 6105810..1e1f92b 100644
+--- a/docs/protocol.md
++++ b/docs/protocol.md
+@@ -19,7 +19,7 @@ or refusal, in the terms that the protocol leads to.
+ | `static-sql-lineage completions bash`, `zsh` or `fish` | 0 | the shell's completion script | nothing |
+ | `static-sql-lineage graph`, its options and paths | 0 | the graph of the scripts' writes, as text, JSON, JSON Lines, CSV, Mermaid or DOT | nothing |
+ | `static-sql-lineage trace` or `static-sql-lineage uses`, its options, a column and paths | 0 | the column's edges upstream or downstream, as text, JSON, JSON Lines, CSV, Mermaid or DOT | nothing |
+-| `static-sql-lineage outline`, its options, a write's id and paths | 0 | the write in brief, as text or JSON | nothing |
++| `static-sql-lineage outline`, its options, a write's id and paths | 0 | the write in brief, as text, JSON, Mermaid or DOT | nothing |
+ | `static-sql-lineage lineage`, its options and paths | 0 | the lineage of every write, with every gap and refusal, as text, JSON, JSON Lines, CSV, Mermaid or DOT | nothing |
+ | the same, with `--fail-on-refusal`, a refusal listed | 1 | the same | nothing |
+ | any of these commands, unable to run | 2 | nothing | one line, naming the reason |
+@@ -606,8 +606,8 @@ static-sql-lineage outline --dialect <name> [--database <name>] [--schema <name>
+ ```
+ 
+ - The options and the paths are `graph`'s; `<id>`, a write's id as `graph` prints it.
+-- `--format` takes `text` or `json`; with `jsonl`, `csv`, `mermaid` or `dot`, it cannot run:
+-  "outline prints text or json".
++- `--format` takes `text`, `json`, `mermaid` or `dot`; with `jsonl` or `csv`, it cannot run:
++  "outline prints text, json, mermaid or dot".
+ - The answer is the write's, as `trace` answers it: the write and every write that it
+   depends on, transitively, are answered in migration order.
+ - A clause is placed at its first word, among the words outside parentheses and `CASE ...
+@@ -684,8 +684,8 @@ in the file:
+ ## The commands' formats
+ 
+ How the commands print; protocol 1's response is JSON alone. `--format` takes `text`, by
+-default, `json`, `jsonl`, `csv`, `mermaid` or `dot`; `outline`, `text` or `json`. `--json` is
+-`--format json`. A command's text and JSON are as its section gives them.
++default, `json`, `jsonl`, `csv`, `mermaid` or `dot`; `outline`, neither `jsonl` nor `csv`.
++`--json` is `--format json`. A command's text and JSON are as its section gives them.
+ 
+ JSON Lines and CSV list the items of the command's JSON: each element of each field that
+ holds a list, and the value of each other field that is not `null`, the fields in the order
+@@ -743,21 +743,21 @@ skipped,,,,,,,,,,,,,,,,,1
+ skipped_by,,,,,,,,,,,,,,,DROP TABLE,1,
+ ```
+ 
+-Mermaid and DOT draw the text of `graph`, `trace`, `uses` and `lineage`: Mermaid to read, as
+-GitHub and most viewers of Markdown draw it, and DOT for size. Mermaid's renderers refuse a
+-diagram past a size by default, as the lineage of an estate is, which Graphviz's `dot` lays
+-out. A drawing shows each line of the text:
++Mermaid and DOT draw the text of every command: Mermaid to read, as GitHub and most viewers
++of Markdown draw it, and DOT for size. Mermaid's renderers refuse a diagram past a size by
++default, as the lineage of an estate is, which Graphviz's `dot` lays out. A drawing shows each line of the text:
+ 
+-- each edge of a walk, as an arrow from its parent to its child, labeled with its kind and
+-  drawn by it, `copy` thick, `derive` plain and `rows` dotted, without its writes' ids or its
+-  depth, which the text and JSON give; each end, as a node labeled with its column as first
++- each edge of a walk or of an outline, as an arrow from its parent to its child, labeled
++  with its kind and drawn by it, `copy` thick, `derive` plain and `rows` dotted, without a
++  walk's writes' ids or depth, which the text and JSON give; each end, as a node labeled with its column as first
+   met, in a cluster of its relation labeled with the relation as first met;
+ - each write of `graph` that reads relations, as an arrow from each relation that it reads
+   to its target, labeled with its id; each relation, as a node labeled as first met, in no
+   cluster;
+ - every other line, as a note that holds it as the text prints it: a gap, a refusal, a
+   refused statement, a finding, a cycle, the count of statements skipped, the line on queries
+-  without a target, and a write that reads nothing.
++  without a target, a write that reads nothing, and each line of an outline but its edges',
++  the lines `via:` included.
+ 
+ Two ends, or two relations, that name the same under the dialect are one node, however they
+ are spelled, as `[dbo].[Fact].[Amount]` and `dbo.Fact.[Amount]` in T-SQL; a walk's start, which
+@@ -882,6 +882,43 @@ m2 [label="skipped: 0", shape=note];
+ }
+ ```
+ 
++`outline` of the view `region_report`, whose text the README shows, in Mermaid:
++
++```console
++$ static-sql-lineage outline --dialect duckdb --format mermaid examples/tpch/reports.sql:8:1 examples/tpch
++```
++
++```mermaid
++flowchart LR
++subgraph c1["nation_revenue"]
++n1["region"]
++n4["revenue"]
++n5["orders"]
++end
++subgraph c2["region_report"]
++n2["region"]
++n3["revenue"]
++n6["average_order"]
++end
++n1 ==>|"copy"| n2
++n1 -.->|"rows"| n3
++n4 -->|"derive"| n3
++n5 -->|"derive"| n6
++n1 -.->|"rows"| n6
++n4 -->|"derive"| n6
++m1>"id: examples/tpch/reports.sql:8:1"]
++m2>"target: region_report"]
++m3>"mode: replace"]
++m4>"place: 8:1"]
++m5>"columns: region, revenue, average_order"]
++m6>"expression: region 9:8 to 9:13"]
++m7>"expression: revenue 9:16 to 9:27"]
++m8>"expression: average_order 9:41 to 9:66"]
++m9>"clause: SELECT 9:1"]
++m10>"clause: FROM 10:1"]
++m11>"clause: GROUP BY 11:1 to 11:15 reads nation_revenue.region"]
++```
++
+ ## `--describe`
+ 
+ What this build is:
+diff --git a/src/answer/edge.rs b/src/answer/edge.rs
+index 3cb6ae5..a5a6c6c 100644
+--- a/src/answer/edge.rs
++++ b/src/answer/edge.rs
+@@ -10,6 +10,7 @@ use serde::Serialize;
+ use crate::answer::{Gap, GapReason, Reach, Reaching, Routes};
+ use crate::engine::known::Known;
+ use crate::engine::scoped::ClauseUse;
++use crate::format::Drawing;
+ use crate::shared::end::End;
+ use crate::shared::name::Name;
+ use crate::shared::text::spelled;
+@@ -95,6 +96,14 @@ impl Edge {
+         format!("{parent} -> {child} {}", spelled(&kind))
+     }
+ 
++    /// Adds to `drawing` the arrow of an edge of `kind` from `parent` to `child`, between their
++    /// nodes, labeled with its kind and marked by it.
++    pub fn drawn<'a>(drawing: &mut Drawing<'a>, parent: &'a End, child: &'a End, kind: Kind) {
++        let ends = [parent, child].map(|end| (&end.relation, Some(&end.column)));
++        // The arrows of `Marks` are in the order of the kinds.
++        drawing.arrow(ends, spelled(&kind), kind as usize);
++    }
++
+     /// The edge that `found`, a reference that `reach` gives, makes to `child`, the end of the
+     /// output column that it reaches, from the end that [`Reach::end_of`] gives, of the kind
+     /// with which `reach` says that it does, its paths not known yet. None where it makes none, as
+diff --git a/src/command.rs b/src/command.rs
+index bb6ee4a..08d675a 100644
+--- a/src/command.rs
++++ b/src/command.rs
+@@ -17,9 +17,9 @@ use crate::catalog::Catalog;
+ use crate::dialect::{Defaults, Dialect};
+ use crate::engine::known::Known;
+ use crate::format::{Format, Printed};
++use crate::outline::Outline;
+ use crate::shared::name::{Name, RelationName};
+ use crate::shared::parallel::in_parallel;
+-use crate::shared::text::{listing, spelled};
+ use crate::syncs::column_is_followed::{Gathered, Start};
+ use crate::syncs::script_is_read::graph_and_catalog;
+ use crate::syncs::write_is_answered::Answered;
+@@ -76,7 +76,7 @@ pub struct Options {
+     /// the dialect's usual one.
+     #[arg(long)]
+     schema: Option<String>,
+-    /// Print as text, json, jsonl (JSON Lines), csv, mermaid or dot; outline prints text or json.
++    /// Print as text, json, jsonl (JSON Lines), csv, mermaid or dot; outline, not as jsonl or csv.
+     #[arg(long, value_enum, default_value_t = Format::Text)]
+     format: Format,
+     /// As --format json.
+@@ -192,13 +192,13 @@ impl Command {
+     /// The command that `verb` gives: `--dialect`, a dialect of the build; `--database` and
+     /// `--schema`, the defaults, a database without a schema taking the dialect's usual one.
+     /// `--format`, or JSON for `--json`. Refused for a default that is not one identifier,
+-    /// and for `outline` in any format but text and JSON.
++    /// and for `outline` as JSON Lines or CSV.
+     pub fn read(verb: Verb) -> Result<Command, String> {
+         let (_, options) = verb.parts();
+         let dialect = options.dialect;
+         let format = if options.json { Format::Json } else { options.format };
+-        if matches!(verb, Verb::Outline(_)) && !matches!(format, Format::Text | Format::Json) {
+-            return Err("outline prints text or json".to_string());
++        if matches!(verb, Verb::Outline(_)) && matches!(format, Format::Jsonl | Format::Csv) {
++            return Err("outline prints text, json, mermaid or dot".to_string());
+         }
+         let defaults = Defaults::given(options.database.clone(), options.schema.clone(), dialect).read(dialect)?;
+         Ok(Command { verb, dialect, defaults, format })
+@@ -339,11 +339,8 @@ impl Command {
+     }
+ 
+     /// The write of `graph` whose id is `argument`, in brief, answered with every write that
+-    /// it depends on, transitively, against `catalog`: as JSON, or one field per line, then
+-    /// its answer as it displays, each step at its place in the file, then where each output
+-    /// column's expression starts and ends, then the words and the place of each of its
+-    /// clauses, with where it ends and what it reads where the answer lists it, as
+-    /// [`Command::in_file`] places them. Why not: [`Command::no_write`].
++    /// it depends on, transitively, against `catalog`, each place in the file, as
++    /// [`Command::in_file`] gives it. Why not: [`Command::no_write`].
+     pub fn outline(&self, graph: &Graph, catalog: Catalog, argument: &str) -> Result<(String, ExitCode), String> {
+         let Some(at) = graph.writes.iter().position(|scripted| scripted.write.id == argument) else {
+             return Err(Command::no_write(graph, argument));
+@@ -352,33 +349,8 @@ impl Command {
+         let Scripted { write, position } = &graph.writes[at];
+         let answer = gathered.answers.into_iter().find(|answer| answer.write == write.id).expect("its write's answer");
+         let (answer, clauses) = Command::in_file(position, answer, Location::of(&write.sql, &self.dialect));
+-        let place = position.start();
+-        let mode = spelled(&write.mode);
+-        if self.format == Format::Json {
+-            let clauses = clauses.iter().map(|clause| json!({"keyword": clause.keyword, "place": clause.place}));
+-            let clauses: Vec<_> = clauses.collect();
+-            let (id, target) = (&write.id, &write.target);
+-            let value = json!({
+-                "id": id, "target": target, "mode": mode, "place": place, "clauses": clauses, "answer": answer,
+-            });
+-            return Ok((value.to_string(), ExitCode::SUCCESS));
+-        }
+-        let fields = [
+-            format!("id: {}", write.id),
+-            format!("target: {}", write.target),
+-            format!("mode: {mode}"),
+-            format!("place: {place}"),
+-            answer.to_string(),
+-        ];
+-        let expressions = answer.expressions.iter().flatten().zip(answer.answer.columns.iter().flatten());
+-        let expressions = expressions.map(|((place, end), column)| format!("expression: {column} {place} to {end}"));
+-        let clauses = clauses.iter().map(|clause| {
+-            let listed = answer.listed().find(|listed| listed.clause.place == clause.place);
+-            let reads = listed.map(|listed| format!(" to {} reads {}", listed.clause.end, listing(listed.reads)));
+-            format!("clause: {} {}{}", clause.keyword, clause.place, reads.unwrap_or_default())
+-        });
+-        let lines = fields.into_iter().chain(expressions).chain(clauses);
+-        Ok((lines.collect::<Vec<_>>().join("\n"), ExitCode::SUCCESS))
++        let outline = Outline { write, place: position.start(), answer, clauses };
++        Ok((outline.printed(self.format), ExitCode::SUCCESS))
+     }
+ 
+     /// `answer`, to the write that stands at `position` in its file, and the clauses of `location`,
+diff --git a/src/main.rs b/src/main.rs
+index 2a03b47..301f2b0 100644
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -10,6 +10,7 @@ mod dialect;
+ mod engine;
+ mod format;
+ mod lineage;
++mod outline;
+ mod request;
+ mod shared;
+ mod syncs;
+diff --git a/src/outline.rs b/src/outline.rs
+new file mode 100644
+index 0000000..4119fb9
+--- /dev/null
++++ b/src/outline.rs
+@@ -0,0 +1,79 @@
++// SPDX-License-Identifier: EUPL-1.2
++//! How one write in brief prints.
++
++use serde_json::{Value, json};
++
++use crate::answer::Edge;
++use crate::format::{Drawing, Printed};
++use crate::shared::text::{listing, spelled};
++use crate::syncs::write_is_answered::Answered;
++use crate::write::{Clause, Place, Write};
++
++/// A write as `outline` prints it: the write; where it starts in its file; its answer; and its
++/// clauses; each place in the file.
++pub struct Outline<'w> {
++    pub write: &'w Write,
++    pub place: Place,
++    pub answer: Answered,
++    pub clauses: Vec<Clause>,
++}
++
++impl Outline<'_> {
++    /// The lines of its text, each with the edge that it tells, if it tells one: one field per
++    /// line, then its answer's, as [`Answered::told`] gives them, then where each output column's
++    /// expression starts and ends, then the words and the place of each of its clauses, with
++    /// where it ends and what it reads where the answer lists it.
++    fn told(&self) -> Vec<(String, Option<&Edge>)> {
++        let Outline { write, place, answer, clauses } = self;
++        let fields = [
++            format!("id: {}", write.id),
++            format!("target: {}", write.target),
++            format!("mode: {}", spelled(&write.mode)),
++            format!("place: {place}"),
++        ];
++        let expressions = answer.expressions.iter().flatten().zip(answer.answer.columns.iter().flatten());
++        let expressions = expressions.map(|((place, end), column)| format!("expression: {column} {place} to {end}"));
++        let clauses = clauses.iter().map(|clause| {
++            let listed = answer.listed().find(|listed| listed.clause.place == clause.place);
++            let reads = listed.map(|listed| format!(" to {} reads {}", listed.clause.end, listing(listed.reads)));
++            format!("clause: {} {}{}", clause.keyword, clause.place, reads.unwrap_or_default())
++        });
++        let plain = |line| (line, None);
++        fields.into_iter().map(plain).chain(answer.told()).chain(expressions.chain(clauses).map(plain)).collect()
++    }
++}
++
++impl Printed for Outline<'_> {
++    /// None: `outline` prints no CSV.
++    const HEADINGS: &'static [&'static str] = &[];
++
++    /// The write's fields, its clauses, each a keyword and a place, and its answer.
++    fn json(&self) -> Value {
++        let clauses = self.clauses.iter().map(|clause| json!({"keyword": clause.keyword, "place": clause.place}));
++        json!({
++            "id": self.write.id,
++            "target": self.write.target,
++            "mode": self.write.mode,
++            "place": self.place,
++            "clauses": clauses.collect::<Vec<_>>(),
++            "answer": self.answer,
++        })
++    }
++
++    /// The drawing of its text: each edge an arrow, as [`Edge::drawn`] adds it, each other line a
++    /// note.
++    fn drawing(&self) -> Drawing<'_> {
++        let mut drawing = Drawing::default();
++        for (line, edge) in self.told() {
++            match edge {
++                Some(edge) => Edge::drawn(&mut drawing, &edge.parent, &edge.child, edge.kind),
++                None => drawing.note(line),
++            }
++        }
++        drawing
++    }
++
++    fn lines(&self) -> Vec<String> {
++        self.told().into_iter().map(|(line, _)| line).collect()
++    }
++}
+diff --git a/src/syncs/write_is_answered.rs b/src/syncs/write_is_answered.rs
+index 9f5912e..ae65c5e 100644
+--- a/src/syncs/write_is_answered.rs
++++ b/src/syncs/write_is_answered.rs
+@@ -2,12 +2,10 @@
+ //! A write is answered: what is read of it, its queries, its steps and its places, is given to
+ //! Answer, with what the catalog knows; and the answer comes back with the places of what it names.
+ 
+-use std::fmt;
+-
+ use serde::ser::SerializeStruct;
+ use serde::{Serialize, Serializer};
+ 
+-use crate::answer::{Answer, Hop, Query, Refusal};
++use crate::answer::{Answer, Edge, Hop, Query, Refusal};
+ use crate::catalog::Catalog;
+ use crate::engine::grammar::Grammar;
+ use crate::engine::known::Known;
+@@ -241,31 +239,13 @@ impl Answered {
+     pub fn listed(&self) -> impl Iterator<Item = Listed<'_>> {
+         self.clauses.iter().zip(&self.answer.clauses).map(|(clause, listed)| Listed { clause, reads: &listed.reads })
+     }
+-}
+-
+-impl Serialize for Answered {
+-    /// The answer in the order in which protocol 1 lists its fields.
+-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+-        let mut told = serializer.serialize_struct("Answered", 8)?;
+-        told.serialize_field("write", &self.write)?;
+-        told.serialize_field("columns", &self.answer.columns)?;
+-        told.serialize_field("expressions", &self.expressions)?;
+-        told.serialize_field("steps", &self.steps)?;
+-        told.serialize_field("edges", &self.answer.edges)?;
+-        told.serialize_field("clauses", &self.listed().collect::<Vec<_>>())?;
+-        told.serialize_field("gaps", &self.answer.gaps)?;
+-        told.serialize_field("refusal", &self.answer.refusal)?;
+-        told.end()
+-    }
+-}
+ 
+-impl fmt::Display for Answered {
+-    /// The answer, a line for each of its parts: its columns, `-` when they are unknown, none
+-    /// listed when they are known and none; each step, its kind, its name and its place; each
+-    /// edge, then each of its paths, a hop its step's name, or its kind and its place, its
+-    /// column and its kind, or `via: unknown` where they are unknown; each gap; and its
+-    /// refusal.
+-    fn fmt(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
++    /// The lines of the answer's text, each with the edge that it tells, if it tells one: its
++    /// columns, `-` when they are unknown, none listed when they are known and none; each step, its
++    /// kind, its name and its place; each edge, then each of its paths, a hop its step's name, or
++    /// its kind and its place, its column and its kind, or `via: unknown` where they are unknown;
++    /// each gap; and its refusal.
++    pub fn told(&self) -> Vec<(String, Option<&Edge>)> {
+         let Answer { columns, edges, gaps, refusal, .. } = &self.answer;
+         let columns = format!("columns: {}", columns.as_ref().map_or_else(|| "-".to_string(), listing));
+         let place = |step: &Step| spelled(&step.place);
+@@ -279,14 +259,31 @@ impl fmt::Display for Answered {
+                 step.name.as_ref().map_or_else(|| format!("{}@{}", spelled(&step.kind), place(step)), Name::to_string);
+             format!("{named}.{} {}", spelled(&hop.column), spelled(&hop.kind))
+         };
++        let plain = |line| (line, None);
+         let edges = edges.iter().flat_map(|edge| {
+             let paths = edge.paths.iter().flatten().map(|path| format!("via: {}", listing(path.iter().map(hop))));
+             let unknown = edge.paths.is_none().then_some("via: unknown".to_string());
+-            std::iter::once(format!("edge: {edge}")).chain(paths).chain(unknown)
++            std::iter::once((format!("edge: {edge}"), Some(edge))).chain(paths.chain(unknown).map(plain))
+         });
+         let gaps = gaps.iter().map(|gap| format!("gap: {gap}"));
+         let refusal = refusal.iter().map(|refusal| format!("refused: {refusal}"));
+-        let lines = std::iter::once(columns).chain(steps).chain(edges).chain(gaps).chain(refusal);
+-        formatter.write_str(&lines.collect::<Vec<_>>().join("\n"))
++        let before = std::iter::once(columns).chain(steps).map(plain);
++        before.chain(edges).chain(gaps.chain(refusal).map(plain)).collect()
++    }
++}
++
++impl Serialize for Answered {
++    /// The answer in the order in which protocol 1 lists its fields.
++    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
++        let mut told = serializer.serialize_struct("Answered", 8)?;
++        told.serialize_field("write", &self.write)?;
++        told.serialize_field("columns", &self.answer.columns)?;
++        told.serialize_field("expressions", &self.expressions)?;
++        told.serialize_field("steps", &self.steps)?;
++        told.serialize_field("edges", &self.answer.edges)?;
++        told.serialize_field("clauses", &self.listed().collect::<Vec<_>>())?;
++        told.serialize_field("gaps", &self.answer.gaps)?;
++        told.serialize_field("refusal", &self.answer.refusal)?;
++        told.end()
+     }
+ }
+diff --git a/src/walk.rs b/src/walk.rs
+index e6160f1..0e6b80e 100644
+--- a/src/walk.rs
++++ b/src/walk.rs
+@@ -6,7 +6,7 @@ use serde_json::{Value, json};
+ use crate::answer::{Edge, Kind};
+ use crate::format::{Drawing, Printed};
+ use crate::lineage::Walk;
+-use crate::shared::text::{listing, spelled};
++use crate::shared::text::listing;
+ use crate::syncs::column_is_followed::Hiding;
+ use crate::write::{Finding, Skipped};
+ 
+@@ -97,17 +97,13 @@ impl Printed for Followed<'_> {
+         self.skipped.told_in(value)
+     }
+ 
+-    /// The drawing of the walk's text: each edge an arrow from its parent's node to its child's,
+-    /// labeled with its kind and marked by it, each other line a note.
++    /// The drawing of the walk's text: each edge an arrow, as [`Edge::drawn`] adds it, each other
++    /// line a note.
+     fn drawing(&self) -> Drawing<'_> {
+         let mut drawing = Drawing::default();
+         for (at, line) in self.lines().into_iter().enumerate() {
+             match self.walk.edges.get(at) {
+-                Some((edge, _)) => {
+-                    let ends = [edge.parent, edge.child].map(|end| (&end.relation, Some(&end.column)));
+-                    // The arrows of `Marks` are in the order of the kinds.
+-                    drawing.arrow(ends, spelled(&edge.kind), edge.kind as usize);
+-                }
++                Some((edge, _)) => Edge::drawn(&mut drawing, edge.parent, edge.child, edge.kind),
+                 None => drawing.note(line),
+             }
+         }
+diff --git a/tests/protocol/commands.rs b/tests/protocol/commands.rs
+index 7fae1bb..2b0d77a 100644
+--- a/tests/protocol/commands.rs
++++ b/tests/protocol/commands.rs
+@@ -1206,11 +1206,48 @@ fn csv_has_the_protocols_headings() {
+ }
+ 
+ #[test]
+-fn outline_prints_text_or_json() {
+-    for format in ["jsonl", "csv", "mermaid", "dot"] {
++fn outline_prints_no_items() {
++    for format in ["jsonl", "csv"] {
+         let output = command(&["outline", "--dialect", "tsql", "--format", format, &view(5), LINEAGE]);
+-        assert_refused(&output, "outline prints text or json");
+-        assert_eq!(String::from_utf8_lossy(&output.stderr), "static-sql-lineage: outline prints text or json\n");
++        let reason = "outline prints text, json, mermaid or dot";
++        assert_refused(&output, reason);
++        assert_eq!(String::from_utf8_lossy(&output.stderr), format!("static-sql-lineage: {reason}\n"));
++    }
++}
++
++#[test]
++fn outline_is_drawn() {
++    // Each line `edge:` of the text is an arrow of its kind, in their order, between the nodes of
++    // its ends; each other line, a step's, a path's, a gap's and a refusal's too, is a note.
++    let odd =
++        scratch("outline.sql", "create table s (\"x\\y#\" int);\ncreate view \"a\"\"b\" as select \"x\\y#\" from s;\n");
++    let cases = [
++        ("duckdb", "examples/tpch/reports.sql:8:1".to_string(), "examples/tpch"),
++        ("snowflake", format!("{STEPS}:2:1"), STEPS),
++        ("snowflake", format!("{STEPS}:7:1"), STEPS),
++        ("snowflake", format!("{HOPS}:2:1"), HOPS),
++        ("tsql", load(4), LINEAGE),
++        ("tsql", view(5), LINEAGE),
++        ("duckdb", format!("{odd}:2:1"), &odd),
++    ];
++    for (dialect, id, path) in &cases {
++        let given = |format: &str| lines(&["outline", "--dialect", dialect, "--format", format, id, path]);
++        let (text, mermaid, dot) = (given("text"), given("mermaid"), given("dot"));
++        let (edges, others): (Vec<&String>, Vec<&String>) = text.iter().partition(|line| line.starts_with("edge: "));
++        let coded = |label: &str| {
++            [("#", "#35;"), ("\"", "#34;"), ("&", "#38;"), ("<", "#60;"), (">", "#62;"), ("`", "#96;")]
++                .iter()
++                .fold(label.to_string(), |label, (character, code)| label.replace(character, code))
++        };
++        let slashed = |label: &str| label.replace('\\', r"\\").replace('"', "\\\"");
++        let numbered = || others.iter().enumerate().map(|(at, line)| (at + 1, line));
++        let notes: Vec<String> = numbered().map(|(at, line)| format!("m{at}>\"{}\"]", coded(line))).collect();
++        assert!(mermaid.ends_with(&notes), "{id}: {mermaid:?}");
++        let notes = numbered().map(|(at, line)| format!("m{at} [label=\"{}\", shape=note];", slashed(line)));
++        assert!(dot.ends_with(&[notes.collect(), vec!["}".to_string()]].concat()), "{id}: {dot:?}");
++        let label = |line: &str| Some(line.split_once("|\"")?.1.split_once("\"|")?.0.to_string());
++        let kinds: Vec<&str> = edges.iter().filter_map(|line| Some(line.rsplit_once(' ')?.1)).collect();
++        assert_eq!(mermaid.iter().filter_map(|line| label(line)).collect::<Vec<_>>(), kinds, "{id}");
+     }
+ }
+ 
+@@ -1344,8 +1381,8 @@ fn readme_shows_what_the_binary_prints() {
+ 
+ #[test]
+ fn drawings_as_the_protocol_gives() {
+-    // D6: each drawing of *The commands' formats* after the command that prints it, two in
+-    // Mermaid and two in DOT.
++    // D6: each drawing of *The commands' formats* after the command that prints it, three
++    // in Mermaid and two in DOT.
+     let protocol = read("docs/protocol.md");
+     let drawings: Vec<_> = protocol.split("```console\n").skip(1).filter_map(drawing).collect();
+     for (command, _, drawn) in &drawings {
+@@ -1353,7 +1390,7 @@ fn drawings_as_the_protocol_gives() {
+     }
+     assert_eq!(
+         drawings.iter().map(|(_, language, _)| *language).collect::<Vec<_>>(),
+-        ["mermaid", "dot", "mermaid", "dot"]
++        ["mermaid", "dot", "mermaid", "dot", "mermaid"]
+     );
+ }
+ 
+@@ -1470,9 +1507,13 @@ fn drawings_keep_names_exact() {
+ fn graphviz_reads_the_dot() {
+     // D7: `dot`, which the development shell gives, reads the DOT of each command that draws;
+     // the test fails, rather than skips, where `dot` cannot run.
+-    for arguments in
+-        [&["graph"][..], &["trace", "order_revenue.revenue"], &["uses", "lineitem.l_discount"], &["lineage"]]
+-    {
++    for arguments in [
++        &["graph"][..],
++        &["trace", "order_revenue.revenue"],
++        &["uses", "lineitem.l_discount"],
++        &["lineage"],
++        &["outline", "examples/tpch/reports.sql:8:1"],
++    ] {
+         let printed = stdout(&[arguments, &["--dialect", "duckdb", "--format", "dot", "examples/tpch"]].concat());
+         let output = fed(std::process::Command::new("dot").arg("-Tsvg"), printed.as_bytes());
+         assert!(output.status.success(), "{arguments:?}: {}", String::from_utf8_lossy(&output.stderr));

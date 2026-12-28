@@ -1,0 +1,198 @@
+[
+ {
+  "name": "only the writes that the report needs, in graph's order",
+  "files": {
+   "s/a.sql": "create view report as select a from mart;\ncreate view other as select a from mart;\ncreate view mart as select x.a from left_side x join right_side y on x.a = y.a;\n",
+   "s/b.sql": "create view right_side as select a from base2;\ncreate view left_side as select a from base1;\ncreate view after_report as select a from report;\n"
+  },
+  "args": [
+   "graph",
+   "--dialect",
+   "duckdb",
+   "--for",
+   "report",
+   "s"
+  ],
+  "is": "s/b.sql:1:1 right_side <- base2\ns/b.sql:2:1 left_side <- base1\ns/a.sql:3:1 mart <- left_side, right_side\ns/a.sql:1:1 report <- mart\nskipped: 0\n"
+ },
+ {
+  "name": "every write of a relation on the way, and what each of them needs",
+  "files": {
+   "load.sql": "create table fact as select a from first_stage;\ninsert into fact select a from second_stage;\ncreate view second_stage as select a from raw2;\ncreate view first_stage as select a from raw1;\ncreate view report as select a from fact;\ncreate view apart as select a from raw1;\n"
+  },
+  "args": [
+   "graph",
+   "--dialect",
+   "duckdb",
+   "--for",
+   "report",
+   "load.sql"
+  ],
+  "has": [
+   "load.sql:4:1 first_stage <- raw1\n",
+   "load.sql:1:1 fact <- first_stage\n",
+   "load.sql:3:1 second_stage <- raw2\n",
+   "load.sql:2:1 fact <- second_stage\n",
+   "load.sql:5:1 report <- fact\n",
+   "skipped: 0\n"
+  ],
+  "lacks": [
+   "load.sql:6:1",
+   "apart"
+  ]
+ },
+ {
+  "name": "every write that fills the relation named, and none that reads it",
+  "files": {
+   "load.sql": "create view report as select a from fact;\ninsert into fact select a from late;\ncreate table fact as select a from raw1;\ncreate view late as select a from raw2;\ncreate view apart as select a from late;\n"
+  },
+  "args": [
+   "graph",
+   "--dialect",
+   "duckdb",
+   "--for",
+   "fact",
+   "load.sql"
+  ],
+  "has": [
+   "load.sql:3:1 fact <- raw1\n",
+   "load.sql:4:1 late <- raw2\n",
+   "load.sql:2:1 fact <- late\n"
+  ],
+  "lacks": [
+   "load.sql:1:1",
+   "load.sql:5:1"
+  ]
+ },
+ {
+  "name": "the findings and the skipped statements of all the scripts stay",
+  "files": {
+   "a.sql": "create view v as select a from t;\ndrop table z;\n",
+   "b.sql": "insert into loop1 select a from loop2;\ninsert into loop2 select a from loop1;\ncreate view twice as select a from t;\ncreate or replace view twice as select a from u;\n"
+  },
+  "args": [
+   "graph",
+   "--dialect",
+   "duckdb",
+   "--for",
+   "v",
+   "a.sql",
+   "b.sql"
+  ],
+  "is": "a.sql:1:1 v <- t\ncycle: b.sql:1:1, b.sql:2:1 (loop1, loop2)\nreplaced_twice: twice (b.sql:3:1, b.sql:4:1)\nskipped: 1 (DROP TABLE 1)\n"
+ },
+ {
+  "name": "a quoted name in Snowflake keeps its case",
+  "files": {
+   "n.sql": "create view V as select a from upper_base;\ncreate view \"v\" as select a from lower_base;\n"
+  },
+  "args": [
+   "graph",
+   "--dialect",
+   "snowflake",
+   "--for",
+   "\"v\"",
+   "n.sql"
+  ],
+  "has": [
+   "n.sql:2:1 \"v\" <- lower_base\n"
+  ],
+  "lacks": [
+   "n.sql:1:1"
+  ]
+ },
+ {
+  "name": "T-SQL's brackets and case, completed by the database and the schema",
+  "files": {
+   "n.sql": "CREATE VIEW Sales.mart.vTop AS SELECT Id FROM vBase\nGO\nCREATE VIEW vBase AS SELECT Id FROM Orders\nGO\nCREATE VIEW dbo.vTop AS SELECT Id FROM Orders\nGO\n"
+  },
+  "args": [
+   "graph",
+   "--dialect",
+   "tsql",
+   "--database",
+   "Sales",
+   "--schema",
+   "mart",
+   "--for",
+   "[VTOP]",
+   "n.sql"
+  ],
+  "is": "n.sql:3:1 vBase <- Orders\nn.sql:1:1 Sales.mart.vTop <- vBase\nskipped: 0\n"
+ },
+ {
+  "name": "as JSON",
+  "files": {
+   "j.sql": "create view report as select a from base;\ncreate view base as select a from raw;\ncreate view other as select a from base;\ndrop table z;\n"
+  },
+  "args": [
+   "graph",
+   "--dialect",
+   "duckdb",
+   "--json",
+   "--for",
+   "report",
+   "j.sql"
+  ],
+  "is": "{\"findings\":[],\"skipped\":1,\"skipped_by\":[{\"count\":1,\"keyword\":\"DROP TABLE\"}],\"writes\":[{\"id\":\"j.sql:2:1\",\"reads\":[\"raw\"],\"target\":\"base\"},{\"id\":\"j.sql:1:1\",\"reads\":[\"base\"],\"target\":\"report\"}]}\n"
+ },
+ {
+  "name": "as Mermaid",
+  "files": {
+   "m.sql": "create view report as select a from base;\ncreate view base as select a from raw;\ncreate view other as select a from elsewhere;\n"
+  },
+  "args": [
+   "graph",
+   "--dialect",
+   "duckdb",
+   "--format",
+   "mermaid",
+   "--for",
+   "report",
+   "m.sql"
+  ],
+  "has": [
+   "flowchart LR\n",
+   "-->|\"m.sql:2:1\"|",
+   "-->|\"m.sql:1:1\"|",
+   "skipped: 0"
+  ],
+  "lacks": [
+   "m.sql:3:1",
+   "other",
+   "elsewhere"
+  ]
+ },
+ {
+  "name": "a relation that is read but that no write fills",
+  "files": {
+   "r.sql": "create view report as select a from base;\n"
+  },
+  "args": [
+   "graph",
+   "--dialect",
+   "duckdb",
+   "--for",
+   "Main.Base",
+   "r.sql"
+  ],
+  "status": 2,
+  "is": "",
+  "errors": [
+   "static-sql-lineage: no script has a write that fills Main.Base\n"
+  ]
+ },
+ {
+  "name": "without the option, every write as before",
+  "files": {
+   "w.sql": "create view report as select a from base;\ncreate view base as select a from raw;\ncreate view other as select a from elsewhere;\n"
+  },
+  "args": [
+   "graph",
+   "--dialect",
+   "duckdb",
+   "w.sql"
+  ],
+  "is": "w.sql:2:1 base <- raw\nw.sql:1:1 report <- base\nw.sql:3:1 other <- elsewhere\nskipped: 0\n"
+ }
+]
