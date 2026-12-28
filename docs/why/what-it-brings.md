@@ -5,7 +5,7 @@
 | Project | What was done | What changed |
 |---|---|---|
 | [kb-mcp](https://github.com/piotr-yuxuan/kb-mcp), Python | written again from seven concepts, in two days | 24,708 lines of source became 7,253, about half once the features given up are set aside. The first answer holds 64% of the expected words, against 37%, or 49% at the old length. [The whole story](written-again-from-seven-ideas.md) |
-| [static-sql-lineage](https://github.com/piotr-yuxuan/static-sql-lineage), Rust | laid out by its five concepts, one step at a time, then its core written again | 37 imports between concepts became none, and as the code moved, in 35 commits, not one answer changed. The seven known faults went with the work around it. [Every count](measured-on-a-public-project.md) |
+| [static-sql-lineage](https://github.com/piotr-yuxuan/static-sql-lineage), Rust | laid out by its five concepts, one step at a time, then its core written again | 37 imports between concepts became none, and as the code moved, in 35 commits, not one answer changed. The seven known faults went with the work around it. [Measured on a public project](measured-on-a-public-project.md) |
 | [four-loops](https://github.com/piotr-yuxuan/four-loops), Rust | built from its own eight concepts | four sentences of its own entries broke when a solver tried them, and were mended the same night |
 
 ## Faults that no test had shown
@@ -36,7 +36,7 @@ One request, for example, was to follow a column from a step of a query that has
 | Lines of its longest function | 116 | 43 | 79 |
 | Lines of code | 4,302 | 5,537 | 8,102, new work among them |
 
-Its agents and its owner knew these ideas and faults from the start. [Measured on a public project](measured-on-a-public-project.md) has every count, and the programs that make them again.
+Its agents and its owner knew these ideas and faults from the start. [The whole record](../../evals/RESULTS.md) has every count, and [`evals/`](../../evals/README.md) the programs that make them again.
 
 ## Agents keep one idea in one place
 
@@ -52,7 +52,7 @@ on what the program is. The others also read the page of four-loops first: a few
 - **Pair against pair, the page came out ahead 13 times to 2**, by the strictest count.
 - **It helps from the first day.** On these requests the general rules that open the page did as much by themselves, so that a project gains before it has many words.
 
-A second trial, on a public project in good order, took requests that nobody had strayed at before. They were too easy to tell the ways apart: a second place was left in 10 of 48 changes with four-loops, and in 12 of 48 without its words. [Measured on a public project](measured-on-a-public-project.md) tells it in full.
+A second trial, on a public project in good order, took requests that nobody had strayed at before. They were too easy to tell the ways apart: a second place was left in 10 of 48 changes with four-loops, and in 12 of 48 without its words. [Measured on a public project](measured-on-a-public-project.md) tells of it.
 
 ## Decisions reach you in a form that you can answer
 
