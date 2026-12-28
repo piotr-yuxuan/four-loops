@@ -1,5 +1,5 @@
 /*-- scss:defaults --*/
-// Gruvbox, dark; the links and the muted text a little lighter, to be read on the tint too.
-$paper: #1d2021; $card: #282828; $ink: #e0d2ab; $strong: #fbf1c7; $muted: #b3a48f;
-$rule: #3c3836; $soft: #665c54; $accent: #fe8019; $link: #8fb3a3; $code: #282828; $tint: #45352a;
-$string: #b8bb26; $scheme: dark;
+// The palette of docs/diagrams/colors.toml, dark.
+$paper: #04204d; $card: #0b3269; $ink: #e8ddca; $strong: #fdf3e2; $muted: #bccde4;
+$rule: #285089; $soft: #97b0d0; $accent: #ff9147; $link: #6fd0ca; $code: #0b3269; $tint: #103c78;
+$string: #fdd506; $scheme: dark;

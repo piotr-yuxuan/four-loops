@@ -16,11 +16,10 @@ fmt:
 clippy:
 	@cargo clippy --locked -j $(CARGO_JOBS) --all-targets -- -D warnings
 
-# No en dash or em dash in tracked text, as the owner writes; the research record's copies
-# and quotes keep others' text verbatim, and the license is the text of the EUPL.
+# No en dash or em dash in tracked text, as the owner writes, but in files that .gitattributes calls `verbatim`, which
+# keep others' text, such as the license. Git gives 1 where it finds none, and more where it fails.
 dashes:
-	@! git grep -n -I -P '\x{2013}|\x{2014}' -- . ':!Cargo.lock' ':!LICENSE' \
-		':!docs/research/sources' ':!docs/research/words'
+	@git grep -n -I -P '\x{2013}|\x{2014}' -- . ':!Cargo.lock' ':(exclude,attr:verbatim)'; test $$? -eq 1
 
 # Each source opens with its license, below the `#!` of a script.  What `four-loops init` gives to other projects bears
 # none, and lies in template/ and .claude/.  build-native-solvers.sh bears none either: its digest names the solver that
@@ -64,10 +63,7 @@ install:
 natives:
 	@scripts/build-native-solvers.sh "$$(scripts/build-native-solvers.sh --where)"
 
-# The four books, the documentation and the three of the research record, which lead to each other: each into
-# its own _book/, whose index.html opens without a server. Their shell brings Quarto and the fonts.
-# It needs nix.
+# The documentation as a book, target/book/_book/index.html, which opens without a server. Its shell brings Quarto,
+# lychee and the fonts. It needs nix.
 book:
-	@nix develop .#book -c sh -c 'quarto render docs/research/monograph && \
-		quarto render docs/research/making-it-yours && \
-		quarto render docs/research/where-it-stands && quarto render docs'
+	@nix develop .#book -c docs/book/build.sh

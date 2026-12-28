@@ -22,7 +22,7 @@ commands, `four-loops <command> --help` gives the options of one, and `four-loop
 | `hook claude` | Answers Claude Code's hooks, one event in JSON on standard input. | [the hook](hook.md) |
 
 Four of them are the owner's, need a terminal and refuse without one: `accept`, `decline`, `journal mark`, and `question
-answer` without `--choice`. So does `question withdraw`, for a question that holds an answer.
+answer` without `--choice`. So does `question withdraw`, for a question that holds an answer or whose file does not read.
 
 ## The files that each writes
 
@@ -71,6 +71,17 @@ for the [questions](questions.md) of which something is left. It writes nothing 
 journal](journal.md#what-is-recorded) gets a line for each claim or import that changed since. Where a
 proposal waits, the entry and the claims are read as proposed, and the page and the walls as they
 stand without it.
+
+```mermaid
+flowchart LR
+  subgraph order["found, and told, in this order"]
+    direction LR
+    entry --> acceptance --> page --> wall --> claim --> question
+  end
+  order -->|"an error"| failed["failed: status 1"]
+  order -->|"no error, and a claim<br/>without a verdict"| undecided["undecided: status 3"]
+  order -->|"neither, whatever<br/>awaits the owner"| passed["passed: status 0"]
+```
 
 ```console
 $ four-loops check

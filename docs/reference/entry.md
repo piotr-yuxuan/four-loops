@@ -5,6 +5,9 @@ of the concept's folder, which lies anywhere below the folder that [the settings
 in `concepts`. It is plain Markdown under fixed headings, so that a person writes it by hand and a
 program reads it. There is no front matter.
 
+Anyone may [propose](acceptance.md) an entry or a change of one; only the owner accepts it. What four-loops makes from it for the agents
+is drawn in [the page of concepts](page.md), and [One idea, one name](../why/one-idea-one-name.md) says what it is for.
+
 This is a whole entry:
 
 ```markdown

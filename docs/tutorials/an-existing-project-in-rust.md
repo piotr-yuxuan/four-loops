@@ -1,15 +1,34 @@
 # An existing project in Rust
 
-You have a small program that works. Somewhere in it, one idea goes by two names, and the program has begun to
-contradict itself. In this lesson you find that idea, say in a few lines what it means, let a solver look for a gap
-in what you said, and move the code to where the idea now lives. At the end the program tells the truth, and an
-agent that opens it reads your words before it writes a line.
+At the end of this lesson you can find, in a program that exists already, an idea that goes by two names. You can say in a
+few lines what it means, let a solver look for a gap in what you said, and move the code to where the idea now lives.
+You learn it on a small program that works, and has begun to contradict itself.
+
+four-loops keeps one short text for each idea of a program, which coding agents read before they write. There are [three
+ways](../../README.md#choose-your-way) to use it, each of which holds the one before:
+
+- **Words**: the texts alone. [Your first word](your-first-word.md) teaches this way, and is the shorter lesson.
+- **Words and walls**: each idea has its folder too, and the check finds every import that leads from one into another.
+  [A new project in Python](a-new-project-in-python.md) teaches it.
+- **Words, walls and claims**: a solver also tries to break some sentences of the texts. **This lesson teaches this
+  way.**
 
 It takes about forty minutes. You need Rust, git and `four-loops`, with its Java and its Alloy ([install
 four-loops](../how-to/install-four-loops.md)). You need to know a little Rust, and nothing of Alloy.
 
+This is the way through it:
+
+```mermaid
+flowchart LR
+  see["See a program<br/>contradict itself"] --> say["Say what its<br/>two ideas are"]
+  say --> solve["Let a solver find<br/>a forgotten case"]
+  solve --> decide["Decide it,<br/>and accept<br/>the texts"]
+  decide --> move["Move the code<br/>under the texts"]
+```
+
 Type each command that follows a `$`. What it prints is shown below it, where `...` stands for something that is left
-out, or that differs on your machine. Where a file is shown, save it whole, under the path that stands above it.
+out, or that differs on your machine. Where a file is shown, save it whole, under the path that stands above it. Seven
+questions stand on the way: answer each of them for yourself before you open its answer, since the next step rests on it.
 
 ## The program
 
@@ -161,8 +180,20 @@ The import of holidays: done
 Errors of import holidays: beach.jpg: empty
 ```
 
-Read the two lines again. The import is done, and it had an error. Which is it? The program compiles, its test passes,
-and it gives you two answers. Put it in git as it is, since this is where you start from:
+Read the two lines again. The import is done, and it had an error.
+
+**Question 1.** The program compiles, and its test passes. The first line comes from the type `Outcome`, the second from
+the type `ImportResult`. Which of the two types is wrong?
+
+<details><summary>Answer</summary>
+
+Neither, taken alone: each of them can say that an import failed, and why. The fault is that there are two. Each is filled
+in by a line of its own, nothing holds the two lines together, and so one came to say *done* and the other *error*. If you
+mend the line that is mistaken, the two can part again at the next change.
+
+</details>
+
+Put the program in git as it is, since this is where you start from:
 
 ```console
 $ git init --quiet
@@ -204,10 +235,17 @@ passed; nothing awaits the owner
 ```
 
 The first line counts the *claims*, the sentences that a solver has tried to break. You will write one below. The second
-speaks of the *walls*, which will stand between the ideas of the program and stop an import from one into another. There
-is none yet, so the check has read your imports and found nothing to say of them.
+speaks of the *walls*, which will stand between the ideas of the program and stop an import from one into another.
 
-*What you have gained:* a check that runs, and that has nothing yet to hold the code to.
+**Question 2.** The program still contradicts itself. Why does the check pass?
+
+<details><summary>Answer</summary>
+
+It holds the code to what you have said, and you have said nothing yet. No idea has a folder, so there is no wall, and no
+sentence is stated, so there is nothing to break. four-loops does not look for contradictions in the code: to find the
+ideas is for somebody who reads it, and that is the next step.
+
+</details>
 
 ## Find the ideas
 
@@ -220,14 +258,20 @@ Read the three files once more, and ask of each what it does for you, not what i
 
 Now look for the same question elsewhere: *how did this piece of work end?* `importing.rs` answers it too, in a type
 of its own, `ImportResult`, with a `success` and some `errors`. So there are three types that matter here, but only
-two ideas. `Outcome` and `ImportResult` are **one idea under two names**. Each is filled in by a line of its own, and
-that is how one came to say *done* and the other *error*.
+two ideas. `Outcome` and `ImportResult` are **one idea under two names**:
 
-In a project of your own size, you would do this with an agent: the skill `/concept-design`, which `init` has just
+```mermaid
+flowchart LR
+  question["How did<br/>the import end?"]
+  question --> outcome["<b>Outcome</b><br/>in run.rs"]
+  question --> result["<b>ImportResult</b><br/>in importing.rs"]
+  outcome --> done["<i>done</i>"]
+  result --> error["<i>beach.jpg: empty</i>"]
+```
+
+In a project of real size, you would do this with an agent: the skill `/concept-design`, which `init` has just
 added, reads the code and asks you one small case at a time ([find a project's
 concepts](../how-to/find-a-projects-concepts.md)).
-
-*What you have gained:* the names of two ideas, and the reason why the program contradicts itself.
 
 ## Say what they mean
 
@@ -328,8 +372,6 @@ The check reads both entries, and finds nothing wrong with their form. They *awa
 nothing until you accept them, and you are not going to do so yet. The two notes are about the code, which still lies
 beside the new folders. It can wait.
 
-*What you have gained:* each idea is said in one place, in words that you can be held to.
-
 ## Try to break a sentence
 
 The entry says: *A run ends once.* It sounds true. Is it, if everybody does what the entry says and no more? That
@@ -382,6 +424,16 @@ check EndsOnce for 2
 - The `assert` is the sentence: whatever the step, a run that had an outcome before it has the same one after it.
 - The last line asks for a case that breaks it, among all those with at most two of each kind of thing.
 
+**Question 3.** Will Alloy find a case? Look at the first line of `finish`, which says when a run can be finished, and at
+its last line, which says what is then different.
+
+<details><summary>Answer</summary>
+
+It will. To be finished, a run must have been started, and nothing more is asked of it. A run that has ended was started
+too, so it can be finished a second time, and `++` then puts the new outcome in the place of the old one.
+
+</details>
+
 ```console
 $ four-loops check
 ...
@@ -396,15 +448,33 @@ walls: 3 files and 2 imports read, 3 files in no concept's folder: src/importing
 failed: 1 error; 2 await the owner: `cd '.../photos' && four-loops accept`
 ```
 
-The sentence breaks. Read the case as a story. `Run$0` is some run. In the first moment, `State$0`, it has failed. In
-the second, `State$1`, the same run is done. Somebody finished it twice, and nothing in the entry forbids that: the
-action says that *the run ends*, and not what happens to a run that has ended already.
+The sentence breaks. Read the case as a story. `Run$0` is some run, and `State$0` and `State$1` are two moments that
+follow each other:
 
-You have seen this story before. `importing.rs` finishes its run as failed when it meets the empty beach, goes on, and
-finishes it again as done. The solver has never read that file. It found the same gap in your words. (The other
-eight checks are some that four-loops [makes by itself](../reference/claims.md#the-checks).)
+```mermaid
+flowchart LR
+  subgraph before["State$0, the moment before"]
+    failed["Run$0<br/>its outcome: <b>failed</b>"]
+  end
+  subgraph after["State$1, the moment after"]
+    done["Run$0<br/>its outcome: <b>done</b>"]
+  end
+  failed -->|"finish,<br/>a second time"| done
+```
 
-*What you have gained:* the hole in the definition through which the mistake came into the code.
+Nothing in the entry forbids a second ending: the action says that *the run ends*, and not what happens to a run that has
+ended already. (The other eight checks are some that four-loops [makes by itself](../reference/claims.md#the-checks).)
+
+**Question 4.** Alloy has never read your code: it found this gap in your words. Where in `importing.rs` does the very
+same story happen?
+
+<details><summary>Answer</summary>
+
+In `bring_in`. At the empty beach it finishes the run as failed, goes on with the other files and, after the last one,
+finishes the same run as done. That second `finish` is why the program said *done*. The mistake came into the code
+through the hole in the definition.
+
+</details>
 
 ## Put it to the owner
 
@@ -476,15 +546,31 @@ What follows: an agent writes this sentence in the proposal of the entry, `CONCE
 `four-loops check` keeps a note until an entry holds it.
 ```
 
-The recommendation was shown only after you had chosen, so that the choice was yours ([why only you accept a
-meaning](../explanation/why-only-you-accept.md)).
+The recommendation was shown only after you had chosen, so that the choice was yours. You have now decided, and
+given your reason for, a case that the code had settled by accident.
 
-*What you have gained:* a decision, kept with its reason, about a case that the code had settled by accident.
+**Question 5.** If you ran `four-loops check` at this moment, would the claim hold?
+
+<details><summary>Answer</summary>
+
+No, it would break as before. Your answer says which sentence is to be written, and changes no text. The entry still holds
+the old sentence, and its action *finish* still takes a run that has ended.
+
+</details>
 
 ## Follow the answer
 
-An answer changes no entry by itself. An agent would now propose the new text beside the entry, since it may not touch
-the entry itself. You may, and you have not accepted this one yet, so change it directly. Two sentences differ: the
+From a claim that breaks to a meaning that everybody works from, you speak twice: once to choose, and once to accept.
+
+```mermaid
+flowchart LR
+  breaks["A claim<br/>breaks"] -->|"an agent<br/>asks"| question["A question:<br/>one case,<br/>two endings"]
+  question -->|"<b>you<br/>choose</b>"| text["New text for<br/>the entry and<br/>its claims"]
+  text -->|"<b>you<br/>accept</b>"| meaning["The meaning<br/>that every<br/>agent reads"]
+```
+
+The new text comes next. An agent would now propose it beside the entry, in a file `CONCEPT.proposed.md`, since it may not
+touch the entry itself. You may, and you have not accepted this one yet, so change it directly. Two sentences differ: the
 last one of the operational principle, which is now the one that you chose, and the action *finish*, which speaks of
 *a run that has not ended*.
 
@@ -577,14 +663,24 @@ walls: 3 files and 2 imports read, 3 files in no concept's folder: src/importing
 passed; 2 await the owner: `cd '.../photos' && four-loops accept`
 ```
 
-*What you have gained:* a definition that says what happens in the case that was missing. Alloy looks for a way round
-it, and finds none among the cases that it tries ([what a claim is worth](../explanation/what-a-claim-is-worth.md)).
+The definition now says what happens in the case that was missing. Alloy looks for a way round it, and finds none among
+the cases that it tries.
+
+**Question 6.** Nine of nine checks passed. Does the *program* now end a run only once?
+
+<details><summary>Answer</summary>
+
+No. You changed two texts and no code: `importing.rs` still finishes its run twice. A claim that holds says that your
+sentences agree with each other, in small cases, and nothing of the program ([what a claim is
+worth](../why/what-a-claim-is-worth.md)). To bring the code under the words is the second half of this lesson.
+
+</details>
 
 ## Accept the two entries
 
 Everything so far was a draft. Now make it the meaning of this project. The command shows each concept whole, one
 after the other, and waits for your `yes`. Only you can give it: the command refuses to run without a terminal, and
-the settings that `init` wrote refuse it to agents.
+the settings that `init` wrote refuse it to agents ([why only you accept a meaning](../why/why-only-you-accept.md)).
 
 ```console
 $ four-loops accept
@@ -630,8 +726,8 @@ $ grep '^- \*\*' AGENTS.md
 - **Run** (`src/run/`): carry out a piece of work and say how it ended, so that nobody has to guess whether it was done. Avoid: result (say outcome). Done only there: deciding how a piece of work ended.
 ```
 
-*What you have gained:* an agent that is asked to show the last import is told, before it begins, that a run says
-how a piece of work ended, and that nothing else does.
+An agent that is asked to show the last import is now told, before it begins, that a run says how a piece of work
+ended, and that nothing else does.
 
 ## Move the code of Run
 
@@ -653,7 +749,7 @@ $ git add .
 $ git commit --quiet -m "Move the code of Run into its folder"
 ```
 
-*What you have gained:* a program that works as before, contradiction included, with one of its two ideas in its place.
+The program works as before, contradiction included, with one of its two ideas in its place.
 
 ## Move the code of Importing
 
@@ -669,6 +765,17 @@ failed: 1 error
 These are the two imports that the note had promised. No concept's folder may import another's: that is the *wall*.
 It has just stopped the very line by which *Importing* decided how a run ended, although the entry of *Run* says
 that this is done there and nowhere else.
+
+**Question 7.** The quickest way to silence this error is to give `importing/` a type of its own that says how an import
+ended, and to import nothing. What would the check say then, and what would you have?
+
+<details><summary>Answer</summary>
+
+It would pass, since no import would cross a wall. And you would have `ImportResult` once more: one idea under two names,
+which is where you began. That is why the message ends with *Do not copy the type*. A wall sees imports alone: against a
+second type, you have the words that agents read.
+
+</details>
 
 So *Importing* keeps what it alone knows, which files were left out and why. It returns that, and speaks of runs no
 more. `ImportResult` is gone:
@@ -851,7 +958,22 @@ walls: 6 files and 4 imports read, 1 file in no concept's folder: src/main.rs
 passed; nothing awaits the owner
 ```
 
-One line, and it is true. The file in no concept's folder is `main.rs`, which belongs to none.
+One line, and it is true. The file in no concept's folder is `main.rs`, which belongs to none. This is where
+everything now lies:
+
+```mermaid
+flowchart TB
+  main["src/main.rs"] --> syncs
+  syncs["<b>src/syncs/</b><br/>import_is_a_run.rs<br/>last_import.rs"]
+  importing["<b>src/importing/</b><br/>which files are<br/>left out, and why"]
+  wall[["the wall:<br/>no import,<br/>either way"]]
+  run["<b>src/run/</b><br/>how a piece<br/>of work ended"]
+  syncs --> importing
+  syncs ~~~ wall
+  syncs --> run
+```
+
+Each arrow is an import. The next change to how work ends is made in `src/run/`, and there is no second place to forget.
 
 ```console
 $ git add .
@@ -864,8 +986,13 @@ Give the project four-loops
 Import the pictures of a folder
 ```
 
-*What you have gained:* one idea, one name, one place. The next change to how work ends is made in `src/run/`, and
-there is no second place to forget.
+## What you can do now
+
+- Find one idea under two names, by asking of each type which question it answers.
+- Say what an idea means in an entry, and state one of its sentences so that a solver can try to break it.
+- Read the case that breaks a sentence as a story of two moments, and decide what should happen.
+- Say what a claim that holds is worth: it speaks of your words, and not of your code.
+- Bring code under its words one idea at a time, in a program that goes on working at each step.
 
 ## Where to go from here
 
@@ -873,4 +1000,5 @@ there is no second place to forget.
 - Then [bring its code under them](../how-to/bring-existing-code-under-its-concepts.md), one at a time, over as many
   days as you like.
 - When a wall stops an import, [mend it](../how-to/mend-an-import-that-crosses-a-wall.md).
-- Why all this comes before the code: [Concepts first](../explanation/concepts-first.md).
+- When a sentence deserves a claim, [state it](../how-to/state-a-claim.md).
+- Why all this comes before the code: [One idea, one name](../why/one-idea-one-name.md).

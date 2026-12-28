@@ -1,15 +1,26 @@
 # The hook
 
-`four-loops hook claude` answers Claude Code's hooks. Before an agent changes a file, it refuses the change of an
-[entry](entry.md), of its [claims](claims.md) or of what four-loops keeps, since only the owner
-[accepts](acceptance.md) a meaning. Once an edit has added a name, it tells the agent [what the words of that name
-mean here](advice.md), and at the end of its turn it asks about the names that still stand. It gives the project's
-page of concepts to the subagents that start without it. When an agent puts a question of the project to the owner, it
-puts it in the question's own words, and keeps what they answer. It reads one JSON object on standard input. To refuse
-an edit or a shell command, it reads that and `four-loops.toml` alone. To tell, it also reads the file that was edited
-and, only when the edit added a name, the entries. At the end of a turn it reads [the journal](journal.md) and the
-files that this names. For a dialog, it reads the settings, the entries and the questions. It never starts Java or
-git.
+The hook is the command `four-loops hook claude`, by which four-loops answers Claude Code as an agent works. For each event it reads one
+JSON object on standard input, and gives [one on standard output](#the-answer) or nothing.
+
+```mermaid
+sequenceDiagram
+  participant Claude as Claude Code
+  participant Hook as The hook
+  actor Owner as The owner
+  Claude->>Hook: PreToolUse: an edit or a shell command
+  Hook-->>Claude: refused if it is the owner's to do
+  Claude->>Hook: PostToolUse: the edit is made
+  Hook-->>Claude: what the words of a new name mean here
+  Claude->>Hook: PreToolUse: a dialog on a question
+  Hook->>Owner: the case and its two endings
+  Owner-->>Hook: PostToolUse: what they pick
+  Hook-->>Claude: the answer is kept
+  Claude->>Hook: SubagentStart: Explore or Plan
+  Hook-->>Claude: the page of concepts
+  Claude->>Hook: Stop, SubagentStop: the turn ends
+  Hook-->>Claude: asked once about each name that stands
+```
 
 ## The events
 
@@ -28,6 +39,16 @@ process's own folder when it is absent ([where the project is](settings.md#where
 `session_id` and `agent_id`, for [the journal](journal.md): it keeps each remark that is told.
 In a folder that is in no project of four-loops, every answer is silence.
 
+| To | The hook reads, beside the event |
+|---|---|
+| refuse an edit or a shell command | `four-loops.toml` alone |
+| tell what a name means | the file that was edited too and, only when the edit added a name, the entries |
+| put a question in a dialog, and keep its answer | the settings, the entries and the questions |
+| give the page to a subagent | the settings, and the file that holds the page |
+| ask at the end of a turn | [the journal](journal.md), and the files that this names |
+
+It never starts Java or git.
+
 ## What an editing tool is refused
 
 The file is the `tool_input.file_path` of an `Edit` or of a `Write`. `NotebookEdit` takes a notebook alone, which is never one
@@ -45,10 +66,16 @@ under either name in the folder `concepts` itself is refused, since it may lead 
 ### Beside the deny rules
 
 The settings that [`four-loops init`](template.md#claudesettingsjson) writes name the same files in Claude Code's own
-deny rules, which hold even where `four-loops` is not installed. Two things differ. An entry or claims that do not lie
-in a folder right below `concepts`, as `src/photos/album/CONCEPT.md`, are guarded by the hook alone. And the rules also hold for
-the shell commands in which Claude Code sees a file written: redirections, `tee`, `rm`, `mv`, `cp`, `touch` and `sed`. On
-`Edit` and `Write`, Claude Code applies such a rule before it asks any hook. In such a project an agent therefore sees Claude
+deny rules:
+
+| | The deny rules | The hook |
+|---|---|---|
+| Where `four-loops` is not installed | hold | does not run |
+| An entry or claims in a folder right below `concepts`, as `src/album/CONCEPT.md` | guarded | guarded |
+| Those that lie deeper, as `src/photos/album/CONCEPT.md` | not guarded | guarded |
+| Shell commands | those in which Claude Code sees a file written: redirections, `tee`, `rm`, `mv`, `cp`, `touch` and `sed` | [those below](#what-a-shell-command-is-refused) |
+
+On `Edit` and `Write`, Claude Code applies such a rule before it asks any hook. In such a project an agent therefore sees Claude
 Code's own words, and not the reason above:
 
 ```text
@@ -92,12 +119,15 @@ bodies of heredocs are left out. A command is refused when it writes one of the 
 | `sed` and `perl`, with `-i` or `--in-place` | an argument |
 | `git checkout`, `git restore`, `git mv`, `git rm` | an argument, or the folder that `-C` or `--work-tree` names; but for `git restore --staged` without `--worktree`, which leaves the file as it is |
 
-A word that is a whole path, from `/`, is one of the owner's files as [an edited file is](#what-an-editing-tool-is-refused),
-by its place in its own project, unless it holds one of `*` `?` `[` `{` `$`, which the shell replaces. So is a `CONCEPT.md` or a
-`CONCEPT.als` in the folder `concepts` itself, which only an editing tool may write: from there `mv` takes it into a
-concept's folder. Any other word names a file from a folder that the hook does not know, as in `cd src/run && echo x >
-CONCEPT.md`. So its place does not count: it is one of the owner's files when its last part is
-`CONCEPT.md` or `CONCEPT.als`, or when one of its parts is `.four-loops`.
+Which words name one of the owner's files:
+
+- **A whole path, from `/`**, does as [an edited file does](#what-an-editing-tool-is-refused),
+  by its place in its own project, unless it holds one of `*` `?` `[` `{` `$`, which the shell replaces. So does a `CONCEPT.md` or a
+  `CONCEPT.als` in the folder `concepts` itself, which only an editing tool may write: from there `mv` takes it into a
+  concept's folder.
+- **Any other word** names a file from a folder that the hook does not know, as in
+  `cd src/run && echo x > CONCEPT.md`. So its place does not count: it is one of the owner's files when its last part is
+  `CONCEPT.md` or `CONCEPT.als`, or when one of its parts is `.four-loops`.
 
 The reason says what to do instead. For an entry or its claims, it names the proposals to write beside them, and `four-loops
 accept`, which the owner runs. For what lies in `.four-loops/`, it names `four-loops question`, as above, and says how to get a copy
@@ -106,10 +136,15 @@ of the project to try something in: commit, then `git clone`, which brings all t
 `four-loops accept`, `four-loops decline` and `four-loops journal mark` are refused too: they are the owner's. Every command that
 only reads is silent.
 
-The words of a command are evidence, not prevention. The hook does not read a command inside another,
-such as the argument of `bash -c` or what stands in backticks, a folder that holds an entry, as in `rm -r
-src/run`, a file copied or moved into such a folder, as in `cp draft/CONCEPT.md src/run`, nor a script. `four-loops
-check` finds what it misses: an entry changed in any way awaits the owner.
+The words of a command are evidence, not prevention. The hook does not see:
+
+- a command inside another, such as the argument of `bash -c` or what stands in backticks;
+- a folder that holds an entry, as in `rm -r src/run`;
+- a file copied into such a folder, as in `cp draft/CONCEPT.md src/run`, or moved there by its whole path, as in
+  `mv /tmp/CONCEPT.md src/run`;
+- a script.
+
+`four-loops check` finds what it misses: an entry changed in any way awaits the owner.
 
 ## A question that an agent puts
 
@@ -143,17 +178,19 @@ silence.
 ## The end of a turn
 
 When the agent ends its turn (`Stop`), or a subagent its own (`SubagentStop`), each remark that it was given and that
-still stands is [asked about](advice.md#at-the-end-of-a-turn): mend the name, or say why it stays. Claude Code then lets
+still stands is [asked about](advice.md#at-the-end-of-a-turn), once: mend the name, or say why it stays. Claude Code then lets
 the agent go on with that request. For a subagent it ends with `Then give your whole report again, in the form that you were asked
 for.`, since only its last message reaches whoever started it.
 
-Some agents give their answer by a call, and end with it: `StructuredOutput`, for an agent that is to answer in a form, such as
-one of a workflow with a schema, or a session under `claude -p --json-schema`; and `SubagentHandback`, by which a
-subagent hands in its report in auto mode. Whatever holds such an agent at its end comes too late, since its answer is then
-given. It is therefore asked before that call (`PreToolUse`, with its `session_id` and its `agent_id`): the call is refused with
-the same request as its reason, and the next one goes through.
+**An agent that gives its answer by a call** is asked before that call (`PreToolUse`, with its `session_id` and its `agent_id`), since
+whatever holds it at its end comes once its answer is given. The call is refused with the same request as its reason, and the next one goes
+through. Two tools are such calls:
 
-A remark is asked about once. `stop_hook_active` is not read: it is true when any hook has kept the agent at work, which
+- `StructuredOutput`, for an agent that is to answer in a form, such as
+  one of a workflow with a schema, or a session under `claude -p --json-schema`;
+- `SubagentHandback`, by which a subagent hands in its report in auto mode.
+
+`stop_hook_active` is not read: it is true when any hook has kept the agent at work, which
 says nothing of this one. The journal says what was asked: when it cannot be written, or when the project has none, the
 answer is silence, and the turn ends.
 
@@ -170,9 +207,8 @@ Every answer exits with status 0.
 | request | `{"decision":"block","reason":"four-loops: <text>"}` |
 | silence | nothing |
 
-When `four-loops.toml` does not read, no edit and no shell command is refused, so that it can be mended: each goes
-through, with one line of context that names the problem. A turn then ends in silence.
-
-An input that is no JSON, or an argument that the command does not know, exits with status 1, the reason on standard error
-and nothing on standard output: Claude Code goes on. The hook never exits with status 2, which Claude Code
-takes for a refusal.
+- **When `four-loops.toml` does not read**, no edit and no shell command is refused, so that it can be mended: each goes
+  through, with one line of context that names the problem. A turn then ends in silence.
+- **An input that is no JSON, or an argument that the command does not know**, exits with status 1, the reason on standard error
+  and nothing on standard output: Claude Code goes on.
+- **The hook never exits with status 2**, which Claude Code takes for a refusal.

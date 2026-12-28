@@ -2,12 +2,8 @@
 
 Each of these words has one meaning when these pages speak of four-loops and of what it does. They come from the entries
 of its eight concepts, `src/<concept>/CONCEPT.md` in its repository. *The owner* is the person whose project it is, and
-who alone says what its words mean.
-
-Three of them also keep their ordinary sense where a page speaks of something else: the *events* are Claude Code's, and so
-is the *answer* that it waits for, on the page of [the hook](hook.md); and a *mark* may be a character in a text, or a
-question may be *marked* as followed. A word to avoid, *layer*, keeps its own too, on the page that speaks of [a project cut
-into layers](../how-to/in-a-project-cut-into-layers.md).
+who alone says what its words mean. A project's own words are in its entries, under [*Words to use* and *Words to
+avoid*](entry.md#the-words), and on its [page](page.md).
 
 ## Words to use
 
@@ -56,4 +52,8 @@ into layers](../how-to/in-a-project-cut-into-layers.md).
 | spec, specification | claim | |
 | ticket | question | |
 
-A project's own words are in its entries, under [*Words to use* and *Words to avoid*](entry.md#the-words), and on its page.
+## Where a word keeps its ordinary sense
+
+- The *events* are Claude Code's, and so is the *answer* that it waits for, on the page of [the hook](hook.md).
+- A *mark* may be a character in a text, and a question may be *marked* as followed.
+- *Layer*, a word to avoid, is what [a project cut into layers](../how-to/in-a-project-cut-into-layers.md) calls its own folders.

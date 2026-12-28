@@ -1,8 +1,29 @@
 # Change what a concept means
 
-This guide changes an [entry](../reference/entry.md) that you have accepted. An agent proposes the new
-text, and you accept or decline it at a terminal. The last section is for when you would rather edit
-the entry yourself.
+At the end of this guide an [entry](../reference/entry.md) that you had accepted says something else, with your yes on it, in git.
+You need it when an idea of the project has changed. For an idea that has no entry yet, [add a concept](add-a-concept.md); when an
+agent asks which of two meanings you want, [answer its question](answer-a-question.md).
+
+An agent proposes the new text, and you accept or decline it at a terminal:
+
+```mermaid
+sequenceDiagram
+  actor You
+  participant Agent
+  participant T as Your terminal
+  You->>Agent: what should be true, in your own words
+  Agent->>You: a proposal waits beside the entry
+  Note over You,Agent: until you accept, the entry counts as it was
+  You->>T: four-loops accept
+  T->>You: the lines that would change
+  alt you type yes
+    T->>You: the proposal becomes the entry, and a line commits it
+  else you type no
+    T->>You: the proposal is removed, and the entry stays
+  end
+```
+
+You may also [edit the entry yourself](#edit-the-entry-yourself-instead), without an agent.
 
 The example is the concept *Importing* of a small program, `photos`: it brings the pictures of a
 folder into a collection. Your camera copies slowly, and an import has just stumbled on a file that
@@ -14,10 +35,10 @@ Tell the agent what should be true, in your own words:
 
 > A file that is still being written is not an error. Leave it out, and let the next import take it.
 
-An agent may not edit `CONCEPT.md`: Claude Code refuses it, by the settings and [the hook](../reference/hook.md) that
-`four-loops init` gave the project. It writes the whole new text beside it, in
-`src/photos/importing/CONCEPT.proposed.md`. If the concept has [claims](../reference/claims.md) and the
-change touches them, it writes `CONCEPT.proposed.als` too. Then it runs the check:
+It writes the whole new text beside the entry, in `src/photos/importing/CONCEPT.proposed.md`. If the concept has
+[claims](../reference/claims.md) and the change touches them, it writes `CONCEPT.proposed.als` too. The entry itself it may not
+edit: Claude Code refuses it, by the settings and [the hook](../reference/hook.md) that `four-loops init` gave the project. Then it
+runs the check:
 
 ```console
 $ four-loops check
@@ -82,9 +103,8 @@ Without reading it again, `four-loops decline importing` does the same.
 
 ## Commit it
 
-An acceptance is a change to files, and no other worktree has it until it is committed. The command
-ends with the line that commits what it wrote, with the new concepts that the page names, and nothing else that you may
-have staged:
+Copy the line that the command ends with, and run it. No other worktree has your acceptance until it is committed. The line commits
+what the command wrote, with the new concepts that the page names, and nothing else that you may have staged:
 
 ```console
 This line keeps it in git, without which no other worktree has it:
@@ -92,12 +112,11 @@ This line keeps it in git, without which no other worktree has it:
 git -C '/home/me/photos' add -- '.four-loops/accepted/importing.toml' 'src/photos/importing/CONCEPT.md' && git -C '/home/me/photos' commit -m 'Accept Importing' -- '.four-loops/accepted/importing.toml' 'src/photos/importing/CONCEPT.md'
 ```
 
-Copy it and run it. Then ask the agent to bring the code to the new meaning: nothing has changed there
-yet.
+Then ask the agent to bring the code to the new meaning: nothing has changed there yet.
 
 ## Edit the entry yourself, instead
 
-You may write in `CONCEPT.md` directly, since it is yours. Suppose that you are tired of reading
+Write in `CONCEPT.md` directly, since it is yours. Suppose that you are tired of reading
 *task* in the code, and add one line to the words that *Run* avoids:
 
 ```markdown
@@ -121,6 +140,5 @@ the edit, press Enter, and put the former text back with git.
 
 ## See also
 
-- [Answer a question](answer-a-question.md), when the agent is unsure which of two meanings you want.
 - [Acceptance](../reference/acceptance.md): every case, and what is recorded.
-- [Why only you accept a meaning](../explanation/why-only-you-accept.md).
+- [Why only you accept a meaning](../why/why-only-you-accept.md).

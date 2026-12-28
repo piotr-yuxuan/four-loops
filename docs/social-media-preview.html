@@ -1,0 +1,72 @@
+<!doctype html>
+<!--
+  The social media preview of four-loops, 1280 by 640 px, on a transparent ground, so that its words are of two colors
+  that read on white and on black.  From the repository's root, make the PNG with
+  chromium --headless --screenshot=docs/social-media-preview.png --window-size=1280,640 --hide-scrollbars
+  --force-device-scale-factor=1 --default-background-color=00000000 docs/social-media-preview.html
+  Install Geist first, such as nixpkgs' geist-font.  The picture, social-media-preview-duck.webp, is a generated image
+  without text.
+-->
+<html lang="en">
+<meta charset="utf-8">
+<title>four-loops</title>
+<style>
+  body { margin: 0; }
+  body > svg { display: block; }
+  .sheets text { letter-spacing: -.05em; }
+</style>
+<svg width="1280" height="640" viewBox="0 0 1280 640" xmlns="http://www.w3.org/2000/svg"
+     role="img" aria-label="four-loops. Naming is hard: do it once, not five times a day. A rubber duck, labelled Duck, surfs a wave of paper on which it is named Volatile, Bird, Quack, DuckImpl, DuckV2, BirdDTO and AnasPlatyrhynchos.">
+  <image href="social-media-preview-duck.webp" width="1280" height="640"/>
+  <text x="64" y="120" font-family="Geist Mono" font-size="74" font-weight="700" fill="#e25300" letter-spacing="-4">four-loops</text>
+  <g font-family="Geist" fill="#0a8479">
+    <g font-weight="700" font-size="102" letter-spacing="-5" transform="translate(60 248)">
+      <text>Naming</text>
+      <text y="103">is hard</text>
+    </g>
+    <g font-weight="700" font-size="34" letter-spacing="-1" transform="translate(66 416)">
+      <text>Do it once,</text>
+      <text y="42">not five times a day.</text>
+    </g>
+  </g>
+  <svg class="sheets" width="1280" height="640" viewBox="0 0 1774 887" font-family="Geist Mono" font-weight="700"
+       text-anchor="middle" fill="#072e6c">
+    <defs>
+      <path id="crest" d="M960 149 Q1079 84 1192 94"/>
+      <path id="wake" d="M669 581 Q738 630 849 637"/>
+      <path id="near" d="M252 818 C359 780 457 869 583 833"/>
+      <path id="last" d="M1319 786 C1415 776 1538 845 1642 810"/>
+      <path id="high" d="M776 332 Q819 275 894 264"/>
+      <path id="curl" d="M742 404 Q772 464 844 465"/>
+      <path id="inside" d="M924 375 Q936 348 961 330"/>
+      <path id="back" d="M982 418 Q991 385 1016 361"/>
+      <path id="drift" d="M889 419 Q909 454 944 451"/>
+      <path id="break" d="M895 529 Q934 565 993 555"/>
+      <path id="shore" d="M1610 702 Q1676 691 1732 643"/>
+      <path id="left" d="M66 843 Q145 843 193 790"/>
+      <path id="far" d="M466 715 Q513 746 563 732"/>
+      <path id="centre" d="M773 817 Q833 826 904 806"/>
+      <path id="right" d="M1133 801 Q1174 793 1220 775"/>
+    </defs>
+    <text font-size="46"><textPath href="#crest" startOffset="50%">Volatile</textPath></text>
+    <text font-size="50"><textPath href="#wake" startOffset="50%">Bird</textPath></text>
+    <text font-size="76"><textPath href="#near" startOffset="50%">Quack</textPath></text>
+    <text font-size="34" font-family="Geist"><textPath href="#last" startOffset="50%">AnasPlatyrhynchos</textPath></text>
+    <text font-size="22" opacity=".82"><textPath href="#high" startOffset="50%">DuckImpl</textPath></text>
+    <text font-size="29" opacity=".82"><textPath href="#curl" startOffset="50%">Peep</textPath></text>
+    <text font-size="14" opacity=".82"><textPath href="#inside" startOffset="50%">IDuck</textPath></text>
+    <text font-size="11" opacity=".82"><textPath href="#back" startOffset="50%">DbDuck</textPath></text>
+    <text font-size="12" opacity=".82"><textPath href="#drift" startOffset="50%">DuckV2</textPath></text>
+    <text font-size="29" opacity=".82"><textPath href="#break" startOffset="50%">Anas</textPath></text>
+    <text font-size="22" opacity=".82"><textPath href="#shore" startOffset="50%">RawDuck</textPath></text>
+    <text font-size="16" opacity=".82"><textPath href="#left" startOffset="50%">BirdDTO</textPath></text>
+    <text font-size="15" opacity=".82"><textPath href="#far" startOffset="50%">NewDuck</textPath></text>
+    <text font-size="18.5" opacity=".82"><textPath href="#centre" startOffset="50%">DuckDataV2</textPath></text>
+    <text font-size="15" opacity=".82"><textPath href="#right" startOffset="50%">DuckInfo</textPath></text>
+  </svg>
+  <g transform="translate(890 328) rotate(-12)">
+    <rect x="-108" y="-47" width="216" height="94" rx="9" fill="#fff9ed"/>
+    <text y="26" text-anchor="middle" font-family="Geist Mono" font-weight="700" font-size="77" letter-spacing="-5" fill="#052861">Duck</text>
+  </g>
+</svg>
+</html>

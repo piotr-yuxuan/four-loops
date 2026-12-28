@@ -1,8 +1,10 @@
 # State a claim
 
-This guide takes one sentence of an [entry](../reference/entry.md), states it in Alloy so that a
-program can try to break it, and makes sure that it could break. It is for whoever writes the claims,
-an agent or you. You need [Java and Alloy](install-four-loops.md).
+At the end of this guide one sentence of an [entry](../reference/entry.md) is stated in Alloy, a program has tried to break it, and
+you have seen that it could break. You need it when an entry holds a sentence that could be false. It is for whoever writes the claims,
+an agent or you. You need [Java and Alloy](install-four-loops.md). If you have never read Alloy, begin with [the lesson that
+supposes nothing of it](../tutorials/an-existing-project-in-rust.md). If a claim breaks already, go to [ask whose mistake it
+is](#ask-whose-mistake-it-is).
 
 The example is the concept *Album* of a small program, `photos`. Its entry gives three actions: a
 picture is put in an album, taken out of it, or chosen as its cover.
@@ -78,6 +80,8 @@ pictures, three albums and three moments.
 
 ## Let Alloy try to break it
 
+Run the check:
+
 ```console
 $ four-loops check
 awaiting the owner: acceptance: Album has a proposal: src/photos/album/CONCEPT.proposed.als
@@ -93,13 +97,21 @@ Compare the two moments, and leave out what does not change. In the first, `Albu
 pictures, and `Picture$2` is its cover. In the second, `Picture$2` is no longer among them, and it is
 still the cover. Somebody took the cover out of the album.
 
+If yours holds at once, go to [try a claim that holds](#try-a-claim-that-holds).
+
 ## Ask whose mistake it is
 
 Tell the case as a story in the entry's words, then judge the story:
 
-- **The entry forbids it.** Then the claims are wrong, and you mend them.
-- **By the entry as it is written, it can happen.** Then the entry is silent, or contradicts itself.
-  What it should say is the owner's to decide.
+```mermaid
+flowchart TD
+  B["A claim breaks: tell its case as a story"] --> Q{"What does the entry say of the story?"}
+  Q -->|"it forbids it"| M["Your claims are wrong: mend them"]
+  Q -->|"it allows it, is silent, or contradicts itself"| A["Ask the owner"]
+  A -->|"they answer"| W["Write their sentence in the proposal, and mend the action"]
+  M --> C["Check again"]
+  W --> C
+```
 
 Here the entry says that a picture may be taken out, and nothing of the cover. Do not make the error go
 away by one more condition on `take_out`: that would be to decide in the owner's place. Ask them, with
@@ -140,9 +152,9 @@ passed; 2 await the owner: `cd '/home/me/photos' && four-loops question answer c
 
 ## Write the answer down
 
-The owner [answers](answer-a-question.md) that the album has no cover. From then on the claim is an error
-again, until you follow the answer. Write their sentence in `CONCEPT.proposed.md`, and mend the action
-that it speaks of, which now takes the cover away too:
+Write the owner's sentence in `CONCEPT.proposed.md` once they have [answered](answer-a-question.md): from then on the claim is an
+error again, until you follow the answer. Here they said that the album has no cover. So mend the action that the sentence speaks of,
+which now takes the cover away too:
 
 ```alloy
 pred take_out[pre, post: State, p: Picture, a: Album] {
@@ -178,9 +190,9 @@ The count is larger than two, because it takes in the claims of the other concep
 
 ## Try a claim that holds
 
-A claim that holds has said something only if it can break. So spoil an action on purpose, in a copy
-outside git: [the journal](find-out-whether-it-helps.md) of the project records each claim that breaks as something that it
-found, and a trial would count there as one. The copy needs the settings and the concept's folder:
+Spoil an action on purpose, and see the claim break: one that holds has said something only if it can. Do it in a copy
+outside git, which needs the settings and the concept's folder. [The journal](find-out-whether-it-helps.md) of the project records
+each claim that breaks as something that it found, and a trial would count there as one:
 
 ```console
 $ copy="$(mktemp -d)"
@@ -202,11 +214,12 @@ error: claim: src/photos/album/CONCEPT.proposed.als:30: CoverIsItsOwn breaks: "T
 ```
 
 It breaks, as it should: the claim watches over that condition. Go back to the project, where nothing
-has changed. Had the claim held all the same, it would have told you nothing about `choose`, and you
-would have looked for the sentence that needs the condition, or dropped the condition.
+has changed.
 
-That it breaks at one mistake does not show that it would at another. So choose the mistake that makes the sentence itself
-false: in three projects, at half of the passages that a holding claim quotes, [that one went unnoticed](../explanation/what-the-claims-leave-untested.md).
+- **Had the claim held all the same**, it would have told you nothing about `choose`, and you
+  would have looked for the sentence that needs the condition, or dropped the condition.
+- **Choose the mistake that makes the sentence itself false.** That a claim breaks at one mistake does not show that it would at
+  another: [what a claim is worth](../why/what-a-claim-is-worth.md) says what stays unseen.
 
 ## Claim what several concepts keep
 
@@ -316,4 +329,4 @@ running it: most of what it finds, you find while you read the code to write it 
 ## See also
 
 - [The claims of a concept](../reference/claims.md): every form, and what each error says.
-- [What a claim is worth](../explanation/what-a-claim-is-worth.md): what it does not prove.
+- [What a claim is worth](../why/what-a-claim-is-worth.md): what it does not prove.

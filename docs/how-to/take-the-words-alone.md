@@ -4,6 +4,16 @@ Your project has code that four-loops does not arrange, such as one that you sha
 the project's words, and nothing else of four-loops: no rule on where code goes, no claim to state, no hook, no skill. This
 guide gives them that, for you alone or for everybody, and says how to take it all out again.
 
+It is the first of the [three ways](../../README.md#choose-your-way) to use four-loops. To learn it on an example first, follow [Your first word](../tutorials/your-first-word.md),
+in ten minutes.
+
+```mermaid
+flowchart LR
+  entry["<b>You write</b><br/>docs/words/invoice/CONCEPT.md"] -->|four-loops accept| page["<b>It writes the page</b><br/>CLAUDE.local.md or AGENTS.md"]
+  page --> agent["<b>Agents read it</b><br/>when a session starts"]
+  agent -->|four-loops ask bill| code["The code,<br/>where it lies today"]
+```
+
 The example is `billing`, a program in Python. Its agents call one thing *bill* in one file and *invoice* in the next.
 
 ## Know what you need
