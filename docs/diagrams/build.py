@@ -13,6 +13,7 @@ A text of the source that words/<language>.toml does not translate stays in Engl
 """
 
 import base64
+import html
 import itertools
 import re
 import sys
@@ -68,7 +69,7 @@ def translated(source, words, language):
         opening, english, closing = found.groups()
         if english not in words and 'class="code' not in opening and re.search("[a-z]", english, re.I):
             lacking.append(english)
-        return opening + words.get(english, english) + closing
+        return opening + html.escape(words[english], quote=False) + closing if english in words else found[0]
 
     source = re.sub(r"(<(?:title|desc|text)\b[^>]*>)([^<]*)(<)", text, source)
     return source.replace("<svg ", f'<svg lang="{language}" ', 1), lacking

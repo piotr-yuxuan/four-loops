@@ -3,8 +3,8 @@
   The social media preview of four-loops, 1280 by 640 px, on a transparent ground, so that its words are of two colors
   that read on white and on black.  From the repository's root, make the PNG with
   chromium --headless --screenshot=docs/social-media-preview.png --window-size=1280,640 --hide-scrollbars
-  --force-device-scale-factor=1 --default-background-color=00000000 docs/social-media-preview.html
-  For a translation, the address ends in its language, such as `#fr`, and the PNG goes to docs/<language>/.
+  --force-device-scale-factor=1 --default-background-color=00000000 "file://$PWD/docs/social-media-preview.html"
+  For a translation, the address ends in its language, such as `#fr"`, and the PNG is docs/<language>/social-media-preview.png.
   Install Geist first, such as nixpkgs' geist-font, and Noto Sans CJK for Chinese.  The picture, social-media-preview-duck.webp, is a generated image
   without text.
 -->

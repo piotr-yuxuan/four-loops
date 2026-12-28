@@ -37,8 +37,10 @@ The pages are in English first. `README.<language>.md` and `docs/<language>/`, w
 (`fr`), in Traditional Chinese as Taiwan writes it (`zh-TW`) and in Simplified Chinese (`zh-CN`).
 
 - A change to an English page need not wait for its translations: the last line of each names the text that it translates, and once that
-  has changed, `make book` names the translation, and the book tells its reader. Catch them up before a release: read what the command that
-  `make book` prints shows, translate it, then write `git hash-object <English page>` in the last line.
+  has changed, `make book` names the translation, and the book tells its reader. Catch them up before a release: note what `git hash-object
+  <English page>` prints, translate what the command that `make book` prints shows, then write what you noted in the last line.
+- Nor need a new page: in the book, the English one stands for a translation that is not there yet, and `make book` names it. A translated
+  page then links to the English one, `../../how-to/<page>.md`. A page that is moved or removed is so in each language at once.
 - Read `vocabulary.csv` first. It gives one translation for each term, with what it means and where a translator stumbles; add there a term
   that you had to settle. Never vary a term for elegance.
 - `<language>/lexicon.md`, a page that English does without, tells the reader what the terms of four-loops mean. The first time that one of
@@ -51,5 +53,6 @@ The pages are in English first. `README.<language>.md` and `docs/<language>/`, w
 - In French, a heading that a link names has no `:`, `;`, `!`, `?` nor « »: GitHub and the book would each make another anchor of their
   no-break space.
 - In Chinese, close bold before the punctuation, `**词义**。`: GitHub shows the asterisks otherwise. Write each paragraph on one line.
-- A diagram takes its words from `diagrams/words/<language>.toml`. `social-media-preview.html` holds those of the picture of the README, and
+- A diagram takes its words from `diagrams/words/<language>.toml`: run `python3 docs/diagrams/build.py` after a change there.
+  `social-media-preview.html` holds those of the picture of the README, and
   `book/<language>.sed` those of the book itself.

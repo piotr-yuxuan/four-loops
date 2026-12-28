@@ -12,7 +12,7 @@
 # the root, a translation in the folder of its name.  Its pages, README.<language>.md and docs/<language>/, are laid out
 # in target/book/<language>/ as the English ones are, so that a page has the same address in each book.  The last line of
 # a translation names the text that it translates: where the English page has changed since, this script says so, and the
-# page too.
+# page too.  An English page that has no translation yet stands in its place.
 set -euo pipefail
 shopt -s nullglob
 cd "$(dirname "$0")/../.."
@@ -51,13 +51,21 @@ for language in en "${translations[@]}"; do
   cp docs/book/*.scss docs/book/*.lua docs/book/fonts.html docs/book/alloy.xml "$project/"
   sed 's/\.md$/.qmd/' docs/book/_quarto.yml > "$project/_quarto.yml"
 
-  for page in "$readme" "$pages"/{tutorials,how-to,reference,why,decisions}/*.md; do
-    english=README.md copy=$project/index.qmd
-    if [ "$page" != "$readme" ]; then
-      english=docs/${page#"$pages"/}
+  for page in "$pages"/{tutorials,how-to,reference,why,decisions}/*.md; do
+    [ -e "docs/${page#"$pages"/}" ] || { echo "$page: translates a page that is gone, docs/${page#"$pages"/}" >&2; exit 1; }
+  done
+  for english in README.md docs/{tutorials,how-to,reference,why,decisions}/*.md; do
+    page=$readme copy=$project/index.qmd
+    if [ "$english" != README.md ]; then
+      page=$pages/${english#docs/}
       copy=$project/${english%.md}.qmd
       grep -q -- "- $english\$" docs/book/_quarto.yml || { echo "$english: not listed in docs/book/_quarto.yml" >&2; exit 1; }
       mkdir -p "$(dirname "$copy")"
+    fi
+    if [ ! -e "$page" ]; then
+      echo "$page: not translated yet, $english stands in its place" >&2
+      laid_out "$english" en > "$copy"
+      continue
     fi
     laid_out "$page" "$language" > "$copy"
     if [ "$language" != en ] && behind "$page" "$english"; then
@@ -77,15 +85,11 @@ for language in en "${translations[@]}"; do
     [ -n "$(sed -n "${rule}p" "$project/_quarto.yml")" ] || { echo "docs/book/$language.sed: not found: $rule" >&2; exit 1; }
     sed -i "$rule" "$project/_quarto.yml"
   done < <(grep '^s|' "docs/book/$language.sed")
-  # What has no translation yet is not in the book of that language.
-  for page in $(sed -n 's/^ *- docs\/\(.*\)\.md$/\1/p' docs/book/_quarto.yml); do
-    [ ! -e "$project/docs/$page.qmd" ] || continue
-    echo "docs/$language/$page.md: not translated yet" >&2
-    sed -i "\|- docs/$page\.qmd\$|d" "$project/_quarto.yml"
-  done
 done
 
 # The books are rendered at once.  Each keeps its own cache, since Quarto makes the file of its styles only once.
+# A shell's background job is deaf to Ctrl-C, so the whole group is told to end.
+trap 'trap - TERM; kill 0' INT
 declare -A renders
 for language in en "${translations[@]}"; do
   (cd "$book/$language" && XDG_CACHE_HOME=$PWD/../../book-cache/$language quarto render > render.log 2>&1) &
