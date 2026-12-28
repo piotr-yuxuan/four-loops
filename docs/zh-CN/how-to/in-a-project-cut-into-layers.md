@@ -1,6 +1,6 @@
 # 在分层的项目里
 
-照此做完，每个概念<sup>[📚](../lexicon.md#概念 "concept")</sup>都在您的某一层里有了自己的文件夹，而您自己的分层测试照旧通过。项目对代码放在哪里自有规矩时，用得着本篇：想法一个文件夹，用例一个，触及磁盘的又一个。请在[找出项目的概念](find-a-projects-concepts.md)之前照着做，做到搬动代码那一节为止。
+照此做完，每个概念<sup>[📚](../lexicon.md#概念 "concept")</sup>都在您的某一层里有了自己的文件夹，您自己的分层测试也照旧通过。有些项目对代码放在哪里自有规矩：想法归一个文件夹，用例归一个，读写磁盘的又归一个；您的项目若是如此，便用得着本篇。请先照本篇做到搬动代码那一节之前，再去[找出项目的概念](find-a-projects-concepts.md)。
 
 示例是 `groceries`，一个把商品装进购物篮的 Python 程序：
 
@@ -13,7 +13,7 @@ src/groceries/infrastructure/shop_api.py
 tests/test_layers.py
 ```
 
-`domain/` 除了自身，不导入程序里的任何东西。`use_cases/` 导入另外两层。项目的 `AGENTS.md` 是这样说的，它的测试也要求每个模块都属于某一层：
+`domain/` 除了自身，不导入程序里的任何东西；`use_cases/` 导入另外两层。项目的 `AGENTS.md` 写明了这条规矩，测试也要求每个模块都归在某一层里：
 
 ```python
 LAYERS = {"domain", "use_cases", "infrastructure"}
@@ -26,7 +26,7 @@ class Layers(unittest.TestCase):
         self.assertEqual(found - LAYERS, {"__init__.py"})
 ```
 
-下图便是您要到达的地方。各层照旧，概念的文件夹放在领域层里，由用例把它们联系起来。每个箭头是一个导入，以叉号收尾的那一个，墙<sup>[📚](../lexicon.md#墙 "wall")</sup>会拒绝：
+最后要做成下图的样子。各层照旧，概念的文件夹都在领域层里，由用例把它们联系起来。一个箭头是一个导入，末端画叉的那一个，墙<sup>[📚](../lexicon.md#墙 "wall")</sup>会拒绝：
 
 ```mermaid
 flowchart LR
@@ -48,7 +48,7 @@ flowchart LR
   basket --> shared
 ```
 
-## 看看两者在哪里不合
+## 看看 four-loops 与您的规矩哪里不合
 
 请读 `four-loops init` 打印的内容。它读不懂您的规矩，便把整个包当作概念的文件夹：
 
@@ -59,19 +59,19 @@ Concepts are to live in `src/groceries/`, reactions between them in `src/groceri
 ...
 ```
 
-智能体若照词汇页<sup>[📚](../lexicon.md#词汇页 "page")</sup>办事，会把 *Item* 的代码放进 `src/groceries/item/`，而您自己的测试会拒绝它。
+智能体若照词汇页<sup>[📚](../lexicon.md#词汇页 "page")</sup>办事，会把 *Item* 的代码放进 `src/groceries/item/`，结果过不了您自己的测试。
 
 ## 为每条路径选定一层
 
 打开 `four-loops.toml`，把其中三条路径设为您的规矩容许的文件夹：
 
-| 路径 | 设为 | 因为 |
+| 路径 | 设为 | 理由 |
 |---|---|---|
 | `concepts` | 领域层 | 您的想法本来就在那里 |
-| `syncs` | 用例层 | 把两个想法联系起来的正是用例，而且只有它可以同时导入两者 |
-| `shared` | 领域层里存放纯粹的值的文件夹，若有的话 | 名字或路径本身没有含义，每个概念都可以用 |
+| `syncs` | 用例层 | 两个想法由用例联系起来，也只有用例可以同时导入两者 |
+| `shared` | 领域层里专放纯粹的值的文件夹，若有的话 | 名字或路径本身没有含义，每个概念都可以用 |
 
-`groceries` 还没有存放纯粹的值的文件夹。它在领域层里定下一个名字，在有东西放进去之前，这个文件夹不必存在：
+`groceries` 还没有这样的文件夹，便先在领域层里定下名字；没有东西可放时，文件夹不必建：
 
 ```toml
 concepts = "src/groceries/domain"
@@ -79,7 +79,7 @@ syncs = "src/groceries/use_cases"
 shared = "src/groceries/domain/shared"
 ```
 
-然后再次运行 `init`。它重写词汇页，并告诉 Claude Code，不许智能体写那里的词条<sup>[📚](../lexicon.md#词条 "entry")</sup>：
+再运行一次 `init`。它会重写词汇页，并吩咐 Claude Code，那里的词条<sup>[📚](../lexicon.md#词条 "entry")</sup>不许智能体写：
 
 ```console
 $ four-loops init python
@@ -94,36 +94,36 @@ walls: 3 files and 3 imports read, 2 files in no concept's folder: src/groceries
 passed; nothing awaits the owner
 ```
 
-<details><summary>已经有了一些词条</summary>
+<details><summary>原先已有词条</summary>
 
-把它们的文件夹也搬过去：`git mv src/groceries/item src/groceries/domain/item`，然后运行 `four-loops page`。
+词条的文件夹也要搬过去：`git mv src/groceries/item src/groceries/domain/item`，再运行 `four-loops page`。
 
 </details>
 
 ## 让词汇页与您的规矩口径一致
 
-关于代码放在哪里，`AGENTS.md` 如今有两段文字：您的规矩，以及夹在两个标记<sup>[📚](../lexicon.md#标记 "marker")</sup>之间的词汇页。请像智能体那样，把它们一前一后读一遍。词汇页说：
+代码放在哪里，`AGENTS.md` 如今有两处文字在说：一是您的规矩，一是夹在两个标记<sup>[📚](../lexicon.md#标记 "marker")</sup>之间的词汇页。请像智能体那样，把两处接连读一遍。词汇页写道：
 
 ```text
 - No concept's folder imports another's. A reaction between concepts lives in `src/groceries/use_cases/`; a name, a path or
   another value without meaning lives in `src/groceries/domain/shared/`.
 ```
 
-它从不提 `infrastructure/`，也不提哪一层可以导入什么。您的规矩提到了，并且依然有效。标记之间什么也别改，因为下一次 `four-loops page` 会把它重写。请在您自己的文字里，添上联系两者的话：
+它只字不提 `infrastructure/`，也不说哪一层可以导入什么。这些您的规矩里都有，而且依然有效。标记之间的文字，下次运行 `four-loops page` 便会重写，所以一处也别改；请在您自己的文字里添几句，把两者接上：
 
 ```markdown
 Every module lies in a layer of `src/groceries/`: `domain/`, `use_cases/` or `infrastructure/`.
 `domain/` imports nothing of the other two. Within it, each concept has its folder, as the page below says.
 ```
 
-然后看看那些执行您的规矩的工具。上面的测试无须改动。有两种须改：
+再看看用来执行这些规矩的工具。上面的测试无须改动，须改的有两种：
 
-- **用 `domain/*.py` 列出领域层模块的**，也须往其中的文件夹里看，即 `domain/**/*.py`。
-- **用文件名称呼模块的**，须把 `domain/item/__init__.py` 认作模块 `item`。
+- **用 `domain/*.py` 列出领域层模块的**，须连其中的文件夹一并查看，即 `domain/**/*.py`。
+- **按文件名给模块命名的**，须把 `domain/item/__init__.py` 认作模块 `item`。
 
 ## 搬动代码，一次一个概念
 
-[找出项目的概念](find-a-projects-concepts.md)，并认可<sup>[📚](../lexicon.md#认可 "accept")</sup>它们。于是 *Basket*（购物篮）和 *Item*（商品）的词条分别在 `src/groceries/domain/basket/` 和 `src/groceries/domain/item/` 里，各在自己的代码旁边：
+[找出项目的概念](find-a-projects-concepts.md)，再予认可<sup>[📚](../lexicon.md#认可 "accept")</sup>。*Basket*（购物篮）和 *Item*（商品）的词条，便分别落在 `src/groceries/domain/basket/` 和 `src/groceries/domain/item/` 里，各挨着自己的代码：
 
 ```console
 $ four-loops check
@@ -133,7 +133,7 @@ note: wall: src/groceries/domain/item.py: the code of item is not in its folder 
 passed; nothing awaits the owner
 ```
 
-先搬没有导入须修复的那一个：
+先搬不必修复导入的那一个：
 
 ```console
 $ git mv src/groceries/domain/item.py src/groceries/domain/item/__init__.py
@@ -142,7 +142,7 @@ written: .four-loops/walls/import-linter.ini
 ...
 ```
 
-在导入它的一方看来，它仍是 `groceries.domain.item`，所以这些导入一个也不必改，您的分层测试也照样通过。文件自身若有相对导入，则各添一个点：`from .shared import name` 变为 `from ..shared import name`。搬动的只是 *Item* 在领域层的部分。向店里查询商品，仍留在 `infrastructure/`。
+别处导入它，仍写 `groceries.domain.item`，所以这些导入一个也不必改，您的分层测试也照样通过。文件自身若有相对导入，则各添一个点：`from .shared import name` 改为 `from ..shared import name`。搬动的只是 *Item* 在领域层的部分，向店里查询商品的代码仍留在 `infrastructure/`。
 
 再搬 *Basket*，它有一个导入须修复：
 
@@ -156,7 +156,7 @@ error: wall: src/groceries/domain/basket/__init__.py:1: `groceries.domain.item.I
 ...
 ```
 
-您的分层对此并无异议，因为两个文件都在领域层里。墙分得更细：它问的是，购物篮是否非得知道商品是什么。这一个只问自己是否已经装着某件商品，所以装什么都行，那个导入便去掉了：
+两个文件都在领域层里，您的分层规矩自然并无异议。墙分得更细，它要问：购物篮非得知道商品是什么吗？这个购物篮只问某件商品是否已在其中，所以装什么都行，那个导入便去掉了：
 
 ```python
 class Basket[Item]:
@@ -172,7 +172,7 @@ class Basket[Item]:
 
 ## 保留您自己的分层检查
 
-让它与 `four-loops check` 并行：两者各司其事，谁也替不了谁。照这样设置路径，墙管的是领域层之内，以及领域层与用例层之间：
+它与 `four-loops check` 都要运行：两者各司其事，谁也替不了谁。路径照这样设置，墙管的是领域层之内，以及领域层与用例层之间：
 
 | 导入 | 墙 | 您自己的规矩 |
 |---|---|---|
@@ -182,7 +182,7 @@ class Basket[Item]:
 | 从用例到任何地方 | 容许 | 由它定 |
 | 从 `infrastructure/` 到任何地方 | 不读：那个文件夹不在三条路径之下 | 由它定 |
 
-检查<sup>[📚](../lexicon.md#检查 "check")</sup>给出的计数 `3 files and 3 imports read`，也因此没有算上 `infrastructure/`；智能体在那里添了什么名字，[钩子](../reference/hook.md)也一言不发。`four-loops ask` 倒是会读它：
+检查<sup>[📚](../lexicon.md#检查 "check")</sup>报出的 `3 files and 3 imports read`，也因此没有算上 `infrastructure/`；智能体在那里添了什么名字，[钩子](../reference/hook.md)同样一言不发。`four-loops ask` 倒是会读那里：
 
 ```console
 $ four-loops ask item
@@ -195,23 +195,23 @@ src/groceries/infrastructure/shop_api.py:6: fetch_item (function)
 
 ## 决定是否再往前走
 
-您大可从此停在这里。每个想法是什么意思，已有一处可寻；每个想法要向店里问什么，则仍在另一处。若拿不定主意，就留着分层：不论怎样选，词条、论断<sup>[📚](../lexicon.md#论断 "claim")</sup>和提问对您同样有用。
+您大可就此止步，不再往前。每个想法是什么意思，已有一处可查；要向店里问什么，则仍在另一处。若拿不定主意，就留着分层：不论怎样选，词条、论断<sup>[📚](../lexicon.md#论断 "claim")</sup>和提问都一样有用。
 
-<details><summary>让每个概念有一个贯穿各层的文件夹，须付出什么</summary>
+<details><summary>每个概念一个文件夹，贯穿各层，代价如何</summary>
 
-`src/groceries/item/` 里，既有商品是什么，也有如何向店里查询它。谁要改动一个想法，便能在一处找到它的全部，墙也看得见它的全部。代价比照本篇来做更大：
+那样一来，商品是什么，如何向店里查询，都在 `src/groceries/item/` 里。谁要改动一个想法，在一处便找得齐，墙也看得全。只是代价比照本篇来做更大：
 
-- 搬动之物的每个导入都要改，代码里如此，测试里也如此；
-- 分层的规矩，以及用来约束项目遵守它们的东西，须为每个文件夹的内部重写；
-- 同时服务好几个概念的文件，例如打开数据库的那一个，须拆开，或在外面另寻去处。
+- 凡是搬动的，每个导入都要改，代码和测试都不例外；
+- 分层的规矩，以及督促项目守规矩的工具，须为每个文件夹的内部重写；
+- 好几个概念都要用到的文件，例如打开数据库的那一个，须拆开，或在外面另寻去处。
 
-这也推翻了某人有缘由才作出的决定。智能体不应擅自这样做，也不应因为词汇页看似有此要求就去做：该由项目的负责人<sup>[📚](../lexicon.md#负责人 "owner")</sup>决定。
+这样做，还推翻了旁人当初有缘由的决定。智能体不应自作主张，也不应因为词汇页看似有此要求便动手：该由项目的负责人<sup>[📚](../lexicon.md#负责人 "owner")</sup>决定。
 
 </details>
 
 ## 另见
 
-- [概念之间的墙](../reference/walls.md)：什么可以导入什么，读取哪些导入。
+- [概念之间的墙](../reference/walls.md)：谁可以导入谁，会读取哪些导入。
 - [设置](../reference/settings.md)：那三条路径。
 
 <!-- translates 4ef48ce246f93758af6a290a990eaec5af9a4f5d -->

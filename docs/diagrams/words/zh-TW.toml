@@ -2,7 +2,7 @@
 
 [a-sentence-that-breaks]
 "A case that breaks a sentence" = "推翻一句話的案例"
-"The sentence is: an order is paid once. The case: at one moment Order$2 is paid by card; it is paid a second time, and at the next moment the same order is paid by voucher. Nothing forbids it." = "句子是：一張訂單只付一次錢。案例：在一個時刻，Order$2 已刷卡付款；它又付了一次，到了下一個時刻，同一張訂單成了用抵用券付款。沒有什麼禁止這件事。"
+"The sentence is: an order is paid once. The case: at one moment Order$2 is paid by card; it is paid a second time, and at the next moment the same order is paid by voucher. Nothing forbids it." = "句子是：一張訂單只付一次錢。案例：在一個時刻，Order$2 已刷卡付款；它又付了一次，到了下一個時刻，同一張訂單成了用抵用券付款。沒有哪句話禁止它。"
 "THE SENTENCE" = "這句話"
 "An order is paid once." = "一張訂單只付一次錢。"
 "Is there a small world in which it is false?" = "可有一個小小世界，容它不成立？"
@@ -32,7 +32,7 @@
 
 [a-wall-and-its-door]
 "A wall between two ideas, and the way round it" = "兩個想法之間的牆，與繞行之路"
-"The folders of Basket and Order may not import each other. A synchronization, paying_empties_it, lies in a folder of its own and may import both." = "Basket 和 Order 的資料夾不得互相匯入。一個名為 paying_empties_it 的同步放在另設的資料夾裡，兩者都可以匯入。"
+"The folders of Basket and Order may not import each other. A synchronization, paying_empties_it, lies in a folder of its own and may import both." = "Basket 和 Order 的資料夾不得互相匯入。一個名為 paying_empties_it 的同步放在另設的資料夾裡，可以匯入兩者。"
 "the wall" = "牆"
 "Basket" = "Basket"
 "what somebody is about to buy" = "正打算買的東西"
@@ -75,7 +75,7 @@
 
 [four-loops]
 "Four loops, and the effort goes both ways" = "四條迴路，功夫下在兩頭"
-"A ring of four: you, your words, the agents, the code. Between each two runs a loop, one way from you and one way back. Decide: you say what an idea means, and a small case tests it. Tell: agents read it first, and a proposal comes back where a request adds to it. Check: they write in your words, and what strays is named. Understand: you look for an idea in the code, and find your own words." = "四者圍成一環：您、您的用詞、代理人、程式碼。每相鄰兩者之間有一條迴路，一個方向從您出發，一個方向回到您。決定：您說出一個想法的含義，一個小案例來檢驗它。告知：代理人先讀到它，若某個請求給它添了意思，就有一份提議回來。檢查：它們用您的詞來寫，偏離之處會被點名。理解：您在程式碼裡尋找一個想法，找到的是您自己的用詞。"
+"A ring of four: you, your words, the agents, the code. Between each two runs a loop, one way from you and one way back. Decide: you say what an idea means, and a small case tests it. Tell: agents read it first, and a proposal comes back where a request adds to it. Check: they write in your words, and what strays is named. Understand: you look for an idea in the code, and find your own words." = "四者圍成一環：您、您的用詞、代理人、程式碼。每相鄰兩者之間有一條迴路，一個方向從您出發，一個方向回到您。決定：您說出一個想法的含義，一個小案例來檢驗它。告知：代理人先讀到它，若某個請求給它添了意思，就有一份提議回來。檢查：它們照您的用詞來寫，哪裡偏離，便點出哪裡。理解：您在程式碼裡尋找一個想法，找到的是您自己的用詞。"
 "You" = "您"
 "Your words" = "您的詞"
 "what each idea means" = "每個想法是什麼意思"
@@ -106,13 +106,13 @@
 
 [one-change-of-meaning]
 "One change of meaning, followed" = "一次含義的改變，步步跟隨"
-"The agent proposes that a paid order may take more items; the check finds that the sentence An order is paid once breaks; the agent puts a story with two endings to you; you answer; the agent writes your sentence in the proposal, and you accept it." = "代理人提議：已付的訂單可以再添商品；檢查發現，「一張訂單只付一次錢」這句話被推翻了；代理人把一個有兩種結局的故事送到您面前；您回答；代理人把您那句話寫進提議，由您認可。"
+"The agent proposes that a paid order may take more items; the check finds that the sentence An order is paid once breaks; the agent puts a story with two endings to you; you answer; the agent writes your sentence in the proposal, and you accept it." = "代理人提議：已付的訂單可以再添商品；檢查發現，「一張訂單只付一次錢」這句話被推翻了；代理人把一個有兩種結局的案例送到您面前；您回答；代理人把您那句話寫進提議，由您認可。"
 "You" = "您"
 "Agent" = "代理人"
 "let me add milk to a paid order" = "付過的訂單，想再添牛奶"
 "a proposal: a paid order grows" = "提議：付過的訂單可以再添"
 "breaks: an order is paid once" = "推翻了：一張訂單只付一次錢"
-"one story, two endings" = "一個故事，兩種結局"
+"one story, two endings" = "一個案例，兩種結局"
 "2, I want to see both payments" = "選 2，兩筆付款我都要看見"
 "your sentence, in the proposal" = "您那句話，寫進提議"
 "yes" = "好"
@@ -181,7 +181,7 @@
 
 [written-again]
 "The size of kb-mcp before and after it was written again" = "kb-mcp 重寫前後的大小"
-"Lines of Python in the source of kb-mcp: 27,627 on 22 November, 23,908 on 30 November, after eight days of consolidation that kept every feature, 24,708 on 23 December, and 7,253 on 26 December, once it had been written again from seven concepts, with fewer features." = "kb-mcp 原始碼中 Python 的行數：11 月 22 日 27,627 行；11 月 30 日 23,908 行，此前八天的整併保留了每一項功能；12 月 23 日 24,708 行；12 月 26 日 7,253 行，此時已從七個概念重寫，功能也少了些。"
+"Lines of Python in the source of kb-mcp: 27,627 on 22 November, 23,908 on 30 November, after eight days of consolidation that kept every feature, 24,708 on 23 December, and 7,253 on 26 December, once it had been written again from seven concepts, with fewer features." = "kb-mcp 原始碼中 Python 的行數：11 月 22 日 27,627 行；11 月 30 日 23,908 行，此前八天的整併保留了每一項功能；12 月 23 日 24,708 行；12 月 26 日 7,253 行，此時已依七個概念重寫，功能也少了些。"
 "KB-MCP, LINES OF PYTHON IN ITS SOURCE" = "KB-MCP 原始碼中 PYTHON 的行數"
 "22 November" = "11 月 22 日"
 "written by agents, tests passing" = "代理人所寫，測試通過"
@@ -222,7 +222,7 @@
 
 [states-of-an-entry]
 "The states of an entry" = "詞條的各種狀態"
-"Where CONCEPT.proposed.md alone is written, a concept is only proposed; where CONCEPT.md is written, it is never accepted. A yes makes either accepted. Then somebody proposes, and it has a proposal, until yes, or no where the files stand as accepted; or a file is edited in place, and it is changed since, until yes; or the entry is removed, and it is gone, which a yes closes." = "只寫下 CONCEPT.proposed.md 時，概念僅為提議；寫下 CONCEPT.md 時，從未認可。一聲 yes，二者都成為已認可。此後，有人提議，它便有提議，直到 yes，若檔案仍如所認可，則 no 亦可；或檔案就地改動，它便是認可後有改動，直到 yes；或詞條移除，它便已不在，由一聲 yes 了結。"
+"Where CONCEPT.proposed.md alone is written, a concept is only proposed; where CONCEPT.md is written, it is never accepted. A yes makes either accepted. Then somebody proposes, and it has a proposal, until yes, or no where the files stand as accepted; or a file is edited in place, and it is changed since, until yes; or the entry is removed, and it is gone, which a yes closes." = "只寫下 CONCEPT.proposed.md，概念便僅為提議；寫下 CONCEPT.md，便是從未認可。一聲 yes，兩者都成為已認可。此後，有人另作提議，便是有提議，直到 yes；檔案若仍如認可時那樣，no 也行。有人就地改動檔案，便是認可後有改動，直到 yes。詞條移除，便是已不在，由一聲 yes 了結。"
 "only proposed" = "僅為提議"
 "CONCEPT.proposed.md is written" = "寫下 CONCEPT.proposed.md"
 "never accepted" = "從未認可"
@@ -264,7 +264,7 @@
 
 [the-hook]
 "What the hook is told, and answers" = "掛鉤得知什麼，回答什麼"
-"Claude Code tells the hook of an edit or a shell command, which is refused if it is the owner's to do; of an edit that is made, and hears what the words of a new name mean here; of a dialog on a question, in which the hook shows the owner the case and its two endings; of what the owner picks, and the answer is kept; of the subagents Explore and Plan as they start, which get the page of concepts; and of the end of a turn, when the agent is asked once about each name that stands." = "Claude Code 把這些事告知掛鉤：一次編輯或一道 shell 命令，若只歸負責人來做，則拒絕；編輯已完成，掛鉤便說明新名字裡的詞在此處的含義；關於一個提問的對話方塊，掛鉤在其中向負責人展示案例及其兩種結局；負責人所選，回答便儲存下來；子代理人 Explore 與 Plan 啟動，得到概念的詞彙頁；一輪結束，就每個仍在的名字詢問代理人一次。"
+"Claude Code tells the hook of an edit or a shell command, which is refused if it is the owner's to do; of an edit that is made, and hears what the words of a new name mean here; of a dialog on a question, in which the hook shows the owner the case and its two endings; of what the owner picks, and the answer is kept; of the subagents Explore and Plan as they start, which get the page of concepts; and of the end of a turn, when the agent is asked once about each name that stands." = "Claude Code 把這些事告知掛鉤：編輯或 shell 命令，若只歸負責人來做，便拒絕；編輯已完成，隨即說明新名字裡的詞在此處的含義；就某個提問打開對話方塊，掛鉤在其中給負責人看案例和兩種結局；負責人選定，回答便保存下來；子代理人 Explore 和 Plan 啟動，各得一份概念的詞彙頁；一輪結束，每個仍在的名字，各問代理人一次。"
 "CLAUDE CODE TELLS" = "CLAUDE CODE 告知"
 "THE HOOK ANSWERS" = "掛鉤回答"
 "The hook" = "掛鉤"

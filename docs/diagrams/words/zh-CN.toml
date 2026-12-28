@@ -2,7 +2,7 @@
 
 [a-sentence-that-breaks]
 "A case that breaks a sentence" = "推翻一句话的案例"
-"The sentence is: an order is paid once. The case: at one moment Order$2 is paid by card; it is paid a second time, and at the next moment the same order is paid by voucher. Nothing forbids it." = "句子是：一张订单只付一次钱。案例：在一个时刻，Order$2 已用银行卡付款；它又付了一次，到了下一个时刻，同一张订单成了用代金券付款。没有什么禁止这件事。"
+"The sentence is: an order is paid once. The case: at one moment Order$2 is paid by card; it is paid a second time, and at the next moment the same order is paid by voucher. Nothing forbids it." = "句子是：一张订单只付一次钱。案例：在一个时刻，Order$2 已用银行卡付款；它又付了一次，到了下一个时刻，同一张订单成了用代金券付款。没有哪句话禁止它。"
 "THE SENTENCE" = "这句话"
 "An order is paid once." = "一张订单只付一次钱。"
 "Is there a small world in which it is false?" = "可有一个小小世界，容它不成立？"
@@ -32,7 +32,7 @@
 
 [a-wall-and-its-door]
 "A wall between two ideas, and the way round it" = "两个想法之间的墙，与绕行之路"
-"The folders of Basket and Order may not import each other. A synchronization, paying_empties_it, lies in a folder of its own and may import both." = "Basket 和 Order 的文件夹不得互相导入。一个名为 paying_empties_it 的同步放在另设的文件夹里，两者都可以导入。"
+"The folders of Basket and Order may not import each other. A synchronization, paying_empties_it, lies in a folder of its own and may import both." = "Basket 和 Order 的文件夹不得互相导入。一个名为 paying_empties_it 的同步放在另设的文件夹里，可以导入两者。"
 "the wall" = "墙"
 "Basket" = "Basket"
 "what somebody is about to buy" = "正打算买的东西"
@@ -75,7 +75,7 @@
 
 [four-loops]
 "Four loops, and the effort goes both ways" = "四条回路，功夫下在两头"
-"A ring of four: you, your words, the agents, the code. Between each two runs a loop, one way from you and one way back. Decide: you say what an idea means, and a small case tests it. Tell: agents read it first, and a proposal comes back where a request adds to it. Check: they write in your words, and what strays is named. Understand: you look for an idea in the code, and find your own words." = "四者围成一环：您、您的用词、智能体、代码。每相邻两者之间有一条回路，一个方向从您出发，一个方向回到您。决定：您说出一个想法的含义，一个小案例来检验它。告知：智能体先读到它，若某个请求给它添了意思，就有一份提议回来。检查：它们用您的词来写，偏离之处会被点名。理解：您在代码里寻找一个想法，找到的是您自己的用词。"
+"A ring of four: you, your words, the agents, the code. Between each two runs a loop, one way from you and one way back. Decide: you say what an idea means, and a small case tests it. Tell: agents read it first, and a proposal comes back where a request adds to it. Check: they write in your words, and what strays is named. Understand: you look for an idea in the code, and find your own words." = "四者围成一环：您、您的用词、智能体、代码。每相邻两者之间有一条回路，一个方向从您出发，一个方向回到您。决定：您说出一个想法的含义，一个小案例来检验它。告知：智能体先读到它，若某个请求给它添了意思，就有一份提议回来。检查：它们照您的用词来写，哪里偏离，便点出哪里。理解：您在代码里寻找一个想法，找到的是您自己的用词。"
 "You" = "您"
 "Your words" = "您的词"
 "what each idea means" = "每个想法是什么意思"
@@ -106,13 +106,13 @@
 
 [one-change-of-meaning]
 "One change of meaning, followed" = "一次含义的改变，步步跟随"
-"The agent proposes that a paid order may take more items; the check finds that the sentence An order is paid once breaks; the agent puts a story with two endings to you; you answer; the agent writes your sentence in the proposal, and you accept it." = "智能体提议：已付的订单可以再添商品；检查发现，“一张订单只付一次钱”这句话被推翻了；智能体把一个有两种结局的故事送到您面前；您回答；智能体把您那句话写进提议，由您认可。"
+"The agent proposes that a paid order may take more items; the check finds that the sentence An order is paid once breaks; the agent puts a story with two endings to you; you answer; the agent writes your sentence in the proposal, and you accept it." = "智能体提议：已付的订单可以再添商品；检查发现，“一张订单只付一次钱”这句话被推翻了；智能体把一个有两种结局的案例送到您面前；您回答；智能体把您那句话写进提议，由您认可。"
 "You" = "您"
 "Agent" = "智能体"
 "let me add milk to a paid order" = "付过的订单，想再添牛奶"
 "a proposal: a paid order grows" = "提议：付过的订单可以再添"
 "breaks: an order is paid once" = "推翻了：一张订单只付一次钱"
-"one story, two endings" = "一个故事，两种结局"
+"one story, two endings" = "一个案例，两种结局"
 "2, I want to see both payments" = "选 2，两笔付款我都要看见"
 "your sentence, in the proposal" = "您那句话，写进提议"
 "yes" = "好"
@@ -181,7 +181,7 @@
 
 [written-again]
 "The size of kb-mcp before and after it was written again" = "kb-mcp 重写前后的大小"
-"Lines of Python in the source of kb-mcp: 27,627 on 22 November, 23,908 on 30 November, after eight days of consolidation that kept every feature, 24,708 on 23 December, and 7,253 on 26 December, once it had been written again from seven concepts, with fewer features." = "kb-mcp 源代码中 Python 的行数：11 月 22 日 27,627 行；11 月 30 日 23,908 行，此前八天的归并保留了每一项功能；12 月 23 日 24,708 行；12 月 26 日 7,253 行，此时已从七个概念重写，功能也少了些。"
+"Lines of Python in the source of kb-mcp: 27,627 on 22 November, 23,908 on 30 November, after eight days of consolidation that kept every feature, 24,708 on 23 December, and 7,253 on 26 December, once it had been written again from seven concepts, with fewer features." = "kb-mcp 源代码中 Python 的行数：11 月 22 日 27,627 行；11 月 30 日 23,908 行，此前八天的归并保留了每一项功能；12 月 23 日 24,708 行；12 月 26 日 7,253 行，此时已依七个概念重写，功能也少了些。"
 "KB-MCP, LINES OF PYTHON IN ITS SOURCE" = "KB-MCP 源代码中 PYTHON 的行数"
 "22 November" = "11 月 22 日"
 "written by agents, tests passing" = "智能体所写，测试通过"
@@ -222,7 +222,7 @@
 
 [states-of-an-entry]
 "The states of an entry" = "词条的各种状态"
-"Where CONCEPT.proposed.md alone is written, a concept is only proposed; where CONCEPT.md is written, it is never accepted. A yes makes either accepted. Then somebody proposes, and it has a proposal, until yes, or no where the files stand as accepted; or a file is edited in place, and it is changed since, until yes; or the entry is removed, and it is gone, which a yes closes." = "只写下 CONCEPT.proposed.md 时，概念仅为提议；写下 CONCEPT.md 时，从未认可。一声 yes，二者都成为已认可。此后，有人提议，它便有提议，直到 yes，若文件仍如所认可，则 no 亦可；或文件就地改动，它便是认可后有改动，直到 yes；或词条移除，它便已不在，由一声 yes 了结。"
+"Where CONCEPT.proposed.md alone is written, a concept is only proposed; where CONCEPT.md is written, it is never accepted. A yes makes either accepted. Then somebody proposes, and it has a proposal, until yes, or no where the files stand as accepted; or a file is edited in place, and it is changed since, until yes; or the entry is removed, and it is gone, which a yes closes." = "只写下 CONCEPT.proposed.md，概念便仅为提议；写下 CONCEPT.md，便是从未认可。一声 yes，两者都成为已认可。此后，有人另作提议，便是有提议，直到 yes；文件若仍如认可时那样，no 也行。有人就地改动文件，便是认可后有改动，直到 yes。词条移除，便是已不在，由一声 yes 了结。"
 "only proposed" = "仅为提议"
 "CONCEPT.proposed.md is written" = "写下 CONCEPT.proposed.md"
 "never accepted" = "从未认可"
@@ -264,7 +264,7 @@
 
 [the-hook]
 "What the hook is told, and answers" = "钩子得知什么，回答什么"
-"Claude Code tells the hook of an edit or a shell command, which is refused if it is the owner's to do; of an edit that is made, and hears what the words of a new name mean here; of a dialog on a question, in which the hook shows the owner the case and its two endings; of what the owner picks, and the answer is kept; of the subagents Explore and Plan as they start, which get the page of concepts; and of the end of a turn, when the agent is asked once about each name that stands." = "Claude Code 把这些事告知钩子：一次编辑或一条 shell 命令，若只归负责人来做，则拒绝；编辑已完成，钩子便说明新名字里的词在此处的含义；关于一个提问的对话框，钩子在其中向负责人展示案例及其两种结局；负责人所选，回答便保存下来；子智能体 Explore 与 Plan 启动，得到概念的词汇页；一轮结束，就每个仍在的名字询问智能体一次。"
+"Claude Code tells the hook of an edit or a shell command, which is refused if it is the owner's to do; of an edit that is made, and hears what the words of a new name mean here; of a dialog on a question, in which the hook shows the owner the case and its two endings; of what the owner picks, and the answer is kept; of the subagents Explore and Plan as they start, which get the page of concepts; and of the end of a turn, when the agent is asked once about each name that stands." = "Claude Code 把这些事告知钩子：编辑或 shell 命令，若只归负责人来做，便拒绝；编辑已完成，随即说明新名字里的词在此处的含义；就某个提问打开对话框，钩子在其中给负责人看案例和两种结局；负责人选定，回答便保存下来；子智能体 Explore 和 Plan 启动，各得一份概念的词汇页；一轮结束，每个仍在的名字，各问智能体一次。"
 "CLAUDE CODE TELLS" = "CLAUDE CODE 告知"
 "THE HOOK ANSWERS" = "钩子回答"
 "The hook" = "钩子"

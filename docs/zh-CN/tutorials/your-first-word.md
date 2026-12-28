@@ -2,27 +2,27 @@
 
 这一课拿一个不大的程序来练手，其中同一个想法占了五个类型。您要写下这个想法是什么，再看看每个智能体下次碰这段代码之前会读到什么。这是使用 four-loops 的[三种方式](../../../README.zh-CN.md#选择您的方式)中的第一种，只用词语：代码一行不搬，除了 `four-loops` 这个程序，什么也不需要。
 
-大约十分钟。您需要 `git` 和 [`four-loops`](../how-to/install-four-loops.md)；Java 和 Python 都用不着，今天也用不着智能体。
+大约十分钟。请备好 `git` 和 [`four-loops`](../how-to/install-four-loops.md)；Java 和 Python 都用不着，今天也用不着智能体。
 
 ```mermaid
 flowchart LR
   a["1. 一个程序：<br/>五个类型，一个想法"] --> b["2. 告诉 four-loops<br/>词语放在哪里"]
-  b --> c["3. 说出这个<br/>想法是什么"] --> d["4. 把它认作您的：<br/><b>accept</b>"]
+  b --> c["3. 说出这个<br/>想法是什么"] --> d["4. 由您认可：<br/><b>accept</b>"]
   d --> e["5. 看看智能体<br/>读到什么"] --> f["6. 找出别的名字：<br/><b>ask</b>"]
 ```
 
-凡 `$` 之后的命令，请逐条输入。输出列在命令下面，其中 `...` 代表略去的内容，或因机器而异之处。凡列出文件之处，请把全文存到它上方所写的路径。
+凡 `$` 之后的命令，请逐条输入。输出列在命令下面，其中 `...` 代表略去的内容，或因机器而异之处。凡列出文件，路径都写在它的上方，请把全文照此存好。
 
 ## 1. 认识这个程序
 
-`groceries` 替您买菜。它出自三个智能体之手，前后相隔几个星期。先建它的文件夹：
+`groceries` 替您买菜，出自三个智能体之手，前后相隔几个星期。先给它建个文件夹：
 
 ```console
 $ git init -q groceries
 $ cd groceries
 ```
 
-第一个智能体写了这些：
+第一个智能体写的是：
 
 `src/groceries/basket.py`：
 
@@ -87,19 +87,19 @@ $ git add -A
 $ git commit -q -m "Do the shopping"
 ```
 
-**思考题 1**。这里没有一处是坏的。这些类型当中，有几个回答的是*我正打算买什么*这个问题？哪天您把牛奶放进购物篮，再按下那个新按钮，您付的会是什么的钱？
+**思考题 1**。这里什么也没坏。这些类型当中，有几个回答的是*我正打算买什么*这个问题？哪天您把牛奶放进购物篮，再按下那个新按钮，付的会是哪些东西的钱？
 
 <details><summary>答案</summary>
 
-三个：`Basket`、`Cart` 和 `TrolleyV2`。`CartManager` 和 `CartItemDTO` 是跟着它们来的；同一份清单，也随之有了 `items`、`products` 和 `lines` 三个叫法。
+三个：`Basket`、`Cart` 和 `TrolleyV2`。`CartManager` 和 `CartItemDTO` 随之而来；同一份清单，也就有了 `items`、`products` 和 `lines` 三个叫法。
 
-牛奶在 `Basket` 里，上星期的鸡蛋在 `Cart` 里。两者之中，谁被人转成 `TrolleyV2`，您付的就是谁的钱；至于该是谁，没有人决定过。测试全部通过，因为每个类型所做的，都是其作者的本意。
+牛奶在 `Basket` 里，上星期的鸡蛋在 `Cart` 里。有人把哪一个转成 `TrolleyV2`，您付的就是哪一个的钱；至于该转哪一个，没有人决定过。每个类型都合乎作者的本意，所以测试全部通过。
 
 </details>
 
 ## 2. 告诉 four-loops 词语放在哪里
 
-项目的词语得有个安身之处。一行设置便指明了：
+项目的词语得有个安身之处。写一行设置，指明在哪里：
 
 `four-loops.toml`：
 
@@ -107,7 +107,7 @@ $ git commit -q -m "Do the shopping"
 concepts = "docs/words"
 ```
 
-它别的什么也没有指明，所以这个项目有了词语，至于代码该放在哪里，则没有规矩。词语总得有人负责。请在智能体会被引去读的那个文件里，写明是谁：
+此外什么也没有指明，所以项目有了词语，代码该放在哪里，却没有规矩。词语总得有人负责。智能体会循指引去读一个文件，请在那里写明是谁：
 
 `docs/words/README.md`：
 
@@ -121,7 +121,7 @@ Each folder here holds the entry of one word. Ada answers for them: ask her befo
 
 ## 3. 说出这个想法是什么
 
-four-loops 把这个想法称为**概念**<sup>[📚](../lexicon.md#概念 "concept")</sup>，把说明其含义的文件称为**词条**<sup>[📚](../lexicon.md#词条 "entry")</sup>。存下这一份时，请顺便读一遍。里面没有代码，也没有唯独程序员才能评断的东西：
+这样的想法，four-loops 称为**概念**<sup>[📚](../lexicon.md#概念 "concept")</sup>；说明其含义的文件，称为**词条**<sup>[📚](../lexicon.md#词条 "entry")</sup>。存下这一份时，请顺便读一遍。里面没有代码，每一句话，不是程序员也能评断：
 
 `docs/words/basket/CONCEPT.md`：
 
@@ -169,22 +169,22 @@ Deciding what somebody is about to pay for.
 ```
 
 - **用途**（Purpose）讲这个想法是做什么的，讲给从没见过这个程序的人听。
-- **运作原理**（Operational principle）是一个小故事，讲它如何尽其职。
-- **要避开的词**（Words to avoid），是智能体会顺手拿来用的那些。
+- **运作原理**（Operational principle）用一个小故事，讲它怎样派上用场。
+- **要避开的词**（Words to avoid），都是智能体会顺手拿来用的。
 
-**思考题 2**。这份词条里，有一句话定下了一件事，而那五个类型在哪里都没有说过。是哪一句？
+**思考题 2**。这份词条里，有一句话定下了一件事，那五个类型却只字未提。是哪一句？
 
 <details><summary>答案</summary>
 
-*When last week's shopping is bought again, its items join those that are there.*（把上星期买过的再买一遍时，其中的商品并入已在篮中的。）第二个智能体只好去猜，它的 `Cart` 从头装起。换作另一个，或许会先把您的购物篮清空。词条就是让您赶在别人猜测之前，把话说定的地方。
+*When last week's shopping is bought again, its items join those that are there.*（把上星期买过的再买一遍，其中的商品与篮中已有的合在一起。）第二个智能体只好去猜，它的 `Cart` 便从头装起。换一个来，也许会先清空您的购物篮。不等谁去猜，您先在词条里把话说定。
 
 </details>
 
-词条写好了，却还不是您的：four-loops 无从知道，写它的是您。
+词条写好了，却还不算您的：是不是您写的，four-loops 无从知道。
 
-## 4. 把它认作您的
+## 4. 由您认可
 
-`four-loops accept` 把全文给您看一遍，然后在 `>` 处等着。输入 `yes`，就是说这些句子正是您的意思。*yes* 之后的话，会一并保存：
+`four-loops accept` 先显示全文，再停在 `>` 处等您。输入 `yes`，就是说这些句子正是您的意思。*yes* 后面若还写了话，也一并保存：
 
 ```console
 $ four-loops accept
@@ -196,7 +196,7 @@ Accepted: Basket.
 ...
 ```
 
-把它存进 git，连同随之写下的东西：
+把词条和随之写下的东西，一起存进 git：
 
 ```console
 $ git add -A
@@ -209,37 +209,37 @@ passed; nothing awaits the owner
 
 要看的是最后一行。论断<sup>[📚](../lexicon.md#论断 "claim")</sup>（*claims*）和墙<sup>[📚](../lexicon.md#墙 "wall")</sup>（*walls*）属于另外两种方式，这个项目两样都没有。
 
-**思考题 3**。下个月，有个智能体把 *its items join those that are there*（其中的商品并入已在篮中的）改成 *they take the place of those that are there*（它们取代已在篮中的），提交时还写了一条清清楚楚的说明。什么会告诉您？
+**思考题 3**。下个月，有个智能体把 *its items join those that are there*（其中的商品与篮中已有的合在一起）改成 *they take the place of those that are there*（取代篮中已有的），提交时还写了一条清清楚楚的说明。您从哪里得知？
 
 <details><summary>答案</summary>
 
-`four-loops check` 会，在它下一次运行的时候。您的认可<sup>[📚](../lexicon.md#认可 "accept")</sup>里，存着您点头时那份文字的指纹<sup>[📚](../lexicon.md#指纹 "digest")</sup>；文字一有不同，就会显示 `Basket changed since`，后面跟着您认可的日期（意思是自那天起已有改动），并等候您。检查<sup>[📚](../lexicon.md#检查 "check")</sup>照样通过，因为改得对不对，只有您能说。其余的，见[为什么只有您能认可含义](../why/why-only-you-accept.md)。
+从 `four-loops check`，下次一运行便知。您的认可<sup>[📚](../lexicon.md#认可 "accept")</sup>里，存着您点头时那份文字的指纹<sup>[📚](../lexicon.md#指纹 "digest")</sup>；文字一有出入，就会显示 `Basket changed since` 和您认可的日期（意思是自那天起已有改动），并等候您。改得对不对，只有您能说，所以检查<sup>[📚](../lexicon.md#检查 "check")</sup>照样通过。其余的道理，见[为什么只有您能认可含义](../why/why-only-you-accept.md)。
 
 </details>
 
 ## 5. 看看智能体读到什么
 
-您点头的同时，`AGENTS.md` 里也写下了一行；编程智能体一启动，读的就是这个文件：
+您一点头，`AGENTS.md` 里也添了一行；编程智能体一启动，读的就是这个文件：
 
 ```console
 $ grep "Basket" AGENTS.md
 - **Basket** (`docs/words/basket/`): hold what somebody is about to buy, so that they pay for what they see and for nothing else. Avoid: cart (say basket), trolley (say basket), bag (say basket), product (say item). Done by it alone: deciding what somebody is about to pay for.
 ```
 
-这一行之上还有几条规矩，凡是只用词语的项目都一样。其中一条，或许本可拦住第二个智能体，还有第三个：
+这一行之上还有几条规矩，凡是只用词语的项目都一样。其中一条若是早有，或许就拦住了第二个智能体，还有第三个：
 
 ```console
 $ grep "Before you add" AGENTS.md
 - Before you add a type or a function, look for the one that already holds the idea, and extend it.
 ```
 
-这个词汇页<sup>[📚](../lexicon.md#词汇页 "page")</sup>不由人手编辑：它是依据词条写成的，一旦脱节，检查会说出来。
+这个词汇页<sup>[📚](../lexicon.md#词汇页 "page")</sup>不靠手工编辑：它依词条写成，一旦脱节，检查便会指出。
 
-凡项目里，或其上层某个文件夹里，有 `CLAUDE.md`、`.claude/CLAUDE.md` 或 `CLAUDE.local.md`，Claude Code 读的就是它，而不是 `AGENTS.md`，除非其中有一行写着 `@AGENTS.md`。`groceries` 自己一个也没有。
+项目里，或其上层某个文件夹里，若有 `CLAUDE.md`、`.claude/CLAUDE.md` 或 `CLAUDE.local.md`，Claude Code 便读它，不读 `AGENTS.md`，除非其中有一行写着 `@AGENTS.md`。`groceries` 自己一个也没有。
 
 ## 6. 找出别的名字
 
-词语已经对了，代码还没有。问一问，哪里还在用别的说法：
+词语已经对了，代码还没跟上。问一问，哪里还在用别的说法：
 
 ```console
 $ four-loops ask cart
@@ -254,9 +254,9 @@ names that hold it (methods and constants are not read):
 src/groceries/checkout.py:13: TrolleyV2 (class)
 ```
 
-它先给出含义，再列出代码里的每一处。智能体给东西命名之前，也可以这样问。
+先给含义，再列出代码里的每一处。智能体命名之前，也可以这样问一问。
 
-**思考题 4**。您可以在各自的文件里，把 `Cart` 和 `TrolleyV2` 都改名为 `Basket`。为什么这还不够？
+**思考题 4**。`Cart` 和 `TrolleyV2`，大可在各自的文件里都改名为 `Basket`。为什么这样还不够？
 
 <details><summary>答案</summary>
 
@@ -298,18 +298,18 @@ $ four-loops ask cart
 $ git commit -q -a -m "Buy and pay for what is in the basket"
 ```
 
-再没有哪个名字含有这个词了。如今牛奶和鸡蛋您都付了钱，两样也都在您屏幕上的购物篮里。
+再没有哪个名字含有这个词了。如今您付的是牛奶和鸡蛋的钱，屏幕上的购物篮里，也正是这两样。
 
-## 您现在会做的事
+## 学会了什么
 
-- **给任何项目写下第一个词**：一行设置，一份词条，您点一次头。
-- **读到您的智能体所读的东西**，并找出代码在哪里说的是另一套。
-- **把它全部撤走**：`four-loops.toml`、`docs/words/`、`.four-loops/`、`AGENTS.md` 里从一个标记<sup>[📚](../lexicon.md#标记 "marker")</sup>到另一个标记的词汇页，以及纪事<sup>[📚](../lexicon.md#纪事 "journal")</sup> `.git/four-loops/`。除此之外，什么也没有写过。
+- **给任何项目写下第一个词**：一行设置，一份词条，再由您点一次头。
+- **看到智能体读的是什么**，并找出代码在哪里另有一套说法。
+- **全部撤走**：`four-loops.toml`、`docs/words/`、`.four-loops/`、`AGENTS.md` 里夹在两个标记<sup>[📚](../lexicon.md#标记 "marker")</sup>之间的词汇页，以及纪事<sup>[📚](../lexicon.md#纪事 "journal")</sup> `.git/four-loops/`。除此之外，什么也没有写过。
 
-在您自己的项目里，只挑一个词，就挑智能体眼下总是弄错的那个，不要多。然后：
+在自己的项目里，请只挑一个词，就挑智能体眼下总是弄错的那个，不要多。然后：
 
-- [只用词语](../how-to/take-the-words-alone.md)讲项目也属于别人时，如何把词语留给自己，放在 git 之外。
-- [一个新的 Python 项目](a-new-project-in-python.md)接着讲第二种方式：每个想法在代码里也各有一处。
-- [它带来什么](../why/what-it-brings.md)讲这一切之中，测量过的有哪些。
+- [只用词语](../how-to/take-the-words-alone.md)讲的是，项目若还有别人的份，怎样把词语放在 git 之外，只留给自己。
+- [一个新的 Python 项目](a-new-project-in-python.md)接着讲第二种方式：每个想法在代码里也各有一处安身。
+- [它带来什么](../why/what-it-brings.md)说明这一切之中，哪些是测量过的。
 
 <!-- translates eb458161f6b8afadf462fd710cf2d5b1de2d56bd -->

@@ -1,20 +1,20 @@
 # 提出论断
 
-走完这份指南，[词条](../reference/entry.md)里的一个句子便已用 Alloy 陈述出来，有一个程序曾设法推翻它，而您也亲眼见过它推翻得了。词条<sup>[📚](../lexicon.md#词条 "entry")</sup>里若有句子可能不成立，便用得着这份指南。它写给撰写论断<sup>[📚](../lexicon.md#论断 "claim")</sup>的一方，智能体也好，您也好。您需要 [Java 和 Alloy](install-four-loops.md)。若从未读过 Alloy，请从[不要求您懂 Alloy 的那一课](../tutorials/an-existing-project-in-rust.md)开始。若已有论断被推翻，请直接看[弄清是谁错了](#弄清是谁错了)。
+照这份指南做完，[词条](../reference/entry.md)里便有一个句子用 Alloy 陈述了出来，由程序设法推翻过，您也亲眼见到它确实推翻得了。词条<sup>[📚](../lexicon.md#词条 "entry")</sup>里若有句子可能不成立，便用得着这份指南。谁写论断<sup>[📚](../lexicon.md#论断 "claim")</sup>，指南便给谁看，智能体也好，您也好。请先装好 [Java 和 Alloy](install-four-loops.md)。若从未读过 Alloy，请从[不要求懂 Alloy 的那一课](../tutorials/an-existing-project-in-rust.md)开始。若已有论断被推翻，请直接看[弄清是谁错了](#弄清是谁错了)。
 
-例子是一个不大的程序 `groceries` 的概念<sup>[📚](../lexicon.md#概念 "concept")</sup> *Basket*（购物篮）。它的词条给出三个动作：把一件商品放进购物篮，从中取出，或选作它的礼物，由店家包装。
+例子取自一个不大的程序 `groceries`，是其中的概念<sup>[📚](../lexicon.md#概念 "concept")</sup> *Basket*（购物篮）。词条列出三个动作：把一件商品放进购物篮，从篮中取出，或选作这一篮的礼物，由店家包装。
 
 ## 选一个句子
 
-找一个可能不成立的句子：它说的或是无论发生什么都始终为真的事，或是两个动作合起来的结果。用途不可能不成立，要用的词也不可能。*Basket* 的词条说：
+找一个可能不成立的句子：说的要么是无论发生什么都始终为真的事，要么是两个动作合起来的结果。用途无所谓成立不成立，要用的词也是如此。*Basket* 的词条说：
 
-> The gift in a basket is one of its own items.（购物篮里的礼物，是它自己的商品之一。）
+> The gift in a basket is one of its own items.（购物篮的礼物，就是篮中的一件商品。）
 
-每个动作之后都是如此吗？这值得一问。
+无论哪个动作之后，都还是如此吗？值得一问。
 
 ## 写下概念知道什么，每个动作做什么
 
-在词条旁边写一份 `CONCEPT.proposed.als`。先写它所说到的东西，再写在一个时刻所知道的：
+在词条旁边写一份 `CONCEPT.proposed.als`。先写其中说到的东西，再写某一时刻所知的情形：
 
 ```alloy
 -- Basket: the sentences of its entry, each stated so that it can break.
@@ -27,7 +27,7 @@ sig State { holds: Basket -> Item, gift: Basket -> lone Item }
 
 `lone` 的意思是至多一个：购物篮可以没有礼物。
 
-然后写每个动作，把它写成两个时刻之间的关系，之前的时刻是 `pre`，之后的时刻是 `post`。先说它何时可能发生，再说每个字段变成什么，保持不变的也要写。词条说了的就写，没有说的一概不写：
+然后逐个写动作，写成前后两个时刻的关系：动作之前是 `pre`，之后是 `post`。先写动作何时可能发生，再写每个字段变成什么，不变的也要写。词条说了的就写，没说的一概不写：
 
 ```alloy
 pred put[pre, post: State, i: Item, b: Basket] {
@@ -52,7 +52,7 @@ pred step[pre, post: State] {
 
 ## 陈述这个句子
 
-在紧靠 `assert` 段落上方的注释里，用双引号逐字引用这个句子。论断说的是：句子若在一个时刻为真，便没有哪个动作会使它在下一个时刻不成立：
+把这个句子一字不改，加上双引号，写进紧靠 `assert` 段落上方的注释里。论断说的是：句子若在某一时刻为真，无论发生哪个动作，下一时刻都依然成立：
 
 ```alloy
 -- What is true at every moment.
@@ -65,7 +65,7 @@ assert GiftIsItsOwn {
 check GiftIsItsOwn for 3
 ```
 
-别忘了最后一行。真正发问的是它，在这里，问遍了至多有三件商品、三个购物篮和三个时刻的所有世界。
+别忘了最后一行：真正发问的是它。这里问遍了所有的世界，其中商品、购物篮和时刻各不超过三个。
 
 ## 让 Alloy 设法推翻它
 
@@ -82,25 +82,25 @@ error: claim: src/groceries/basket/CONCEPT.proposed.als:31: GiftIsItsOwn breaks:
   four-loops question ask <id> --claim basket.GiftIsItsOwn
 ```
 
-比较这两个时刻，略去没有变的。在第一个时刻，`Basket$2` 里有三件商品，`Item$2` 是它的礼物。在第二个时刻，`Item$2` 已不在其中，却还是礼物。有人把礼物取出了购物篮，仍要付钱请店家包装它。
+比较这两个时刻，没有变的略去不看。前一个时刻，`Basket$2` 里有三件商品，`Item$2` 是礼物；后一个时刻，`Item$2` 已不在篮中，却还是礼物。有人把礼物取出了购物篮，仍要付钱请店家包装。
 
 您的论断若一次就成立，请直接看[试一试成立的论断](#试一试成立的论断)。
 
 ## 弄清是谁错了
 
-用词条里的词，把这个案例讲成一个故事，再来评判这个故事：
+用词条里的词，把这个案例讲成故事，再对故事作出评判：
 
 ```mermaid
 flowchart TD
-  B["论断被推翻：把它的案例讲成故事"] --> Q{"词条对这个故事怎么说？"}
-  Q -->|"它禁止"| M["您的论断错了：改正论断"]
-  Q -->|"它允许，或没有说，或自相矛盾"| A["询问负责人"]
+  B["论断被推翻：把案例讲成故事"] --> Q{"词条对这个故事怎么说？"}
+  Q -->|"禁止"| M["您的论断错了：改正论断"]
+  Q -->|"允许，或没有说，或自相矛盾"| A["询问负责人"]
   A -->|"负责人回答"| W["把负责人的句子写进提议，并改正动作"]
   M --> C["再检查一次"]
   W --> C
 ```
 
-在这里，词条说商品可以取出，对礼物却只字未提。不要给 `take_out` 再添一个条件，好让错误消失：那是替负责人<sup>[📚](../lexicon.md#负责人 "owner")</sup>作决定。请用错误末尾给出的那条命令去问负责人：
+这里，词条说商品可以取出，对礼物却只字未提。不要为了让错误消失，便给 `take_out` 再添一个条件：那是替负责人<sup>[📚](../lexicon.md#负责人 "owner")</sup>作决定。请用错误末尾的那条命令去问负责人：
 
 ```sh
 four-loops question ask gift-taken-out --claim basket.GiftIsItsOwn <<'EOF'
@@ -122,7 +122,7 @@ because = "Somebody who takes an item out of the basket expects not to pay for i
 EOF
 ```
 
-负责人回答之后，才会看到推荐，尽管提问的文件（在 `.four-loops/questions/` 里）以明文写着它。提问待答期间，论断随之等候，不再使检查失败：
+推荐虽以明文写在提问的文件里（位于 `.four-loops/questions/`），却要等负责人回答之后才会显示。提问待答期间，论断随之等候，检查不再因此失败：
 
 ```console
 $ four-loops check
@@ -135,7 +135,7 @@ passed; 2 await the owner: `cd '/home/me/groceries' && four-loops question answe
 
 ## 写下回答
 
-负责人[回答](answer-a-question.md)之后，请把其句子写进 `CONCEPT.proposed.md`：从这时起，论断又成为错误，直到您照着回答去做。在这里，负责人说，购物篮便没有礼物了。所以要改正这个句子所说到的动作，让它现在把礼物也一并去掉：
+负责人[回答](answer-a-question.md)之后，请把负责人的句子写进 `CONCEPT.proposed.md`：从这时起，论断又成为错误，直到您照着回答改好为止。这里，负责人说，购物篮便没有礼物了。所以要改正句子说到的那个动作，让它把礼物也一并去掉：
 
 ```alloy
 pred take_out[pre, post: State, i: Item, b: Basket] {
@@ -156,7 +156,7 @@ assert NoGiftLeft {
 check NoGiftLeft for 3
 ```
 
-现在两个都成立，剩下的，便是等候负责人点头：
+现在两个论断都成立，只等负责人点头：
 
 ```console
 $ four-loops check
@@ -166,11 +166,11 @@ claims: 29 of 29 checks passed in ...
 passed; 1 awaits the owner: `cd '/home/me/groceries' && four-loops accept`
 ```
 
-总数不止两个，因为其中还有其他概念的论断，以及 [four-loops 自行推导的检验](../reference/claims.md#各项检验)。
+总数不止两个：其他概念的论断，以及 [four-loops 自行推导的检验](../reference/claims.md#各项检验)，也都算在内。
 
 ## 试一试成立的论断
 
-故意改坏一个动作，看论断被推翻：成立的论断，只有推翻得了，才算说了些什么。请在 git 之外的副本里做，副本需要设置和概念的文件夹。项目的[纪事](find-out-whether-it-helps.md)会把每个被推翻的论断记作它的一个发现，您这一试，也会算作一个：
+故意改坏一个动作，看论断如何被推翻：论断成立，还要推翻得了，才算言之有物。请在 git 之外的副本里试，副本里要有设置和概念的文件夹。若在项目里试，[纪事](find-out-whether-it-helps.md)会把每个被推翻的论断都记作一次发现，您这一试也算在内：
 
 ```console
 $ copy="$(mktemp -d)"
@@ -178,7 +178,7 @@ $ tar -cf - four-loops.toml src/groceries/basket | tar -xf - -C "$copy"
 $ cd "$copy"
 ```
 
-在副本里，从 `choose` 中去掉 `b -> i in pre.holds`，使任何商品都可以选作礼物，然后运行检查。副本里没有词汇页<sup>[📚](../lexicon.md#词汇页 "page")</sup>，所以只读关于论断的内容：
+在副本里，从 `choose` 中去掉 `b -> i in pre.holds`，这样任何商品都可以选作礼物，然后运行检查。副本里没有词汇页<sup>[📚](../lexicon.md#词汇页 "page")</sup>，所以只看说到论断的那几行：
 
 ```console
 $ four-loops check
@@ -190,22 +190,22 @@ error: claim: src/groceries/basket/CONCEPT.proposed.als:30: GiftIsItsOwn breaks:
 ...
 ```
 
-它被推翻了，本该如此：论断守着那个条件。请回到项目，那里什么也没有改变。
+论断被推翻了，本该如此：它守着的正是那个条件。请回到项目，那里什么也没有变。
 
-- **假如论断依然成立**，它便没有告诉您关于 `choose` 的任何事，您就该去找需要这个条件的句子，或者舍弃这个条件。
-- **请选能使句子本身不成立的错误**。论断因一个错误而被推翻，并不表明换一个错误也会如此：[论断的价值](../why/what-a-claim-is-worth.md)说明还有什么看不见。
+- **假如论断依然成立**，关于 `choose`，它便什么也没有说明；您就该去找需要这个条件的句子，或者舍弃这个条件。
+- **请选能使句子本身不成立的错误**。论断因这个错误而被推翻，换一个错误却未必：还有什么看不见，见[论断的价值](../why/what-a-claim-is-worth.md)。
 
-## 为几个概念共同守住的句子提出论断
+## 几个概念共守的句子
 
-`groceries` 还有一个概念 *Later*（稍后再买），收的是有人搁在一边、改天再买的商品。它的词条说：
+`groceries` 还有一个概念 *Later*（稍后再买），收的是有人搁在一边、改天再买的商品。词条说：
 
 > What is brought back is as it was.（取回来的，与当初一样。）
 
-对原本在购物篮里的商品，也是如此吗？*Later* 说不上来。它知道有哪些商品在它那里等候，对购物篮却一无所知。*Basket* 也说不上来，它对搁在一边的东西一无所知。答案在连接二者的代码里，即 `src/groceries/syncs/`，句子也就在那里写成论断，文件名为 `TIES.als`。它由智能体来写，如同写测试一样：它不是提议<sup>[📚](../lexicon.md#提议 "proposal")</sup>，不等候任何人点头。
+商品原本若在购物篮里，也是如此吗？*Later* 说不上来：哪些商品在它那里等候，它知道；购物篮的事，它一无所知。*Basket* 也说不上来：搁在一边的东西，它一无所知。答案在连接二者的代码里，即 `src/groceries/syncs/`；句子也就在那里写成论断，文件名为 `TIES.als`。这个文件由智能体来写，如同写测试：它不是提议<sup>[📚](../lexicon.md#提议 "proposal")</sup>，不必等谁点头。
 
-*Later* 有自己的论断，其中的 `State` 记着什么在 `waiting`（等候），还有动作 `set_aside`（搁在一边）和 `bring_back`（取回）。新文件[打开它们](../reference/claims.md#跨概念的论断)，也打开 *Basket* 的论断，各用其文件夹的名字，首字母大写。
+*Later* 有自己的论断：`State` 记着哪些在 `waiting`（等候），动作有 `set_aside`（搁在一边）和 `bring_back`（取回）。新文件[打开这些论断](../reference/claims.md#跨概念的论断)，也打开 *Basket* 的，各用所在文件夹的名字，首字母大写。
 
-请从代码开始，而不是从词条开始。凡是把东西从一个概念传给另一个概念的函数，都读一遍，各写一个谓词，说明它做什么，并在上方写出它的名字。它不去碰的，也要写明：
+请从代码入手，不要从词条入手。凡是把东西从一个概念传给另一个概念的函数，都读一遍，各写一个谓词，说明函数做什么，并在上方写出函数名。函数不去碰的，也要写明：
 
 ```alloy
 -- What Basket and Later keep together, through the code of this folder.
@@ -236,7 +236,7 @@ assert AsItWas {
 check AsItWas for 3
 ```
 
-`Same` 说的是，*Basket* 的商品和 *Later* 的商品是同一样东西。`B/sound[a]` 从 *Basket* 所允许的一个时刻开始：它就是前面那些论断里的谓词。让 Alloy 来试：
+`Same` 的意思是，*Basket* 的商品和 *Later* 的商品是同一样东西。`B/sound[a]` 从 *Basket* 所允许的某一时刻开始：它就是前面那些论断里的谓词。让 Alloy 来试：
 
 ```console
 $ four-loops check
@@ -252,15 +252,15 @@ error: claim: src/groceries/syncs/TIES.als:21: AsItWas breaks: "What is brought 
 ...
 ```
 
-讲成故事：Ada 误把巧克力搁在一边，一分钟后又取了回来。巧克力不再等候，她的购物篮里却也没有了。
+讲成故事：Ada 误把巧克力搁在一边，一分钟后又取了回来。巧克力不再等候，购物篮里却也没有了。
 
-可能出错的有三样，在这里，查看的次序与前面不同：
+可能出错的有三处，这里查看的次序与前面不同：
 
-1. **文件**。`when_set_aside` 做的，是 `leaves` 所说的吗？在这里失手，最为可能，改起来也最省事。
-2. **代码**。在这里，`when_set_aside` 确实把商品取了出来，而 `when_brought_back` 哪里也没有放回。两个概念各守其言，程序却没有。请写一个测试来显示它，再改正代码。
-3. **句子**。词条本该少许诺一些吗？这要由负责人来说，写成一个关于 *Later* 的提问。
+1. **文件**。`when_set_aside` 所做的，果真如 `leaves` 所说吗？这里最容易失手，改起来也最省事。
+2. **代码**。这里，`when_set_aside` 确实把商品取了出来，`when_brought_back` 却没有放回任何地方。两个概念各守其言，程序却没有。请写一个测试，把错处显出来，再改正代码。
+3. **句子**。词条是否许诺得太多？这要由负责人来说，请就 *Later* 写一个提问。
 
-假定代码已经改正，搁在一边的商品仍留在购物篮里，只是在它等候期间，购物篮略过它。这时，谓词要说的便是代码现在所做的：
+假定代码已经改正：商品搁在一边，仍留在购物篮里，只是等候期间，购物篮把它略过。谓词便照代码现在所做的来写：
 
 ```alloy
 -- `when_set_aside`, in item_set_aside.py, leaves the baskets as they are: they pass over what waits.
@@ -270,7 +270,7 @@ pred leaves[pre, post: B/State, i: L/Item] {
 }
 ```
 
-论断成立了。和前面一样，只有推翻得了它，这才说明了些什么；而在这里，直接在文件里就很容易问：把同一个故事去掉 `leaves` 再讲一遍，让 Alloy 去发现诺言落空。
+论断成立了。和前面一样，还要推翻得了，才算言之有物；这一回，在文件里问便很容易：去掉 `leaves`，把同一个故事再讲一遍，让 Alloy 去发现诺言落空。
 
 ```alloy
 -- Without `leaves`, it breaks.
@@ -280,13 +280,13 @@ run WithoutLeaves {
 } for 3
 ```
 
-`WithoutLeaves` 不限定购物篮从 `a` 到 `b` 会变成什么样，而它果然发现诺言落空：论断确实看着 `when_set_aside` 所做的事。请为 `returns` 也写一个。假如它一无所获，检查便会失败，并告诉您没有哪个诺言需要这个谓词。至于论断是否会察觉 `when_set_aside` 的某一个错误，问法[如前](#试一试成立的论断)：在副本里改坏 `leaves`，这里的副本还要有 `src/groceries/later` 和 `src/groceries/syncs`。
+从 `a` 到 `b`，购物篮会变成什么样，`WithoutLeaves` 不作限定，结果发现诺言落空：论断确实顾及了 `when_set_aside` 所做的事。请为 `returns` 也写一个。假如它一无所获，检查便会失败，并告诉您没有哪个诺言需要这个谓词。至于 `when_set_aside` 若有某个特定的错误，论断会不会察觉，问法[如前](#试一试成立的论断)：在副本里改坏 `leaves`，这回副本里还要有 `src/groceries/later` 和 `src/groceries/syncs`。
 
-没有什么会拿这个文件与代码相比。谁改动 `when_set_aside`，谁就在同一次提交里改动 `leaves`，Alloy 便会再试一次这个论断。一个概念独自守住的句子，不要为它写这样的文件。也不要对运行它抱最大的指望：它能发现的，大半在您为了写下代码所做的事而读代码时，就已经发现了。
+没有哪个工具会拿这个文件与代码比对。谁改动 `when_set_aside`，谁就在同一次提交里改动 `leaves`，Alloy 便会把论断再试一次。句子若由一个概念独自守住，不要写这样的文件。也不要对运行寄望太高：它能发现的毛病，大半在您为写这个文件而读代码时，就已经发现了。
 
 ## 另见
 
-- [论断](../reference/claims.md)：每一种写法，以及每种错误说的是什么。
-- [论断的价值](../why/what-a-claim-is-worth.md)：它不能证明什么。
+- [论断](../reference/claims.md)：各种写法，以及各种错误的意思。
+- [论断的价值](../why/what-a-claim-is-worth.md)：论断不能证明什么。
 
 <!-- translates d8aee8d0b595c780dc7a6f5d11a9b1e3142420ce -->

@@ -1,152 +1,152 @@
 # 掛鉤
 
-掛鉤<sup>[📚](../lexicon.md#掛鉤 "hook")</sup>是命令 `four-loops hook claude`，four-loops 借它在代理人工作時回答 Claude Code。對每個事件，它從標準輸入讀取一個 JSON 物件，並[在標準輸出上給出一個](#回答)，或什麼也不給。
+掛鉤<sup>[📚](../lexicon.md#掛鉤 "hook")</sup>即命令 `four-loops hook claude`：代理人工作時，four-loops 便由它回答 Claude Code。每來一個事件，它從標準輸入讀取一個 JSON 物件，再[向標準輸出寫一個](#回答)，或什麼也不寫。
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../diagrams/the-hook-dark.svg">
-  <img alt="Claude Code 把這些事告知掛鉤：一次編輯或一道 shell 命令，若只歸負責人來做，則拒絕；編輯已完成，掛鉤便說明新名字裡的詞在此處的含義；關於一個提問的對話方塊，掛鉤在其中向負責人展示案例及其兩種結局；負責人所選，回答便儲存下來；子代理人 Explore 與 Plan 啟動，得到概念的詞彙頁；一輪結束，就每個仍在的名字詢問代理人一次。" src="../diagrams/the-hook-light.svg">
+  <img alt="Claude Code 把這些事告知掛鉤：編輯或 shell 命令，若只歸負責人來做，便拒絕；編輯已完成，隨即說明新名字裡的詞在此處的含義；就某個提問打開對話方塊，掛鉤在其中給負責人看案例和兩種結局；負責人選定，回答便保存下來；子代理人 Explore 和 Plan 啟動，各得一份概念的詞彙頁；一輪結束，每個仍在的名字，各問代理人一次。" src="../diagrams/the-hook-light.svg">
 </picture>
 
 ## 事件
 
 | `hook_event_name` | 讀取的欄位 | 回答 |
 |---|---|---|
-| `PreToolUse` | `tool_name`、`tool_input`、`cwd` | 拒絕，所拒的是[一次編輯](#編輯工具遭到的拒絕)、[一條 shell 命令](#shell-命令遭到的拒絕)或[代理人藉以作答的呼叫](#一輪的結束)；[一個提問](#代理人提出的提問)；或靜默 |
-| `PostToolUse` | `tool_name`、`tool_input.file_path`、`tool_response.originalFile`、`cwd` | 上下文（[見下文](#編輯工具得知的內容)），或靜默 |
-| `AskUserQuestion` 的 `PostToolUse` | `tool_input.questions`、`tool_response.answers`、`session_id`、`cwd` | 通知或上下文（[見下文](#代理人提出的提問)），或靜默 |
-| `SubagentStart` | `agent_type`、`cwd` | 詞彙頁，給 `Explore` 和 `Plan`（[見下文](#給予子代理人的詞彙頁)） |
-| `Stop` | `session_id`、`cwd` | 請求，它讓代理人繼續工作（[見下文](#一輪的結束)），或靜默 |
+| `PreToolUse` | `tool_name`、`tool_input`、`cwd` | 拒絕[編輯](#拒絕哪些編輯)、[shell 命令](#拒絕哪些-shell-命令)或[代理人藉以作答的呼叫](#一輪的結束)；[提問](#代理人發起的提問)；或靜默 |
+| `PostToolUse` | `tool_name`、`tool_input.file_path`、`tool_response.originalFile`、`cwd` | 上下文（[見下文](#編輯之後告知什麼)），或靜默 |
+| `AskUserQuestion` 的 `PostToolUse` | `tool_input.questions`、`tool_response.answers`、`session_id`、`cwd` | 通知或上下文（[見下文](#代理人發起的提問)），或靜默 |
+| `SubagentStart` | `agent_type`、`cwd` | 詞彙頁，給 `Explore` 和 `Plan`（[見下文](#交給子代理人的詞彙頁)） |
+| `Stop` | `session_id`、`cwd` | 請求，讓代理人繼續工作（[見下文](#一輪的結束)），或靜默 |
 | `SubagentStop` | `session_id`、`agent_id`、`cwd` | 同上，給子代理人 |
 | 其他任何事件，`SessionStart` 在內 | 無 | 靜默 |
 
-專案，是所編輯的檔案所屬的專案；若是 shell 命令、對話方塊或子代理人，則為 `cwd` 所屬的專案，未給出時取行程自己的資料夾（[專案在哪裡](settings.md#專案在哪裡)）。`PostToolUse` 還讀取 `session_id` 和 `agent_id`，供[紀事](journal.md)之用：紀事<sup>[📚](../lexicon.md#紀事 "journal")</sup>儲存所告知的每則提醒<sup>[📚](../lexicon.md#提醒 "remark")</sup>。在不屬於任何 four-loops 專案的資料夾裡，一切回答都是靜默。
+所謂專案，編輯時指檔案所屬的專案；遇到 shell 命令、對話方塊或子代理人，則指 `cwd` 所屬的專案，未給出 `cwd` 時，以行程自己的資料夾為準（[專案在哪裡](settings.md#專案在哪裡)）。`PostToolUse` 還讀取 `session_id` 和 `agent_id`，供[紀事](journal.md)之用：凡告知過的提醒<sup>[📚](../lexicon.md#提醒 "remark")</sup>，紀事<sup>[📚](../lexicon.md#紀事 "journal")</sup>逐則保存。資料夾若不屬於任何 four-loops 專案，回答一律是靜默。
 
-| 為了 | 除事件之外，掛鉤還讀取 |
+| 所做的事 | 事件之外，掛鉤還讀取 |
 |---|---|
-| 拒絕一次編輯或一條 shell 命令 | 只有 `four-loops.toml` |
-| 告知一個名字的含義 | 除此之外，還有所編輯的檔案，以及詞條，後者僅在編輯新增了名字時讀取 |
-| 把一個提問放進對話方塊，並儲存其回答 | 設定、詞條和提問 |
-| 把詞彙頁給予子代理人 | 設定，以及含有詞彙頁的檔案 |
-| 在一輪結束時詢問 | [紀事](journal.md)，以及紀事所指名的檔案 |
+| 拒絕編輯或 shell 命令 | 只有 `four-loops.toml` |
+| 告知名字的含義 | 同上，另加所編輯的檔案；僅當編輯新增了名字時，再加詞條 |
+| 把提問放進對話方塊，並保存回答 | 設定、詞條和提問 |
+| 把詞彙頁交給子代理人 | 設定，以及載有詞彙頁的檔案 |
+| 一輪結束時詢問 | [紀事](journal.md)，以及其中提到的檔案 |
 
-它從不啟動 Java 或 git。
+掛鉤從不啟動 Java，也從不啟動 git。
 
-## 編輯工具遭到的拒絕
+## 拒絕哪些編輯
 
-所論的檔案，是 `Edit` 或 `Write` 的 `tool_input.file_path`。`NotebookEdit` 只接受 notebook，而 notebook 絕不會是下列檔案之一，掛鉤對它不置一詞。
+此處的檔案，指 `Edit` 或 `Write` 的 `tool_input.file_path`。`NotebookEdit` 只接受 notebook，下列檔案則沒有一個是 notebook，掛鉤因此對它不置一詞。
 
 | 檔案 | 決定 |
 |---|---|
-| `CONCEPT.md` 或 `CONCEPT.als`，位於[設定](settings.md#哪些資料夾是概念的)的資料夾 `concepts` 之下的任何資料夾裡，但不包括直接位於該資料夾裡的 | 拒絕：原因指名應當代之而寫的提議，例如 `src/order/CONCEPT.proposed.md`，以及負責人用來認可它的命令 |
-| 資料夾 `.four-loops/` 裡的任何東西 | 拒絕：只有 four-loops 在那裡寫入；原因指名 `four-loops question`，它提出提問，也撤回提問以便重新提出 |
-| 其他任何東西：提議、別處的 `CONCEPT.md`、程式碼 | 不拒絕 |
+| [設定](settings.md#哪些資料夾是概念的)中的資料夾 `concepts` 之下，任何一層子資料夾裡的 `CONCEPT.md` 或 `CONCEPT.als`；直接放在 `concepts` 裡的不算 | 拒絕：原因寫明應當另寫哪份提議，例如 `src/order/CONCEPT.proposed.md`，以及負責人用什麼命令認可它 |
+| 資料夾 `.four-loops/` 裡的一切 | 拒絕：那裡只由 four-loops 寫入；原因會提到 `four-loops question`，提問由它提出，也由它撤回，以便重新提出 |
+| 其餘一切：提議、別處的 `CONCEPT.md`、程式碼 | 不拒絕 |
 
-起決定作用的是檔案的名字和位置，不論檔案是否存在。連結不予追蹤；但連結若以這兩個名字之一直接位於資料夾 `concepts` 裡，則拒絕，因為它可能通向某份詞條<sup>[📚](../lexicon.md#詞條 "entry")</sup>。
+拒絕與否，只看檔案的名字和位置，不問檔案是否存在。連結不予追蹤；但直接放在資料夾 `concepts` 裡、又用了這兩個名字之一的連結，可能通向某份詞條<sup>[📚](../lexicon.md#詞條 "entry")</sup>，故予拒絕。
 
 ### 與拒絕規則並行
 
-[`four-loops init`](template.md#claudesettingsjson) 所寫的設定，在 Claude Code 自己的拒絕規則裡指名了同樣的檔案：
+[`four-loops init`](template.md#claudesettingsjson) 寫下的設定，把同樣的檔案也列進了 Claude Code 自己的拒絕規則：
 
 | | 拒絕規則 | 掛鉤 |
 |---|---|---|
-| 未安裝 `four-loops` 之處 | 有效 | 不執行 |
-| 詞條或論斷，位於 `concepts` 的直接下一層資料夾裡，如 `src/basket/CONCEPT.md` | 守護 | 守護 |
-| 位置更深的，如 `src/groceries/basket/CONCEPT.md` | 不守護 | 守護 |
-| shell 命令 | Claude Code 看得出其中寫入了檔案的：重新導向、`tee`、`rm`、`mv`、`cp`、`touch` 和 `sed` | [下文所列的](#shell-命令遭到的拒絕) |
+| 沒有安裝 `four-loops` 時 | 有效 | 不執行 |
+| 放在 `concepts` 直接下一層資料夾裡的詞條或論斷，如 `src/basket/CONCEPT.md` | 守護 | 守護 |
+| 放得更深的，如 `src/groceries/basket/CONCEPT.md` | 不守護 | 守護 |
+| shell 命令 | Claude Code 看得出寫了檔案的那些：重新導向、`tee`、`rm`、`mv`、`cp`、`touch` 和 `sed` | [下文所列的](#拒絕哪些-shell-命令) |
 
-對 `Edit` 和 `Write`，Claude Code 在詢問任何掛鉤之前，便先套用這樣的規則。因此在這樣的專案裡，代理人看到的是 Claude Code 自己的話，而不是上述的原因：
+遇到 `Edit` 和 `Write`，Claude Code 先照這些規則辦，然後才詢問掛鉤。所以在這樣的專案裡，代理人看到的不是上述原因，而是 Claude Code 自己的話：
 
 ```text
 File is in a directory that is denied by your permission settings.
 ```
 
-[詞彙頁](page.md)告訴它這時該怎麼做：把完整的新文字寫入同一資料夾裡的 `CONCEPT.proposed.md` 或 `CONCEPT.proposed.als`，並請負責人<sup>[📚](../lexicon.md#負責人 "owner")</sup>執行 `four-loops accept <concept>`。掛鉤自己的原因，在 shell 命令中，以及在設定缺少這些規則的專案裡，才會到達代理人。
+這時該怎麼辦，[詞彙頁](page.md)會告訴它：把整篇新文字寫進同一資料夾裡的 `CONCEPT.proposed.md` 或 `CONCEPT.proposed.als`，再請負責人<sup>[📚](../lexicon.md#負責人 "owner")</sup>執行 `four-loops accept <concept>`。掛鉤自己的原因，代理人只在兩種情形下看得到：拒絕的是 shell 命令，或專案的設定缺少這些規則。
 
-專案的 `.claude/settings.json`，Claude Code 只在從含有它的那個資料夾啟動的工作階段裡讀取。工作階段若從該資料夾之上或之下啟動，規則和掛鉤都不拒絕任何東西，這次編輯要由 `four-loops check` 來發現。
+專案的 `.claude/settings.json`，只有工作階段從它所在的那個資料夾啟動時，Claude Code 才會讀取。工作階段若從上層或下層資料夾啟動，規則和掛鉤便什麼也不拒絕，這樣的編輯要靠 `four-loops check` 發現。
 
-## 編輯工具得知的內容
+## 編輯之後告知什麼
 
-`Edit` 或 `Write` 可能給原始檔新增一個名字。編輯完成後，回答便是[關於該名字的建議](advice.md#關於名字的提醒)：最多三則提醒，針對概念<sup>[📚](../lexicon.md#概念 "concept")</sup>所擁有或避開的詞，以及與新型別最相近的詞條。它是一段上下文，不決定任何事，代理人在編輯的結果旁邊讀到它。編輯若遭到拒絕，不論拒絕的是掛鉤、Claude Code 還是負責人，便什麼也不告知：這時 Claude Code 不傳送 `PostToolUse`。
+`Edit` 或 `Write` 可能給原始檔添上新名字。編輯一完成，回答便是[關於該名字的建議](advice.md#關於名字的提醒)：至多三則提醒，針對概念<sup>[📚](../lexicon.md#概念 "concept")</sup>所擁有或避開的詞；以及與新型別最相近的詞條。這是一段上下文，不決定任何事，代理人讀編輯結果時一併讀到。編輯若遭拒絕，不論拒絕的是掛鉤、Claude Code 還是負責人，Claude Code 都不傳送 `PostToolUse`，掛鉤也就什麼都不告知。
 
-所新增的名字，是檔案如今含有、此前不含有的名字。此前的文字是 `tool_response.originalFile`。它若為 `null` 或為空，便是檔案此前空無一物，檔案自身的名字也算新增。對於超過約 10 MB 的檔案，Claude Code 也給出 `null`，於是其中的名字全都算作新增。
+檔案裡如今有、此前沒有的名字，便算新增的。此前的文字，就是 `tool_response.originalFile`；它若是 `null` 或為空，即檔案此前空無一物，檔案自身的名字也算新增。檔案超過約 10 MB，Claude Code 給出的也是 `null`，其中的名字便全算新增。
 
-下列情形，回答為靜默：沒有 `tool_response.originalFile`；檔案[不是專案的原始檔](advice.md#讀取哪些名字)；檔案是測試；檔案無法讀取；以及沒有什麼可說。
+遇下列情形，回答為靜默：沒有 `tool_response.originalFile`；檔案[不是專案的原始檔](advice.md#讀取哪些名字)；檔案是測試；檔案無法讀取；無話可說。
 
-## shell 命令遭到的拒絕
+## 拒絕哪些 shell 命令
 
-掛鉤把工具 `Bash` 的 `command` 讀作一條條簡單命令，以 `&&`、`||`、`;`、`|`、`&`、圓括號和換行分隔。單引號、雙引號和反斜線都依其作用處理；註解和 heredoc 的主體略去。命令若寫入負責人的某個檔案，便拒絕：
+工具 `Bash` 的 `command`，掛鉤以 `&&`、`||`、`;`、`|`、`&`、圓括號和換行為界，拆成一道道簡單命令來讀。單引號、雙引號和反斜線都依其作用處理；註解和 heredoc 的內文略去。命令若要寫負責人的檔案，便予拒絕：
 
-| 命令 | 負責人的某個檔案若是下列之物，則拒絕 |
+| 命令 | 以下若是負責人的檔案，則拒絕 |
 |---|---|
-| 任何命令，帶 `>`、`>>`、<code>>&#124;</code>、`&>`、`&>>` 或 `>&` | 重新導向所寫入的 |
-| `tee`、`rm`、`mv`、`touch`、`truncate` | 某個參數 |
+| 任何命令，帶 `>`、`>>`、<code>>&#124;</code>、`&>`、`&>>` 或 `>&` | 重新導向所寫的檔案 |
+| `tee`、`rm`、`mv`、`touch`、`truncate` | 任一參數 |
 | `cp`、`install`、`ln` | 最後一個不是選項的參數 |
-| `mv`、`cp`、`install`、`ln`，帶 `-t` 或 `--target-directory` | 某個參數，只看其最後一段 |
-| `sed` 和 `perl`，帶 `-i` 或 `--in-place` | 某個參數 |
-| `git checkout`、`git restore`、`git mv`、`git rm` | 某個參數，或 `-C` 或 `--work-tree` 所指名的資料夾；但不帶 `--worktree` 的 `git restore --staged` 除外，它讓檔案保持原樣 |
+| `mv`、`cp`、`install`、`ln`，帶 `-t` 或 `--target-directory` | 任一參數，只看最後一段 |
+| `sed` 和 `perl`，帶 `-i` 或 `--in-place` | 任一參數 |
+| `git checkout`、`git restore`、`git mv`、`git rm` | 任一參數，或 `-C`、`--work-tree` 所指的資料夾；`git restore --staged` 若不帶 `--worktree`，並不改動檔案，故除外 |
 
-哪些詞指名了負責人的檔案：
+怎樣的詞，指的是負責人的檔案：
 
-- **完整的路徑，即從 `/` 起的**，與[所編輯的檔案](#編輯工具遭到的拒絕)一樣，以它在自己專案中的位置而論，除非它含有 `*` `?` `[` `{` `$` 之一，這些由 shell 替換。直接位於資料夾 `concepts` 裡的 `CONCEPT.md` 或 `CONCEPT.als` 也是如此，這樣的檔案只有編輯工具可以寫：從那裡，`mv` 會把它帶進某個概念的資料夾。
-- **其他任何詞**，所指名的檔案從哪個資料夾算起，掛鉤並不知道，如 `cd src/order && echo x > CONCEPT.md`。因此其位置不計：只要它的最後一段是 `CONCEPT.md` 或 `CONCEPT.als`，或它的某一段是 `.four-loops`，它便是負責人的檔案。
+- **完整的路徑，即以 `/` 開頭的**，同[所編輯的檔案](#拒絕哪些編輯)一樣，依它在自己專案裡的位置判斷；路徑中若有 `*` `?` `[` `{` `$` 之一，則不照此判斷，因為這些要由 shell 替換。直接放在資料夾 `concepts` 裡的 `CONCEPT.md` 或 `CONCEPT.als` 也算，只有編輯工具可以寫：一道 `mv`，就能把它從那裡帶進某個概念的資料夾。
+- **其餘的詞**，該從哪個資料夾算起，掛鉤並不知道，如 `cd src/order && echo x > CONCEPT.md`。所以不問位置：最後一段是 `CONCEPT.md` 或 `CONCEPT.als`，或者其中某一段是 `.four-loops`，便是負責人的檔案。
 
-原因會說明應當改做什麼。對於詞條或其論斷<sup>[📚](../lexicon.md#論斷 "claim")</sup>，它指名應寫在旁邊的提議<sup>[📚](../lexicon.md#提議 "proposal")</sup>，以及由負責人執行的 `four-loops accept`。對於 `.four-loops/` 裡的東西，它如上文那樣指名 `four-loops question`，並說明如何取得專案的一份副本，以便在其中嘗試：先提交，再 `git clone`，它會帶來 git 所儲存的該資料夾的全部內容。
+原因會說明應當改做什麼。若是詞條或其論斷<sup>[📚](../lexicon.md#論斷 "claim")</sup>，便寫明該在旁邊另寫的提議<sup>[📚](../lexicon.md#提議 "proposal")</sup>，以及由負責人執行的 `four-loops accept`。若是 `.four-loops/` 裡的東西，便如上文所說，提到 `four-loops question`，並說明怎樣取得專案的副本來做嘗試：先提交，再 `git clone`，該資料夾中由 git 保存的一切，都會一併帶來。
 
-`four-loops accept`、`four-loops decline` 和 `four-loops journal mark` 也遭到拒絕：它們只歸負責人。凡是只作讀取的命令，回答都是靜默。
+`four-loops accept`、`four-loops decline` 和 `four-loops journal mark` 也遭拒絕：這些只歸負責人。只讀不寫的命令，回答一律是靜默。
 
-一道命令裡的詞是證據，不是防線。掛鉤看不到：
+命令裡的詞只是證據，不是防線。下列各項，掛鉤看不到：
 
-- 命令之中的另一道命令，例如 `bash -c` 的參數，或反引號之間的內容；
+- 套在命令裡的命令，例如 `bash -c` 的參數，或反引號之間的內容；
 - 含有詞條的資料夾，如 `rm -r src/order`；
-- 複製到這種資料夾裡的檔案，如 `cp draft/CONCEPT.md src/order`，或以完整的路徑移到那裡的檔案，如 `mv /tmp/CONCEPT.md src/order`；
+- 複製進這種資料夾的檔案，如 `cp draft/CONCEPT.md src/order`，或以完整路徑移進去的檔案，如 `mv /tmp/CONCEPT.md src/order`；
 - 腳本。
 
-它所漏掉的，`four-loops check` 會發現：詞條不論以什麼方式改動，都等候負責人。
+掛鉤漏掉的，`four-loops check` 會發現：詞條不論怎樣改動，都要等候負責人。
 
-## 代理人提出的提問
+## 代理人發起的提問
 
-`AskUserQuestion` 是 Claude 的選擇對話方塊。在對它的一次呼叫裡，某一問的文字若可能是[提問的 id](questions.md#提問的內容)，例如 `order-paid-once`，便是指名 four-loops 的一個提問<sup>[📚](../lexicon.md#提問 "question")</sup>。對話方塊開啟之前（`PreToolUse`），該呼叫變為只含那一個提問，[用其檔案裡的話](questions.md#在-claude-的對話方塊裡)：代理人所傳送的其他內容一概不留。或者拒絕該呼叫，原因會說明是下列哪一種：
+`AskUserQuestion` 是 Claude 的選擇對話方塊。呼叫它時，某一問的文字若可能是[提問的 id](questions.md#提問的內容)，例如 `order-paid-once`，指的便是 four-loops 的提問<sup>[📚](../lexicon.md#提問 "question")</sup>。對話方塊開啟之前（`PreToolUse`），掛鉤把這次呼叫改成只含那一個提問，[用的是提問檔案裡的話](questions.md#在-claude-的對話方塊裡)：代理人送來的其餘內容，一概不留。掛鉤也可能拒絕這次呼叫，原因會說明是下列哪一種：
 
-- 旁邊還有別的提問：每一個都放進各自的對話方塊；
-- 專案裡沒有叫這個名字的提問，原因會指名該專案的資料夾；`four-loops question show` 列出等候負責人的那些；
+- 同時還有別的提問：每個提問須各用一個對話方塊；
+- 專案裡沒有叫這個名字的提問，原因會寫明是哪個專案資料夾；等候負責人的提問，由 `four-loops question show` 列出；
 - 該提問的檔案無法解讀，或專案無法解讀。
 
-後兩種還會各自說明，單獨一個詞便是指名 four-loops 的提問，好讓代理人把自己的提問寫成句子。
+後兩種還會各自說明：單寫一個詞，指的便是 four-loops 的提問；代理人自己的提問，要寫成句子。
 
-負責人答覆之後（`PostToolUse`），[其回答便儲存下來](questions.md#在-claude-的對話方塊裡)。負責人若婉拒這個對話方塊，Claude Code 不傳送 `PostToolUse`。
+負責人答覆後（`PostToolUse`），[回答便保存下來](questions.md#在-claude-的對話方塊裡)。負責人若婉拒對話方塊，Claude Code 不傳送 `PostToolUse`。
 
-呼叫中若沒有任何文字可能是 id，那便是代理人自己的呼叫，掛鉤在其前後都不置一詞。
+呼叫中若沒有哪段文字可能是 id，那便是代理人自己的呼叫，前前後後，掛鉤都不置一詞。
 
-## 給予子代理人的詞彙頁
+## 交給子代理人的詞彙頁
 
-Claude Code 啟動 `Explore` 和 `Plan` 時，不帶專案的指令。對這兩者，回答是一段文字，原樣取自專案根目錄的 `AGENTS.md`，或取自[設定所指名的檔案](page.md#在另一個檔案裡)，介於以 `<!-- four-loops:page` 開頭的行與 `<!-- /four-loops:page -->` 這一行之間。上下文若超過 10,000 個字元，Claude Code 會將其截斷：詞彙頁<sup>[📚](../lexicon.md#詞彙頁 "page")</sup>若長於 9,900 個字元，回答便說明到哪個檔案裡去讀。沒有該檔案，或兩個標記<sup>[📚](../lexicon.md#標記 "marker")</sup>不全，回答為靜默。
+Claude Code 啟動 `Explore` 和 `Plan` 時，不帶專案的指令。給這兩者的回答，取自專案根目錄的 `AGENTS.md`，或[設定所指定的檔案](page.md#在另一個檔案裡)：從以 `<!-- four-loops:page` 開頭的那一行，到 `<!-- /four-loops:page -->` 那一行，其間的文字原樣照錄。上下文超過 10,000 個字元，Claude Code 便會截斷；所以詞彙頁<sup>[📚](../lexicon.md#詞彙頁 "page")</sup>若長於 9,900 個字元，回答便改為說明該到哪個檔案裡去讀。檔案不存在，或兩個標記<sup>[📚](../lexicon.md#標記 "marker")</sup>不全，回答為靜默。
 
 ## 一輪的結束
 
-代理人結束一輪（`Stop`），或子代理人結束自己的一輪（`SubagentStop`）時，凡是給過它而仍然有效的提醒，都會[詢問](advice.md#一輪結束時)，只此一次：改正名字，或說明名字為何保留。Claude Code 隨即讓代理人帶著這個請求繼續工作。對子代理人，請求以 `Then give your whole report again, in the form that you were asked for.`（然後請按所要求的形式，重新給出您的完整報告）結尾，因為只有它的最後一則訊息會到達啟動它的一方。
+代理人結束一輪（`Stop`），或子代理人結束自己的一輪（`SubagentStop`）時，凡是給過它而仍然有效的提醒，掛鉤都要[詢問](advice.md#一輪結束時)，只此一次：改正名字，或說明名字為何保留。Claude Code 隨即讓代理人帶著這個請求繼續工作。子代理人只有最後一則訊息會送到啟動它的一方，所以給它的請求以 `Then give your whole report again, in the form that you were asked for.`（然後請依所要求的形式，把完整的報告重新交一遍）結尾。
 
-**以一次呼叫給出回答的代理人**，在該呼叫之前便受到詢問（`PreToolUse`，帶有其 `session_id` 和 `agent_id`），因為等到它結束時再去留它，回答早已給出。該呼叫遭到拒絕，原因就是同樣的請求，而下一次呼叫則予放行。這樣的呼叫有兩個工具：
+**以一次呼叫交出回答的代理人**，等它結束時再留它，回答早已交出；所以掛鉤在這次呼叫之前便詢問（`PreToolUse`，帶有其 `session_id` 和 `agent_id`）。這次呼叫遭到拒絕，原因便是同樣的請求；下一次呼叫則予放行。這樣的工具有兩個：
 
-- `StructuredOutput`，用於須按某種形式作答的代理人，例如工作流程中帶有 schema 的代理人，或在 `claude -p --json-schema` 之下的工作階段；
-- `SubagentHandback`，子代理人在自動模式下借它交回報告。
+- `StructuredOutput`，用於須依規定形式作答的代理人，例如工作流程中帶有 schema 的代理人，或以 `claude -p --json-schema` 執行的工作階段；
+- `SubagentHandback`，子代理人在自動模式下藉它交回報告。
 
-`stop_hook_active` 不予讀取：只要有任何一個掛鉤讓代理人繼續工作，它便為真，而這說明不了本掛鉤做過什麼。問過什麼，由紀事說明：紀事無法寫入，或專案沒有紀事時，回答為靜默，這一輪隨即結束。
+掛鉤不讀取 `stop_hook_active`：不論哪個掛鉤讓代理人繼續工作，它都為真，從中看不出本掛鉤做過什麼。問過什麼，要看紀事：紀事無法寫入，或專案沒有紀事，回答便是靜默，這一輪隨即結束。
 
 ## 回答
 
-每個回答都以狀態 0 結束。
+不論哪種回答，結束狀態都是 0。
 
 | 回答 | 標準輸出 |
 |---|---|
 | 拒絕 | `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"four-loops: <reason>"}}` |
-| 上下文 | `{"hookSpecificOutput":{"hookEventName":"<the event>","additionalContext":"four-loops: <text>"}}`，它不決定任何事：適用的是 Claude Code 自己的權限 |
+| 上下文 | `{"hookSpecificOutput":{"hookEventName":"<the event>","additionalContext":"four-loops: <text>"}}`，不決定任何事：權限仍以 Claude Code 自己的為準 |
 | 提問 | `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","updatedInput":{"questions":[<the question>]}}}` |
 | 通知 | `{"systemMessage":"four-loops: <text for the owner>","hookSpecificOutput":{"hookEventName":"PostToolUse","additionalContext":"four-loops: <text for the agent>"}}` |
 | 請求 | `{"decision":"block","reason":"four-loops: <text>"}` |
 | 靜默 | 什麼也沒有 |
 
-- **`four-loops.toml` 無法解讀時**，不拒絕任何編輯，也不拒絕任何 shell 命令，以便修復它：每一次都放行，並附一行上下文，指明哪裡不對。這時一輪以靜默結束。
-- **輸入不是 JSON，或參數為命令所不識**，則以狀態 1 結束，原因寫入標準錯誤，標準輸出上什麼也沒有：Claude Code 繼續工作。
-- **掛鉤從不以狀態 2 結束**，因為 Claude Code 把它當作拒絕。
+- **`four-loops.toml` 無法解讀時**，編輯和 shell 命令一概放行，好讓人把它改正；每次都附一行上下文，指明哪裡不對。這時，一輪結束，回答是靜默。
+- **輸入不是 JSON，或命令不認得所給的參數**，則以狀態 1 結束，原因寫到標準錯誤，標準輸出為空：Claude Code 照常繼續。
+- **掛鉤從不以狀態 2 結束**：Claude Code 會把它當作拒絕。
 
 <!-- translates f3d14c217969baee7e3321398f92d83a88237e37 -->

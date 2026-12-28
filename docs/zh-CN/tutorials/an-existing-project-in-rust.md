@@ -1,14 +1,14 @@
 # 一个已有的 Rust 项目
 
-学完这一课，您能在一个已有的程序里，找出一个顶着两个名字的想法；能用寥寥几行说出它的含义，让求解器<sup>[📚](../lexicon.md#求解器 "solver")</sup>在您的话里找漏洞，再把代码搬到这个想法如今安身的地方。拿来练手的程序不大，它能用，只是已经开始自相矛盾。
+学完这一课，拿到一个已有的程序，您就能找出其中哪个想法顶着两个名字；能用寥寥几行说出它的含义，让求解器<sup>[📚](../lexicon.md#求解器 "solver")</sup>在您的话里找漏洞；再把代码搬到这个想法如今安身的地方。拿来练手的程序不大，也能用，只是已经开始自相矛盾。
 
-four-loops 为程序的每个想法保存一段短文，编程智能体动笔之前先读它。使用的方式有[三种](../../../README.zh-CN.md#选择您的方式)，后一种总包含前一种：
+程序的每个想法，four-loops 都存有一段短文，编程智能体动笔之前先读。使用的方式有[三种](../../../README.zh-CN.md#选择您的方式)，后一种总包含前一种：
 
-- **词语**：只有短文。[您的第一个词](your-first-word.md)教的是这一种，也是较短的一课。
-- **词语和墙**<sup>[📚](../lexicon.md#墙 "wall")</sup>：每个想法还有自己的文件夹，凡是从一个通往另一个的导入，检查<sup>[📚](../lexicon.md#检查 "check")</sup>都会找出来。[一个新的 Python 项目](a-new-project-in-python.md)教的是这一种。
+- **词语**：只有短文。[您的第一个词](your-first-word.md)教的是这一种，课也短些。
+- **词语和墙**<sup>[📚](../lexicon.md#墙 "wall")</sup>：每个想法还各有一个文件夹，凡有导入从一个通往另一个，检查<sup>[📚](../lexicon.md#检查 "check")</sup>都会找出来。[一个新的 Python 项目](a-new-project-in-python.md)教的是这一种。
 - **词语、墙和论断**<sup>[📚](../lexicon.md#论断 "claim")</sup>：另有一个求解器，设法推翻短文里的某些句子。**本课教的就是这一种**。
 
-大约四十分钟。您需要 Rust、git 和 `four-loops`，连同它的 Java 和 Alloy（[安装 four-loops](../how-to/install-four-loops.md)）。您得懂一点 Rust；Alloy 则一窍不通也无妨。
+大约四十分钟。请备好 Rust、git 和 `four-loops`，连同它的 Java 和 Alloy（[安装 four-loops](../how-to/install-four-loops.md)）。Rust 得懂一点；Alloy 则一窍不通也无妨。
 
 全课的路线如下：
 
@@ -16,22 +16,22 @@ four-loops 为程序的每个想法保存一段短文，编程智能体动笔之
 flowchart LR
   see["看一个程序<br/>自相矛盾"] --> say["说出它的<br/>两个想法<br/>是什么"]
   say --> solve["让求解器找出<br/>遗漏的案例"]
-  solve --> decide["对它作出决定，<br/>并认可短文"]
+  solve --> decide["由您决定，<br/>并认可短文"]
   decide --> move["把代码搬到<br/>短文之下"]
 ```
 
-凡 `$` 之后的命令，请逐条输入。输出列在命令下面，其中 `...` 代表略去的内容，或因机器而异之处。凡列出文件之处，请把全文存到它上方所写的路径。途中有七道思考题：请先自己作答，再打开答案，因为下一步就建立在它上面。
+凡 `$` 之后的命令，请逐条输入。输出列在命令下面，其中 `...` 代表略去的内容，或因机器而异之处。凡列出文件，路径都写在它的上方，请把全文照此存好。途中有七道思考题，每道的答案，下一步都用得着，所以请先自己作答，再打开来看。
 
 ## 这个程序
 
-它名叫 `groceries`，替您付买菜的钱。在同名的空文件夹里开始：
+程序名叫 `groceries`，替您付买菜的钱。先建一个同名的空文件夹，进去：
 
 ```console
 $ mkdir groceries
 $ cd groceries
 ```
 
-一个 crate 得有清单文件：
+凡是 crate，都得有清单文件：
 
 `Cargo.toml`：
 
@@ -42,7 +42,7 @@ version = "0.1.0"
 edition = "2024"
 ```
 
-代码有三个文件。第一个知道订单是什么，又是用什么付的钱：
+代码分三个文件。第一个写明订单是什么，又是用什么付的钱：
 
 `src/order.rs`：
 
@@ -80,7 +80,7 @@ fn an_order_says_what_paid_for_it() {
 }
 ```
 
-第二个把买的东西加起来，送到收银台。若有代金券，全部由它来付：
+第二个把买的东西加起来，送去收银台结账。若有代金券，就全用代金券付：
 
 `src/basket.rs`：
 
@@ -175,17 +175,17 @@ Your milk and eggs: 340p, by card
 Trolley: paid by voucher, 0p left to pay
 ```
 
-把这两行再读一遍。有了代金券，已经没有什么要付的了，您的银行卡却照扣不误。
+把这两行再读一遍。代金券已把钱付清，您的银行卡却照扣不误。
 
 **思考题 1**。程序编译得过，测试也通过。第一行来自类型 `Payment`，第二行来自类型 `TrolleyTotals`。两个类型，错的是哪一个？
 
 <details><summary>答案</summary>
 
-单看哪一个，都没有错：它们各自都说得出，买菜的钱是用什么付的。错在有两个。两者各由一行代码填写，没有什么把这两行拴在一起，于是一个说成了 *card*（银行卡），另一个说成了 *voucher*（代金券）。就算您把写错的那行改好，下一次改动，两者又可以各说各话。
+单看哪一个，都没有错：买菜的钱是用什么付的，两个都说得出来。错就错在有两个。两者各由一行代码填写，两行之间又全无约束，于是一个说成了 *card*（银行卡），另一个说成了 *voucher*（代金券）。就算把写错的那行改好，下次一改动，两者又可以各说各话。
 
 </details>
 
-把程序原样存进 git，因为这就是您的起点：
+这就是您的起点，把程序原样存进 git：
 
 ```console
 $ git init --quiet
@@ -193,7 +193,7 @@ $ git add .
 $ git commit --quiet -m "Pay for the shopping"
 ```
 
-## 给它 four-loops 所需的东西
+## 备齐 four-loops 所需
 
 ```console
 $ four-loops init rust
@@ -209,12 +209,12 @@ created: four-loops.toml
 ...
 ```
 
-`init` 看出这个 crate 已有代码，所以只在旁边添了文件：您的三个源文件、您的 `Cargo.toml` 和您的 `.gitignore`，都是您离开时的样子。新文件里，今天要紧的有四个：
+`init` 看出这个 crate 已有代码，所以只在旁边添了文件：三个源文件、`Cargo.toml` 和 `.gitignore`，都原样未动。新文件里，今天要紧的有四个：
 
-- `four-loops.toml` 说明您的概念<sup>[📚](../lexicon.md#概念 "concept")</sup>要住在 `src/` 之下；
-- `AGENTS.md` 里有概念的词汇页<sup>[📚](../lexicon.md#词汇页 "page")</sup>，每个智能体一启动就读它。眼下它一个概念也没有列；
+- `four-loops.toml` 说明概念<sup>[📚](../lexicon.md#概念 "concept")</sup>都要放在 `src/` 之下；
+- `AGENTS.md` 里有概念的词汇页<sup>[📚](../lexicon.md#词汇页 "page")</sup>，每个智能体一启动就读。眼下一个概念也没有列；
 - `CLAUDE.md` 把 Claude Code 引到那个词汇页；
-- `.claude/settings.json` 允许智能体运行检查，并拒绝它去做只归您做的事。
+- `.claude/settings.json` 允许智能体运行检查；只归您做的事，智能体要做，一概拒绝。
 
 ```console
 $ git add .
@@ -225,25 +225,25 @@ walls: 3 files and 2 imports read, 3 files in no concept's folder: src/basket.rs
 passed; nothing awaits the owner
 ```
 
-第一行数的是论断（*claims*），即求解器设法推翻过的句子。下面您就要写一个。第二行说的是墙（*walls*），它们将立在程序的各个想法之间，拦下从一个到另一个的导入。
+第一行数的是论断（*claims*），即求解器设法推翻过的句子。下面您就要写一个。第二行说的是墙（*walls*），将来立在程序的各个想法之间，凡有导入从一个通往另一个，便拦下来。
 
-**思考题 2**。程序仍旧自相矛盾。检查为什么通过？
+**思考题 2**。程序仍旧自相矛盾，检查为什么还通过？
 
 <details><summary>答案</summary>
 
-它拿您说过的话来要求代码，而您还什么都没说。没有哪个想法有文件夹，所以没有墙；没有哪句话写成论断，所以没有什么可推翻。four-loops 不在代码里找矛盾：找出想法，要靠读代码的人，那正是下一步。
+检查是拿您说过的话来要求代码，您却什么都还没说。想法都没有文件夹，也就没有墙；句子都没有写成论断，也就没有什么可推翻。four-loops 不在代码里找矛盾：想法要靠读代码的人去找，那正是下一步。
 
 </details>
 
 ## 找出想法
 
-把三个文件再读一遍，对每一个都问它为您做什么，而不是它存着什么。
+把三个文件再读一遍，逐个问一问：它替您做什么，而不是存着什么。
 
-`basket.rs` 里是您正打算买的东西，并说出一共多少钱。这是一个想法。就跟着文件，叫它 *Basket*（购物篮）。它的代码还说 *cart*，在 `CartItemDto` 里；又说 *trolley*，在 `TrolleyTotals` 里：三个名字，谁也没有说过它们是一回事。
+`basket.rs` 装着您正打算买的东西，并算出一共多少钱。这是一个想法，就随文件的名字，叫它 *Basket*（购物篮）。代码里还有别的叫法：`CartItemDto` 里叫 *cart*，`TrolleyTotals` 里叫 *trolley*。三个名字，从来没有人说过是一回事。
 
-`order.rs` 保存某人买了什么，又是用什么付的钱。这是第二个想法，*Order*（订单）。付钱所用的，是一个 `Payment`。
+`order.rs` 记着买了什么，又是用什么付的钱。这是第二个想法，*Order*（订单）。用什么付的钱，写成一个 `Payment`。
 
-现在到别处去找同一个问题：*这次买菜的钱，是用什么付的*？`basket.rs` 也回答了它，用的是自己的类型 `TrolleyTotals`，里面有 `paid_by_voucher`，还有剩下要付的 `left_to_pay`。所以 `Payment` 和 `TrolleyTotals` 也是**一个想法，两个名字**：
+再看看别处，是不是也在回答同一个问题：*这次买菜的钱，是用什么付的*？`basket.rs` 也有答案，写在自己的类型 `TrolleyTotals` 里：一个 `paid_by_voucher`，一个剩下要付的 `left_to_pay`。所以 `Payment` 和 `TrolleyTotals` 也是**一个想法，两个名字**：
 
 ```mermaid
 flowchart LR
@@ -254,11 +254,11 @@ flowchart LR
   totals --> voucher["<i>代金券</i>"]
 ```
 
-项目若有真实的规模，这件事该与智能体一起做：`init` 刚添上的技能 `/concept-design` 会读代码，再把小案例一个一个拿来问您（[找出项目的概念](../how-to/find-a-projects-concepts.md)）。
+项目若真有些规模，这件事就该与智能体一起做：`init` 刚添上的技能 `/concept-design` 会先读代码，再把小案例一个一个拿来问您（[找出项目的概念](../how-to/find-a-projects-concepts.md)）。
 
 ## 说出它们的含义
 
-每个想法现在都有了自己的*词条*<sup>[📚](../lexicon.md#词条 "entry")</sup>，即各自文件夹里的一个文件 `CONCEPT.md`。您是这个项目的负责人<sup>[📚](../lexicon.md#负责人 "owner")</sup>，所以由您来写，用您自己的话。这是 *Order* 的：
+现在给每个想法写一份*词条*<sup>[📚](../lexicon.md#词条 "entry")</sup>，即各自文件夹里的文件 `CONCEPT.md`。您是这个项目的负责人<sup>[📚](../lexicon.md#负责人 "owner")</sup>，所以由您来写，用自己的话。*Order* 的词条是这样：
 
 `src/order/CONCEPT.md`：
 
@@ -302,9 +302,9 @@ What somebody is still choosing.
 Deciding what paid for an order.
 ```
 
-*运作原理*（Operational principle）是一个小故事，讲这个想法如何尽其职。另有两行，说的正是您刚发现的事：*total* 要叫作 payment（付款）；一张订单是用什么付的钱，只由 *Order* 决定。
+*运作原理*（Operational principle）用一个小故事，讲这个想法怎样派上用场。另有两行，说的正是您刚发现的事：*total* 要叫作 payment（付款）；一张订单是用什么付的钱，只由 *Order* 决定。
 
-*Basket* 的词条在 *What it is not*（它不是什么）之下，从自己这一边说了同样的事，并废去另外两个名字：
+同一件事，*Basket* 的词条也从自己这边说了一遍，写在 *What it is not*（它不是什么）之下，并废去另外两个名字：
 
 `src/basket/CONCEPT.md`：
 
@@ -353,13 +353,13 @@ walls: 3 files and 2 imports read, 3 files in no concept's folder: src/basket.rs
 passed; 2 await the owner: `cd '.../groceries' && four-loops accept`
 ```
 
-检查读了两份词条，没有发现格式上的毛病。它们 *await the owner*（等候负责人）：在您认可<sup>[📚](../lexicon.md#认可 "accept")</sup>之前一概不算数，而您暂且还不打算认可。那两条附注说的是代码，它还在新文件夹的旁边。这可以等等。
+检查读了两份词条，没有发现格式上的毛病。两份都 *await the owner*（等候负责人）：未经您认可<sup>[📚](../lexicon.md#认可 "accept")</sup>，一概不算数，而您暂且还不打算认可。那两条附注说的是代码：代码还放在新文件夹的旁边，这不急。
 
 ## 试着推翻一句话
 
-词条说：*An order is paid once.*（一张订单只付一次钱。）听起来不错。可是，倘若人人都照词条说的做，此外什么也不做，它还成立吗？这个问题可以交给求解器 Alloy。您先写明动作，再写明句子，Alloy 便去找一个案例：动作都照办了，句子却是假的。这样写明的句子，叫作**论断**。
+词条说：*An order is paid once.*（一张订单只付一次钱。）听起来没错。可是，倘若人人都照词条说的做，此外什么也不做，这句话还成立吗？这个问题可以交给求解器 Alloy。您先写明动作，再写明句子，Alloy 便去找这样的案例：动作都照办了，句子却不成立。这样写明的句子，叫作**论断**。
 
-这个文件通常由智能体来写。今天请您自己把它放到词条旁边，再从头读到尾：
+这个文件通常由智能体来写。今天请您亲手放到词条旁边，再从头读到尾：
 
 `src/order/CONCEPT.als`：
 
@@ -397,16 +397,16 @@ assert PaidOnce {
 check PaidOnce for 2
 ```
 
-- 每个 `sig` 是一类东西：订单；付款，共有两种；还有时刻，名为 `State`。在一个时刻，每张订单至多有一笔付款，这就是 `lone` 的意思。
-- 每个 `pred` 是词条里的一个动作，讲的是动作之前什么为真，之后什么为真。要为一张订单付钱（*pay*），它必须已经下单。之后，下过的订单还是那些，而 `++` 用这笔付款取代订单原有的那笔，如果原来有的话。
+- 每个 `sig` 是一类东西：订单；付款，共有两种；还有时刻，名为 `State`。任一时刻，每张订单至多有一笔付款，这就是 `lone` 的意思。
+- 每个 `pred` 是词条里的一个动作，写明动作前后各是什么情形。要付钱（*pay*），订单必须已经下过。付过之后，下过的订单还是那些；订单若原有一笔付款，`++` 便用这一笔取而代之。
 - `assert` 就是那个句子：不论走哪一步，先前已有付款的订单，之后仍是同一笔付款。
-- 最后一行要求找出一个推翻它的案例，在每类东西至多两个的所有案例之中找。
+- 最后一行要 Alloy 在每类东西至多两个的所有案例里，找出一个推翻这句话的。
 
-**思考题 3**。Alloy 会找到一个案例吗？请看 `pay` 的第一行，它说的是订单何时可以付钱；再看最后一行，它说的是付过之后有何不同。
+**思考题 3**。Alloy 找得到这样的案例吗？请看 `pay` 的第一行，说的是订单何时可以付钱；再看最后一行，说的是付过之后有何不同。
 
 <details><summary>答案</summary>
 
-会。一张订单要付钱，必须已经下单，此外别无要求。付过钱的订单也是下过单的，所以可以再付一次，`++` 便用新的付款顶替了旧的。
+找得到。订单要付钱，必须已经下过，此外别无要求。付过钱的订单也是下过的，所以可以再付一次，`++` 便用新的付款顶替了旧的。
 
 </details>
 
@@ -437,21 +437,21 @@ flowchart LR
   first -->|"pay，<br/>第二次"| second
 ```
 
-词条里没有哪一句禁止第二次付款：动作只说 *the order is paid*（这张订单付了钱），没有说一张已经付过的订单会怎样。（另外八项检验，出自 four-loops [自己所做的那些](../reference/claims.md#各项检验)。）
+词条里没有哪一句禁止第二次付款：动作只说 *the order is paid*（这张订单付了钱），没有说已经付过的订单会怎样。（另外八项检验，是 four-loops [自行添上的](../reference/claims.md#各项检验)。）
 
-**思考题 4**。Alloy 从没读过您的代码：这个漏洞，是它在您的话里找到的。一模一样的故事，在 `basket.rs` 的哪里上演？
+**思考题 4**。Alloy 从没读过您的代码：这个漏洞，是在您的话里找到的。一模一样的事，出在 `basket.rs` 的哪里？
 
 <details><summary>答案</summary>
 
-在 `check_out` 里。有代金券时，它为订单付了钱，接着往下走，到末了又用银行卡为同一张订单付了一次。您的卡被扣，就是因为这第二个 `pay`。错误是从定义的窟窿里钻进代码的。
+出在 `check_out` 里。若有代金券，先用代金券为订单付了钱，接着往下走，到末了又用银行卡为同一张订单付了一次。您的卡照扣不误，就因为这第二个 `pay`。定义上有个窟窿，错误便从那里钻进了代码。
 
 </details>
 
 ## 交由负责人定夺
 
-第二次付款该如何处置？Alloy 说不出，智能体也说不出，因为两种办法都讲得通。这是关于含义的决定，所以作为一则*提问*交给负责人：一个小案例，两种结局<sup>[📚](../lexicon.md#结局 "ending")</sup>，任选其一。
+第二次付款该如何处置？两种办法都讲得通，所以 Alloy 说不出，智能体也说不出。要定的是含义，所以写成一则*提问*，交给负责人：一个小案例，两种结局<sup>[📚](../lexicon.md#结局 "ending")</sup>，任选其一。
 
-本该由智能体来写。请您代它写一回，然后换把椅子坐：
+本该由智能体来写。这一回请您代笔，写完再换回身份：
 
 `question.toml`：
 
@@ -473,7 +473,7 @@ ending = 1
 because = "Whoever gives a voucher does not expect to pay as well."
 ```
 
-给它起个几个词的名字，用错误信息里给出的命令提出来：
+取个名字，几个词便够，再用错误信息里给出的命令提出来：
 
 ```console
 $ four-loops question ask voucher-then-card --claim order.PaidOnce < question.toml
@@ -482,9 +482,9 @@ The owner answers with `cd '.../groceries' && four-loops question answer voucher
 $ rm question.toml
 ```
 
-这则提问从此存在项目里，所以您写的那个文件已经完成使命。
+这则提问从此存在项目里，您写的那个文件便用不着了。
 
-现在您又是负责人了。下一条命令会停下来等您。请读案例，输入 `1` 和几个字说明缘由；它再问一次时，按回车保留您的回答：
+现在您又是负责人了。下一条命令会停下来等您。请读案例，输入 `1`，再用几个字说明缘由；命令又问一次时，按回车，保留您的回答：
 
 ```console
 $ four-loops question answer voucher-then-card
@@ -513,19 +513,19 @@ What follows: an agent writes this sentence in the proposal of the entry, `CONCE
 `four-loops check` keeps a note until an entry holds it.
 ```
 
-推荐意见等您选过之后才亮出来，好让选择是您自己的。这个案例，代码当初只是碰巧定了下来；如今由您作了决定，还附上了理由。
+推荐意见等您选过之后才亮出来，好让您自己拿主意。这个案例，代码当初只是碰巧定了下来；如今是您定的，还说明了理由。
 
 **思考题 5**。此刻若运行 `four-loops check`，那个论断会成立吗？
 
 <details><summary>答案</summary>
 
-不会，它会像先前一样被推翻。您的回答说的是该写哪一句，并没有改动任何文字。词条里还是旧的句子，它的动作 *pay* 也仍旧照收付过钱的订单。
+不会，照旧要被推翻。您的回答只说了该写哪一句，并没有改动任何文字。词条里还是旧的句子，动作 *pay* 也仍旧照收付过钱的订单。
 
 </details>
 
 ## 照回答去做
 
-从一个论断被推翻，到一个人人据以工作的含义，您开口两次：一次选择，一次认可。
+从论断被推翻，到含义定下来、人人照着做，您开口两次：一次选择，一次认可。
 
 ```mermaid
 flowchart LR
@@ -534,7 +534,7 @@ flowchart LR
   text -->|"<b>您<br/>认可</b>"| meaning["每个智能体<br/>读到的<br/>含义"]
 ```
 
-接下来是新的文字。换作智能体，此时会在词条旁边的文件 `CONCEPT.proposed.md` 里提议，因为词条本身它碰不得。您碰得，况且这一份您还没有认可，那就直接改。有两句不同：一是运作原理的最后一句，如今就是您选的那句；一是动作 *pay*，如今说的是 *an order that waits*（一张等着付的订单）。
+接下来写新的文字。换作智能体，词条本身碰不得，此时会在旁边的文件 `CONCEPT.proposed.md` 里提议。您却碰得，况且这一份您还没有认可，那就直接改。要改的有两句：一是运作原理的最后一句，如今就是您选的那句；一是动作 *pay*，如今说的是 *an order that waits*（一张等着付的订单）。
 
 `src/order/CONCEPT.md`：
 
@@ -624,19 +624,19 @@ walls: 3 files and 2 imports read, 3 files in no concept's folder: src/basket.rs
 passed; 2 await the owner: `cd '.../groceries' && four-loops accept`
 ```
 
-先前缺的那个案例该当如何，定义如今说明白了。Alloy 想找条路绕过去，在它试过的案例里，一条也没有找到。
+先前漏掉的那个案例该当如何，定义如今说清楚了。Alloy 想绕过去，试过的案例里，一条路也没有找到。
 
-**思考题 6**。九项检验，九项通过。*程序*现在只向您收一次钱了吗？
+**思考题 6**。九项检验，九项通过。*程序*现在只收您一次钱了吗？
 
 <details><summary>答案</summary>
 
-没有。您改了两份文字，代码一点没改：`basket.rs` 仍旧为它的订单付两次钱。一个成立的论断，说的是您的句子在小案例里彼此相符；至于程序，它只字未提（[论断的价值](../why/what-a-claim-is-worth.md)）。让代码归到词语之下，是这一课的后半。
+没有。您改了两份文字，代码一点没动：`basket.rs` 仍旧为同一张订单付两次钱。论断成立，说的是您的句子在小案例里彼此相符；至于程序，只字未提（[论断的价值](../why/what-a-claim-is-worth.md)）。把代码归到词语之下，是这一课的后半。
 
 </details>
 
 ## 认可两份词条
 
-到此为止都是草稿。现在让它成为这个项目的含义。命令把概念一个接一个地全文显示，并等候您的 `yes`。只有您能给：没有终端，命令便不肯运行；`init` 写下的设置，也拒绝智能体使用它（[为什么只有您能认可含义](../why/why-only-you-accept.md)）。
+到此为止都是草稿。现在把它定为这个项目的含义。命令把概念一个接一个全文显示，等您输入 `yes`。这只有您能输入：没有终端，命令便不肯运行；`init` 写下的设置，也拒绝智能体运行它（[为什么只有您能认可含义](../why/why-only-you-accept.md)）。
 
 ```console
 $ four-loops accept
@@ -666,7 +666,7 @@ This line keeps it in git, without which no other worktree has it:
 git -C '.../groceries' add -- '.four-loops/accepted/basket.toml' ...
 ```
 
-末尾那一行，提交的是您刚认可的东西，您手头若还有别的活计，一概不碰。这里没有别的，所以平常的命令效果相同：
+末尾那一行，只提交您刚认可的东西，手头若还有别的活计，一概不碰。这里没有别的，所以平常的命令效果相同：
 
 ```console
 $ git add .
@@ -681,11 +681,11 @@ $ grep '^- \*\*' AGENTS.md
 - **Order** (`src/order/`): settle once what somebody buys and what they paid for it, so that nobody pays twice. Avoid: total (say payment), transaction (say payment). Done only there: deciding what paid for an order.
 ```
 
-若有人请智能体添上第三种付款方式，它动手之前就已得知：用什么付的钱，由订单来说，别的谁也不说。
+如今若有人要智能体添上第三种付款方式，它动手之前就已得知：用什么付的钱，由订单来说，也只由订单来说。
 
 ## 搬动 Order 的代码
 
-词语已经定夺。接下来是代码，一次一个概念。检查的附注已经说了从哪里开始：`order.rs` 的导入，一处也不会穿墙；`basket.rs` 的，有两处会。所以 *Order* 先走。在 Rust 里，`src/order.rs` 和 `src/order/mod.rs` 是同一个模块，别的都不必改：
+词语已经定夺，接下来搬代码，一次一个概念。从哪里开始，检查的附注已经说了：`order.rs` 的导入，一处也不会穿墙；`basket.rs` 的，有两处会。所以先搬 *Order*。在 Rust 里，`src/order.rs` 和 `src/order/mod.rs` 是同一个模块，别的都不必改：
 
 ```console
 $ git mv src/order.rs src/order/mod.rs
@@ -714,17 +714,17 @@ walls: 3 files and 2 imports read, 1 file in no concept's folder: src/main.rs
 failed: 1 error
 ```
 
-这就是附注预告过的两处导入。任何概念的文件夹都不得导入另一个的：这就是*墙*。它刚刚拦下的，正是 *Basket* 借以决定一张订单用什么付钱的那一行，而 *Order* 的词条说，这件事只在那里做，别处一概不做。
+这就是附注预告过的两处导入。一个概念的文件夹，不得导入另一个概念的：这就是*墙*。刚刚拦下的，恰是 *Basket* 替订单决定用什么付钱的那一行；而 *Order* 的词条说，这件事只在 *Order* 里做，别处一概不做。
 
-**思考题 7**。要让这个错误闭嘴，最快的办法是给 `basket/` 一个自己的类型来说明用什么付的钱，什么也不导入。那时检查会怎么说，您得到的又是什么？
+**思考题 7**。要让这个错误闭嘴，最快的办法是在 `basket/` 里另写一个类型，说明用什么付的钱，什么也不导入。那样一来，检查会怎么说，您得到的又是什么？
 
 <details><summary>答案</summary>
 
-它会通过，因为没有导入穿墙。而您得到的，又是一个 `TrolleyTotals`：一个想法，两个名字，正好回到起点。所以那条消息以 *Do not copy the type*（不要复制类型）收尾。墙只看得见导入：防备第二个类型，靠的是智能体读到的词语。
+没有导入穿墙，检查便会通过。而您得到的，又是一个 `TrolleyTotals`：一个想法，两个名字，正好回到起点。所以那条消息以 *Do not copy the type*（不要复制类型）收尾。墙只看得见导入：防备第二个类型，靠的是智能体读到的词语。
 
 </details>
 
-所以 *Basket* 只留下它独自知道的事，即它装着哪些商品、一共多少钱，不再谈付款。`TrolleyTotals` 没有了，`CartItemDto` 也随之而去。剩下的是一个购物篮，名字也就叫购物篮：
+所以 *Basket* 只管唯有它知道的事，即装着哪些商品、一共多少钱，不再过问付款。`TrolleyTotals` 没有了，`CartItemDto` 也随之而去。剩下的是一个购物篮，名字也就叫购物篮：
 
 `src/basket/mod.rs`：
 
@@ -765,7 +765,7 @@ fn price(name: &str) -> u32 {
 }
 ```
 
-*Order* 照它的词条行事。`pay` 决定用什么付钱，付过钱的订单，它拒绝再收。付款怎样写出来，也由 *Order* 来说。新添的测试，就是您对那则提问的回答：
+*Order* 照词条行事。用什么付钱，由 `pay` 决定；付过钱的订单，一概拒绝。付款怎样写出来，也由 *Order* 来说。新添的测试，就是您对那则提问的回答：
 
 `src/order/mod.rs`：
 
@@ -827,7 +827,7 @@ fn what_comes_after_a_payment_is_refused() {
 }
 ```
 
-现在两者互不相识。把它们连起来的，是一句不属于任何一方的话：*有人为自己的购物篮付钱时，就按篮里的东西下一张订单*。一个概念对另一个概念作出的这种反应，叫作*同步*<sup>[📚](../lexicon.md#同步 "synchronization")</sup>。它在 `src/syncs/` 里有自己的文件，唯有这个文件夹可以导入每一个概念：
+现在两者互不相识。有一句话把两者连起来，却不属于任何一方：*有人为购物篮付钱，就按篮里的东西下一张订单*。一个概念对另一个概念的这种反应，叫作*同步*<sup>[📚](../lexicon.md#同步 "synchronization")</sup>，在 `src/syncs/` 里自成一个文件；可以导入每一个概念的，唯有这个文件夹：
 
 `src/syncs/paying_for_it.rs`：
 
@@ -910,7 +910,7 @@ walls: 6 files and 4 imports read, 1 file in no concept's folder: src/main.rs
 passed; nothing awaits the owner
 ```
 
-只有一行，而且是真的。那个不在任何概念文件夹里的文件是 `main.rs`，它本来就不属于哪一个。如今各样东西的位置如下：
+只有一行，而且属实。不在任何概念文件夹里的那个文件是 `main.rs`，本来就不属于哪个概念。如今各样东西的位置如下：
 
 ```mermaid
 flowchart TB
@@ -924,7 +924,7 @@ flowchart TB
   syncs --> order
 ```
 
-每个箭头都是一处导入。下一种付款方式，比如礼品卡，就写在 `src/order/` 里，再也没有第二处可供遗忘。
+每个箭头都是一处导入。下一种付款方式，比如礼品卡，就写在 `src/order/` 里，再没有第二处会让人忘了改。
 
 ```console
 $ git add .
@@ -937,20 +937,20 @@ Give the project four-loops
 Pay for the shopping
 ```
 
-## 您现在会做的事
+## 学会了什么
 
-- 对每个类型问一句它回答的是什么问题，从而找出顶着两个名字的同一个想法。
-- 在词条里说出一个想法的含义，并把其中一句写明，让求解器可以设法推翻它。
-- 把推翻一句话的案例，当作两个时刻的故事来读，并决定该当如何。
-- 说出一个成立的论断价值几何：它说的是您的话，不是您的代码。
-- 把代码归到词语之下，一次一个想法，而程序每一步都照常运行。
+- 问一问每个类型回答的是什么问题，找出顶着两个名字的同一个想法。
+- 在词条里说出一个想法的含义，再把其中一句写成论断，让求解器设法推翻。
+- 把推翻一句话的案例，当作一前一后两个时刻的故事来读，再决定该当如何。
+- 说出论断成立有多大价值：它说的是您的话，不是您的代码。
+- 把代码归到词语之下，一次一个想法，每走一步，程序都照常运行。
 
 ## 接下来去哪里
 
-- 在您自己的项目里，先坐下来谈一次：[找出项目的概念](../how-to/find-a-projects-concepts.md)。
+- 在自己的项目里，先坐下来谈一次：[找出项目的概念](../how-to/find-a-projects-concepts.md)。
 - 然后[把已有代码归到概念之下](../how-to/bring-existing-code-under-its-concepts.md)，一次一个，花上几天都随您。
-- 墙拦下一处导入时，看[修复穿墙的导入](../how-to/mend-an-import-that-crosses-a-wall.md)。
-- 哪句话值得一个论断，看[提出论断](../how-to/state-a-claim.md)。
-- 这一切为什么要在代码之前，看[一个想法，一个名字](../why/one-idea-one-name.md)。
+- 墙若拦下一处导入，看[修复穿墙的导入](../how-to/mend-an-import-that-crosses-a-wall.md)。
+- 哪句话值得写成论断，看[提出论断](../how-to/state-a-claim.md)。
+- 这一切为什么要走在代码前头，看[一个想法，一个名字](../why/one-idea-one-name.md)。
 
 <!-- translates fd4c20e9e757542ec78a72a6e3c7b9435d5b0ff2 -->
