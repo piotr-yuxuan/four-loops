@@ -160,7 +160,7 @@ pub fn init(language: Language) -> Result<u8, Stop> {
 }
 
 /// The folder of the concepts of a project that four-loops does not know yet, and what is to be said of the choice:
-/// in Rust, `src/`; in Python, the one package there; in Clojure, the first folder there that holds more than one name;
+/// in Rust, `src/`; in Python, the one package there; in Clojure, the one folder there, or the one within it;
 /// `src/` too where it cannot be told which folder holds the code.
 fn concepts(language: Language, verb: &str, new: bool, package: &str, files: &[String]) -> (String, String) {
     if new {

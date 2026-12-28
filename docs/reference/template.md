@@ -69,7 +69,7 @@ hide a part of the language from its own code:
 | in Python, with one package in `src/` | that package, such as `src/groceries` |
 | in Python, with none there or several | `src`, and `init` says which three paths to set |
 | in Clojure, new | `src/<package>` |
-| in Clojure, with code in one folder of `src/` | the first folder below `src/` that holds more than one name, such as `src/groceries` or `src/com/groceries`; `order.clj` and `order/` are one name |
+| in Clojure, with code in one folder of `src/` | that folder, or the one below it for as long as a folder holds one folder alone, and no source but one of that folder's name: `src/groceries`, or `src/com/groceries` |
 | in Clojure, with none there or several | `src`, and `init` says which three paths to set |
 
 `syncs` and `shared` are the folders of these names in `concepts`.
