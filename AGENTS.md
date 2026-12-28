@@ -68,7 +68,7 @@ Every change follows the skill `workflow:plans`: load it before the first edit. 
 - A change that alters what a command prints updates `docs/reference/` and the tutorial in the same
   commit.
 - A decision about the tool whose reasons will be asked for again is a page of `docs/decisions/`, in
-  MADR's short form.
+  the short form of [MADR](https://adr.github.io/madr/); page 0001 there says how it is used here.
 - The hook of `.claude/settings.json` runs the `four-loops` on `PATH`, which `make install` puts there from
   this tree. After a merge that changes the hook, or what `check` says, install it again.
 
