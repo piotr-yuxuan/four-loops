@@ -10,20 +10,20 @@ guide you know which part to take first, where its files go in *your* tree, and 
 
 ## Choose the part that you miss
 
-Each part works without those below it, and none asks you to rearrange what it does not touch.
+None of these parts needs another but the words, and none asks you to move code that it does not concern.
 
 | You notice that | Take | It asks of you | Nothing else changes |
 |---|---|---|---|
 | agents call one idea by several names | **the words**: one short text for each idea | ten minutes for the first word | no code moves; any language; no Java, no hook |
-| the rules of one idea contradict each other | **claims** for that idea alone | a few lines of Alloy, which an agent writes | the other ideas need none; no wall is needed |
-| two ideas lean on each other's insides | **the wall** between those two | the code of both in their folders | the rest of the code is not judged |
-| agents ask you too much, or too little | **the hook and the skills**, for Claude Code | `four-loops init` | other agents read the page as before |
+| the rules of one idea contradict each other | **claims** for that idea alone | a few lines of Alloy, which an agent writes, each beside the sentence that it tries to break; Java | the other ideas need none, and no wall is needed |
+| two ideas lean on each other's insides | **walls**, in Rust or Python | the code of both, moved beside their texts | code that has no text beside it stays where it is, and is not judged |
+| an agent edits a meaning without you, or you want help to find your ideas | **the hook and the skills**, for Claude Code | `four-loops init` | other agents read the same page as before |
 
-So *words and claims, without walls* is a sound way to stay, and so is *a wall between the two ideas that matter most, and the rest as it is*.
+So *words and claims, without walls* is a sound way to stay, and so is *walls around the two ideas that matter most, and the other code as it is*.
 
 ## Tell it where your ideas lie
 
-Three lines of `four-loops.toml` fit it to your tree. The names of the folders are yours.
+A few lines of `four-loops.toml` fit it to your tree. `concepts` is where the texts lie. `syncs` is the folder for what joins two ideas, and `shared` that of plain values, such as a date or a path: a project names both once it wants walls. The names of the folders are yours.
 
 ### Nothing moves
 
@@ -59,7 +59,7 @@ shared = "src/shared"
 
 ## Go one idea at a time
 
-A wall stands between two ideas once both texts are accepted and the code of both lies in their folders. Until then nothing fails, and code that belongs to no idea never does:
+A wall stands around an idea whose text you accepted and whose code lies beside it. Code that lies outside every idea's folder fails nothing, so that a project comes under its walls one idea at a time:
 
 ```mermaid
 flowchart LR
@@ -69,7 +69,7 @@ flowchart LR
   N --> W
 ```
 
-The last line of the check counts what still lies outside, so that you see how far you are, and nothing fails for it:
+The line `walls:` of the check counts what still lies outside, so that you see how far you are:
 
 ```text
 walls: 40 files and 212 imports read, 31 files in no concept's folder
@@ -79,9 +79,9 @@ walls: 40 files and 212 imports read, 31 files in no concept's folder
 
 ## Two projects that went opposite ways
 
-- **Step by step**: [static-sql-lineage](https://github.com/piotr-yuxuan/static-sql-lineage) kept its program and moved it. Its words came first. Its code then went into the
-  folders of its ideas in 35 commits, and not one of its answers changed.
-- **All at once**: [kb-mcp](https://github.com/piotr-yuxuan/kb-mcp) settled seven ideas, then was written again from them in two days.
+- **Step by step**: [static-sql-lineage](https://github.com/piotr-yuxuan/static-sql-lineage) had its words first. Its code then moved into the folders of its five ideas in 35 commits, and not one of its
+  answers changed on the way.
+- **All at once**: [kb-mcp](https://github.com/piotr-yuxuan/kb-mcp) had [seven ideas settled](../why/written-again-from-seven-ideas.md), then was written again from them in two days.
 
 [What it brings](../why/what-it-brings.md) has what each of them gained.
 

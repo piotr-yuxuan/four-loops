@@ -11,7 +11,7 @@ tells the story.
 | | 0.1.27 | 0.2.1 | Table |
 |---|---|---|---|
 | Lines of Python in `src/`, and files | 24,708 in 134 | 7,253 in 43 | `counts.tsv` |
-| The same, without the features let go | 13,007 to 17,075 lines | 7,253 | `like-for-like.tsv`, `gone.tsv` |
+| The same, without the features let go | 13,007 to 16,407 lines | 7,253 | `like-for-like.tsv`, `gone.tsv` |
 | Types; functions; functions over 60 lines | 260; 941; 36 | 61; 406; 2 | `counts.tsv` |
 | Settings; options and arguments; dependencies to run | 28; 190; 20 | 7; 76; 10 | `counts.tsv` |
 | Share of the expected words in the first answer, 144 questions, by words alone | 37% | 64%, or 49% once cut to the old length | `answers.tsv` |
@@ -30,8 +30,8 @@ bring the source down to 12,000 lines with every feature kept: 27,627 lines beca
   without the first, then without both.
 - **The questions** are of an invented company, which kb-mcp has in its `sandbox/`: 39 on conversations and notes,
   105 on a wiki and its issues. They are older than 0.2.1. No model was asked, and the wiki was a stand-in that
-  gives both versions the same pages. The new answers are about twice as long, so that `new_cut` cuts them to the
-  length of the old. The new one was better on 43 questions and worse on 2.
+  gives both versions the same pages. The new one was better on 43 questions and worse on 2. Its answers are about
+  twice as long; cut to the length of the old ones, `new_cut`, they were better on 27 and worse on 11.
 - **The ideas** are 38, listed before 0.2.1 was read: each had been given a second place at some time. 16 went with
   their feature and count for nothing. Another reader may count one place more or fewer; `note` says where.
 - **The times** are medians of 24 runs in turn, on 34 documents. They say little of a large copy.

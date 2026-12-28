@@ -1,24 +1,23 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 214" width="880" height="214" role="img" aria-labelledby="where-the-lines-went-title where-the-lines-went-desc">
 <title id="where-the-lines-went-title">What became of the lines of kb-mcp</title>
-<desc id="where-the-lines-went-desc">Of the 24,708 lines of the old program, 7,633 served features that its owner let go, 4,068 are no longer needed, such as stores to keep in step, 5,754 went because the same work is said in less code, and the new program has 7,253.</desc>
+<desc id="where-the-lines-went-desc">Of the 24,708 lines of the old program, 8,301 served features that its owner agreed to do without, 3,400 met a need that is now met in another way, 5,754 went because all the rest is said in less code, and the new program has 7,253.</desc>
 <!-- style -->
 <rect class="mask" width="880" height="214" rx="14"/>
 <text x="24" y="40" class="eyebrow">WHAT BECAME OF THE 24,708 LINES</text>
-<rect x="24" y="60" width="253.028" height="64" rx="4" class="ghost"/>
-<text x="36" y="100" class="big">7,633</text>
+<rect x="24" y="60" width="275.522" height="64" rx="4" class="ghost"/>
+<text x="36" y="100" class="big">8,301</text>
 <text x="24" y="150" class="name">Trimmed</text>
-<text x="24" y="171" class="sub">features that its</text>
-<text x="24" y="190" class="sub">owner let go</text>
-<rect x="281.028" y="60" width="132.983" height="64" rx="4" class="raised"/>
-<text x="293.028" y="100" class="big">4,068</text>
-<text x="281.028" y="150" class="name">Not needed</text>
-<text x="281.028" y="171" class="sub">stores kept</text>
-<text x="281.028" y="190" class="sub">in step</text>
+<text x="24" y="171" class="sub">features that its owner</text>
+<text x="24" y="190" class="sub">agreed to do without</text>
+<rect x="303.522" y="60" width="110.489" height="64" rx="4" class="raised"/>
+<text x="315.522" y="100" class="big">3,400</text>
+<text x="303.522" y="150" class="name">Another way</text>
+<text x="303.522" y="171" class="sub">the same need,</text>
+<text x="303.522" y="190" class="sub">met otherwise</text>
 <rect x="418.011" y="60" width="189.756" height="64" rx="4" class="raised"/>
 <text x="430.011" y="100" class="big">5,754</text>
-<text x="418.011" y="150" class="name">Said more simply</text>
-<text x="418.011" y="171" class="sub">the same work,</text>
-<text x="418.011" y="190" class="sub">in less code</text>
+<text x="418.011" y="150" class="name">Less code</text>
+<text x="418.011" y="171" class="sub">for all the rest</text>
 <rect x="611.768" y="60" width="240.232" height="64" rx="4" class="hub"/>
 <text x="623.768" y="100" class="big on-hub">7,253</text>
 <text x="611.768" y="150" class="name">The new program</text>

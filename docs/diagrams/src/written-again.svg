@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 340" width="880" height="340" role="img" aria-labelledby="written-again-title written-again-desc">
 <title id="written-again-title">The size of kb-mcp before and after it was written again</title>
-<desc id="written-again-desc">Lines of Python in the source of kb-mcp: 27,627 on 22 November, 23,908 on 30 November after eight days of consolidation, 24,708 on 23 December, and 7,253 on 26 December, once it had been written again from seven ideas.</desc>
+<desc id="written-again-desc">Lines of Python in the source of kb-mcp: 27,627 on 22 November, 23,908 on 30 November, after eight days of consolidation that kept every feature, 24,708 on 23 December, and 7,253 on 26 December, once it had been written again from seven concepts, with fewer features.</desc>
 <!-- style -->
 <rect class="mask" width="880" height="340" rx="14"/>
 <text x="24" y="40" class="eyebrow">KB-MCP, LINES OF PYTHON IN ITS SOURCE</text>
@@ -9,7 +9,7 @@
 <rect x="268" y="64" width="484" height="46" rx="4" class="raised"/>
 <text x="766" y="96" class="big">27,627</text>
 <text x="24" y="150" class="name">30 November</text>
-<text x="24" y="171" class="sub">after eight days of consolidation</text>
+<text x="24" y="171" class="sub">eight days, every feature kept</text>
 <rect x="268" y="130" width="418.846" height="46" rx="4" class="raised"/>
 <text x="700.846" y="162" class="big">23,908</text>
 <text x="24" y="216" class="name">23 December</text>
@@ -17,7 +17,7 @@
 <rect x="268" y="196" width="432.862" height="46" rx="4" class="raised"/>
 <text x="714.862" y="228" class="big">24,708</text>
 <text x="24" y="282" class="name">26 December</text>
-<text x="24" y="303" class="sub">written again from seven ideas</text>
+<text x="24" y="303" class="sub">written again, with fewer features</text>
 <rect x="268" y="262" width="127.066" height="46" rx="4" class="hub"/>
 <text x="409.066" y="294" class="big">7,253</text>
 </svg>

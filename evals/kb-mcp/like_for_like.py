@@ -106,17 +106,23 @@ def named(trees: dict[str, ast.Module], what: str) -> Lines:
 
 
 def taken(trees: dict[str, ast.Module], rows: list[list[str]]) -> list[int]:
-    """Measure each row, in its order; refuse a line that two of them name."""
-    gone: Lines = set()
-    counts = []
-    for what, *_ in rows:
+    """Measure each row, in its order; refuse a line that two of them name.
+
+    The two rows of what is shared come last, that of what is gone before that of what is in doubt.
+    """
+    gone: dict[str, Lines] = {"gone": set(), "in doubt": set()}
+    counts, apportioned = [], 0
+    for what, _, _, sure in rows:
+        every = gone["gone"] | gone["in doubt"]
         if what == SHARED:
-            counts.append(shared(trees, gone))
+            upto = shared(trees, gone["gone"] if sure == "gone" else every)
+            counts.append(upto - apportioned)
+            apportioned = upto
             continue
-        lines = telling(trees) - gone if what == TELLING else named(trees, what)
-        if lines & gone:
-            sys.exit(f"{what}: named twice, at {sorted(lines & gone)[0]}")
-        gone |= lines
+        lines = telling(trees) - every if what == TELLING else named(trees, what)
+        if lines & every:
+            sys.exit(f"{what}: named twice, at {sorted(lines & every)[0]}")
+        gone[sure] |= lines
         counts.append(len(lines))
     return counts
 

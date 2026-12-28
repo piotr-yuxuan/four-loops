@@ -6,6 +6,7 @@ what	lines	new size over it
 - evaluation of models, cuts and depths, with its measures and default rules	-939	
 - runs recorded, resumed and echoed as a command to copy	-870	
 - fetch, prepare, index and embed as commands of their own	-694	
+- what these features share with others in a module	-668	
 - reranking	-592	
 - Markdown files on the disk, one for each document	-502	
 - the search tool, sorting by date, three prompts, weak-match warnings, reading by heading, a scope as a tree	-435	
@@ -17,10 +18,10 @@ what	lines	new size over it
 - JSON output, levels of detail and of logs	-64	
 - persons with ids of their own and names joined by guess	-32	
 - links from a transcript back to its meeting	-18	
-0.1.27 less what is gone	17075	42%
+0.1.27 less what is gone	16407	44%
 - an index kept apart from the documents, brought up to date file by file, and a vector cache with its prune	-1262	
-- what these features share with others in a module	-1166	
 - whole reads by turns, the period that each scope covers, tombstones and probes	-672	
+- what these features share with others in a module	-498	
 - sources and other settings by layers: file, environment, flags	-459	
 - conversion by pandoc, with its cache	-261	
 - runs recorded, resumed and echoed as a command to copy	-138	

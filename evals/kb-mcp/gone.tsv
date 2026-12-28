@@ -304,4 +304,5 @@ sources/worklog/prepare/domain/layout.py	53	Markdown files on the disk, one for 
 sources/worklog/prepare/app/prepare.py::WorklogPlanned	14	a period to read, dry runs and samples	gone
 sources/worklog/prepare/app/prepare.py::plan_worklog	14	a period to read, dry runs and samples	gone
 every statement elsewhere that logs, traces, measures or shows progress	326	telemetry, log files, progress bars	gone
-imports and constants of the modules above, in proportion to what went of each	1166	what these features share with others in a module	in doubt
+imports and constants of the modules above, in proportion to what went of each	668	what these features share with others in a module	gone
+imports and constants of the modules above, in proportion to what went of each	498	what these features share with others in a module	in doubt
