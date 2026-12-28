@@ -5,7 +5,7 @@
     python3 trials/public/trial.py run FOLDER UNTIL         all that the order asks for, until it is done, something stops it, or the clock says
                                                            UNTIL, such as 06:30
     python3 trials/public/trial.py read FOLDER              two blind readers for each change, a third where they differ
-    python3 trials/public/trial.py results FOLDER           writes `results.tsv`, a line for each session
+    python3 trials/public/trial.py results FOLDER           writes `results.tsv`, a line for each session, and `readings.tsv`, one for each reading
     python3 trials/public/trial.py count [TSV]              every number that is told, from that file alone
 
 Run it as `copies.py`. No request is begun once FOLDER/stop is there, once the money could run out, or once the week's allowance is used up to what is
@@ -76,8 +76,9 @@ def halted(folder, until):
         return f"it is {until}"
     if (folder / "stop").exists():
         return "the stop file is there"
-    if (cost := ground.spent(folder)) + DOLLARS * AT_ONCE + FOR_READERS > MONEY:
-        return f"{cost:.2f} dollars are spent"
+    # A session at work counts already for all that it may cost.
+    if (cost := ground.spent(folder)) + DOLLARS * len(WAYS) + FOR_READERS > MONEY:
+        return f"{cost:.2f} dollars are spent, or could be by the sessions at work"
     told = [event for record in folder.glob("runs/*/said.jsonl") for event in session.events(record) if event.get("type") == "rate_limit_event"]
     weeks = [event["rate_limit_info"].get("unifiedWindows", {}).get("seven_day", {}).get("utilization", 0) for event in told]
     return f"{max(weeks):.0%} of the week's allowance is used" if weeks and max(weeks) >= ALLOWANCE else None
@@ -182,6 +183,12 @@ def results(folder):
         table = csv.DictWriter(file, FIELDS, delimiter="\t", lineterminator="\n")
         table.writeheader()
         table.writerows(rows)
+    at = {place.name: key for key, place in places(folder).items()}
+    said = [(name, *at[name], reader, ground.told_in_json(ground.last_words(place)) or {}) for place in sorted(folder.glob("desks/read/*-[abc]"))
+            for name, reader in [place.name.rsplit("-", 1)]]
+    lines = ["\t".join(("record", "request", "way", "round", "reader", "word", "sure", "why")),
+             *("\t".join(map(str, (*who, told.get("word"), told.get("sure"), " ".join(told.get("why", "").split())))) for *who, told in said)]
+    (HERE / "readings.tsv").write_text("\n".join(lines) + "\n")
     print(f"{len(rows)} sessions; spent, with all that prepared and read them: {ground.spent(folder):.2f} dollars")
 
 
