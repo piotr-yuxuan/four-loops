@@ -82,7 +82,7 @@ Contracts: 8 kept, 0 broken.
 - **It sees [a little less](../reference/walls.md#the-walls-on-a-server-without-four-loops) than `four-loops check`**, which
   remains the judge on your machine.
 
-In Rust there is no such file: to check the walls in CI, install four-loops there.
+In Rust and in Clojure there is no such file: to check the walls in CI, install four-loops there.
 
 ## Check before each commit
 

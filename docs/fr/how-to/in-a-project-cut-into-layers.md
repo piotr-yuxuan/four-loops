@@ -214,4 +214,4 @@ C’est aussi défaire une décision que quelqu’un ne prit pas sans raison. Au
 - [Les cloisons entre les concepts](../reference/walls.md) : ce qui peut importer quoi et quelles importations sont lues ;
 - [Réglages](../reference/settings.md) : les trois chemins.
 
-<!-- translates 4ef48ce246f93758af6a290a990eaec5af9a4f5d -->
+<!-- translates 165fd9ed9ec1f525e5704a2e4b42a66cd3eb9f84 -->

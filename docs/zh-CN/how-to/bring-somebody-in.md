@@ -37,7 +37,7 @@ passed; nothing awaits the owner
 
 ## 3. 请对方复述
 
-请对方不看原文，把想法逐个说来：倘若没有它，程序便不能再替人做什么？留心听两件事：
+请对方不看原文，把想法逐个说来：倘若没有它，程序便不能再替人做什么？留心听三件事：
 
 | 听到什么 | 说明什么 |
 |---|---|
@@ -95,4 +95,4 @@ $ four-loops check
 - **在 Claude Code 里，它一打开某个想法文件夹里的文件，便得到整份词条**，但须用编辑器自带的工具，经由 shell 打开则没有；它的子智能体 `Explore` 和 `Plan` 不读项目的指示，由[钩子](../reference/hook.md)把词汇页交给它们。若只用词语，这两样都没有。
 - **别的智能体**，一句话便可交代：*阅读 `AGENTS.md`，为任何东西命名之前，先运行 `four-loops ask <word>`*。
 
-<!-- translates 9fd8281f0f9a1738de0342ab1d4af2be405b7513 -->
+<!-- translates b9b64e8aaaef7f207e02904eaf579aa150308b87 -->

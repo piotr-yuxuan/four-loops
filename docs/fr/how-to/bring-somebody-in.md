@@ -95,4 +95,4 @@ La première dit ce qu’un mot veut dire ici et quels noms le portent. La secon
 - **Dans Claude Code, il reçoit la notice entière** quand il ouvre un fichier du dossier d’une idée par les outils mêmes de l’éditeur et non par le shell ; ses sous-agents `Explore` et `Plan`, qui ne lisent pas les instructions du projet, reçoivent la page par [le guichet (*hook*)](../reference/hook.md). Avec les mots seuls, il n’a ni l’un ni l’autre de ces secours.
 - **À un agent d’une autre sorte**, une ligne suffit : *lisez `AGENTS.md` et lancez `four-loops ask <word>` avant de nommer quoi que ce soit.*
 
-<!-- translates 9fd8281f0f9a1738de0342ab1d4af2be405b7513 -->
+<!-- translates b9b64e8aaaef7f207e02904eaf579aa150308b87 -->

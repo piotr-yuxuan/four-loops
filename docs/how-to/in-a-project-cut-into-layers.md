@@ -52,7 +52,7 @@ flowchart LR
   basket --> shared
 ```
 
-## See where the two disagree
+## See where four-loops and your rules disagree
 
 Read what `four-loops init` prints. It cannot read your rules, so it takes the package for the folder of the concepts:
 

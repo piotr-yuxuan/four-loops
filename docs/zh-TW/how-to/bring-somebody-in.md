@@ -37,7 +37,7 @@ passed; nothing awaits the owner
 
 ## 3. 請對方複述
 
-請對方不看原文，把想法逐個說來：倘若沒有它，程式便不能再替人做什麼？留心聽兩件事：
+請對方不看原文，把想法逐個說來：倘若沒有它，程式便不能再替人做什麼？留心聽三件事：
 
 | 聽到什麼 | 說明什麼 |
 |---|---|
@@ -95,4 +95,4 @@ $ four-loops check
 - **在 Claude Code 裡，它一開啟某個想法資料夾裡的檔案，便得到整份詞條**，但須用編輯器內建的工具，經由 shell 開啟則沒有；它的子代理人 `Explore` 和 `Plan` 不讀專案的指示，由[掛鉤](../reference/hook.md)把詞彙頁交給它們。若只用詞語，這兩樣都沒有。
 - **別的代理人**，一句話便可交代：*閱讀 `AGENTS.md`，為任何東西命名之前，先執行 `four-loops ask <word>`*。
 
-<!-- translates 9fd8281f0f9a1738de0342ab1d4af2be405b7513 -->
+<!-- translates b9b64e8aaaef7f207e02904eaf579aa150308b87 -->

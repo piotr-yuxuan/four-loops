@@ -73,7 +73,7 @@ Contracts: 8 kept, 0 broken.
 - **Lancez `four-loops page` avant le commit et validez le fichier comme le reste.** `check` se borne à noter que le fichier n’est plus à jour et l’intégration continue jugerait d’après les anciennes cloisons.
 - **Il voit [un peu moins](../reference/walls.md#les-cloisons-sur-un-serveur-sans-four-loops) que `four-loops check`**, qui demeure le juge sur votre machine.
 
-En Rust, ce fichier n’existe pas : pour contrôler les cloisons en intégration continue, installez-y four-loops.
+En Rust comme en Clojure, ce fichier n’existe pas : pour contrôler les cloisons en intégration continue, installez-y four-loops.
 
 ## Contrôler avant chaque commit
 
@@ -114,4 +114,4 @@ failed: 1 error
 - [Réparer une importation qui franchit une cloison](mend-an-import-that-crosses-a-wall.md) ;
 - [Accélérer Alloy](speed-up-alloy.md), si la vérification des assertions changées est lente.
 
-<!-- translates 568bc2312b90473ee5fa00f2a9bba20f451e0406 -->
+<!-- translates 0ab9b692895d4db75cdb07ebc92daf10e45dce49 -->

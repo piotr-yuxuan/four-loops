@@ -214,4 +214,4 @@ src/groceries/infrastructure/shop_api.py:6: fetch_item (function)
 - [概念之間的牆](../reference/walls.md)：誰可以匯入誰，會讀取哪些匯入。
 - [設定](../reference/settings.md)：那三條路徑。
 
-<!-- translates 4ef48ce246f93758af6a290a990eaec5af9a4f5d -->
+<!-- translates 165fd9ed9ec1f525e5704a2e4b42a66cd3eb9f84 -->

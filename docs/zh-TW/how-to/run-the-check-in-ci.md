@@ -73,7 +73,7 @@ Contracts: 8 kept, 0 broken.
 - **提交之前執行 `four-loops page`，再把那個檔案與其餘的一同提交**。那個檔案若已脫節，`check` 只是附註一句，CI 卻會依照從前的牆來評斷。
 - **import-linter 看到的比 `four-loops check` [略少一些](../reference/walls.md#沒有-four-loops-的伺服器上的牆)**；在您的機器上，仍以後者為準。
 
-Rust 沒有這樣的檔案：要在 CI 中檢查牆，請在那裡裝上 four-loops。
+Rust 和 Clojure 沒有這樣的檔案：要在 CI 中檢查牆，請在那裡裝上 four-loops。
 
 ## 每次提交之前檢查
 
@@ -114,4 +114,4 @@ failed: 1 error
 - [修復穿牆的匯入](mend-an-import-that-crosses-a-wall.md)。
 - [給 Alloy 提速](speed-up-alloy.md)：若論斷一改動，檢驗便慢。
 
-<!-- translates 568bc2312b90473ee5fa00f2a9bba20f451e0406 -->
+<!-- translates 0ab9b692895d4db75cdb07ebc92daf10e45dce49 -->

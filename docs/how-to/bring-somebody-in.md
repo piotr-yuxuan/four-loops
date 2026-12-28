@@ -38,7 +38,7 @@ Ask them to write down each word that they had to guess, and to open no other co
 
 ## 3. Have them tell it back
 
-For each idea, they say without looking what the program would no longer do for anybody if the idea were gone. Listen for two things:
+For each idea, they say without looking what the program would no longer do for anybody if the idea were gone. Listen for three things:
 
 | What you hear | What it says |
 |---|---|
