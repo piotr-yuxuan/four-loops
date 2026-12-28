@@ -18,7 +18,7 @@ From 23 to 27 December 2026, agents laid it out by five ideas with its owner, wh
 | Lines of code, new features among them | 4,302 | 8,102 |
 
 It is one project, tidied by agents who had been given the list of these ideas and faults: this shows what changed, and not that four-loops alone changed it. The gains did not all come with the layout: when it was done,
-on 26 December, the ideas still had 24 places and four faults were left. The rest came the day after, with more work.
+on 26 December, the ideas still had 24 places and four faults were left. The rest came the day after, with more work: a new core, [ten times as fast](what-it-brings.md#code-comes-together) as the old one.
 
 ## Agents on short requests
 

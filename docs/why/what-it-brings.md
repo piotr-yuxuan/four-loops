@@ -5,7 +5,7 @@
 | Project | What was done | What changed |
 |---|---|---|
 | [kb-mcp](https://github.com/piotr-yuxuan/kb-mcp), Python | written again from seven concepts, in two days | 24,708 lines of source became 7,253, about half once the features given up are set aside. The first answer holds 64% of the expected words, against 37%, or 49% at the old length. [The whole story](written-again-from-seven-ideas.md) |
-| [static-sql-lineage](https://github.com/piotr-yuxuan/static-sql-lineage), Rust | laid out by its five concepts, one step at a time, then its core written again | 37 imports between concepts became none, and as the code moved, in 35 commits, not one answer changed. The seven known faults went with the work around it. [Measured on a public project](measured-on-a-public-project.md) |
+| [static-sql-lineage](https://github.com/piotr-yuxuan/static-sql-lineage), Rust | laid out by its five concepts, one step at a time, then its core written again | 37 imports between concepts became none, and as the code moved, in 35 commits, not one answer changed. The seven known faults went with the work around it, and its new core is ten times as fast. [Measured on a public project](measured-on-a-public-project.md) |
 | [four-loops](https://github.com/piotr-yuxuan/four-loops), Rust | built from its own eight concepts | four sentences of its own entries broke when a solver tried them, and were mended the same night |
 
 ## Faults that no test had shown
@@ -35,6 +35,11 @@ One request, for example, was to follow a column from a step of a query that has
 | Tests that pass | 507 of 508 | 591 of 591 | 861 of 861 |
 | Lines of its longest function | 116 | 43 | 79 |
 | Lines of code | 4,302 | 5,537 | 8,102, new work among them |
+| `lineage`, on nine public dbt projects | not timed | 17.7 s | 1.7 s |
+| Of their 1,214 models, those whose answer has a gap | not counted | 153 | 18 |
+
+It grew, and does more: it can now say what nothing uses any more, follow a whole table as well as a column, and keep an answer short enough for an agent to read. The time and the gaps, taken by its agents on 27 December, come from the way the new core works. It walks each parsed
+query once, where the old one called the analysis of an engine, and a trial of an hour had shown both gains before the core was written. A gap is a place where the program says that something may be missing.
 
 Its agents and its owner knew these ideas and faults from the start. [The whole record](../../evals/RESULTS.md) has every count, and [`evals/`](../../evals/README.md) the programs that make them again.
 
