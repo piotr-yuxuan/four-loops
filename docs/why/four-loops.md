@@ -26,7 +26,7 @@ Each feeds the other. Whoever meets three weak names adds a fourth, and whoever 
 
 ## Your agents dilute what you mean
 
-An agent rarely says that it did not understand. When researchers made the text of programming problems ambiguous, incomplete or
+An agent often guesses where it should ask. In 2024, when researchers made programming problems ambiguous, incomplete or
 contradictory, language models answered with code more than 60% of the time, rather than with a question
 ([Wu and Fard](https://arxiv.org/abs/2406.00215)). And an agent copies the project that it finds, so that one stray name soon has company:
 [One idea, one name](one-idea-one-name.md#how-it-spreads) follows one through a small program.
@@ -70,26 +70,26 @@ Better instructions to agents mend the first half only. The other half needs som
 
 **Out:** you say what an idea means, in an [entry](../reference/entry.md) of a page or so, and your `yes` makes it yours.
 
-**Back:** where a sentence is in doubt, you get [one small case with two endings](../reference/questions.md), and see whether you still mean it.
+**Back:** where a sentence is in doubt, an agent can put [one small case with two endings](../reference/questions.md) to you, and you choose.
 
-On Wednesday, the entry of *Importing* says: *an import is done once every picture is in.* Your request contradicts that sentence, and an
-agent that has read it can say so. You might settle that an import may also end *incomplete*, and name what it left out. On Friday the screen then says *incomplete*, and the
+On Wednesday, the entry of *Run* says: *a run is done if nothing was left out.* Your request contradicts that sentence, and an
+agent that has read it can say so. You might settle that a run may also end *incomplete*, and name what it left out. On Friday the screen then says *incomplete*, and the
 memory card stays full.
 
 ### 2. Tell: your words and the agents
 
-**Out:** every agent reads [a line for each concept](../reference/page.md) before it writes.
+**Out:** agents read [a line for each concept](../reference/page.md) in `AGENTS.md` before they write.
 
-**Back:** where a request adds to a meaning, the agent [proposes the sentence](../reference/acceptance.md) and leaves it for your `yes`. Many do not
-see it: in [our trial](../../evals/RESULTS.md), 12 of 53 agents did.
+**Back:** where a request adds to a meaning, the agent is to [propose the sentence](../reference/acceptance.md) and leave it for your `yes`. In [our
+trial](../../evals/RESULTS.md), 12 of 53 agents did, at 5 of the 21 requests.
 
 ### 3. Check: the agents and the code
 
 **Out:** the agent writes, in your words.
 
-**Back:** what strays is named. The [check](../reference/commands.md#check), before each commit, finds the text that changed without you and, where you
-have them, [walls](../reference/walls.md) crossed and [claims](what-a-claim-is-worth.md) broken. In a project in Rust or Python, Claude Code also
-gets a [remark](../reference/advice.md) at the very edit that adds a word you avoid.
+**Back:** what strays is named. Run the [check](../reference/commands.md#check) before each commit: it finds text that changed without you and, where you
+have them, [walls](../reference/walls.md) crossed and [claims](what-a-claim-is-worth.md) broken. With walls, Claude Code also gets a
+[remark](../reference/advice.md) at the very edit that names a type with a word you avoid.
 
 This is the shortest loop, and the one that turns most often.
 
@@ -97,9 +97,9 @@ This is the shortest loop, and the one that turns most often.
 
 **Out:** you look for an idea, by its name.
 
-**Back:** you find your own words. `four-loops ask outcome` says what the word means here, and which types and functions hold it. Where the code is [laid out by its
+**Back:** you find your own words. `four-loops ask outcome` says what the word means here and, in Rust or Python, which types and functions hold it. Where the code is [laid out by its
 concepts](../how-to/bring-existing-code-under-its-concepts.md), one folder holds the idea, and its entry says what it is for. When you no
-longer recognise your ideas in the code, [a skill of Claude Code](../how-to/look-for-ideas-that-drifted.md) reads it against your entries, mends what they
+longer recognise your ideas in the code, [our skill for Claude Code](../how-to/look-for-ideas-that-drifted.md) reads it against your entries, mends what they
 already settle, and asks you the rest.
 
 ## Ask for explanations and diagrams too
@@ -108,15 +108,15 @@ What comes back to you is only worth what you understand of it. So four-loops ke
 time, and an entry that you can read without any code. It writes no explanation of your program, and draws no diagram of it.
 
 Ask your agents for both, as you ask them for tests: a page that says how a thing works and why, and a picture of whatever a newcomer has to
-imagine, in the words of your entries. These pages were made so. Each idea that one of them rests on is drawn, and [Quarto](https://quarto.org) makes a book of
+imagine, in the words of your entries. These pages were made so. Most of them have a picture, and [Quarto](https://quarto.org) makes a book of
 them. When you cannot follow an explanation, do not blame yourself: either the page is wrong, or the program is.
 
 ## What is known, and what is not
 
 - **The studies above are about people and models, not about four-loops.** Several are small, and some are preprints or essays.
 - **What we measured is mostly the first half**, whether agents keep to your words: [What it brings](what-it-brings.md).
-- **Whether four-loops keeps you in hold of your own program has not been measured.** We know of no accepted way to measure it. The nearest that we have is
-  [the story of one program](written-again-from-seven-ideas.md), whose owner was asked what it was for, and had it written again from seven ideas.
+- **Whether four-loops keeps you in hold of your own program has not been measured.** We know of no accepted way to measure it. The nearest is
+  [the story](written-again-from-seven-ideas.md) of another program of four-loops' owner, who was asked what it was for, and had it written again from seven ideas.
 
 [Concept design](concept-design.md) says where the idea of a concept comes from, and [How the parts work together](how-the-parts-work-together.md) shows
 what turns each loop.

@@ -23,7 +23,7 @@ book:
     tools: []
   chapters:
     - file: index.md
-      text: "Getting started"
+      text: "Begin here"
     - part: "Learn"
       chapters:
         - docs/tutorials/your-first-word.md

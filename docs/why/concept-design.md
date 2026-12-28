@@ -41,7 +41,7 @@ one feels and to rank posts, and the second hid behind the first. Once each has 
 
 ### No concept knows another
 
-*When somebody comments, tell the author of the post* is a sentence of no single concept: comments, posts and messages all have a part in it.
+*When somebody comments, tell the author of the post* (same paper, section 4.5) belongs to no single concept: comments, posts and messages all take part.
 Put it in one of them, and you can no longer change or understand that one alone. It belongs outside, in a rule that Jackson calls a
 **synchronization**, or lately a *reaction*:
 
@@ -73,12 +73,12 @@ Jackson's book, [*The Essence of Software*](https://essenceofsoftware.com), date
 - **The things in a program are the wrong parts to cut it into.**
   When somebody marks an article as a favourite, does that belong to the user or to the article? In [*Beyond
   Objects*](https://arxiv.org/abs/2606.27258) (June 2026), Jackson argues that to share out what a program does among its objects scatters one act over
-  several of them, and mixes several purposes in one. His answer is a concept of its own, *Favouriting*.
+  several of them, and mixes several purposes in one. His answer is a concept of its own.
 
 - **Rules between concepts can be checked.**
   In [*Verified LLM-Driven Synthesis for Concept Design*](https://arxiv.org/abs/2607.15718) (July 2026), Cunha has a model propose the
-  synchronizations, and a solver look for a case in which the program would then break a sentence that must always hold. On twelve variants of three applications, a few scenarios, to allow or to forbid, led one model to
-  the intended design in 10, and a description in prose in 8.
+  synchronizations, and a solver look for a case in which the program would then break a sentence that must always hold. Of twelve variants, one model found
+  the intended design in 10 from his scenarios, 8 from prose, 5 from ten scenarios of its own that a person judged, and 9 from twenty.
 
 These are arguments, a course and small studies, and none of them tried four-loops. What was measured of four-loops itself is in [What it brings](what-it-brings.md).
 
