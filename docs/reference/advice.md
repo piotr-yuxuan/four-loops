@@ -269,7 +269,7 @@ a turn that ended with the remark unanswered; when the reason is empty; and when
 
 ### How often a remark is right
 
-A remark is a meaning to weigh, not an order: most were wrong on the histories that were tried ([What it brings](../why/what-it-brings.md)).
+A remark is a meaning to weigh, not an order. A program sees the word and not what was meant, so that many remarks do not apply: the agent keeps the name, and says why.
 
 ## The nearest entries of a new type
 

@@ -108,7 +108,7 @@ You did nothing, and the command prints the outcome of the last run that was an 
 
 - **It judges, since a program sees the word and not what was meant.** If the name still stands at the end of its turn, it is asked once to mend it or to
   say why it stays, as with `four-loops keep ImportResult 'The server calls it so.'`
-- **check:** most such remarks are wrong, on the histories that were tried ([What it brings](what-it-brings.md)).
+- **Many remarks do not apply**, and then the name stays.
 
 ## One change of meaning, followed
 

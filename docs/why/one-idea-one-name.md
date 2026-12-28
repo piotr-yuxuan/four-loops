@@ -148,10 +148,8 @@ No type was added, and the screen is right on Tuesday.
 ## What it does not do
 
 - **It protects only what it names.** An idea without an entry is as exposed as before.
-- **An agent may read a word and not keep to it.**
-  Over ten turns of conversation, the share of instructions still kept fell from about 82% to 76% for one strong model, and to 58% for
-  another ([MTAC-IFBench](https://arxiv.org/abs/2609.14992), a preprint).
-- **It may add nothing where the code already speaks its words**: on one such project no difference could be measured. It should help most early in a project, or when a second kind of something arrives.
+- **An agent may read a word and not keep to it.** The walls and the remarks on names are there for that.
+- **It helps most early in a project**, or when a second kind of something arrives.
 - **It does not compare an entry with what the code does.** That is for your tests, and for a person or an agent who reads both.
 
-What was measured of all this, for better and for worse, is told in [What it brings](what-it-brings.md).
+[What it brings](what-it-brings.md) has what was measured of all this.

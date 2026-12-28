@@ -118,9 +118,8 @@ You choose which sentences to state. Four other questions can be put to any set 
 ## What it cannot see
 
 - **Whether the Alloy says what the sentence says.**
-  `check` verifies that the quotation stands in the entry, word for word, and not that the formula under it means the same. In three projects, [half of the
-  passages that a holding claim quotes](what-it-brings.md#claims-find-what-reading-misses-and-miss-what-reading-finds) could be false without the claim breaking.
-  So a claim should be read once by somebody who tries to break it by hand.
+  `check` verifies that the quotation stands in the entry, word for word, and not that the formula under it means the same: a claim may hold and ask little.
+  So it should be read once by somebody who tries to break it by hand.
 - **Whether the sentence is what you meant.** A definition that is clear, consistent and wrong passes everything.
 - **One idea under two names in two entries.** Nothing compares *Run* with another entry which, in other words, describes the same thing.
 - **The code.** The code may let a run end five times while every claim holds. A counterexample is often a good test to write.

@@ -267,4 +267,4 @@ In a project of your own, take the one word that your agents get wrong today, an
 
 - [Take the words alone](../how-to/take-the-words-alone.md) says how to keep them to yourself, outside git, where the project belongs to others too.
 - [A new project in Python](a-new-project-in-python.md) goes on to the second way, in which each idea also has one place in the code.
-- [What it brings](../why/what-it-brings.md) says what was measured of all this, and what was not.
+- [What it brings](../why/what-it-brings.md) says what was measured of all this.

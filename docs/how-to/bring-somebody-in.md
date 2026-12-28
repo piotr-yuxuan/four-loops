@@ -1,8 +1,6 @@
 # Bring somebody into a project
 
-At the end of this guide, a person who has never seen the project can say what each of its ideas is for, and where a change belongs, before they have read much code. It is meant to fill a
-morning; nobody has measured it. It is for whoever
-answers for a project that has [entries](../reference/entry.md), and wants somebody else to work on it, or to take it over. [An agent](#an-agent) needs none of this: it reads the page by itself.
+At the end of this guide, a person who has never seen the project can say what each of its ideas is for, and where a change belongs, before they have read much code. Allow a morning. It is for whoever answers for a project that has [entries](../reference/entry.md), and wants somebody else to work on it, or to take it over. [An agent](#an-agent) needs none of this: it reads the page by itself.
 
 ```mermaid
 sequenceDiagram

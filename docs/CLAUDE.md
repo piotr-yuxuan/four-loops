@@ -19,8 +19,8 @@ These pages are for people who meet four-loops for the first time, or need one t
   claims.
 - Call a thing by what it is, never by a number, such as a plan's or a decision's.
 - State only what the tool does today. `reference/` is the contract that the tests hold it to, so be exact there.
-- Claim an advantage only with its number, its denominator and its limit, and only in `why/what-it-brings.md` or a page
-  that it leads to; the README repeats some of these.
+- Lead with what works, in few numbers. Each has its denominator and says which part of four-loops was tried, in
+  `why/what-it-brings.md` or a page that it leads to; the README repeats two or three. No prices.
 - An accepted page of `decisions/` is a record: never rewrite one, add another.
 - In the output that a page shows, `...` stands for what varies or is left out, and a line `> ...` is typed by the
   owner at a terminal.
