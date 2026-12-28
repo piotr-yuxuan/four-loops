@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 456" width="880" height="456" role="img" aria-labelledby="states-of-an-entry-title states-of-an-entry-desc">
+<title id="states-of-an-entry-title">The states of an entry</title>
+<desc id="states-of-an-entry-desc">Where CONCEPT.proposed.md alone is written, a concept is only proposed; where CONCEPT.md is written, it is never accepted. A yes makes either accepted. Then somebody proposes, and it has a proposal, until yes, or no where the files stand as accepted; or a file is edited in place, and it is changed since, until yes; or the entry is removed, and it is gone, which a yes closes.</desc>
+<!-- style -->
+<rect class="mask" width="880" height="456" rx="14"/>
+<path class="line-hot" d="M236 96V162"/>
+<path class="line-hot" d="M644 96V162"/>
+<path class="line" d="M56 224V320"/>
+<path class="line-hot" d="M188 326V230"/>
+<path class="line" d="M336 224V320"/>
+<path class="line-hot" d="M468 326V230"/>
+<path class="line" d="M616 224V320"/>
+<path class="line-hot" d="M720 382V420"/>
+<rect x="96" y="32" width="280" height="64" rx="8" class="box"/>
+<text x="236" y="61" class="name middle">only proposed</text>
+<text x="236" y="83" class="sub middle">CONCEPT.proposed.md is written</text>
+<rect x="504" y="32" width="280" height="64" rx="8" class="box"/>
+<text x="644" y="61" class="name middle">never accepted</text>
+<text x="644" y="83" class="sub middle">CONCEPT.md is written</text>
+<rect x="32" y="168" width="816" height="56" rx="8" class="bar"/>
+<text x="440" y="204" class="big middle on-bar">accepted</text>
+<rect x="32" y="326" width="256" height="56" rx="8" class="box"/>
+<text x="160" y="360" class="name middle">has a proposal</text>
+<rect x="312" y="326" width="256" height="56" rx="8" class="box"/>
+<text x="440" y="360" class="name middle">changed since</text>
+<rect x="592" y="326" width="256" height="56" rx="8" class="box"/>
+<text x="720" y="360" class="name middle">is gone</text>
+<text x="250" y="135" class="sub hot">yes</text>
+<text x="658" y="135" class="sub hot">yes</text>
+<text x="68" y="268" class="sub">somebody</text>
+<text x="68" y="286" class="sub">proposes</text>
+<text x="202" y="259" class="sub hot">yes, or no where</text>
+<text x="202" y="277" class="sub hot">the files stand</text>
+<text x="202" y="295" class="sub hot">as accepted</text>
+<text x="348" y="268" class="sub">a file is</text>
+<text x="348" y="286" class="sub">edited in place</text>
+<text x="482" y="277" class="sub hot">yes</text>
+<text x="628" y="268" class="sub">the entry</text>
+<text x="628" y="286" class="sub">is removed</text>
+<text x="734" y="408" class="sub hot">yes</text>
+<circle cx="720" cy="432" r="6" class="ghost"/>
+</svg>

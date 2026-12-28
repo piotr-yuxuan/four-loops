@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 408" width="880" height="408" role="img" aria-labelledby="states-of-a-question-title states-of-a-question-desc">
+<title id="states-of-a-question-title">The states of a question</title>
+<desc id="states-of-a-question-desc">question ask opens a question. The owner answers it, or an agent records what they said, which the owner then confirms or answers otherwise. An answer is followed once an accepted entry holds its sentence; one given through an agent, once the owner accepts a text with its sentence. The owner may answer anew a question that is followed. From each of the three, not yet opens it again.</desc>
+<!-- style -->
+<rect class="mask" width="880" height="408" rx="14"/>
+<circle cx="102" cy="32" r="6" class="ghost"/>
+<path class="line" d="M102 40V90"/>
+<text x="116" y="68" class="code">question ask</text>
+<path class="line-hot" d="M172 122H346"/>
+<path class="line-back" d="M352 146H178"/>
+<path class="line" d="M172 290H346"/>
+<path class="line-back" d="M352 314H178"/>
+<path class="line-hot" d="M400 264V174"/>
+<path class="line" d="M560 122H734"/>
+<path class="line-hot" d="M740 146H566"/>
+<path class="line-hot" d="M560 300H734"/>
+<path class="line-back" d="M794 336V384H102V342"/>
+<rect x="32" y="96" width="140" height="240" rx="8" class="box"/>
+<text x="102" y="222" class="name middle">open</text>
+<rect x="352" y="96" width="208" height="72" rx="8" class="bar"/>
+<text x="456" y="129" class="name middle on-bar">answered</text>
+<text x="456" y="151" class="sub middle on-bar">by the owner</text>
+<rect x="352" y="264" width="208" height="72" rx="8" class="box"/>
+<text x="456" y="297" class="name middle">answered</text>
+<text x="456" y="319" class="sub middle">through an agent</text>
+<rect x="740" y="96" width="108" height="240" rx="8" class="box"/>
+<text x="794" y="222" class="name middle">followed</text>
+<text x="259" y="110" class="sub middle hot">the owner answers</text>
+<text x="259" y="166" class="sub middle">not yet</text>
+<text x="259" y="260" class="sub middle">an agent records</text>
+<text x="259" y="278" class="sub middle">what they said</text>
+<text x="259" y="334" class="sub middle">not yet</text>
+<text x="414" y="212" class="sub hot">the owner confirms it,</text>
+<text x="414" y="230" class="sub hot">or answers otherwise</text>
+<text x="650" y="92" class="sub middle">an accepted entry</text>
+<text x="650" y="110" class="sub middle">holds its sentence</text>
+<text x="650" y="166" class="sub middle hot">the owner answers anew</text>
+<text x="650" y="270" class="sub middle hot">the owner accepts</text>
+<text x="650" y="288" class="sub middle hot">a text with its sentence</text>
+<text x="448" y="376" class="sub middle">not yet</text>
+</svg>

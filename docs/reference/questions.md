@@ -3,23 +3,10 @@
 A decision that is the owner's reaches them as a question: one small case with two endings. They choose
 one, and only then see what the asker recommends. Their answer is kept.
 
-```mermaid
-stateDiagram-v2
-  state "open" as Open
-  state "answered through an agent" as Relayed
-  state "answered by the owner" as Answered
-  state "followed" as Followed
-  [*] --> Open: question ask
-  Open --> Answered: the owner answers
-  Open --> Relayed: an agent records<br/>what they said
-  Relayed --> Answered: the owner confirms it,<br/>or answers otherwise
-  Answered --> Open: not yet
-  Relayed --> Open: not yet
-  Answered --> Followed: an accepted entry<br/>holds its sentence
-  Relayed --> Followed: the owner accepts<br/>a text with its sentence
-  Followed --> Answered: the owner answers anew
-  Followed --> Open: not yet
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/states-of-a-question-dark.svg">
+  <img alt="question ask opens a question. The owner answers it, or an agent records what they said, which the owner then confirms or answers otherwise. An answer is followed once an accepted entry holds its sentence; one given through an agent, once the owner accepts a text with its sentence. The owner may answer anew a question that is followed. From each of the three, not yet opens it again." src="../diagrams/states-of-a-question-light.svg">
+</picture>
 
 `question withdraw` removes a question in any of these states; only the owner removes one that holds an answer.
 
