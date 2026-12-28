@@ -1,20 +1,20 @@
 # Concept design, the idea beneath four-loops
 
 **A concept is one thing that a program does for somebody, told so that it can be understood by itself.** Daniel Jackson, who teaches
-software design at MIT, proposes to design a program as a small set of concepts, and to settle what each one means before its code is written.
+software design at MIT, proposes to design a program as a set of concepts, and to settle what each one means before its code is written.
 four-loops takes that idea to where coding agents work.
 
-This page shows what a concept is, what Jackson and his colleagues have lately made of the idea for agents, how to use it, and where four-loops
+This page shows what a concept is, what Jackson and his colleagues have lately made of the idea, how to use it, and where four-loops
 follows them or departs from them.
 
 ## A concept you know already
 
-You delete a file by mistake, open the trash, and take it back. The trash is a concept, and it has four parts:
+You delete a file by mistake, open the trash, and take it back. The trash is a concept, and in Jackson's book a concept has four parts:
 
 | Part | For the trash |
 |---|---|
 | **Purpose**: why it is there | let people take back a deletion |
-| **Operational principle**: the short story in which it does its work | after you delete an item, you can restore it from the trash, until you empty the trash |
+| **Operational principle**: the short story in which it does its work | after you delete an item, you can restore it from the trash, until the trash is emptied |
 | **State**: what it keeps in mind | which items are in the trash |
 | **Actions**: what can happen | delete, restore, empty |
 
@@ -25,23 +25,25 @@ table, so a designer, a programmer, a user and an agent can all read them, and d
 
 ### A concept is something done, not something stored
 
-A *user* is no concept. The same person signs in, which is one concept, and shows a name to others, which is a second one. Each keeps what it
+A *user* is not one concept. The same person signs in, which is one, and shows a name to others, which is a second. Each keeps what it
 needs to know of that person, and neither needs the rest.
 
 This is where a concept parts from a class, or from an entity of domain-driven design. These gather what is true of one kind of thing; a concept
-gathers what serves one purpose. So do not ask *what things do we have?* but *what do we do for somebody?*
+gathers what serves one purpose. So do not ask *what things do we have?* but *what do we do for somebody?* A concept may still bear the name of
+a thing, as the trash does, provided that it is there for what one does with it.
 
 ### One concept, one purpose
 
-For some years, a click on Facebook's angry face said two things. To whoever clicked, it said *this made me angry*. To the program, it
-counted five times as much as a like towards showing the post to others
-([*Making Software Meaningful*](https://arxiv.org/abs/2606.11051), section 5.1). One gesture served two purposes, and nothing on the screen told
-them apart. Once each purpose has a name, somebody can ask whether the two belong together.
+A concept serves one purpose, and a purpose has one concept. See what happens otherwise. For some years, a click on Facebook's angry face
+said two things. To whoever clicked, it said *this made me angry*. To the program, it counted five times as much as a like, as a sign that the
+post was worth showing ([*Making Software Meaningful*](https://arxiv.org/abs/2606.11051), section 5.1). These are two concepts, to say what
+one feels and to rank posts, and the second hid behind the first. Once each has a name, somebody can object.
 
 ### No concept knows another
 
-*When somebody comments, tell the author of the post* is a sentence of neither comments nor messages. Put it in either, and you can no longer
-change or understand that one alone. It belongs outside, in a rule that Jackson calls a **synchronization**:
+*When somebody comments, tell the author of the post* is a sentence of no single concept: comments, posts and messages all have a part in it.
+Put it in one of them, and you can no longer change or understand that one alone. It belongs outside, in a rule that Jackson calls a
+**synchronization**, or lately a *reaction*:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../diagrams/a-synchronization-dark.svg">
@@ -52,8 +54,10 @@ The program is then its concepts and these rules, and each rule can be read, add
 
 ## Why it matters more with agents
 
-Jackson's book, [*The Essence of Software*](https://essenceofsoftware.com), came out in 2021, before agents wrote much code. Four papers of 2025
-and 2026 carry the idea further:
+An agent works from what it has in view. Where no concept depends on another, it can write one with the text of that one alone. And where
+agents write most of the code, what the program means is what is left for you to hold.
+
+Jackson's book, [*The Essence of Software*](https://essenceofsoftware.com), dates from 2021. Four papers of 2025 and 2026 carry the idea further:
 
 - **The code can have the same shape as the meaning.**
   In [*What You See Is What It Does*](https://arxiv.org/abs/2508.14511) (2025), Eagon Meng and Jackson give each concept a module that depends
@@ -62,18 +66,19 @@ and 2026 carry the idea further:
 
 - **One meaning can serve everybody.**
   [*Making Software Meaningful*](https://arxiv.org/abs/2606.11051) (June 2026), by Meng, Abutalib Namazov, Carmel Schare, Alcino Cunha and
-  Jackson, asks that the actions which a user sees be those of the code and of the log, under the same names. Its authors taught this at MIT, in a
-  course of about 80 individual projects and 20 by teams. They saw models write single concepts reliably. They also saw students who left
-  much to coding agents lose hold of their own programs, and call this *agentic debt*.
+  Jackson, asks that the actions which a user sees be those of the code and of the log, under the same names. It reports on a course at MIT, with
+  about 80 individual projects and 20 by teams. Given the written text of one concept, a model wrote its code reliably. Students who left much to
+  coding agents lost hold of their own programs, which the authors call *agentic debt*.
 
-- **Classes are the wrong seam.**
-  In [*Beyond Objects*](https://arxiv.org/abs/2606.27258) (June 2026), Jackson argues that to divide what a program does among its objects is
-  itself what scatters one function over many of them, and mixes many in one.
+- **The things in a program are the wrong parts to cut it into.**
+  When somebody marks an article as a favourite, does that belong to the user or to the article? In [*Beyond
+  Objects*](https://arxiv.org/abs/2606.27258) (June 2026), Jackson argues that to share out what a program does among its objects scatters one act over
+  several of them, and mixes several purposes in one. *Favouriting* is a concept of its own.
 
-- **Rules between concepts can be checked, and small cases say what you want.**
+- **Rules between concepts can be checked.**
   In [*Verified LLM-Driven Synthesis for Concept Design*](https://arxiv.org/abs/2607.15718) (July 2026), Cunha has a model propose the
-  synchronizations and a solver look for what breaks them. On three applications, scenarios to allow or to forbid led the model to the
-  intended design more consistently than a description in prose did.
+  synchronizations, and a solver look for a case in which the program would then break a sentence that must always hold. A few scenarios, to allow or to forbid, led one model to
+  the intended design in 10 variants of 12, and a description in prose in 8.
 
 These are arguments, a course and small studies, and none of them tried four-loops. What was measured of four-loops itself is in [What it brings](what-it-brings.md).
 
@@ -82,13 +87,13 @@ These are arguments, a course and small studies, and none of them tried four-loo
 Take one idea, and a sheet of paper rather than the code, which has its own opinion.
 
 1. **Pick a word for something that your program does for somebody.**
-   In a program that keeps photographs, take *album*.
+   In a program that keeps photographs, take *album*: not a list that is stored, but a way to gather pictures.
 
 2. **Say what nobody could do any more without it.**
    *Manage albums* says nothing, since it would suit any program. *Find again the pictures that belong together* is a purpose.
 
 3. **Tell the shortest story that shows the purpose served.**
-   *After you put pictures in an album, you open the album later and find them all, wherever their files lie.* If your story ends at *the record
+   *After you put pictures in an album, you find them all there later, wherever their files lie.* If your story ends at *the record
    is updated*, nobody has been served yet.
 
 4. **List what it must keep in mind, and what can happen to it.**
@@ -105,8 +110,9 @@ Take one idea, and a sheet of paper rather than the code, which has its own opin
 
 6. **Say what ties it to the others**, each time in one sentence: *when a picture is deleted, it leaves its albums.*
 
-An album made of the pictures of one summer, which fills itself, will soon test your text: may somebody take a picture out of it? A case like this one
-tells you more about what you mean than another hour on the wording.
+Then try your text on a case. Somebody asks for an album that fills itself with the pictures of one summer. Your text says that a picture may be
+taken out, and this album would put it back. Either an album must also remember what was taken out, or this is another concept, a search that
+one keeps. You have just decided what *album* means, and no code had to be written first.
 
 From there, [Your first word](../tutorials/your-first-word.md) gives one idea to your agents in ten minutes, and [Find a project's
 concepts](../how-to/find-a-projects-concepts.md) has an agent lead you to all of them, one small case at a time.
@@ -115,13 +121,14 @@ concepts](../how-to/find-a-projects-concepts.md) has an agent lead you to all of
 
 | | In concept design | In four-loops |
 |---|---|---|
-| **Takes** | purpose, operational principle, state, actions | the first four sections of [an entry](../reference/entry.md) |
+| **Takes** | purpose, operational principle, state, actions | four of the sections of [an entry](../reference/entry.md), the text of a concept |
 | | no concept refers to another | [a wall](../reference/walls.md) between their folders, in Rust and in Python |
 | | synchronizations stand outside | a folder of their own, which may import every concept |
-| | [Alloy](https://alloytools.org), whose design Jackson led | [claims](what-a-claim-is-worth.md): the solver looks for a case that breaks a sentence |
-| **Adds** | | words to avoid, which every agent is told before it writes |
+| **Adds** | | what the concept is not, and what is done there and nowhere else: two more sections, which every entry has |
+| | | words to avoid, which every agent is told before it writes |
 | | | [your yes](why-only-you-accept.md), without which no meaning is accepted |
 | | | [a question](../reference/questions.md) in the form of a small case, where a meaning is undecided |
+| | | [claims](what-a-claim-is-worth.md): sentences of an entry, stated also in [Alloy](https://alloytools.org), an earlier language of Jackson's, so that a solver looks for a case that breaks one |
 | **Leaves** | an engine that runs the synchronizations | they are ordinary code of yours |
 | | a log of every action of the program | your program keeps the logs that it has |
 | | code generated from the text of a concept | your agents write it as they do now |
@@ -133,10 +140,11 @@ is one reading of these ideas, made for coding agents. Where it is mistaken, the
 
 - Daniel Jackson, [*The Essence of Software: Why Concepts Matter for Great Design*](https://essenceofsoftware.com), Princeton University Press, 2021:
   the idea itself, with many programs that you know taken apart.
+- Eagon Meng, Abutalib Namazov, Carmel Schare, Alcino Cunha and Daniel Jackson, [*Making Software
+  Meaningful*](https://arxiv.org/abs/2606.11051), arXiv, June 2026: begin here, if you work with agents. It speaks of *facts* where this page says
+  state, and leaves the purpose and the story to the book.
 - Eagon Meng and Daniel Jackson, [*What You See Is What It Does: A Structural Pattern for Legible Software*](https://arxiv.org/abs/2508.14511),
   Onward! 2025.
-- Eagon Meng, Abutalib Namazov, Carmel Schare, Alcino Cunha and Daniel Jackson, [*Making Software
-  Meaningful*](https://arxiv.org/abs/2606.11051), arXiv, June 2026: begin here, if you work with agents.
 - Daniel Jackson, [*Beyond Objects*](https://arxiv.org/abs/2606.27258), arXiv, June 2026.
 - Alcino Cunha, [*Verified LLM-Driven Synthesis for Concept Design*](https://arxiv.org/abs/2607.15718), arXiv, July 2026.
 - In these pages, [How the parts work together](how-the-parts-work-together.md) shows four-loops' own eight concepts and what ties them.
