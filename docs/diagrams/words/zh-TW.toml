@@ -264,7 +264,7 @@
 
 [the-hook]
 "What the hook is told, and answers" = "掛鉤得知什麼，回答什麼"
-"Claude Code tells the hook of an edit or a shell command, which is refused if it is the owner's to do; of an edit that is made, and hears what the words of a new name mean here; of a dialog on a question, in which the hook shows the owner the case and its two endings; of what the owner picks, and the answer is kept; of the subagents Explore and Plan as they start, which get the page of concepts; and of the end of a turn, when the agent is asked once about each name that stands." = "Claude Code 把這些事告知掛鉤：一次編輯或一道 shell 命令，若只歸負責人來做，則拒絕；編輯已完成，掛鉤便說明新名字裡的詞在此處的含義；關於一個提問的對話方塊，掛鉤在其中向負責人展示案例及其兩種結局；負責人所選，回答便保存下來；子代理人 Explore 與 Plan 啟動，得到概念的詞彙頁；一輪結束，就每個仍在的名字詢問代理人一次。"
+"Claude Code tells the hook of an edit or a shell command, which is refused if it is the owner's to do; of an edit that is made, and hears what the words of a new name mean here; of a dialog on a question, in which the hook shows the owner the case and its two endings; of what the owner picks, and the answer is kept; of the subagents Explore and Plan as they start, which get the page of concepts; and of the end of a turn, when the agent is asked once about each name that stands." = "Claude Code 把這些事告知掛鉤：一次編輯或一道 shell 命令，若只歸負責人來做，則拒絕；編輯已完成，掛鉤便說明新名字裡的詞在此處的含義；關於一個提問的對話方塊，掛鉤在其中向負責人展示案例及其兩種結局；負責人所選，回答便儲存下來；子代理人 Explore 與 Plan 啟動，得到概念的詞彙頁；一輪結束，就每個仍在的名字詢問代理人一次。"
 "CLAUDE CODE TELLS" = "CLAUDE CODE 告知"
 "THE HOOK ANSWERS" = "掛鉤回答"
 "The hook" = "掛鉤"
@@ -277,7 +277,7 @@
 "to the owner: the case" = "給負責人：案例"
 "and its two endings" = "及其兩種結局"
 "what the owner picks" = "負責人所選"
-"the answer is kept" = "回答已保存"
+"the answer is kept" = "回答已儲存"
 "Explore or Plan starts" = "Explore 或 Plan 啟動"
 "the page of concepts" = "概念的詞彙頁"
 "the turn ends" = "一輪結束"
