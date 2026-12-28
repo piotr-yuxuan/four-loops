@@ -106,7 +106,7 @@ If you keep guessing what a project calls things, show them this page, and offer
 ## Find your page
 
 - **Learn**: [Your first word](docs/tutorials/your-first-word.md) · [A new project in Python](docs/tutorials/a-new-project-in-python.md) · [An existing project in Rust](docs/tutorials/an-existing-project-in-rust.md)
-- **Do**: [Find a project's concepts](docs/how-to/find-a-projects-concepts.md) · [Take the words alone](docs/how-to/take-the-words-alone.md) · [Bring somebody into a project](docs/how-to/bring-somebody-in.md)
+- **Do**: [Take only a part](docs/how-to/take-only-a-part.md) · [Find a project's concepts](docs/how-to/find-a-projects-concepts.md) · [Bring somebody into a project](docs/how-to/bring-somebody-in.md)
 - **Look up**: [Commands](docs/reference/commands.md) · [Words](docs/reference/words.md) · [Settings](docs/reference/settings.md)
 - **Understand**: [One idea, one name](docs/why/one-idea-one-name.md) · [How the parts work together](docs/why/how-the-parts-work-together.md) · [Why only you accept a meaning](docs/why/why-only-you-accept.md)
 
@@ -114,7 +114,7 @@ If you keep guessing what a project calls things, show them this page, and offer
 
 | To | Read |
 |---|---|
-| begin | [Install four-loops](docs/how-to/install-four-loops.md) · [Take the words alone](docs/how-to/take-the-words-alone.md) · [Find a project's concepts](docs/how-to/find-a-projects-concepts.md) · [Turn a glossary into entries](docs/how-to/turn-a-glossary-into-entries.md) |
+| begin | [Install four-loops](docs/how-to/install-four-loops.md) · [Take only a part](docs/how-to/take-only-a-part.md) · [Take the words alone](docs/how-to/take-the-words-alone.md) · [Find a project's concepts](docs/how-to/find-a-projects-concepts.md) · [Turn a glossary into entries](docs/how-to/turn-a-glossary-into-entries.md) |
 | bring code in order | [Bring existing code under its concepts](docs/how-to/bring-existing-code-under-its-concepts.md) · [In a project cut into layers](docs/how-to/in-a-project-cut-into-layers.md) · [Mend an import that crosses a wall](docs/how-to/mend-an-import-that-crosses-a-wall.md) |
 | decide what words mean | [Add a concept](docs/how-to/add-a-concept.md) · [Answer a question](docs/how-to/answer-a-question.md) · [Change what a concept means](docs/how-to/change-what-a-concept-means.md) · [State a claim](docs/how-to/state-a-claim.md) |
 | work with others | [Bring somebody into a project](docs/how-to/bring-somebody-in.md) · [Run the check in CI](docs/how-to/run-the-check-in-ci.md) |

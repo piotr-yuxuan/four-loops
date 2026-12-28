@@ -328,3 +328,26 @@ fn a_project_that_names_no_syncs_and_no_shared_has_no_walls() {
     assert!(!project.root().join(CONTRACTS).exists());
     project.shell("rmdir data").lines(0);
 }
+
+/// The guide on taking only a part shows three trees. In each, one idea has its text, the other code stays where it is, and
+/// the check passes; only the first has no walls.
+#[test]
+fn each_tree_of_the_guide_on_taking_a_part_leaves_the_other_code_alone() {
+    let guide = include_str!("../docs/how-to/take-only-a-part.md");
+    let settings: Vec<&str> = guide.split("```toml\n").skip(1).filter_map(|rest| rest.split("```").next()).collect();
+    let words = ["docs/words", "src/photos/domain", "src"];
+    assert_eq!(settings.len(), words.len());
+    for (settings, words) in settings.into_iter().zip(words) {
+        let project = Project::new();
+        project.write("four-loops.toml", settings);
+        project.write("docs/words/README.md", "Ada answers for these words.\n");
+        project.write(&format!("{words}/run/CONCEPT.md"), &entry("Run"));
+        for file in ["__init__", "album", "run"] {
+            project.write(&format!("src/photos/{file}.py"), "from photos import album, run\n");
+        }
+        project.ok(&["page"]);
+        let said = said(&project, 0);
+        assert_eq!(said.last().unwrap().starts_with("walls: none"), words == "docs/words", "{said:?}");
+        assert!(!said.iter().any(|line| line.starts_with("error")), "{said:?}");
+    }
+}

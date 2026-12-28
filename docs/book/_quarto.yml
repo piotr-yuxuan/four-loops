@@ -32,6 +32,7 @@ book:
     - part: "Do one thing"
       chapters:
         - docs/how-to/install-four-loops.md
+        - docs/how-to/take-only-a-part.md
         - docs/how-to/take-the-words-alone.md
         - docs/how-to/find-a-projects-concepts.md
         - docs/how-to/turn-a-glossary-into-entries.md
