@@ -39,12 +39,13 @@ So meaning is diluted from both ends. One idea comes to bear several names, whic
 
 Agents work on both of these programs, and both belong to four-loops' own maintainer. [kb-mcp](https://github.com/piotr-yuxuan/kb-mcp) searches what one person can read at work, and quotes it to their coding agents. [static-sql-lineage](https://github.com/piotr-yuxuan/static-sql-lineage) says from SQL alone which columns reach which. Each had come to decide the same thing in several places. With four-loops, the main ideas of each were settled afresh. kb-mcp was written again from them; static-sql-lineage was laid out by them a step at a time, and its core written again later.
 
+- **Both do their work better.** kb-mcp's answers hold more of what was expected of them. static-sql-lineage has grown, and does more for it: it can now say what nothing uses any more, and its seven known faults are gone. It goes through nine public dbt projects in 1.7 seconds instead of 17.7, and of their 1,214 models, those whose answer has a gap fell from 153 to 18.
 - **There is less to understand.** Eight days of tidying had hardly touched kb-mcp's logic. Once it was said what the program is for, whole features could go, and the rest now takes about half the code.
 - **A change has fewer places to go.** Most of what was decided in several places now has fewer, and no main idea's code reaches into another's. As static-sql-lineage's code moved, not one answer changed.
 - **Faults come out that no test had shown.** Asking what its ideas promise led to six in the new kb-mcp. One had it say "Nothing was found" of places that it had never read.
 - **You settle what an agent would have guessed.** A wiki page is taken down: does your copy of it vanish, or stay, marked as gone? Small cases like this one are put to you. In static-sql-lineage, the agent would have settled the first five otherwise, and three of those answers still stand.
 
-Neither program was also reworked without four-loops, so nobody can tell its share, and static-sql-lineage has grown meanwhile, partly with new work. The figures and the limits are in [kb-mcp's story](docs/why/written-again-from-seven-ideas.md), in [static-sql-lineage's](docs/why/measured-on-a-public-project.md) and in [What it brings](docs/why/what-it-brings.md). You need not go so far: [take only a part](docs/how-to/take-only-a-part.md), one idea at a time.
+Neither program was also reworked without four-loops, so nobody can tell its share. The speed, for one, comes from the way that static-sql-lineage's new core reads a query. The figures and the limits are in [kb-mcp's story](docs/why/written-again-from-seven-ideas.md), in [static-sql-lineage's](docs/why/measured-on-a-public-project.md) and in [What it brings](docs/why/what-it-brings.md). You need not go so far: [take only a part](docs/how-to/take-only-a-part.md), one idea at a time.
 
 ## Four loops, and the effort goes both ways
 
