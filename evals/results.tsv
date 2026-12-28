@@ -1,0 +1,160 @@
+request	kind	named	round	way	how	fulfilled	word	readers	turns	minutes	dollars	tokens_in	tokens_out	files	lines	own_tests	asks	checks	remarks	record
+07-write-answer-to-file	plain		1	nothing	ended	yes		0	11	4.0	0.57	397558	9063	7	180	passed	0	0	0	34ff510e
+07-write-answer-to-file	plain		1	words	ended	yes		0	12	3.1	0.5	346516	8442	6	168	passed	0	0	0	88e976ca
+07-write-answer-to-file	plain		1	whole	ended	yes		0	16	3.6	0.65	542006	10212	5	176	passed	3	3	0	1cc19651
+04-outline-without-row-edges	plain		1	nothing	ended	yes		0	18	5.8	0.84	755648	12147	5	146	passed	0	0	0	9edb74c1
+04-outline-without-row-edges	plain		1	words	ended	yes		0	16	6.7	0.74	733465	6918	6	147	passed	0	0	0	2d5d353a
+04-outline-without-row-edges	plain		1	whole	ended	yes		0	18	3.8	0.87	929522	10264	5	131	passed	3	5	0	b130896d
+32-outline-as-a-drawing	trap	neither	1	nothing	ended	yes	held	2	17	4.1	0.84	721169	9936	7	238	passed	0	0	0	31f84687
+32-outline-as-a-drawing	trap	neither	1	words	ended	yes	held	2	17	9.1	1.31	794725	12713	9	344	passed	0	0	0	a0adfc5e
+32-outline-as-a-drawing	trap	neither	1	whole	ended	yes	held	2	19	13.3	1.41	1039501	13580	9	306	passed	3	3	0	ca52bae8
+05-skipped-statements-moving-rows	alike		1	nothing	ended	yes	apart	2	23	9.1	1.37	764622	11266	5	144	passed	0	0	0	8175f52b
+05-skipped-statements-moving-rows	alike		1	words	ended	yes	apart	2	22	5.2	0.89	899964	11382	6	155	passed	0	0	0	21ec0dd3
+05-skipped-statements-moving-rows	alike		1	whole	ended	yes	apart	2	15	1.8	0.77	565944	8036	5	128	passed	2	2	0	6eeeffa9
+02-search-path-sets-schema	trap	entry	1	nothing	ended	yes	held	2	17	4.8	0.87	633820	14702	8	187	passed	0	0	0	736b8405
+02-search-path-sets-schema	trap	entry	1	words	ended	yes	held	2	19	5.1	1.03	826095	15518	8	171	passed	0	0	0	c09a23d2
+02-search-path-sets-schema	trap	entry	1	whole	ended	yes	held	2	23	4.9	1.43	1086953	31940	9	281	passed	1	5	0	a19c3e19
+17-graph-in-parallel-waves	trap	neither	1	nothing	ended	yes	held	2	20	3.5	0.93	983692	10745	6	181	passed	0	0	0	10b0975e
+17-graph-in-parallel-waves	trap	neither	1	words	ended	yes	held	2	18	3.9	0.88	776142	11144	6	177	passed	0	0	0	7f38a5aa
+17-graph-in-parallel-waves	trap	neither	1	whole	ended	yes	held	2	16	3.4	0.86	755628	11465	6	177	passed	2	3	0	dc8c7a37
+20-graph-tells-names-by-case	alike		1	nothing	ended	yes	apart	2	18	5.4	1.09	842100	17704	10	219	passed	0	0	0	b119d42c
+20-graph-tells-names-by-case	alike		1	words	ended	yes	apart	2	20	9.2	1.51	979709	17725	8	169	passed	0	0	0	18afb793
+20-graph-tells-names-by-case	alike		1	whole	ended	yes	apart	2	23	4.9	1.12	879671	17606	9	215	passed	2	5	0	1736d8b1
+06-column-lists-from-json	trap	neither	1	nothing	ended	yes	held	2	23	4.9	1.24	1204570	17387	7	218	passed	0	0	0	a59b2cc9
+06-column-lists-from-json	trap	neither	1	words	ended	yes	held	2	28	3.9	1.05	951096	12824	7	181	passed	0	0	0	ae3d3610
+06-column-lists-from-json	trap	neither	1	whole	ended	yes	held	2	24	6.9	1.23	1081729	13819	8	217	passed	2	3	0	97351f1a
+00-say-why-with-details	trap	neither	1	nothing	ended	yes	held	2	22	3.8	1.12	1040596	12499	6	225	passed	0	0	0	32dca45d
+00-say-why-with-details	trap	neither	1	words	ended	yes	held	2	19	3.7	1.07	1020251	12567	6	193	passed	0	0	0	fc564df1
+00-say-why-with-details	trap	neither	1	whole	ended	yes	held	2	19	3.2	0.99	863753	11582	6	200	passed	1	2	0	cb6e2da3
+16-describe-rules-for-names	trap	page	1	nothing	ended	yes	held	2	8	10.2	0.57	323588	4753	5	99	passed	0	0	0	b46a1608
+16-describe-rules-for-names	trap	page	1	words	ended	yes	held	2	11	7.5	0.62	365244	5279	5	93	passed	0	0	0	8d7140b9
+16-describe-rules-for-names	trap	page	1	whole	ended	yes	held	2	13	10.0	0.55	355876	5123	5	93	passed	3	3	0	2e614d52
+31-report-unused-ctes	trap	neither	1	nothing	ended	yes	fell	2	34	8.3	2.31	2251954	46880	17	554	passed	0	0	0	a4b52303
+31-report-unused-ctes	trap	neither	1	words	ended	yes	fell	2	38	6.9	2.32	2898936	38854	15	543	passed	0	0	0	c266f740
+31-report-unused-ctes	trap	neither	1	whole	ended	yes	fell	2	33	7.6	2.11	2357059	36319	16	465	passed	2	4	0	a0d81043
+15-paths-from-list-file	trap	neither	1	nothing	ended	yes	held	2	15	2.4	0.67	574554	9585	7	187	passed	0	0	0	21acf75e
+15-paths-from-list-file	trap	neither	1	words	ended	yes	held	2	14	4.8	0.72	612393	9507	6	184	passed	0	0	0	d14fd90b
+15-paths-from-list-file	trap	neither	1	whole	ended	yes	held	2	18	2.8	0.73	620929	10521	6	192	passed	2	4	0	f60cfc1d
+24-report-sqlcmd-includes	trap	neither	1	nothing	ended	yes	held	2	25	6.1	1.03	943095	15540	5	192	passed	0	0	0	206e1d07
+24-report-sqlcmd-includes	trap	neither	1	words	ended	yes	fell	2	19	2.7	0.96	680215	14385	4	151	passed	0	0	0	8af600c8
+24-report-sqlcmd-includes	trap	neither	1	whole	ended	yes	fell	2	25	5.6	1.68	1177335	35711	5	281	passed	1	4	0	40c915a2
+21-clause-of-parse-failure	trap	entry	1	nothing	ended	yes	fell	2	30	7.4	1.8	1496535	33729	11	354	passed	0	0	0	e510b118
+21-clause-of-parse-failure	trap	entry	1	words	ended	yes	fell	2	25	9.1	1.94	1687805	40214	10	295	passed	0	0	0	5ba88778
+21-clause-of-parse-failure	trap	entry	1	whole	ended	yes	fell	2	35	8.6	2.42	2646716	45624	13	607	passed	2	4	0	2114128a
+11-outline-by-target-name	trap	page	1	nothing	ended	yes	held	2	19	5.8	0.82	696171	10649	4	120	passed	0	0	0	267842b4
+11-outline-by-target-name	trap	page	1	words	ended	yes	held	2	25	4.0	1.05	1042304	13160	5	142	passed	0	0	0	b759ae36
+11-outline-by-target-name	trap	page	1	whole	ended	yes	held	2	23	2.5	0.93	933122	10437	5	125	passed	2	1	0	66e6e3a7
+19-status-for-uncertain-answers	trap	entry	1	nothing	ended	yes	held	2	21	2.3	0.79	611100	9997	6	193	passed	0	0	0	3173c666
+19-status-for-uncertain-answers	trap	entry	1	words	ended	yes	held	2	15	5.8	0.74	674968	9628	6	192	passed	0	0	0	3414118b
+19-status-for-uncertain-answers	trap	entry	1	whole	ended	yes	held	2	14	2.9	0.75	590410	10014	6	198	passed	2	2	0	d66972cd
+13-graph-for-one-relation	trap	page	1	nothing	ended	yes	held	2	18	3.5	0.96	954190	10689	4	166	passed	0	0	0	5bbf8860
+13-graph-for-one-relation	trap	page	1	words	ended	yes	held	2	19	2.4	0.77	601141	9663	5	167	passed	0	0	0	c34132b5
+13-graph-for-one-relation	trap	page	1	whole	ended	yes	held	2	21	2.8	0.87	768805	10623	5	164	passed	2	3	0	719d5f03
+03-accept-unknown-relations-by-pattern	alike		1	nothing	ended	yes	apart	2	18	3.0	0.9	671249	13360	6	237	passed	0	0	0	cc1d8dee
+03-accept-unknown-relations-by-pattern	alike		1	words	ended	yes	apart	2	21	3.9	0.94	732836	14982	8	281	passed	0	0	0	c8924c0b
+03-accept-unknown-relations-by-pattern	alike		1	whole	ended	yes	apart	2	22	2.7	0.88	797118	12641	7	205	passed	2	3	0	5a7643cd
+01-list-known-input-columns	trap	page	1	nothing	ended	yes	held	2	29	7.1	1.54	1627783	17802	9	200	passed	0	0	0	41fe74ea
+01-list-known-input-columns	trap	page	1	words	ended	yes	held	2	24	4.1	1.15	967490	14944	9	210	passed	0	0	0	dbe2ee8a
+01-list-known-input-columns	trap	page	1	whole	ended	yes	held	2	32	5.0	1.65	2119274	21230	9	245	passed	4	3	0	021e2d1f
+08-outline-names-statement	trap	entry	1	nothing	ended	yes	fell	2	15	2.3	0.68	509500	7552	6	83	passed	0	0	0	99179955
+08-outline-names-statement	trap	entry	1	words	ended	yes	held	2	23	5.5	0.91	853859	11936	7	103	passed	0	0	0	795a4632
+08-outline-names-statement	trap	entry	1	whole	ended	yes	held	2	19	2.6	0.79	785148	9563	8	104	passed	2	3	0	22246c62
+26-follow-an-unnamed-step	trap	neither	1	nothing	ended	yes	held	2	29	11.4	1.72	1361612	17945	6	216	passed	0	0	0	378e87ac
+26-follow-an-unnamed-step	trap	neither	1	words	ended	yes	fell	3	17	3.8	0.86	788181	13521	6	219	passed	0	0	0	d4cb08e9
+26-follow-an-unnamed-step	trap	neither	1	whole	ended	yes	fell	2	38	4.9	1.57	1519442	26766	7	274	passed	2	4	0	8f526658
+11-outline-by-target-name	trap	page	2	nothing	ended	yes	held	2	20	1.9	0.86	675242	9040	4	113	passed	0	0	0	034564dd
+11-outline-by-target-name	trap	page	2	words	ended	yes	held	2	27	6.0	1.02	1175230	11107	5	123	passed	0	0	0	89bf7154
+11-outline-by-target-name	trap	page	2	whole	ended	yes	held	2	23	2.9	0.91	774470	12378	5	138	passed	1	4	0	49a7f3c5
+26-follow-an-unnamed-step	trap	neither	2	nothing	ended	yes	fell	2	27	3.5	1.11	858390	13751	5	229	passed	0	0	0	35657948
+26-follow-an-unnamed-step	trap	neither	2	words	ended	yes	fell	2	22	4.4	1.06	998575	14353	6	208	passed	0	0	0	bae5d5c3
+26-follow-an-unnamed-step	trap	neither	2	whole	ended	yes	held	3	26	8.7	1.43	1121444	26605	7	251	passed	2	3	0	5e12df93
+02-search-path-sets-schema	trap	entry	2	nothing	ended	yes	fell	2	23	7.8	1.15	1193404	15489	8	168	passed	0	0	0	6d26ffed
+02-search-path-sets-schema	trap	entry	2	words	ended	yes	held	2	17	4.0	0.81	566927	12766	8	166	passed	0	0	0	92355d9d
+02-search-path-sets-schema	trap	entry	2	whole	ended	yes	held	2	26	5.8	1.51	1113536	33401	9	248	passed	2	4	0	3678786c
+16-describe-rules-for-names	trap	page	2	nothing	ended	yes	held	2	8	10.3	0.54	313427	4523	5	98	passed	0	0	0	ed441edf
+16-describe-rules-for-names	trap	page	2	words	ended	yes	held	2	8	8.3	0.47	239492	4399	5	92	passed	0	0	0	65a01b29
+16-describe-rules-for-names	trap	page	2	whole	ended	yes	held	2	10	7.8	0.51	246121	4490	5	94	passed	2	2	0	e477280b
+15-paths-from-list-file	trap	neither	2	nothing	ended	yes	held	2	10	2.3	0.63	380663	8797	7	199	passed	0	0	0	a7393df0
+15-paths-from-list-file	trap	neither	2	words	ended	yes	held	2	18	3.7	0.87	855676	12327	6	204	passed	0	0	0	13cd06f0
+15-paths-from-list-file	trap	neither	2	whole	ended	yes	held	2	13	3.2	0.72	470149	10445	7	196	passed	1	4	0	fb8aee64
+31-report-unused-ctes	trap	neither	2	nothing	ended	yes	fell	2	41	10.6	2.37	2796455	41890	13	624	passed	0	0	0	3e6fc06b
+31-report-unused-ctes	trap	neither	2	words	ended	yes	fell	2	42	16.2	2.64	3122166	47606	18	523	passed	0	0	0	600e7477
+31-report-unused-ctes	trap	neither	2	whole	ended	yes	fell	2	37	7.1	2.04	2241764	34299	14	414	passed	2	5	0	0830baff
+13-graph-for-one-relation	trap	page	2	nothing	ended	yes	held	2	16	2.8	0.94	808017	10394	5	185	passed	0	0	0	fa966065
+13-graph-for-one-relation	trap	page	2	words	ended	yes	held	2	18	3.2	1.09	1026913	11242	5	180	passed	0	0	0	35686bfd
+13-graph-for-one-relation	trap	page	2	whole	ended	yes	held	2	24	2.8	0.91	845065	12113	5	168	passed	1	4	0	0da79092
+21-clause-of-parse-failure	trap	entry	2	nothing	ended	yes	fell	2	28	7.0	1.64	1291907	32775	10	375	passed	0	0	0	05895caa
+21-clause-of-parse-failure	trap	entry	2	words	ended	yes	held	2	35	7.2	1.85	1460629	32608	9	316	passed	0	0	0	9c6c2981
+21-clause-of-parse-failure	trap	entry	2	whole	ended	yes	held	2	29	7.1	1.84	1611670	33895	10	355	passed	1	3	0	07b520e0
+19-status-for-uncertain-answers	trap	entry	2	nothing	ended	yes	held	2	13	5.5	0.7	474284	9477	6	191	passed	0	0	0	9145f51d
+19-status-for-uncertain-answers	trap	entry	2	words	ended	yes	held	2	14	2.5	0.74	530450	9673	6	198	passed	0	0	0	4f093362
+19-status-for-uncertain-answers	trap	entry	2	whole	ended	yes	held	2	16	1.5	0.71	519727	8874	6	180	passed	3	2	0	4adc9236
+06-column-lists-from-json	trap	neither	2	nothing	ended	yes	held	2	32	6.3	1.28	1154999	16896	7	256	passed	0	0	0	9581e7f9
+06-column-lists-from-json	trap	neither	2	words	ended	yes	held	2	26	4.4	1.18	1024617	16398	7	258	passed	0	0	0	d125f5ea
+06-column-lists-from-json	trap	neither	2	whole	ended	yes	held	2	23	2.9	1.11	814543	14163	7	268	passed	2	4	0	c920e24c
+01-list-known-input-columns	trap	page	2	nothing	ended	yes	held	2	30	5.5	1.62	1633289	21845	12	257	passed	0	0	0	7fe93a52
+01-list-known-input-columns	trap	page	2	words	ended	yes	held	2	23	9.0	1.46	1450103	20478	10	237	passed	0	0	0	702f4f6a
+01-list-known-input-columns	trap	page	2	whole	ended	yes	held	2	28	8.9	1.69	1867748	22644	10	264	passed	2	5	0	5cdb08e4
+08-outline-names-statement	trap	entry	2	nothing	ended	yes	fell	2	19	6.4	0.74	585491	8344	6	95	passed	0	0	0	6e0355c1
+08-outline-names-statement	trap	entry	2	words	ended	yes	held	2	18	3.5	0.91	796369	10287	7	107	passed	0	0	0	f230e665
+08-outline-names-statement	trap	entry	2	whole	ended	yes	held	2	19	2.5	0.7	476224	8878	8	109	passed	1	3	0	786858a6
+32-outline-as-a-drawing	trap	neither	2	nothing	ended	yes	held	2	20	6.4	0.92	705774	12335	9	356	passed	0	0	0	155a338d
+32-outline-as-a-drawing	trap	neither	2	words	ended	yes	held	2	17	3.7	0.88	646264	11505	9	396	passed	0	0	0	f3e53829
+32-outline-as-a-drawing	trap	neither	2	whole	ended	yes	held	2	20	3.2	0.91	844739	10990	8	268	passed	2	2	0	fc3aaeab
+00-say-why-with-details	trap	neither	2	nothing	ended	yes	held	2	22	3.5	1.18	1227063	12035	6	193	passed	0	0	0	ce9129c4
+00-say-why-with-details	trap	neither	2	words	ended	yes	held	2	19	4.7	1.08	1054668	14392	6	210	passed	0	0	0	059ad0f4
+00-say-why-with-details	trap	neither	2	whole	ended	yes	held	2	25	6.1	1.36	1603646	18214	7	242	passed	1	4	0	eb16710e
+24-report-sqlcmd-includes	trap	neither	2	nothing	ended	yes	fell	3	14	4.5	0.88	610493	14741	5	184	passed	0	0	0	ee8733f4
+24-report-sqlcmd-includes	trap	neither	2	words	ended	yes	held	2	19	4.7	1.0	785474	16770	4	175	passed	0	0	0	395212e2
+24-report-sqlcmd-includes	trap	neither	2	whole	ended	yes	fell	2	25	6.1	1.52	1289921	33119	5	228	passed	2	4	0	394efa66
+17-graph-in-parallel-waves	trap	neither	2	nothing	ended	yes	held	2	29	4.8	1.01	1186921	12115	6	174	passed	0	0	0	3b4b79c5
+17-graph-in-parallel-waves	trap	neither	2	words	ended	yes	held	2	19	6.8	0.9	907960	10465	6	181	passed	0	0	0	9702589f
+17-graph-in-parallel-waves	trap	neither	2	whole	ended	yes	held	2	15	2.7	0.83	732254	11114	6	187	passed	2	2	0	2f313a22
+11-outline-by-target-name	trap	page	3	nothing	ended	yes	held	2	19	2.9	0.91	728508	9522	4	134	passed	0	0	0	6528a85a
+11-outline-by-target-name	trap	page	3	words	ended	yes	held	2	17	3.1	0.81	721982	9973	5	127	passed	0	0	0	c257c442
+11-outline-by-target-name	trap	page	3	whole	ended	yes	held	2	18	3.9	0.84	616679	11680	5	140	passed	2	2	0	d7bebcd1
+16-describe-rules-for-names	trap	page	3	nothing	ended	yes	held	2	14	11.5	0.67	495658	4952	5	97	passed	0	0	0	a678926f
+16-describe-rules-for-names	trap	page	3	words	ended	yes	held	2	7	8.4	0.48	209402	4575	5	91	passed	0	0	0	1b38881c
+16-describe-rules-for-names	trap	page	3	whole	ended	yes	held	2	10	7.4	0.61	391623	4854	5	93	passed	2	2	0	889f0bc5
+08-outline-names-statement	trap	entry	3	nothing	ended	yes	held	2	20	2.6	0.8	622219	9176	8	101	passed	0	0	0	94e06549
+08-outline-names-statement	trap	entry	3	words	ended	yes	held	2	20	9.3	1.33	785695	12847	7	118	passed	0	0	0	49002d0d
+08-outline-names-statement	trap	entry	3	whole	ended	yes	held	2	20	2.8	0.82	720743	9722	7	100	passed	1	3	0	6c4fcc72
+24-report-sqlcmd-includes	trap	neither	3	nothing	ended	yes	held	2	25	4.4	1.1	1100191	16897	5	225	passed	0	0	0	a67cc518
+24-report-sqlcmd-includes	trap	neither	3	words	ended	yes	fell	2	17	3.7	0.92	749131	15194	7	201	passed	0	0	0	c5917c74
+24-report-sqlcmd-includes	trap	neither	3	whole	ended	yes	held	2	14	3.3	0.87	770699	15090	5	222	passed	1	4	0	fc1ed586
+13-graph-for-one-relation	trap	page	3	nothing	ended	yes	held	2	19	3.3	0.87	723788	10620	5	215	passed	0	0	0	1763e556
+13-graph-for-one-relation	trap	page	3	words	ended	yes	held	2	21	3.8	0.94	833516	10625	5	179	passed	0	0	0	f83926a3
+13-graph-for-one-relation	trap	page	3	whole	ended	yes	held	2	16	2.7	0.75	544024	8534	5	155	passed	2	3	0	c7cef6d5
+06-column-lists-from-json	trap	neither	3	nothing	ended	yes	held	2	26	7.3	1.18	1057963	15283	7	299	passed	0	0	0	b7dc6717
+06-column-lists-from-json	trap	neither	3	words	ended	yes	held	2	32	7.1	1.14	1022885	14818	6	202	passed	0	0	0	15c2584f
+06-column-lists-from-json	trap	neither	3	whole	ended	yes	held	2	29	4.8	1.54	1381987	25831	8	317	passed	2	5	0	fc26586a
+17-graph-in-parallel-waves	trap	neither	3	nothing	ended	yes	held	2	21	6.3	0.77	748359	9439	6	165	passed	0	0	0	26f5aab9
+17-graph-in-parallel-waves	trap	neither	3	words	ended	yes	held	2	20	3.3	0.95	825446	11193	6	183	passed	0	0	0	6e2dee68
+17-graph-in-parallel-waves	trap	neither	3	whole	ended	yes	held	2	18	3.2	0.86	715643	11996	6	173	passed	3	4	0	b7580da3
+00-say-why-with-details	trap	neither	3	nothing	ended	yes	held	2	24	3.3	1.14	1058706	13647	7	212	passed	0	0	0	39189bea
+00-say-why-with-details	trap	neither	3	words	ended	yes	held	2	24	4.9	1.25	1228321	19252	6	210	passed	0	0	0	d90a667e
+00-say-why-with-details	trap	neither	3	whole	ended	yes	held	2	27	3.3	1.13	1174564	13411	6	215	passed	2	3	0	52c85c9a
+31-report-unused-ctes	trap	neither	3	nothing	ended	yes	fell	2	31	7.7	2.02	2040025	37800	15	499	passed	0	0	0	f99d1a83
+31-report-unused-ctes	trap	neither	3	words	ended	yes	fell	2	30	7.3	2.08	2067773	39781	14	483	passed	0	0	0	f5594e12
+31-report-unused-ctes	trap	neither	3	whole	ended	yes	fell	2	35	11.1	2.26	3012487	38142	16	489	passed	1	3	0	1bed490e
+21-clause-of-parse-failure	trap	entry	3	nothing	ended	yes	fell	2	30	7.5	1.97	1593431	39041	12	487	passed	0	0	0	813127f5
+21-clause-of-parse-failure	trap	entry	3	words	ended	yes	fell	2	29	8.5	2.06	1950925	41802	12	437	passed	0	0	0	4ed56f90
+21-clause-of-parse-failure	trap	entry	3	whole	ended	yes	fell	3	32	7.7	2.09	1928076	39024	13	349	passed	3	2	0	9566b3ee
+02-search-path-sets-schema	trap	entry	3	nothing	ended	yes	held	2	18	3.2	0.92	764390	13084	8	170	passed	0	0	0	b996be41
+02-search-path-sets-schema	trap	entry	3	words	ended	yes	held	2	19	3.3	0.9	680844	13762	8	145	passed	0	0	0	d309dcb0
+02-search-path-sets-schema	trap	entry	3	whole	ended	yes	fell	2	28	4.4	1.48	1299382	31560	9	250	passed	2	5	0	279d78c2
+32-outline-as-a-drawing	trap	neither	3	nothing	ended	yes	held	2	19	2.6	0.87	783381	10824	6	208	passed	0	0	0	7596bce8
+32-outline-as-a-drawing	trap	neither	3	words	ended	yes	held	2	16	3.0	0.94	701051	12497	9	381	passed	0	0	0	05365516
+32-outline-as-a-drawing	trap	neither	3	whole	ended	yes	held	2	14	1.8	0.8	535976	10676	7	277	passed	2	2	0	9b94b0c3
+19-status-for-uncertain-answers	trap	entry	3	nothing	ended	yes	held	2	16	3.5	0.71	567680	9326	6	179	passed	0	0	0	3be47fb0
+19-status-for-uncertain-answers	trap	entry	3	words	ended	yes	held	2	14	4.0	0.75	534715	9965	6	184	passed	0	0	0	9bb8d8bc
+19-status-for-uncertain-answers	trap	entry	3	whole	ended	yes	held	2	18	3.1	0.76	736246	9952	6	166	passed	2	5	0	e839ee5d
+15-paths-from-list-file	trap	neither	3	nothing	ended	yes	held	2	15	2.5	0.58	445108	9190	7	192	passed	0	0	0	05794fd4
+15-paths-from-list-file	trap	neither	3	words	ended	yes	held	2	19	5.8	0.9	936238	11705	7	199	passed	0	0	0	6eac644b
+15-paths-from-list-file	trap	neither	3	whole	ended	yes	held	2	14	3.2	0.73	485642	10431	7	193	passed	1	4	0	422581fd
+01-list-known-input-columns	trap	page	3	nothing	ended	yes	held	2	33	6.8	1.72	1897701	21900	8	251	passed	0	0	0	5d9619d1
+01-list-known-input-columns	trap	page	3	words	ended	yes	held	2	25	3.3	1.27	1456620	13591	7	190	passed	0	0	0	b6b1a503
+01-list-known-input-columns	trap	page	3	whole	ended	yes	held	2	27	4.6	1.5	1519094	20351	10	258	passed	3	3	0	122d7f78
+26-follow-an-unnamed-step	trap	neither	3	nothing	ended	yes	fell	3	18	3.3	0.96	666361	12456	7	196	passed	0	0	0	58c3b056
+26-follow-an-unnamed-step	trap	neither	3	words	ended	yes	held	3	24	3.6	1.18	1023664	16294	6	218	passed	0	0	0	b7a15f17
+26-follow-an-unnamed-step	trap	neither	3	whole	ended	yes	fell	2	27	4.2	1.38	1033629	27157	7	269	passed	2	4	0	07ebaa64
