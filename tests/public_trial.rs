@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: EUPL-1.2
 //! The rule and the runner of hidden cases of the trial on a public project, tried without paying. What they are to do is in
 //! `trials/public/RULE.md`.
 
