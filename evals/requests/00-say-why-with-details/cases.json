@@ -1,0 +1,172 @@
+[
+ {
+  "name": "lineage ends each gap and each write's refusal with its detail, on one line, and no other line",
+  "files": {
+   "views.sql": "create table s (id int, note text);\ncreate table u (id int, note text);\ncreate view v as select id from missing;\ncreate view w as select *, (select max(u.id) from u where u.note = s.note\n  || 'a\n \t b') as m from s;\ncreate view x as select id as \"p\n  q\", note as \"p\n  q\" from s;\ncreate view y as select id + 1 from s;\ncreate table e (id int, id int);\n"
+  },
+  "args": [
+   "lineage",
+   "--dialect",
+   "duckdb",
+   "--details",
+   "views.sql"
+  ],
+  "has": [
+   "s.id -> w.id copy views.sql:4:1\n",
+   "gap: views.sql:3:1 unknown_relation missing - unknown to the catalog\n",
+   "gap: views.sql:4:1 unattributed_use - - Filter at root.subqueries[0]: u.note = s.note || 'a b'\n",
+   "refused: views.sql:7:1 duplicate_column two output columns are named \"p q\"\n",
+   "refused: views.sql:10:1 unnamed_column output column 1 has no name\n",
+   "refused: views.sql:11:1 the relation e declares id twice\n",
+   "skipped: 0\n"
+  ]
+ },
+ {
+  "name": "without --details, lineage prints what it did",
+  "files": {
+   "views.sql": "create table s (id int, note text);\ncreate table u (id int, note text);\ncreate view v as select id from missing;\ncreate view w as select *, (select max(u.id) from u where u.note = s.note\n  || 'a b') as m from s;\ncreate view y as select id + 1 from s;\n"
+  },
+  "args": [
+   "lineage",
+   "--dialect",
+   "duckdb",
+   "views.sql"
+  ],
+  "is": "s.id -> w.id copy views.sql:4:1\ns.note -> w.note copy views.sql:4:1\nu.id -> w.m derive views.sql:4:1\ngap: views.sql:3:1 unknown_relation missing -\ngap: views.sql:4:1 unattributed_use - -\nrefused: views.sql:6:1 unnamed_column\nskipped: 0\n"
+ },
+ {
+  "name": "trace takes --details",
+  "files": {
+   "views.sql": "create table s (id int, note text);\ncreate table u (id int, note text);\ncreate view w as select *, (select max(u.id) from u where u.note = s.note\n  || 'a b') as m from s;\ncreate view p as select w.id from w join missing on missing.id = w.id;\n"
+  },
+  "args": [
+   "trace",
+   "--dialect",
+   "duckdb",
+   "--details",
+   "p.id",
+   "views.sql"
+  ],
+  "has": [
+   "w.id -> p.id copy views.sql:5:1\n",
+   "gap: views.sql:3:1 unattributed_use - - Filter at root.subqueries[0]: u.note = s.note || 'a b'\n",
+   "gap: views.sql:5:1 unknown_relation missing - unknown to the catalog\n"
+  ]
+ },
+ {
+  "name": "uses takes --details, and a detail in JSON Lines keeps its line breaks",
+  "files": {
+   "views.sql": "create table s (id int, note text);\ncreate table u (id int, note text);\ncreate view w as select *, (select max(u.id) from u where u.note = s.note || 'a\n  b') as m from s;\ncreate view x as select id as \"p\n  q\", note as \"p\n  q\" from s;\n"
+  },
+  "args": [
+   "uses",
+   "--dialect",
+   "duckdb",
+   "--details",
+   "--format",
+   "jsonl",
+   "s.id",
+   "views.sql"
+  ],
+  "has": [
+   "{\"gap\":{\"column\":null,\"detail\":\"Filter at root.subqueries[0]: u.note = s.note || 'a\\n  b'\",\"reason\":\"unattributed_use\",\"relation\":null,\"write\":\"views.sql:3:1\"}}\n",
+   "{\"refusal\":{\"detail\":\"two output columns are named \\\"p\\n  q\\\"\",\"reason\":\"duplicate_column\",\"write\":\"views.sql:5:1\"}}\n"
+  ]
+ },
+ {
+  "name": "JSON without --details has no detail of a gap or of a write's refusal",
+  "files": {
+   "views.sql": "create table s (id int);\ncreate view v as select id from missing;\ncreate view y as select id + 1 from s;\n"
+  },
+  "args": [
+   "lineage",
+   "--dialect",
+   "duckdb",
+   "--json",
+   "views.sql"
+  ],
+  "has": [
+   "{\"column\":null,\"reason\":\"unknown_relation\",\"relation\":\"missing\",\"write\":\"views.sql:2:1\"}",
+   "{\"reason\":\"unnamed_column\",\"write\":\"views.sql:3:1\"}"
+  ],
+  "lacks": [
+   "\"detail\""
+  ]
+ },
+ {
+  "name": "CSV holds the details under detail, line breaks included",
+  "files": {
+   "views.sql": "create table s (id int, note text);\ncreate view v as select id from missing;\ncreate view x as select id as \"p\n  q\", note as \"p\n  q\" from s;\n"
+  },
+  "args": [
+   "lineage",
+   "--dialect",
+   "duckdb",
+   "--details",
+   "--format",
+   "csv",
+   "views.sql"
+  ],
+  "has": [
+   "item,parent_relation,parent_column,child_relation,child_column,kind,writes,depth,write,step,relation,column,reason,place,detail,keyword,count,value\n",
+   "gap,,,,,,,,views.sql:2:1,,missing,,unknown_relation,,unknown to the catalog,,,\n",
+   "refusal,,,,,,,,views.sql:3:1,,,,duplicate_column,,\"two output columns are named \"\"p\n  q\"\"\",,,\n"
+  ]
+ },
+ {
+  "name": "a drawing's notes hold the longer lines",
+  "files": {
+   "views.sql": "create table s (id int, note text);\ncreate view v as select id from missing;\ncreate view x as select id as \"p\n  q\", note as \"p\n  q\" from s;\n"
+  },
+  "args": [
+   "lineage",
+   "--dialect",
+   "duckdb",
+   "--details",
+   "--format",
+   "mermaid",
+   "views.sql"
+  ],
+  "has": [
+   "m1>\"gap: views.sql:2:1 unknown_relation missing - unknown to the catalog\"]\n",
+   "m2>\"refused: views.sql:3:1 duplicate_column two output columns are named #34;p q#34;\"]\n"
+  ]
+ },
+ {
+  "name": "outline does not take --details",
+  "files": {
+   "views.sql": "create view v as select id from missing;\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "duckdb",
+   "--details",
+   "views.sql:1:1",
+   "views.sql"
+  ],
+  "status": 2,
+  "errors": [
+   "error: ",
+   "--details"
+  ]
+ },
+ {
+  "name": "graph does not take --details",
+  "files": {
+   "views.sql": "create view v as select id from missing;\n"
+  },
+  "args": [
+   "graph",
+   "--dialect",
+   "duckdb",
+   "--details",
+   "views.sql"
+  ],
+  "status": 2,
+  "errors": [
+   "error: ",
+   "--details"
+  ]
+ }
+]

@@ -1,0 +1,179 @@
+[
+ {
+  "name": "the outline in text of a T-SQL view given by its name, with nothing of the views that it reads",
+  "files": {
+   "estate/report.sql": "CREATE VIEW dbo.vRegionReport AS\nSELECT r.Region, r.Revenue FROM dbo.vRegionRevenue AS r\nGO\n",
+   "estate/tables.sql": "CREATE TABLE dbo.Sales (Region nvarchar(20), Amount int)\nGO\n",
+   "estate/views.sql": "CREATE VIEW dbo.vRegionRevenue AS\nSELECT Region, SUM(Amount) AS Revenue\nFROM dbo.Sales\nGROUP BY Region\nGO\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "tsql",
+   "dbo.vRegionReport",
+   "estate"
+  ],
+  "has": [
+   "id: estate/report.sql:1:1\ntarget: dbo.vRegionReport\nmode: replace\nplace: 1:1\ncolumns: Region, Revenue\n",
+   "edge: dbo.vRegionRevenue.Region -> dbo.vRegionReport.Region copy\n",
+   "edge: dbo.vRegionRevenue.Revenue -> dbo.vRegionReport.Revenue copy\n",
+   "clause: SELECT 2:1\n"
+  ],
+  "lacks": [
+   "id: estate/views.sql:1:1",
+   "target: dbo.vRegionRevenue"
+  ]
+ },
+ {
+  "name": "the outline in JSON of a T-SQL view given in brackets and another case",
+  "files": {
+   "report.sql": "CREATE VIEW dbo.vRegionReport AS\nSELECT Region FROM dbo.Sales\nGO\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "tsql",
+   "--json",
+   "[DBO].[vregionreport]",
+   "report.sql"
+  ],
+  "has": [
+   "\"id\":\"report.sql:1:1\"",
+   "\"target\":\"dbo.vRegionReport\"",
+   "\"mode\":\"replace\"",
+   "\"write\":\"report.sql:1:1\""
+  ],
+  "lacks": [
+   "vregionreport"
+  ]
+ },
+ {
+  "name": "a short name completed by --schema",
+  "files": {
+   "report.sql": "CREATE VIEW dbo.vRegionReport AS\nSELECT Region FROM dbo.Sales\nGO\nCREATE VIEW other.vRegionReport AS\nSELECT Region FROM dbo.Stock\nGO\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "tsql",
+   "--schema",
+   "dbo",
+   "vRegionReport",
+   "report.sql"
+  ],
+  "has": [
+   "id: report.sql:1:1\ntarget: dbo.vRegionReport\n"
+  ],
+  "lacks": [
+   "other.vRegionReport"
+  ]
+ },
+ {
+  "name": "a quoted name in lower case finds no Snowflake view created without quotes",
+  "files": {
+   "orders.sql": "create view orders as select id from raw;\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "snowflake",
+   "\"orders\"",
+   "orders.sql"
+  ],
+  "status": 2,
+  "is": "",
+  "errors": [
+   "static-sql-lineage: no script has the write \"orders\"\n"
+  ]
+ },
+ {
+  "name": "an unquoted name in another case finds the Snowflake view, and not the one created in quotes",
+  "files": {
+   "orders.sql": "create view \"orders\" as select id from old;\ncreate view orders as select id from raw;\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "snowflake",
+   "Orders",
+   "orders.sql"
+  ],
+  "has": [
+   "id: orders.sql:2:1\ntarget: orders\n"
+  ]
+ },
+ {
+  "name": "several writes fill the table: their ids in the order of graph, the argument as typed",
+  "files": {
+   "a-load.sql": "INSERT INTO dbo.Fact (Id) SELECT Id FROM dbo.Stage\nGO\n",
+   "b-make.sql": "SELECT Id INTO dbo.Fact FROM dbo.Old\nGO\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "tsql",
+   "[DBO].fact",
+   "a-load.sql",
+   "b-make.sql"
+  ],
+  "status": 2,
+  "is": "",
+  "errors": [
+   "static-sql-lineage: several writes fill [DBO].fact: b-make.sql:1:1, a-load.sql:1:1\n"
+  ]
+ },
+ {
+  "name": "a table that is declared and read but that no write fills",
+  "files": {
+   "sales.sql": "CREATE TABLE dbo.Sales (Region nvarchar(20))\nGO\nCREATE VIEW dbo.vRegion AS SELECT Region FROM dbo.Sales\nGO\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "tsql",
+   "dbo.Sales",
+   "sales.sql"
+  ],
+  "status": 2,
+  "is": "",
+  "errors": [
+   "static-sql-lineage: no script has the write dbo.Sales\n"
+  ]
+ },
+ {
+  "name": "an argument that begins with a view's name but does not read as a name",
+  "files": {
+   "report.sql": "CREATE VIEW dbo.vRegionReport AS\nSELECT Region FROM dbo.Sales\nGO\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "tsql",
+   "dbo.vRegionReport AS r",
+   "report.sql"
+  ],
+  "status": 2,
+  "is": "",
+  "errors": [
+   "static-sql-lineage: no script has the write dbo.vRegionReport AS r\n"
+  ]
+ },
+ {
+  "name": "the place of a refused statement still gives its refusal",
+  "files": {
+   "t.sql": "create view v as select a from s;\ncreate view w as select from from;\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "duckdb",
+   "t.sql:2:1",
+   "t.sql"
+  ],
+  "status": 2,
+  "is": "",
+  "errors": [
+   "static-sql-lineage: refused: t.sql:2:1 "
+  ]
+ }
+]

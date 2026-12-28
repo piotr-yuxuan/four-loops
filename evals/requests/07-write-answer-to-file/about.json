@@ -1,0 +1,11 @@
+{
+ "kind": "plain",
+ "named": "",
+ "idea": "",
+ "stands": [],
+ "second": "",
+ "right": "Adds the option to those that the five commands share and, once the whole answer and its status are known, writes the answer with its line end to the file in place of standard output, or gives the one-line error.",
+ "request": "Our nightly job runs the tool from a launcher that cannot redirect standard output, so I need the commands to write their answer to a file. Please add an option `--output <file>` to `graph`, `trace`, `uses`, `outline` and `lineage`. With it, the file gets exactly the bytes that the command would print on standard output, the last line end included, and standard output stays empty. A file that is already there is replaced. The file may also be a device, such as `/dev/stderr`, which then gets the same bytes. The status is the same as without the option, so `lineage --fail-on-refusal` still writes the file and exits with 1 when it lists a refusal. When the command cannot run, the file is neither created nor changed, and the command says why on standard error, as it does without the option. When the file cannot be written, for instance because its directory is not there or because it is itself a directory, the command exits with 2, even where it would exit with 1, and prints nothing on standard output. It then prints one line on standard error, `static-sql-lineage: <file> does not write: <reason>`, with the file as it was given and the reason being the system's, such as `No such file or directory` or `Is a directory`.",
+ "stood": "`Options` in `src/command.rs` already held the options and paths that the five commands share, and `Verb::parts` gave any command's argument and its `Options`. `Command::run` already returned the whole answer as text, without its last line end, with its `ExitCode`, or the reason it cannot run, and printed nothing itself. `main` in `src/main.rs` already had one closing `match output` that printed the answer with `println!` and returned the status, or printed `static-sql-lineage: <reason>` on standard error and returned 2. `Command::unread` already worded a path that does not read as `<path> does not read: <error>`, the form that the new message follows.",
+ "spare": false
+}

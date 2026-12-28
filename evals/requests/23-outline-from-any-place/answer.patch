@@ -1,0 +1,227 @@
+diff --git a/README.md b/README.md
+index 6c92799..2af450a 100644
+--- a/README.md
++++ b/README.md
+@@ -349,7 +349,8 @@ The same edges, walked downstream.
+ 
+ ### What does `region_report` do?
+ 
+-A write is named by the id that `graph` printed.
++A write is named by the id that `graph` printed, or by any place inside it, such as an
++editor's cursor: `examples/tpch/reports.sql:10:3` prints the same.
+ 
+ ```console
+ $ static-sql-lineage outline --dialect duckdb examples/tpch/reports.sql:8:1 examples/tpch
+diff --git a/docs/protocol.md b/docs/protocol.md
+index 6105810..e0b061f 100644
+--- a/docs/protocol.md
++++ b/docs/protocol.md
+@@ -19,7 +19,7 @@ or refusal, in the terms that the protocol leads to.
+ | `static-sql-lineage completions bash`, `zsh` or `fish` | 0 | the shell's completion script | nothing |
+ | `static-sql-lineage graph`, its options and paths | 0 | the graph of the scripts' writes, as text, JSON, JSON Lines, CSV, Mermaid or DOT | nothing |
+ | `static-sql-lineage trace` or `static-sql-lineage uses`, its options, a column and paths | 0 | the column's edges upstream or downstream, as text, JSON, JSON Lines, CSV, Mermaid or DOT | nothing |
+-| `static-sql-lineage outline`, its options, a write's id and paths | 0 | the write in brief, as text or JSON | nothing |
++| `static-sql-lineage outline`, its options, a place in a write and paths | 0 | the write in brief, as text or JSON | nothing |
+ | `static-sql-lineage lineage`, its options and paths | 0 | the lineage of every write, with every gap and refusal, as text, JSON, JSON Lines, CSV, Mermaid or DOT | nothing |
+ | the same, with `--fail-on-refusal`, a refusal listed | 1 | the same | nothing |
+ | any of these commands, unable to run | 2 | nothing | one line, naming the reason |
+@@ -602,10 +602,15 @@ One write in brief: its target, its mode, its place, its answer, where its outpu
+ expressions start and end, and the places of its clauses.
+ 
+ ```
+-static-sql-lineage outline --dialect <name> [--database <name>] [--schema <name>] [--format <format>] [--json] <id> <path>...
++static-sql-lineage outline --dialect <name> [--database <name>] [--schema <name>] [--format <format>] [--json] <path>:<line>:<column> <path>...
+ ```
+ 
+-- The options and the paths are `graph`'s; `<id>`, a write's id as `graph` prints it.
++- The options and the paths are `graph`'s; `<path>:<line>:<column>`, a write's id as `graph`
++  prints it, or any other place that the write holds, its path as in the id. A write holds
++  the places from its first character to the last of its last token, both included, in
++  reading order, those of comments, blank lines and line ends between them too; the one of
++  SSMS's existence check, from its `EXEC` to the last token of the statement in the string,
++  a doubled quote being at its first. What is printed is the same for each, the id included.
+ - `--format` takes `text` or `json`; with `jsonl`, `csv`, `mermaid` or `dot`, it cannot run:
+   "outline prints text or json".
+ - The answer is the write's, as `trace` answers it: the write and every write that it
+@@ -631,10 +636,10 @@ static-sql-lineage outline --dialect <name> [--database <name>] [--schema <name>
+   query past its CTEs. For SSMS's existence check, the places are in the file, past the
+   string's `N'` and each doubled quote.
+ 
+-A usage error, or unable to run, as `graph` is, without its id too; and unable to run, on
+-one line: for the id of a statement that `graph` lists as refused, a write or a
++A usage error, or unable to run, as `graph` is, without its place too; and unable to run, on
++one line: for the first place of a statement that `graph` lists as refused, a write or a
+ declaration, that finding as `graph` prints it, `refused: <place> <detail>`; for any other
+-id that no write of the scripts has, `no script has the write <id>`.
++argument that is no place in a write of the scripts, `no script has the write <argument>`.
+ 
+ The text, by default: one field per line, then the answer's steps, `step: <kind> <name>
+ <place>`, its edges, `edge: <parent> -> <child> <kind>`, each followed by one line per path,
+diff --git a/src/command.rs b/src/command.rs
+index bb6ee4a..9869812 100644
+--- a/src/command.rs
++++ b/src/command.rs
+@@ -24,7 +24,7 @@ use crate::syncs::column_is_followed::{Gathered, Start};
+ use crate::syncs::script_is_read::graph_and_catalog;
+ use crate::syncs::write_is_answered::Answered;
+ use crate::walk::Followed;
+-use crate::write::{Clause, Finding, Graph, Location, Mode, Position, Script, Scripted, Write};
++use crate::write::{Clause, Finding, Graph, Location, Mode, Place, Position, Script, Scripted, Write};
+ 
+ /// The command line: `--describe`, or a command; with neither, a request on standard input.
+ #[derive(Parser)]
+@@ -134,8 +134,8 @@ pub enum Verb {
+         "$ static-sql-lineage uses --dialect tsql dbo.Sales.Amount examples/legacy-estate"
+     ))]
+     Uses(Argument),
+-    /// One write in brief, by its id as `graph` prints it.
+-    #[command(mut_args(|arg| if arg.get_id() == "argument" { arg.value_name("ID") } else { arg }))]
++    /// One write in brief, by its id as `graph` prints it, or by any place inside it.
++    #[command(mut_args(|arg| if arg.get_id() == "argument" { arg.value_name("PATH:LINE:COLUMN") } else { arg }))]
+     #[command(after_help = examples!(
+         "What does `region_report` do, in brief?",
+         "$ static-sql-lineage outline --dialect duckdb examples/tpch/reports.sql:8:1 examples/tpch",
+@@ -338,14 +338,17 @@ impl Command {
+         Ok((followed.printed(self.format), ExitCode::SUCCESS))
+     }
+ 
+-    /// The write of `graph` whose id is `argument`, in brief, answered with every write that
+-    /// it depends on, transitively, against `catalog`: as JSON, or one field per line, then
+-    /// its answer as it displays, each step at its place in the file, then where each output
+-    /// column's expression starts and ends, then the words and the place of each of its
+-    /// clauses, with where it ends and what it reads where the answer lists it, as
++    /// The write of `graph` that holds the place `argument`, its id's or another, in brief,
++    /// answered with every write that it depends on, transitively, against `catalog`: as JSON, or
++    /// one field per line, then its answer as it displays, each step at its place in the file,
++    /// then where each output column's expression starts and ends, then the words and the place of
++    /// each of its clauses, with where it ends and what it reads where the answer lists it, as
+     /// [`Command::in_file`] places them. Why not: [`Command::no_write`].
+     pub fn outline(&self, graph: &Graph, catalog: Catalog, argument: &str) -> Result<(String, ExitCode), String> {
+-        let Some(at) = graph.writes.iter().position(|scripted| scripted.write.id == argument) else {
++        let held = Place::told(argument).and_then(|(path, told)| {
++            graph.writes.iter().position(|scripted| scripted.holds(path, told, &self.dialect))
++        });
++        let Some(at) = held else {
+             return Err(Command::no_write(graph, argument));
+         };
+         let gathered = Gathered::of(graph, [at], catalog, &self.dialect, true);
+@@ -393,7 +396,7 @@ impl Command {
+         (answer, location.clauses)
+     }
+ 
+-    /// Why no write of `graph` has the id `argument`: the statement at that place is refused,
++    /// Why no write of `graph` holds the place `argument`: the statement at that place is refused,
+     /// a write or a declaration, as its finding prints; else no script has that write.
+     pub fn no_write(graph: &Graph, argument: &str) -> String {
+         let refused = graph
+diff --git a/src/write/place.rs b/src/write/place.rs
+index 65bc9cf..4a9d2ec 100644
+--- a/src/write/place.rs
++++ b/src/write/place.rs
+@@ -2,6 +2,7 @@
+ //! Where a character of a text of SQL stands.
+ 
+ use std::fmt;
++use std::num::NonZeroUsize;
+ 
+ use serde::{Serialize, Serializer};
+ 
+@@ -28,6 +29,20 @@ impl Place {
+         let ends = chars.iter().enumerate().filter(|(_, char)| **char == '\n');
+         std::iter::once(0).chain(ends.map(|(at, _)| at + 1)).collect()
+     }
++
++    /// Its line and its column, by which the places of a text compare in reading order.
++    pub fn line_and_column(&self) -> (usize, usize) {
++        (self.line, self.column)
++    }
++
++    /// The path, and the line and the column, that `text`, `<path>:<line>:<column>`, gives; none
++    /// where it does not end with two numbers from 1.
++    pub fn told(text: &str) -> Option<(&str, (usize, usize))> {
++        let number = |digits: &str| digits.parse().ok().map(NonZeroUsize::get);
++        let (rest, column) = text.rsplit_once(':')?;
++        let (path, line) = rest.rsplit_once(':')?;
++        Some((path, (number(line)?, number(column)?)))
++    }
+ }
+ 
+ impl fmt::Display for Place {
+diff --git a/src/write/script.rs b/src/write/script.rs
+index d2dd74b..5beabbb 100644
+--- a/src/write/script.rs
++++ b/src/write/script.rs
+@@ -53,6 +53,12 @@ impl Position {
+         Place::at(&self.starts, self.run.as_ref().map_or_else(|| self.first + offset, |run| run[offset]))
+     }
+ 
++    /// Whether the statement, whose last character is at `last` in it, holds the place in the file
++    /// at `told`, a line and a column: one from its start to that character, both included.
++    pub fn holds(&self, last: usize, told: (usize, usize)) -> bool {
++        (self.start().line_and_column()..=self.at(last).line_and_column()).contains(&told)
++    }
++
+     /// The message of `error`, on which the parse of the statement stops, with the place in the
+     /// file where it does, where polyglot-sql gives one.
+     pub fn stopped(&self, error: polyglot_sql::Error) -> String {
+@@ -78,6 +84,17 @@ pub struct Scripted {
+     pub position: Position,
+ }
+ 
++impl Scripted {
++    /// Whether the write, read under `dialect`, is in the file at `path` and holds the place there
++    /// at `told`, a line and a column. It ends with its last token, not with the white space or the
++    /// comment that may follow it in the string that holds it.
++    pub fn holds(&self, path: &str, told: (usize, usize), dialect: &dyn Grammar) -> bool {
++        let last = || Words::read(&self.write.sql, dialect).tokens.last().map(|token| token.span.end - 1);
++        self.write.id == format!("{path}:{}", self.position.start())
++            && last().is_some_and(|last| self.position.holds(last, told))
++    }
++}
++
+ /// What the reading of scripts finds besides their writes: a statement refused, a write or a
+ /// declaration, with polyglot's message or the catalog's rule that it breaks, text not read,
+ /// or a relation declared again, each with its place; once the writes are ordered, a cycle of
+diff --git a/tests/protocol/commands.rs b/tests/protocol/commands.rs
+index 7fae1bb..935579a 100644
+--- a/tests/protocol/commands.rs
++++ b/tests/protocol/commands.rs
+@@ -1084,6 +1084,38 @@ fn outline_places_clauses_inside_an_existence_check() {
+     assert_eq!(found[found.len() - 4..], clauses);
+ }
+ 
++#[test]
++fn outline_takes_any_place_in_a_write() {
++    // From the first character to the last, past a line's end and in a comment too; not in what
++    // stands before, between or after.
++    let held = |dialect: &str, path: &str, id: &str, places: &[&str]| {
++        let expected = walked("outline", dialect, &format!("{path}:{id}"), &[path]);
++        assert_eq!(expected[0], format!("id: {path}:{id}"));
++        for place in places {
++            assert_eq!(walked("outline", dialect, &format!("{path}:{place}"), &[path]), expected, "{place}");
++        }
++    };
++    let free = |dialect: &str, path: &str, places: &[&str]| {
++        for place in places {
++            let argument = format!("{path}:{place}");
++            let output = command(&["outline", "--dialect", dialect, &argument, path]);
++            assert_says(&output, &format!("no script has the write {argument}"));
++        }
++    };
++    let sql = "-- é\n  create view v as\n\n  select 'é😀' as a, -- c\n  b from s;\n-- between\n\
++               create view w as select a from v\n";
++    let path = scratch("places.sql", sql);
++    held("duckdb", &path, "2:3", &["2:4", "2:99", "3:1", "4:1", "4:11", "4:23", "5:1", "5:10"]);
++    held("duckdb", &path, "7:1", &["7:32"]);
++    free("duckdb", &path, &["1:1", "2:1", "2:2", "5:12", "6:3", "7:33", "8:1", "0:1", "3:0", "4", "4:x"]);
++    // In the string of an existence check, past doubled quotes; not in the white space that ends it.
++    let sql = "IF NOT EXISTS (SELECT 1)\nEXEC dbo.sp_executesql @statement = N'CREATE VIEW dbo.v AS\n\
++               SELECT a FROM dbo.s WHERE b = ''x'' AND c = 1\n\n'\nGO\n";
++    let path = scratch("places-in-a-string.sql", sql);
++    held("tsql", &path, "2:1", &["2:10", "2:39", "3:1", "3:32", "3:45"]);
++    free("tsql", &path, &["1:3", "3:46", "4:1", "5:1", "6:1"]);
++}
++
+ #[test]
+ fn commands_give_json_on_request() {
+     let json = |arguments: &[&str]| printed_json(&[arguments, &["--json", LINEAGE]].concat());

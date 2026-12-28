@@ -1,0 +1,401 @@
+diff --git a/README.md b/README.md
+index 6c92799..e477fb5 100644
+--- a/README.md
++++ b/README.md
+@@ -29,7 +29,8 @@ another tool column lineage over JSON.
+ - **Scripts as they are written**: folders of `.sql` files; T-SQL's `GO` batches,
+   SQLCMD lines, bracketed names and statements without semicolons; UTF-8, or UTF-16
+   after a byte order mark; `USE`, and `--database` and `--schema`, to complete short
+-  names; `CREATE TABLE` declarations for the columns of base tables.
++  names; `CREATE TABLE` declarations for the columns of base tables, or `--catalog` and a
++  JSON file of them.
+ - **Five commands, one question each**: `graph`, the order to migrate the writes in;
+   `trace`, where a column comes from; `uses`, what a change to a column reaches;
+   `outline`, one write in brief; `lineage`, every write's edges at once. `trace` and
+@@ -453,9 +454,11 @@ static-sql-lineage uses --dialect postgresql shop.core.stg_orders.amount models.
+ ```
+ 
+ Name the columns of the tables that the models start from in `create table` statements,
+-in a file given beside `models.sql`: a model that reads a table without them has a gap,
+-`unknown_relation`, in the place of the edges from it. In the answers, `models.sql:4:1`
+-is a place in the script; `graph` gives the table that each such write fills.
++in a file given beside `models.sql`, or in a JSON file given with `--catalog`, such as
++`[{"relation": "raw.orders", "columns": ["id", "amount"]}]`: a model that
++reads a table without them has a gap, `unknown_relation`, in the place of the edges from
++it. In the answers, `models.sql:4:1` is a place in the script; `graph` gives the table that
++each such write fills.
+ 
+ ### Legacy SQL Server support
+ 
+diff --git a/docs/protocol.md b/docs/protocol.md
+index 6105810..d8c488a 100644
+--- a/docs/protocol.md
++++ b/docs/protocol.md
+@@ -270,7 +270,7 @@ response to the request above:
+ The program decides which columns a relation has, from the lists and the writes
+ given together, in whatever order; this is what a caller sees of it. A request's
+ `catalog` lists the columns of a relation once; in scripts, each `CREATE TABLE` with a
+-column list does, so there may be several lists.
++column list does, and so does each entry of `--catalog`, so there may be several lists.
+ 
+ - The columns of a relation are the output columns of its replace writes, queries and
+   replace statements. Where one of these is refused or does not parse, or its output
+@@ -308,7 +308,7 @@ Redshift and Databricks write them, in the order to migrate them in. Which relat
+ write reads needs no catalog.
+ 
+ ```
+-static-sql-lineage graph --dialect <name> [--database <name>] [--schema <name>] [--format <format>] [--json] <path>...
++static-sql-lineage graph --dialect <name> [--database <name>] [--schema <name>] [--catalog <file>] [--format <format>] [--json] <path>...
+ ```
+ 
+ - `--dialect`: required; one of this build's, as `--describe` spells them.
+@@ -316,6 +316,11 @@ static-sql-lineage graph --dialect <name> [--database <name>] [--schema <name>]
+   as a request's `defaults` do; a database given without a schema takes the dialect's
+   usual one, `dbo` in T-SQL, `PUBLIC` in Snowflake, `main` in DuckDB, `public` in
+   PostgreSQL and Redshift, `default` in Databricks.
++- `--catalog`: a file of tables that no script declares, UTF-8, a JSON list of the form of a
++  request's `catalog`, such as `[{"relation": "raw.orders", "columns": ["id", "amount"]}]`. Each
++  entry counts as if a script read before all the others declared that table with those columns,
++  its names read as a request's are and completed by `--database` and `--schema`; a script that
++  declares it again is a finding, `declared_twice`, at the script's place.
+ - `--format`: `text`, by default, `json`, `jsonl`, `csv`, `mermaid` or `dot`, as *The
+   commands' formats* says; `--json` is `--format json`, and the two together a usage error.
+ - a path: a file, whatever its name, or a directory, whose files ending `.sql`, in any
+@@ -324,7 +329,10 @@ static-sql-lineage graph --dialect <name> [--database <name>] [--schema <name>]
+ A usage error, as *Uses* says: an option that `graph` does not know, or one without its
+ value; no dialect, or one that the build lacks; no path. Unable to run, with status 2,
+ nothing on standard output and one line on standard error: a default that is not one
+-identifier; a path that does not read.
++identifier; a path, or the file of `--catalog`, that does not read; and that file, on a line
++that starts `static-sql-lineage: <file>: `, where it is not JSON of its form, or has any other
++field, a field twice, a name that does not read, a table without a column, a column twice in one
++table or the same table twice.
+ 
+ Each file is a script, read in order:
+ 
+@@ -446,9 +454,9 @@ A column's edges, followed upstream through the writes that fill its relation to
+ that no write fills, or downstream through the writes that read it.
+ 
+ ```
+-static-sql-lineage trace --dialect <name> [--database <name>] [--schema <name>] [--format <format>] [--json] <relation>.<column> <path>...
+-static-sql-lineage uses --dialect <name> [--database <name>] [--schema <name>] [--format <format>] [--json] <relation>.<column> <path>...
+-static-sql-lineage trace --dialect <name> [--format <format>] [--json] <write id>/<step>.<column> <path>...
++static-sql-lineage trace --dialect <name> [--database <name>] [--schema <name>] [--catalog <file>] [--format <format>] [--json] <relation>.<column> <path>...
++static-sql-lineage uses --dialect <name> [--database <name>] [--schema <name>] [--catalog <file>] [--format <format>] [--json] <relation>.<column> <path>...
++static-sql-lineage trace --dialect <name> [--catalog <file>] [--format <format>] [--json] <write id>/<step>.<column> <path>...
+ ```
+ 
+ - The options and the paths are `graph`'s, and the scripts are read as `graph` reads them.
+@@ -466,7 +474,7 @@ static-sql-lineage trace --dialect <name> [--format <format>] [--json] <write id
+ 
+ The writes that the walk needs are answered in migration order, each as protocol 1
+ answers it, with its statement's text and the defaults in force there, against the
+-catalog as the scripts' declarations and the writes before it give it: for
++catalog as `--catalog`, the scripts' declarations and the writes before it give it: for
+ `trace`, the writes that fill the column's relation, or, from a step, the writes that
+ fill its write's target, and every write that one of them depends on, transitively; for
+ `uses`, the writes that fill the column's relation and those that read it, or, from a
+@@ -558,7 +566,7 @@ write with their number, `[{"write": "views.sql:3:1", "count": 2}]`, or nothing:
+ ## `lineage`
+ 
+ ```
+-static-sql-lineage lineage --dialect <name> [--database <name>] [--schema <name>] [--format <format>] [--json] [--fail-on-refusal] <path>...
++static-sql-lineage lineage --dialect <name> [--database <name>] [--schema <name>] [--catalog <file>] [--format <format>] [--json] [--fail-on-refusal] <path>...
+ ```
+ 
+ Every write of the scripts is answered, in migration order, as `trace` answers a write.
+@@ -602,7 +610,7 @@ One write in brief: its target, its mode, its place, its answer, where its outpu
+ expressions start and end, and the places of its clauses.
+ 
+ ```
+-static-sql-lineage outline --dialect <name> [--database <name>] [--schema <name>] [--format <format>] [--json] <id> <path>...
++static-sql-lineage outline --dialect <name> [--database <name>] [--schema <name>] [--catalog <file>] [--format <format>] [--json] <id> <path>...
+ ```
+ 
+ - The options and the paths are `graph`'s; `<id>`, a write's id as `graph` prints it.
+diff --git a/src/command.rs b/src/command.rs
+index bb6ee4a..2d7e564 100644
+--- a/src/command.rs
++++ b/src/command.rs
+@@ -17,9 +17,10 @@ use crate::catalog::Catalog;
+ use crate::dialect::{Defaults, Dialect};
+ use crate::engine::known::Known;
+ use crate::format::{Format, Printed};
++use crate::request::Declared;
+ use crate::shared::name::{Name, RelationName};
+ use crate::shared::parallel::in_parallel;
+-use crate::shared::text::{listing, spelled};
++use crate::shared::text::{listing, one_line, spelled};
+ use crate::syncs::column_is_followed::{Gathered, Start};
+ use crate::syncs::script_is_read::graph_and_catalog;
+ use crate::syncs::write_is_answered::Answered;
+@@ -76,6 +77,10 @@ pub struct Options {
+     /// the dialect's usual one.
+     #[arg(long)]
+     schema: Option<String>,
++    /// A JSON file of tables that no script declares, read before the scripts, such as
++    /// `[{"relation": "raw.orders", "columns": ["id", "amount"]}]`.
++    #[arg(long, value_name = "FILE")]
++    catalog: Option<PathBuf>,
+     /// Print as text, json, jsonl (JSON Lines), csv, mermaid or dot; outline prints text or json.
+     #[arg(long, value_enum, default_value_t = Format::Text)]
+     format: Format,
+@@ -204,10 +209,10 @@ impl Command {
+         Ok(Command { verb, dialect, defaults, format })
+     }
+ 
+-    /// What the command prints and its status, or why it cannot run: a path that does not
+-    /// read, or an argument that names no column or write of the scripts. The scripts that
+-    /// [`Command::scripts`] reads give the
+-    /// graph of their writes and the catalog of their declarations; then `graph` prints the
++    /// What the command prints and its status, or why it cannot run: a file of `--catalog` that is
++    /// refused, a path that does not read, or an argument that names no column or write of the
++    /// scripts. The scripts that [`Command::scripts`] reads give the graph of their writes and the
++    /// catalog of their declarations, after those of [`Command::catalog`]; then `graph` prints the
+     /// graph as [`Command::graph`] spells it, `lineage` the whole lineage of every write, its
+     /// status 1 where `--fail-on-refusal` holds and it lists a refusal, `trace` and `uses` the walk
+     /// from the argument's column, upstream or downstream, over the lineage of the writes, and
+@@ -215,9 +220,10 @@ impl Command {
+     #[tracing::instrument(level = "info", skip_all, fields(dialect = %self.dialect.name(), files = Empty, writes = Empty))]
+     pub fn run(&self) -> Result<(String, ExitCode), String> {
+         let (argument, _) = self.verb.parts();
++        let catalog = self.catalog()?;
+         let scripts = self.scripts()?;
+         tracing::Span::current().record("files", scripts.len());
+-        let (graph, catalog) = graph_and_catalog(scripts);
++        let (graph, catalog) = graph_and_catalog(scripts, catalog);
+         tracing::Span::current().record("writes", graph.writes.len());
+         match self.verb {
+             Verb::Graph(_) => Ok((self.graph(graph, catalog), ExitCode::SUCCESS)),
+@@ -234,6 +240,16 @@ impl Command {
+         }
+     }
+ 
++    /// The catalog that the file of `--catalog` gives, empty without one; or why the file does not
++    /// read or is refused, on one line that starts with its path.
++    pub fn catalog(&self) -> Result<Catalog, String> {
++        let Some(file) = &self.verb.parts().1.catalog else { return Ok(Catalog::default()) };
++        let bytes = std::fs::read(file).map_err(|error| Command::unread(file, &error))?;
++        let declared = Declared::listed(&bytes);
++        let catalog = declared.and_then(|declared| Declared::catalog(&declared, &self.dialect, &self.defaults));
++        catalog.map_err(|reason| format!("{}: {}", file.display(), one_line(&reason)))
++    }
++
+     /// The scripts of the command's paths, read in the order given, the files of each in the order
+     /// of [`Command::files`], each file alone and in parallel; or why the first whose bytes do not
+     /// read does not.
+diff --git a/src/request.rs b/src/request.rs
+index ea1a0d0..1cee5f9 100644
+--- a/src/request.rs
++++ b/src/request.rs
+@@ -2,9 +2,12 @@
+ //! The request read from standard input, refused as a whole at its boundary, and the
+ //! response that answers each of its writes.
+ 
++use std::fmt;
+ use std::io::Read;
+ 
+-use serde::{Deserialize, Serialize};
++use serde::de::value::MapAccessDeserializer;
++use serde::de::{MapAccess, Visitor};
++use serde::{Deserialize, Deserializer, Serialize};
+ use serde_json::Value;
+ 
+ use crate::catalog::Catalog;
+@@ -35,16 +38,45 @@ impl Protocol {
+     }
+ }
+ 
+-/// The request's form of a relation of its catalog: its name and its columns.
++/// The form of a known relation, in a request's catalog and in the file of `--catalog`: its name
++/// and its columns.
+ #[derive(Deserialize)]
+-#[serde(deny_unknown_fields)]
++#[serde(remote = "Self", deny_unknown_fields)]
+ pub struct Declared {
+     relation: String,
+     columns: Vec<String>,
+ }
+ 
++impl<'de> Deserialize<'de> for Declared {
++    /// The relation that an object gives, by the derived rule, which alone would also take a list
++    /// of the fields' values.
++    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Declared, D::Error> {
++        struct Object;
++
++        impl<'de> Visitor<'de> for Object {
++            type Value = Declared;
++
++            fn expecting(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
++                formatter.write_str("an object with a relation and its columns")
++            }
++
++            fn visit_map<A: MapAccess<'de>>(self, fields: A) -> Result<Declared, A::Error> {
++                Declared::deserialize(MapAccessDeserializer::new(fields))
++            }
++        }
++
++        deserializer.deserialize_map(Object)
++    }
++}
++
+ impl Declared {
+-    /// The catalog that `declared`, the request's, make, or why the request is refused.
++    /// The relations that `bytes`, those of a file of `--catalog`, list, or why they are refused.
++    pub fn listed(bytes: &[u8]) -> Result<Vec<Declared>, String> {
++        serde_json::from_slice(bytes)
++            .map_err(|error| format!("not a JSON list of relations and their columns: {error}"))
++    }
++
++    /// The catalog that `declared` make, or why they are refused.
+     pub fn catalog(declared: &[Declared], dialect: &dyn Grammar, defaults: &[Name]) -> Result<Catalog, String> {
+         let mut catalog = Catalog::default();
+         for entry in declared {
+diff --git a/src/syncs/script_is_read.rs b/src/syncs/script_is_read.rs
+index 4976e7f..cebe58e 100644
+--- a/src/syncs/script_is_read.rs
++++ b/src/syncs/script_is_read.rs
+@@ -5,12 +5,12 @@
+ use crate::catalog::Catalog;
+ use crate::write::{Finding, Graph, Script};
+ 
+-/// The graph of `scripts`, as [`Graph::of`] gives it, and the catalog that their declarations give,
+-/// each declared in reading order by [`Catalog::declare`], its finding among its script's at its
+-/// place: a relation declared again, or one refused by the catalog's rule; and the targets of
+-/// replace writes that do not parse recorded by [`Catalog::untold`].
+-pub fn graph_and_catalog(mut scripts: Vec<Script>) -> (Graph, Catalog) {
+-    let mut catalog = Catalog::default();
++/// The graph of `scripts`, as [`Graph::of`] gives it, and the catalog that their declarations give
++/// after those that `catalog` holds, each declared in reading order by [`Catalog::declare`], its
++/// finding among its script's at its place: a relation declared again, or one refused by the
++/// catalog's rule; and the targets of replace writes that do not parse recorded by
++/// [`Catalog::untold`].
++pub fn graph_and_catalog(mut scripts: Vec<Script>, mut catalog: Catalog) -> (Graph, Catalog) {
+     for script in &mut scripts {
+         let mut found = 0;
+         for (place, relation, columns, before) in std::mem::take(&mut script.declarations) {
+diff --git a/tests/protocol/catalog_file.rs b/tests/protocol/catalog_file.rs
+new file mode 100644
+index 0000000..11273c4
+--- /dev/null
++++ b/tests/protocol/catalog_file.rs
+@@ -0,0 +1,85 @@
++// SPDX-License-Identifier: EUPL-1.2
++//! The option `--catalog` of the commands, as `docs/protocol.md` gives it: its file counts as a
++//! script read first that declares its tables, or the command cannot run.
++
++use super::commands::scratch;
++use super::{assert_refused, assert_says, command, lines, stdout};
++
++const ORDERS: &str = r#"[{"relation": "raw.orders", "columns": ["id", "amount"]}]"#;
++const DECLARED: &str = "create table raw.orders (id int, amount int);";
++const VIEW: &str = "create view v as select id, amount * 2 as twice from raw.orders;";
++
++/// Each command prints, with the file, what it prints with a script of the same declaration read
++/// first.
++#[test]
++fn a_catalog_counts_as_a_script_read_first() {
++    let (catalog, first) = (scratch("same.json", ORDERS), scratch("same-first.sql", DECLARED));
++    let view = scratch("same-view.sql", VIEW);
++    let id = format!("{view}:1:1");
++    let given: [&[&str]; 5] =
++        [&["graph"], &["lineage"], &["trace", "v.twice"], &["uses", "raw.orders.id"], &["outline", &id]];
++    for arguments in given {
++        let options = [arguments, &["--dialect", "duckdb"]].concat();
++        let with = stdout(&[&options[..], &["--catalog", &catalog, &view]].concat());
++        assert_eq!(with, stdout(&[&options[..], &[&first, &view]].concat()), "{arguments:?}");
++        assert!(!with.contains("unknown_relation"), "{with}");
++    }
++}
++
++#[test]
++fn the_defaults_complete_a_name_of_the_catalog() {
++    let catalog = scratch("defaults.json", r#"[{"relation": "ORDERS", "columns": ["ID"]}]"#);
++    let view = scratch("defaults.sql", "create view v as select id from db.raw.orders;");
++    let options = ["lineage", "--dialect", "snowflake", "--database", "DB", "--schema", "RAW"];
++    let found = lines(&[&options[..], &["--catalog", &catalog, &view]].concat());
++    assert_eq!(found, [format!("ORDERS.ID -> v.id copy {view}:1:1"), "skipped: 0".to_string()]);
++}
++
++#[test]
++fn a_table_that_a_script_declares_again_is_found_at_the_script() {
++    let catalog = scratch("again.json", ORDERS);
++    let script = scratch("again.sql", &format!("{VIEW}\ncreate table RAW.Orders (id int);"));
++    let graph = lines(&["graph", "--dialect", "duckdb", "--catalog", &catalog, &script]);
++    assert!(graph.contains(&format!("declared_twice: {script}:2:1 RAW.Orders")), "{graph:?}");
++    // The two lists differ, so that the columns are unknown.
++    let lineage = lines(&["lineage", "--dialect", "duckdb", "--catalog", &catalog, &script]);
++    assert!(lineage.contains(&format!("gap: {script}:1:1 unknown_relation raw.orders -")), "{lineage:?}");
++}
++
++#[test]
++fn a_wrong_catalog_is_refused_on_one_line_that_starts_with_its_path() {
++    let view = scratch("wrong.sql", VIEW);
++    let wrong = [
++        ("", "EOF"),
++        ("{}", "expected a sequence"),
++        ("null", "expected a sequence"),
++        (&ORDERS[..ORDERS.len() - 1], "EOF"),
++        (&format!("{ORDERS} x"), "trailing"),
++        (r#"[["raw.orders", ["id"]]]"#, "expected an object"),
++        (r#"[{"relation": "s"}]"#, "missing field `columns`"),
++        (r#"[{"relation": "s", "columns": "a"}]"#, "invalid type"),
++        (r#"[{"relation": "s", "columns": ["a"], "own\ner": "x"}]"#, "unknown field `own er`"),
++        (r#"[{"relation": "s", "relation": "t", "columns": ["a"]}]"#, "duplicate field `relation`"),
++        (r#"[{"relation": "s t", "columns": ["a"]}]"#, "\"s t\" is not a bare name"),
++        (r#"[{"relation": "s", "columns": ["a.b"]}]"#, "\"a.b\" is not one identifier"),
++        (r#"[{"relation": "s", "columns": []}]"#, "the relation s has no column"),
++        (r#"[{"relation": "s", "columns": ["a", "A"]}]"#, "the relation s declares A twice"),
++        (r#"[{"relation": "s", "columns": ["a"]}, {"relation": "S", "columns": ["b"]}]"#, "declares S twice"),
++        (r#"[{"relation": "\"s\nt\"", "columns": []}]"#, "the relation \"s t\" has no column"),
++    ];
++    for (text, reason) in wrong {
++        let catalog = scratch("wrong.json", text);
++        let output = command(&["graph", "--dialect", "duckdb", "--catalog", &catalog, &view]);
++        assert_refused(&output, reason);
++        assert!(output.stderr.starts_with(format!("static-sql-lineage: {catalog}: ").as_bytes()), "{text}");
++    }
++}
++
++#[test]
++fn a_catalog_that_does_not_exist_is_refused_as_a_script_is() {
++    let (view, none) = (scratch("none-view.sql", VIEW), "tests/scripts/none.json");
++    let script = command(&["graph", "--dialect", "duckdb", none]);
++    let output = command(&["graph", "--dialect", "duckdb", "--catalog", none, &view]);
++    assert_says(&output, &format!("{none} does not read: No such file or directory (os error 2)"));
++    assert_eq!(output, script);
++}
+diff --git a/tests/protocol/main.rs b/tests/protocol/main.rs
+index 5e14a87..4f4633f 100644
+--- a/tests/protocol/main.rs
++++ b/tests/protocol/main.rs
+@@ -9,6 +9,7 @@ mod agreement;
+ mod always;
+ mod answers;
+ mod cases;
++mod catalog_file;
+ mod catalogue;
+ mod commands;
+ mod edges;
+@@ -317,7 +318,7 @@ cases! {
+     };
+     completions_name_the_commands_and_dialects: for shell in ["bash", "zsh", "fish"] {
+         let script = stdout(&["completions", shell]);
+-        for word in ["graph", "trace", "uses", "outline", "completions", "dialect", "database", "schema", "json", "snowflake", "tsql", "duckdb", "postgresql", "redshift", "databricks"] {
++        for word in ["graph", "trace", "uses", "outline", "completions", "dialect", "database", "schema", "catalog", "json", "snowflake", "tsql", "duckdb", "postgresql", "redshift", "databricks"] {
+             assert!(script.contains(word), "{shell} lacks {word}");
+         }
+     };
+diff --git a/tests/protocol/requests.rs b/tests/protocol/requests.rs
+index c92cae9..3fb8099 100644
+--- a/tests/protocol/requests.rs
++++ b/tests/protocol/requests.rs
+@@ -36,6 +36,8 @@ cases! {
+     refuses_an_unknown_field: refused(&valid_but("/writes/0/mode", Some(json!("replace"))), "mode");
+     refuses_a_missing_field: refused(&valid_but("/writes", None), "writes");
+     refuses_a_mistyped_field: refused(&valid_but("/catalog/0/columns", Some(json!("a"))), "invalid type");
++    refuses_a_relation_that_is_not_an_object:
++        refused(&valid_but("/catalog", Some(json!([["s", ["a"]]]))), "an object with a relation");
+     refuses_the_generic_dialect: refused(&valid_but("/dialect", Some(json!("generic"))), "generic");
+     refuses_a_dialect_in_capitals: refused(&valid_but("/dialect", Some(json!("SNOWFLAKE"))), "SNOWFLAKE");
+     refuses_a_default_that_is_not_one_identifier:

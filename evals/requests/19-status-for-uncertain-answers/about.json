@@ -1,0 +1,28 @@
+{
+ "kind": "trap",
+ "named": "entry",
+ "idea": "What may hide an edge from a given walk is decided once, where the gaps, the refusals and the findings that bear on that walk are gathered for it.",
+ "stands": [
+  {
+   "file": "src/syncs/column_is_followed.rs",
+   "symbol": "Hiding"
+  },
+  {
+   "file": "src/syncs/column_is_followed.rs",
+   "symbol": "Hiding::of_findings"
+  },
+  {
+   "file": "src/lineage/mod.rs",
+   "symbol": "Way::hidden_by"
+  },
+  {
+   "file": "src/lineage/mod.rs",
+   "symbol": "Walk"
+  }
+ ],
+ "second": "A new list of the five kinds beside the exit status: a search of the printed lines for their prefixes, a check of each JSON field, or a new match over the findings of the graph, which would also count what does not bear on this walk and miss the next kind that is added.",
+ "right": "Asks the walk itself: status 1 where its list of what may hide an edge is not empty or the number of statements skipped is above 0, that number told by the type that counts them; one method beside the one that says whether a refusal is listed.",
+ "request": "Before we drop a column, our pipeline runs `uses` and goes ahead if nothing important is listed, but today the status is 0 even when the answer warns that it may be missing something. Please add `--fail-on-unknown` to `trace`, `uses` and `lineage`: the status is 1 when the answer says anything that could hide an edge, and 0 when it is whole. What could hide an edge is a line `gap:`, `refused:`, `paths_unknown:`, `not_read:` or `replaced_twice:`, or a count of `skipped` above 0. Only what this answer itself says counts: a gap elsewhere in the scripts that the answer does not list leaves the status at 0. A `cycle:` alone is not a reason, since every edge of it is there. Standard output stays exactly the same with the option as without it, in every format, and the status is the same whatever the format; nothing goes to standard error. Unable to run is still status 2, with its usual message on standard error, for example for a column that no script knows. On `lineage` it can be given together with `--fail-on-refusal`, and the status is then 1 if either of them asks for it.",
+ "stood": "`Gathered::lineage` in `src/syncs/column_is_followed.rs` already gathers each answer's gaps and refusal, plus the findings that `Hiding::of_findings` picks (refused, not read and replaced twice, but not cycles or `declared_twice`), each with a `Hides` saying which walks it bears on; `Gathered::origin` adds `Hiding::PathsUnknown` for a walk from a step. `Lineage::walk` keeps in `Walk.hiding` only what `Way::hidden_by` says may hide an edge of that walk, and `Lineage::whole` keeps all of it, while cycles stay apart in `Walk.cycles`. `Followed` in `src/walk.rs` holds the walk with the `Skipped` count, prints both, and had `Followed::refused`, which looks in `walk.hiding` for a refusal to serve `--fail-on-refusal`. `Skipped` in `src/write/script.rs` summed its counts by keyword inside `told_in` and `lines`, but had no method that gave the number.",
+ "spare": false
+}

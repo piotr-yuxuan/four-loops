@@ -1,0 +1,170 @@
+[
+ {
+  "name": "uses fails on a gap",
+  "files": {
+   "gap.sql": "create table s (a int);\ncreate table u (a int);\ncreate view v as select a from s;\ncreate view w as select nope from s;\n"
+  },
+  "args": [
+   "uses",
+   "--dialect",
+   "postgresql",
+   "--fail-on-unknown",
+   "s.a",
+   "gap.sql"
+  ],
+  "status": 1,
+  "is": "s.a -> v.a copy gap.sql:3:1\ngap: gap.sql:4:1 unresolved_reference - nope\nskipped: 0\n"
+ },
+ {
+  "name": "trace is whole where the gap is of a write that it does not list",
+  "files": {
+   "gap.sql": "create table s (a int);\ncreate table u (a int);\ncreate view v as select a from s;\ncreate view w as select nope from s;\n"
+  },
+  "args": [
+   "trace",
+   "--dialect",
+   "postgresql",
+   "--fail-on-unknown",
+   "v.a",
+   "gap.sql"
+  ],
+  "status": 0,
+  "is": "s.a -> v.a copy gap.sql:3:1\nskipped: 0\n"
+ },
+ {
+  "name": "uses fails on a refused statement, as CSV",
+  "files": {
+   "ref.sql": "create table s (a int);\ncreate table u (a int);\ncreate view v as select a from s;\ncreate view w as select from from s;\n"
+  },
+  "args": [
+   "uses",
+   "--dialect",
+   "postgresql",
+   "--format",
+   "csv",
+   "--fail-on-unknown",
+   "s.a",
+   "ref.sql"
+  ],
+  "status": 1,
+  "is": "item,parent_relation,parent_column,child_relation,child_column,kind,writes,depth,write,step,relation,column,reason,place,detail,keyword,count,value\ncolumn,,,,,,,,,,s,a,,,,,,\nedge,s,a,v,a,copy,\"[\"\"ref.sql:3:1\"\"]\",1,,,,,,,,,,\nrefusal,,,,,,,,,,,,,ref.sql:4:1,\"Expected table name or subquery, got From, at 4:30\",,,\nskipped,,,,,,,,,,,,,,,,,0\n"
+ },
+ {
+  "name": "uses from a step fails on paths unknown, as JSON",
+  "files": {
+   "paths.sql": "create table a (k int, x int);\ncreate table b (k int);\ncreate view v as with c as (select k as m, x from a join b using (k)) select m, x from c;\n"
+  },
+  "args": [
+   "uses",
+   "--dialect",
+   "postgresql",
+   "--format",
+   "json",
+   "--fail-on-unknown",
+   "paths.sql:3:1/c.x",
+   "paths.sql"
+  ],
+  "status": 1,
+  "is": "{\"column\":{\"column\":\"x\",\"step\":\"c\",\"write\":\"paths.sql:3:1\"},\"cycles\":[],\"edges\":[{\"child\":{\"column\":\"x\",\"relation\":\"v\"},\"depth\":1,\"kind\":\"copy\",\"parent\":{\"column\":\"x\",\"relation\":\"a\"},\"writes\":[\"paths.sql:3:1\"]}],\"gaps\":[],\"not_read\":[],\"paths_unknown\":[{\"count\":4,\"write\":\"paths.sql:3:1\"}],\"refusals\":[],\"replaced_twice\":[],\"skipped\":0,\"skipped_by\":[]}\n"
+ },
+ {
+  "name": "trace fails on dynamic SQL not read",
+  "files": {
+   "dyn.sql": "CREATE TABLE dbo.O (Id int)\nGO\nCREATE VIEW dbo.V AS SELECT Id FROM dbo.O\nGO\nEXEC('SELECT 1')\nGO\n"
+  },
+  "args": [
+   "trace",
+   "--dialect",
+   "tsql",
+   "--fail-on-unknown",
+   "dbo.V.Id",
+   "dyn.sql"
+  ],
+  "status": 1,
+  "is": "dbo.O.Id -> dbo.V.Id copy dyn.sql:3:1\nnot_read: dyn.sql:5:1 dynamic SQL\nskipped: 0\n"
+ },
+ {
+  "name": "uses fails on a relation replaced twice, as Mermaid",
+  "files": {
+   "twice.sql": "create table s (a int);\ncreate table u (a int);\ncreate view v as select a from s;\ncreate or replace view v as select a from u;\ncreate view w as select a from s;\n"
+  },
+  "args": [
+   "uses",
+   "--dialect",
+   "postgresql",
+   "--format",
+   "mermaid",
+   "--fail-on-unknown",
+   "s.a",
+   "twice.sql"
+  ],
+  "status": 1,
+  "is": "flowchart LR\nsubgraph c1[\"s\"]\nn1[\"a\"]\nend\nsubgraph c2[\"v\"]\nn2[\"a\"]\nend\nsubgraph c3[\"w\"]\nn3[\"a\"]\nend\nn1 ==>|\"copy\"| n2\nn1 ==>|\"copy\"| n3\nm1>\"replaced_twice: v (twice.sql:3:1, twice.sql:4:1)\"]\nm2>\"skipped: 0\"]\n"
+ },
+ {
+  "name": "lineage fails on a statement skipped, as JSON Lines",
+  "files": {
+   "skip.sql": "create table s (a int);\ncreate table u (a int);\ncreate view v as select a from s;\ndrop table z;\n"
+  },
+  "args": [
+   "lineage",
+   "--dialect",
+   "postgresql",
+   "--format",
+   "jsonl",
+   "--fail-on-unknown",
+   "skip.sql"
+  ],
+  "status": 1,
+  "is": "{\"edge\":{\"child\":{\"column\":\"a\",\"relation\":\"v\"},\"depth\":1,\"kind\":\"copy\",\"parent\":{\"column\":\"a\",\"relation\":\"s\"},\"writes\":[\"skip.sql:3:1\"]}}\n{\"skipped\":1}\n{\"skipped_by\":{\"count\":1,\"keyword\":\"DROP TABLE\"}}\n"
+ },
+ {
+  "name": "a cycle alone is whole",
+  "files": {
+   "cyc.sql": "create table x (a int);\ncreate table y (a int);\ninsert into x select a from y;\ninsert into y select a from x;\n"
+  },
+  "args": [
+   "lineage",
+   "--dialect",
+   "postgresql",
+   "--fail-on-unknown",
+   "cyc.sql"
+  ],
+  "status": 0,
+  "is": "y.a -> x.a copy cyc.sql:3:1\nx.a -> y.a copy cyc.sql:4:1\ncycle: x.a, y.a\nskipped: 0\n"
+ },
+ {
+  "name": "with both options, lineage fails on what is no refusal",
+  "files": {
+   "dyn.sql": "CREATE TABLE dbo.O (Id int)\nGO\nCREATE VIEW dbo.V AS SELECT Id FROM dbo.O\nGO\nEXEC('SELECT 1')\nGO\n"
+  },
+  "args": [
+   "lineage",
+   "--dialect",
+   "tsql",
+   "--fail-on-refusal",
+   "--fail-on-unknown",
+   "dyn.sql"
+  ],
+  "status": 1,
+  "is": "dbo.O.Id -> dbo.V.Id copy dyn.sql:3:1\nnot_read: dyn.sql:5:1 dynamic SQL\nskipped: 0\n"
+ },
+ {
+  "name": "unable to run is still status 2",
+  "files": {
+   "gap.sql": "create table s (a int);\ncreate table u (a int);\ncreate view v as select a from s;\ncreate view w as select nope from s;\n"
+  },
+  "args": [
+   "uses",
+   "--dialect",
+   "postgresql",
+   "--fail-on-unknown",
+   "s.nope",
+   "gap.sql"
+  ],
+  "status": 2,
+  "errors": [
+   "no script knows the column s.nope"
+  ]
+ }
+]

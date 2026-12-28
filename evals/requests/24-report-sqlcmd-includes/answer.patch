@@ -1,0 +1,268 @@
+diff --git a/README.md b/README.md
+index 6c92799..3339c94 100644
+--- a/README.md
++++ b/README.md
+@@ -36,10 +36,10 @@ another tool column lineage over JSON.
+   `uses` also start from a column of a CTE, named after its write's id, as in
+   `marts.sql:3:1/paid.amount`.
+ - **Unknown is never taken for none**: what it cannot trace is a gap, with its reason;
+-  a write that does not parse is refused; dynamic SQL, or a file that is not text, is
+-  `not_read`; any other statement is counted as skipped; and `graph` tells each cycle of
+-  writes. With `--fail-on-refusal`, `lineage` exits with status 1 where something is
+-  refused.
++  a write that does not parse is refused; dynamic SQL, a file that SQLCMD's `:r`
++  includes, or a file that is not text, is `not_read`; any other statement is counted as
++  skipped; and `graph` tells each cycle of writes. With `--fail-on-refusal`, `lineage`
++  exits with status 1 where something is refused.
+ - **Output for people and for programs**: short text by default; JSON, JSON Lines or
+   CSV with `--format`; or a drawing, in Mermaid, which GitHub draws, or in DOT, for
+   Graphviz. `outline` prints text or JSON only.
+@@ -477,6 +477,8 @@ skipped: 0
+ - It does not translate SQL from one dialect to another.
+ - It does not read stored procedures or the bodies of functions yet, and counts them
+   as skipped. Dynamic SQL is `not_read`, save SSMS's existence check.
++- It does not follow SQLCMD's `:r`, and tells each such line as `not_read`: give the files
++  that it includes among the paths.
+ - It does not read BigQuery or ClickHouse yet.
+ 
+ ## Further reading
+diff --git a/docs/protocol.md b/docs/protocol.md
+index 6105810..d0bc17d 100644
+--- a/docs/protocol.md
++++ b/docs/protocol.md
+@@ -340,6 +340,10 @@ Each file is a script, read in order:
+   last token has run out of text, and grows over the next such line; one where
+   polyglot-sql stops after a complete statement at a statement's first word, even within
+   a line, as in `IF ... INSERT ...`, ends there.
++- In T-SQL, a SQLCMD line that includes a file, `:r`, in any case, is a finding, `not_read`,
++  at its colon's place, even where the file is also among the paths: the include is not
++  followed. Its detail is the line as written, from its colon to its last character, without
++  a comment after it. Any other SQLCMD line, as `:setvar`, is not told.
+ - A write is a statement that fills a relation from a query, or changes its rows, other than a bare query. Its
+   id is its place, `<path>:<line>:<column>`: the path as given, or as found under a
+   directory, then the line and the column of its first token, from 1, counted in
+@@ -406,6 +410,7 @@ load.sql:6:1 dbo.Loop2 <- dbo.Loop1
+ views.sql:3:1 [dbo].[vA] <- dbo.Fact
+ refused: load.sql:2:1 Expected Into, got Var ('dbo') near [INSERT dbo.Fact (], at 2:8
+ not_read: legacy.sql not UTF-8, nor UTF-16 after a byte order mark
++not_read: deploy.sql:8:1 :r "./views.sql"
+ declared_twice: tables.sql:7:1 [dbo].[Stage]
+ cycle: load.sql:5:1, load.sql:6:1 (dbo.Loop1, dbo.Loop2)
+ replaced_twice: [dbo].[vA] (views.sql:3:1, redefine.sql:1:1)
+@@ -422,6 +427,7 @@ in the keywords' order:
+   "findings": [
+     {"detail": "Expected Into, ..., at 2:8", "kind": "refused", "place": "load.sql:2:1"},
+     {"detail": "not UTF-8, nor UTF-16 ...", "kind": "not_read", "place": "legacy.sql"},
++    {"detail": ":r \"./views.sql\"", "kind": "not_read", "place": "deploy.sql:8:1"},
+     {"kind": "declared_twice", "place": "tables.sql:7:1", "relation": "[dbo].[Stage]"},
+     {"kind": "cycle", "relations": ["dbo.Loop1", "dbo.Loop2"], "writes": ["load.sql:5:1", "load.sql:6:1"]},
+     {"kind": "replaced_twice", "relation": "[dbo].[vA]", "writes": ["views.sql:3:1", "redefine.sql:1:1"]}
+@@ -433,10 +439,10 @@ in the keywords' order:
+ ```
+ 
+ - `place`: a place, or for a file that does not decode its path alone. `detail`: text for
+-  a person, which this contract does not fix; for `refused`, polyglot-sql's message, then
+-  the line and the column in the file of the token at which it stops, or the rule of the
+-  catalog that a declaration breaks. `relation`, for `declared_twice`: the relation as the
+-  later declaration names it.
++  a person, which this contract does not fix but for a SQLCMD line's; for `refused`,
++  polyglot-sql's message, then the line and the column in the file of the token at which it
++  stops, or the rule of the catalog that a declaration breaks. `relation`, for
++  `declared_twice`: the relation as the later declaration names it.
+ - The findings of the reading come first, in reading order; then the cycles, in
+   migration order; then the relations replaced twice, by their first replace write.
+ 
+@@ -497,9 +503,10 @@ column of it, the first one included.
+   database holds one definition at a time, and the walk follows them all.
+ - What was not read, wherever it stands: every refused statement of the scripts, a write or
+   a declaration, with its place and the detail that `graph` gives; every finding `not_read`,
+-  dynamic SQL or a file that does not decode, with its place and detail; and the count of the
+-  statements skipped, as `graph` gives it. Any of them may read or write the column, or say
+-  which columns a relation on the way has, and the tool cannot tell which.
++  dynamic SQL, a SQLCMD line that includes a file, or a file that does not decode, with its
++  place and detail; and the count of the statements skipped, as `graph` gives it. Any of them
++  may read or write the column, or say which columns a relation on the way has, and the tool
++  cannot tell which.
+ 
+ A usage error, or unable to run, as `graph` is, without its argument too; and unable to
+ run, on one line, for an argument that is not `<relation>.<column>`, a column that no
+diff --git a/src/write/script.rs b/src/write/script.rs
+index d2dd74b..9de7b16 100644
+--- a/src/write/script.rs
++++ b/src/write/script.rs
+@@ -93,12 +93,13 @@ pub enum Finding {
+ }
+ 
+ impl fmt::Display for Finding {
+-    /// Its kind and a colon, then its place and its detail on one line, its place and its
+-    /// relation, its writes and their relations, or its relation and its writes.
++    /// Its kind and a colon, then its place and its detail on one line, that of text not read, which
++    /// may quote a line of the file, as it is; its place and its relation; its writes and their
++    /// relations; or its relation and its writes.
+     fn fmt(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
+         match self {
+             Finding::Refused { place, detail } => write!(formatter, "refused: {place} {}", one_line(detail)),
+-            Finding::NotRead { place, detail } => write!(formatter, "not_read: {place} {}", one_line(detail)),
++            Finding::NotRead { place, detail } => write!(formatter, "not_read: {place} {detail}"),
+             Finding::DeclaredTwice { place, relation } => write!(formatter, "declared_twice: {place} {relation}"),
+             Finding::Cycle { writes, relations } => {
+                 write!(formatter, "cycle: {} ({})", listing(writes), listing(relations))
+@@ -148,6 +149,13 @@ impl Skipped {
+     }
+ }
+ 
++/// A part of a file's text, by its tokens: a batch, and whether it is one statement; or a line that
++/// separates two batches of T-SQL.
++pub enum Part {
++    Batch(Range<usize>, bool),
++    Separator(Range<usize>),
++}
++
+ /// The text of a file, from which its statements are cut: its characters, without its comments;
+ /// its tokens; where its lines start; and its dialect.
+ pub struct FileText<'g> {
+@@ -193,31 +201,52 @@ impl<'g> FileText<'g> {
+     }
+ 
+     /// Whether the tokens at `line`, those of a line, separate two batches of T-SQL, which no
+-    /// statement holds: a line of `GO`, any case, with an optional count, or a SQLCMD line, whose
+-    /// first token is `:`.
++    /// statement holds: a line of `GO`, any case, with an optional count, or a SQLCMD line, as
++    /// [`FileText::commands`] finds it.
+     pub fn separates(&self, line: &Range<usize>) -> bool {
+         let go = |token: &Token| token.token_type == TokenType::Var && token.text.eq_ignore_ascii_case("go");
+         match &self.tokens[line.clone()] {
+-            [colon, ..] if colon.token_type == TokenType::Colon => true,
++            _ if self.commands(line) => true,
+             [word] => go(word),
+             [word, count] => go(word) && count.token_type == TokenType::Number,
+             _ => false,
+         }
+     }
+ 
+-    /// The batches of the text, each its tokens and whether it is one statement: where the
+-    /// dialect has batches, what stands between the lines that [`FileText::separates`] finds, a
+-    /// batch that creates or alters one of [`ROUTINES`] being one statement; in any other dialect,
+-    /// the whole text.
+-    pub fn batches(&self) -> Vec<(Range<usize>, bool)> {
++    /// Whether the tokens at `line`, those of a line, are a command to SQLCMD, which belongs to no
++    /// statement: the first is `:`.
++    pub fn commands(&self, line: &Range<usize>) -> bool {
++        self.tokens[line.start].token_type == TokenType::Colon
++    }
++
++    /// The SQLCMD line whose tokens are at `line`, where it includes a file, and its position: `r`,
++    /// any case, right after its `:`. The line is as written, from its `:` to its last character,
++    /// without a comment after it, nor the next lines of a string that it opens.
++    pub fn include(&self, line: Range<usize>) -> Option<(String, Position)> {
++        let after = self.tokens[line.clone()].get(1).filter(|_| self.commands(&line))?;
++        let included = word(after).is_some_and(|word| word.eq_ignore_ascii_case("r"));
++        let adjacent = after.span.start == self.tokens[line.start].span.end;
++        let (text, position) = self.statement(line);
++        let text = text.lines().next().unwrap_or_default().trim_end().to_string();
++        (included && adjacent).then_some((text, position))
++    }
++
++    /// The parts of the text, in reading order: where the dialect has batches, each line that
++    /// [`FileText::separates`] finds, and each batch between them, one that creates or alters one
++    /// of [`ROUTINES`] being one statement; in any other dialect, the whole text, one batch.
++    pub fn parts(&self) -> Vec<Part> {
+         let (count, batched) = (self.tokens.len(), self.dialect.batches());
+         let breaks: Vec<usize> = (0..count).filter(|&at| self.opens_line(at)).chain([count]).collect();
+         let lines: Vec<Range<usize>> = breaks.windows(2).map(|pair| pair[0]..pair[1]).collect();
+-        let batches = lines.split(|line| batched && self.separates(line)).filter_map(|batch| {
+-            let batch = batch.first()?.start..batch.last()?.end;
+-            Some((batch.clone(), batched && self.routine(batch)))
++        let separates = |line: &Range<usize>| batched && self.separates(line);
++        let parts = lines.chunk_by(|line, next| !separates(line) && !separates(next)).map(|part| {
++            let tokens = part[0].start..part[part.len() - 1].end;
++            if separates(&part[0]) {
++                return Part::Separator(tokens);
++            }
++            Part::Batch(tokens.clone(), batched && self.routine(tokens))
+         });
+-        batches.collect()
++        parts.collect()
+     }
+ 
+     /// Whether the statement whose first tokens are those at `tokens` creates or alters one of
+@@ -301,12 +330,23 @@ impl<'g> Script<'g> {
+             defaults,
+         };
+         match FileText::read(bytes, dialect) {
+-            Ok(text) => text.batches().into_iter().for_each(|(batch, whole)| script.batch(&text, batch, whole)),
++            Ok(text) => text.parts().into_iter().for_each(|part| match part {
++                Part::Batch(batch, whole) => script.batch(&text, batch, whole),
++                Part::Separator(line) => script.separator(&text, line),
++            }),
+             Err(detail) => script.findings.push(Finding::NotRead { place: script.path.clone(), detail }),
+         }
+         script
+     }
+ 
++    /// Reports the line of `text` whose tokens are at `line`, one that separates two batches, as not
++    /// read where [`FileText::include`] finds that it includes a file.
++    fn separator(&mut self, text: &FileText, line: Range<usize>) {
++        if let Some((detail, position)) = text.include(line) {
++            self.findings.push(Finding::NotRead { place: self.id(&position), detail });
++        }
++    }
++
+     /// Reads the statements of `batch`, a batch's tokens in `text`, one statement where it is
+     /// `whole`, each parsed as [`parse`] reads it: a window of tokens up to the next of
+     /// [`FileText::ends`], which grows over it while its parse runs out of text, unless it is an
+diff --git a/tests/protocol/commands.rs b/tests/protocol/commands.rs
+index 7fae1bb..4a93770 100644
+--- a/tests/protocol/commands.rs
++++ b/tests/protocol/commands.rs
+@@ -765,6 +765,50 @@ fn each_form_of_dynamic_sql_is_told_with_its_place() {
+     assert_eq!(told("snowflake", &snowflake), [not_read(2).collect(), skipped("skipped: 1 (EXECUTE 1)")].concat());
+ }
+ 
++#[test]
++fn each_sqlcmd_include_is_told_with_its_place() {
++    // Among the other findings, in reading order, as written but for a comment after it; none in a
++    // comment or a string, nor for another SQLCMD line.
++    let sql = [
++        ":setvar P \"x\"",
++        ":on error exit",
++        ":r \"./my  views.sql\"",
++        "exec (@a)",
++        "  :R ./b.sql -- not c.sql",
++        "/* :r d.sql",
++        ":r e.sql */ :r $(P)/f.sql /* g */",
++        "print '",
++        ":r h.sql",
++        "'",
++        "-- :r i.sql",
++        ":reset",
++        "create view v as select a from s",
++        ":r \"a--b.sql\"\r",
++        "create view w as select a from v",
++        ":r z.sql",
++    ];
++    let path = scratch("includes.sql", &sql.join("\n"));
++    let not_read = [
++        ("3:1", ":r \"./my  views.sql\""),
++        ("4:1", "dynamic SQL"),
++        ("5:3", ":R ./b.sql"),
++        ("7:13", ":r $(P)/f.sql"),
++        ("14:1", ":r \"a--b.sql\""),
++        ("16:1", ":r z.sql"),
++    ];
++    let writes = [format!("{path}:13:1 v <- s"), format!("{path}:15:1 w <- v")];
++    let told = not_read.map(|(place, detail)| format!("not_read: {path}:{place} {detail}"));
++    let skipped = ["skipped: 1 (PRINT 1)".to_string()];
++    assert_eq!(tsql(&[&path]), [&writes[..], &told[..], &skipped[..]].concat());
++    let listed = not_read.map(|(place, detail)| json!({"place": format!("{path}:{place}"), "detail": detail}));
++    for name in ["trace", "uses"] {
++        assert_eq!(traced(name, "tsql", "v.a", &[&path])["not_read"], json!(listed), "{name}");
++    }
++    // No other dialect has SQLCMD lines.
++    let duckdb = printed(&["--dialect", "duckdb", &scratch("no-includes.sql", ":r a.sql;\n")]);
++    assert!(!duckdb.iter().any(|line| line.starts_with("not_read: ")), "{duckdb:?}");
++}
++
+ #[test]
+ fn a_string_that_runs_in_another_database_is_not_read() {
+     // The string runs in the database that the procedure's name gives, so that its `dbo.s` is not

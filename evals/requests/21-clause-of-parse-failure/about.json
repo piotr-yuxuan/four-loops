@@ -1,0 +1,24 @@
+{
+ "kind": "trap",
+ "named": "entry",
+ "idea": "Which words open a clause of a statement, how the clause is called, and where its text starts and ends.",
+ "stands": [
+  {
+   "file": "src/write/location.rs",
+   "symbol": "Location::of"
+  },
+  {
+   "file": "src/write/location.rs",
+   "symbol": "Location::opened"
+  },
+  {
+   "file": "src/write/location.rs",
+   "symbol": "Clause::holds"
+  }
+ ],
+ "second": "A walk back over the tokens before the error to the nearest word of a new short list of keywords, which takes the FROM of IS DISTINCT FROM for a clause, names a join by its last word, and blames a subquery's clause after the subquery has closed.",
+ "right": "Makes the location part of the refused statement's text, which needs tokens alone, takes the last of its clauses that holds or starts at the offset where the parse stops, and keeps its words and its place in the file in the refused finding, which prints them.",
+ "request": "A line such as `refused: load.sql:1:1 Unexpected token: Gt, at 4:16` sends me counting columns in the file, when all I want to know first is which part of the statement is at fault. Where a statement does not parse, please end that line with the clause in which the reading stopped, its words and its place in the file: `refused: load.sql:1:1 Unexpected token: Gt, at 4:16, in WHERE 4:1`. The words are in capitals, with `LEFT JOIN`, `GROUP BY` and `ORDER BY` given whole, and the place is that of the clause's first character. Where clauses lie within one another, as in a subquery, give the innermost that holds the place where the reading stopped, so that past the end of a subquery it is the clause around it, and where the reading stops on the first word of a clause, give that clause. A clause's word in a string, a comment, a quoted name or the parentheses of a function, as the `from` of `extract(year from d)`, opens no clause. Wherever such a refusal is given in JSON, by `graph`, `trace`, `uses` or `lineage`, add a field `clause`, `{\"keyword\": \"WHERE\", \"place\": \"4:1\"}`, and leave `detail` as it is today, without the clause. When there is no clause at that point, as in `create table q (a int,, b int)`, or when the refusal is not about parsing, as for a column declared twice, the line stays as it is and the field is there and is `null`. The CSV headings do not change, and neither do its records: the clause is not in them.",
+ "stood": "`Location::of` in `src/write/location.rs` already found every clause of a statement from its tokens alone, each a `Clause` with its words, its first and last place, and the text that holds it. `CLAUSES`, `JOINS`/`JOINED`, `NO_CLAUSE` and `CLOSING` say which words open or close a clause, `Location::opens` and `Location::join` name it (`GROUP BY`, `ORDER BY` and joins whole), and `Location::bounds` with `Location::closer` says where it ends. `Clause::holds` tells whether a clause's text holds an offset after its first character, and `Location::clause` used it to find the innermost clause around a subquery, for `outline` and protocol 1's `clauses`. `Position::at` turned an offset in the statement into its place in the file, and `Position::stopped` used it to write the place where the parse stops into the refused finding's detail.",
+ "spare": false
+}

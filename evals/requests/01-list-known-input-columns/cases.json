@@ -1,0 +1,172 @@
+[
+ {
+  "name": "a known relation is spelled as the edges spell it, an unknown one as the statement does, in the order of graph",
+  "files": {
+   "shop.sql": "create table S.Orders (Id int, Amount int);\ncreate view v as select o.id, o.amount from s.orders o join payments p on p.id = o.id;\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "snowflake",
+   "shop.sql:2:1",
+   "shop.sql"
+  ],
+  "has": [
+   "\ncolumns: id, amount\nread: payments -\nread: S.Orders Id, Amount\nedge: S.Orders.Id -> v.id copy\n"
+  ]
+ },
+ {
+  "name": "a request gives each answer its relations, null where the columns are unknown",
+  "files": {},
+  "args": [],
+  "stdin": "{\"protocol\": 1, \"dialect\": \"snowflake\", \"catalog\": [{\"relation\": \"s.orders\", \"columns\": [\"id\", \"amount\"]}], \"writes\": [{\"id\": \"one\", \"target\": \"o\", \"sql\": \"select id from S.ORDERS\"}, {\"id\": \"two\", \"target\": \"p\", \"sql\": \"select o.id from o join Payments x on x.id = o.id\"}]}",
+  "has": [
+   "\"relations\":[{\"relation\":\"s.orders\",\"columns\":[\"id\",\"amount\"]}]",
+   "\"relations\":[{\"relation\":\"Payments\",\"columns\":null},{\"relation\":\"o\",\"columns\":[\"id\"]}]"
+  ]
+ },
+ {
+  "name": "a table declared twice with different columns is unknown",
+  "files": {
+   "a.sql": "create table s (a int);\ncreate table s (a int, b int);\ncreate view v as select a from s;\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "duckdb",
+   "a.sql:3:1",
+   "a.sql"
+  ],
+  "has": [
+   "\nread: s -\n"
+  ],
+  "lacks": [
+   "read: s a"
+  ]
+ },
+ {
+  "name": "a view that reads its own name shows the columns of its CREATE TABLE",
+  "files": {
+   "a.sql": "create table w (a int, b int);\ncreate view w as select a from w;\ncreate view v as select a from w;\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "duckdb",
+   "a.sql:2:1",
+   "a.sql"
+  ],
+  "has": [
+   "\ncolumns: a\nread: w a, b\n"
+  ]
+ },
+ {
+  "name": "a view defined earlier shows the columns that its query gives, not those of its CREATE TABLE",
+  "files": {
+   "a.sql": "create table w (a int, b int);\ncreate view w as select a from w;\ncreate view v as select a from w;\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "duckdb",
+   "a.sql:3:1",
+   "a.sql"
+  ],
+  "has": [
+   "\ncolumns: a\nread: w a\n"
+  ],
+  "lacks": [
+   "read: w a, b"
+  ]
+ },
+ {
+  "name": "a view that reads its own name and has no CREATE TABLE does not know its columns",
+  "files": {
+   "a.sql": "create view w as select a from w;\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "duckdb",
+   "a.sql:1:1",
+   "a.sql"
+  ],
+  "has": [
+   "\ncolumns: a\nread: w -\n"
+  ],
+  "lacks": [
+   "read: w a"
+  ]
+ },
+ {
+  "name": "in a cycle, the write answered first did not know the columns of the other",
+  "files": {
+   "a.sql": "create view p as select a from q;\ncreate view q as select a from p;\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "duckdb",
+   "a.sql:1:1",
+   "a.sql"
+  ],
+  "has": [
+   "\nread: q -\n"
+  ],
+  "lacks": [
+   "read: q a"
+  ]
+ },
+ {
+  "name": "a relation read by a star stays unknown, though the list of the target gives the edges",
+  "files": {
+   "a.sql": "create table t (a int, b int);\ncreate view t as select * from raw;\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "duckdb",
+   "a.sql:2:1",
+   "a.sql"
+  ],
+  "has": [
+   "\ncolumns: -\nread: raw -\n",
+   "\nedge: raw.a -> t.a copy\n"
+  ],
+  "lacks": [
+   "read: raw a"
+  ]
+ },
+ {
+  "name": "a refused write has no line read",
+  "files": {
+   "a.sql": "create table s (a int);\ncreate view v as select a + 1 from s;\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "duckdb",
+   "a.sql:2:1",
+   "a.sql"
+  ],
+  "has": [
+   "\ncolumns: -\nrefused: "
+  ],
+  "lacks": [
+   "read: "
+  ]
+ },
+ {
+  "name": "a refused write has an empty list of relations",
+  "files": {},
+  "args": [],
+  "stdin": "{\"protocol\": 1, \"dialect\": \"duckdb\", \"catalog\": [{\"relation\": \"s\", \"columns\": [\"a\"]}], \"writes\": [{\"id\": \"v\", \"target\": \"v\", \"sql\": \"select a + 1 from s\"}]}",
+  "has": [
+   "\"relations\":[]",
+   "\"reason\":\"unnamed_column\""
+  ],
+  "lacks": [
+   "\"relation\":\"s\""
+  ]
+ }
+]

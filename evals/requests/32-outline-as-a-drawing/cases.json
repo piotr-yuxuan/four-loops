@@ -1,0 +1,223 @@
+[
+ {
+  "name": "a view in Mermaid",
+  "files": {
+   "examples/tpch/reports.sql": "-- What the business reads.\n\nCREATE VIEW nation_revenue AS\nSELECT region, nation, sum(revenue) AS revenue, sum(orders) AS orders\nFROM customer_revenue\nGROUP BY region, nation;\n\nCREATE VIEW region_report AS\nSELECT region, sum(revenue) AS revenue, sum(revenue) / sum(orders) AS average_order\nFROM nation_revenue\nGROUP BY region;\n\nCREATE VIEW top_customers AS\nSELECT\n    region,\n    customer,\n    revenue,\n    rank() OVER (PARTITION BY region ORDER BY revenue DESC) AS position\nFROM customer_revenue\nQUALIFY rank() OVER (PARTITION BY region ORDER BY revenue DESC) <= 10;\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "duckdb",
+   "--format",
+   "mermaid",
+   "examples/tpch/reports.sql:8:1",
+   "examples/tpch/reports.sql"
+  ],
+  "has": [
+   "flowchart LR\nsubgraph c1[\"nation_revenue\"]\nn1[\"region\"]\nn4[\"revenue\"]\nn5[\"orders\"]\nend\nsubgraph c2[\"region_report\"]\nn2[\"region\"]\nn3[\"revenue\"]\nn6[\"average_order\"]\nend\n",
+   "n1 ==>|\"copy\"| n2\nn1 -.->|\"rows\"| n3\nn4 -->|\"derive\"| n3\nn5 -->|\"derive\"| n6\nn1 -.->|\"rows\"| n6\nn4 -->|\"derive\"| n6\n",
+   "m1>\"id: examples/tpch/reports.sql:8:1\"]\nm2>\"target: region_report\"]\nm3>\"mode: replace\"]\nm4>\"place: 8:1\"]\nm5>\"columns: region, revenue, average_order\"]\nm6>\"expression: region 9:8 to 9:13\"]\nm7>\"expression: revenue 9:16 to 9:27\"]\nm8>\"expression: average_order 9:41 to 9:66\"]\nm9>\"clause: SELECT 9:1\"]\nm10>\"clause: FROM 10:1\"]\nm11>\"clause: GROUP BY 11:1 to 11:15 reads nation_revenue.region\"]\n"
+  ],
+  "lacks": [
+   "edge: ",
+   "m12",
+   "n7",
+   "c3"
+  ]
+ },
+ {
+  "name": "a view in DOT",
+  "files": {
+   "examples/tpch/reports.sql": "-- What the business reads.\n\nCREATE VIEW nation_revenue AS\nSELECT region, nation, sum(revenue) AS revenue, sum(orders) AS orders\nFROM customer_revenue\nGROUP BY region, nation;\n\nCREATE VIEW region_report AS\nSELECT region, sum(revenue) AS revenue, sum(revenue) / sum(orders) AS average_order\nFROM nation_revenue\nGROUP BY region;\n\nCREATE VIEW top_customers AS\nSELECT\n    region,\n    customer,\n    revenue,\n    rank() OVER (PARTITION BY region ORDER BY revenue DESC) AS position\nFROM customer_revenue\nQUALIFY rank() OVER (PARTITION BY region ORDER BY revenue DESC) <= 10;\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "duckdb",
+   "--format",
+   "dot",
+   "examples/tpch/reports.sql:8:1",
+   "examples/tpch/reports.sql"
+  ],
+  "has": [
+   "digraph lineage {\nrankdir=LR;\nsubgraph cluster_1 {\nlabel=\"nation_revenue\";\nn1 [label=\"region\"];\nn4 [label=\"revenue\"];\nn5 [label=\"orders\"];\n}\nsubgraph cluster_2 {\nlabel=\"region_report\";\nn2 [label=\"region\"];\nn3 [label=\"revenue\"];\nn6 [label=\"average_order\"];\n}\n",
+   "n1 -> n2 [label=\"copy\", style=bold];\nn1 -> n3 [label=\"rows\", style=dotted];\nn4 -> n3 [label=\"derive\", style=solid];\nn5 -> n6 [label=\"derive\", style=solid];\nn1 -> n6 [label=\"rows\", style=dotted];\nn4 -> n6 [label=\"derive\", style=solid];\n",
+   "m1 [label=\"id: examples/tpch/reports.sql:8:1\", shape=note];\nm2 [label=\"target: region_report\", shape=note];\nm3 [label=\"mode: replace\", shape=note];\nm4 [label=\"place: 8:1\", shape=note];\nm5 [label=\"columns: region, revenue, average_order\", shape=note];\nm6 [label=\"expression: region 9:8 to 9:13\", shape=note];\nm7 [label=\"expression: revenue 9:16 to 9:27\", shape=note];\nm8 [label=\"expression: average_order 9:41 to 9:66\", shape=note];\nm9 [label=\"clause: SELECT 9:1\", shape=note];\nm10 [label=\"clause: FROM 10:1\", shape=note];\nm11 [label=\"clause: GROUP BY 11:1 to 11:15 reads nation_revenue.region\", shape=note];\n}\n"
+  ],
+  "lacks": [
+   "edge: ",
+   "m12",
+   "n7",
+   "cluster_3"
+  ]
+ },
+ {
+  "name": "steps and paths are notes in the order of the text",
+  "files": {
+   "steps.sql": "create table s (id int, flag int);\ncreate view t as\nwith a as (select id, flag from s),\n     b as (select id from a where flag > 0)\nselect id + 1 as next from b;\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "duckdb",
+   "--format",
+   "mermaid",
+   "steps.sql:2:1",
+   "steps.sql"
+  ],
+  "has": [
+   "n1 -.->|\"rows\"| n2\nn3 -->|\"derive\"| n2\n",
+   "m1>\"id: steps.sql:2:1\"]\nm2>\"target: t\"]\nm3>\"mode: replace\"]\nm4>\"place: 2:1\"]\nm5>\"columns: next\"]\nm6>\"step: cte a 3:6\"]\nm7>\"step: cte b 4:6\"]\nm8>\"via: a.flag copy, b.id rows\"]\nm9>\"via: a.id copy, b.id copy\"]\nm10>\"expression: next 5:8 to 5:13\"]\nm11>\"clause: WITH 3:1\"]\nm12>\"clause: SELECT 3:12\"]\nm13>\"clause: FROM 3:28\"]\nm14>\"clause: SELECT 4:12\"]\nm15>\"clause: FROM 4:22\"]\nm16>\"clause: WHERE 4:29 to 4:42 reads s.flag\"]\nm17>\"clause: SELECT 5:1\"]\nm18>\"clause: FROM 5:23\"]\n"
+  ],
+  "lacks": [
+   "edge: ",
+   "m19",
+   "subgraph c3"
+  ]
+ },
+ {
+  "name": "names with special characters in Mermaid",
+  "files": {
+   "odd.sql": "create table \"raw \"\"data\"\"\" (\"a<b>&c\" int, \"x#1\" int, \"back\\slash\" int, \"tick`s\" int);\ncreate view \"out|put\" as select \"a<b>&c\" as \"is \"\"it\"\"\", \"x#1\" + 1 as \"n#\", \"back\\slash\" as \"p\\q\", \"tick`s\" as \"u\" from \"raw \"\"data\"\"\";\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "duckdb",
+   "--format",
+   "mermaid",
+   "odd.sql:2:1",
+   "odd.sql"
+  ],
+  "has": [
+   "subgraph c1[\"#34;raw #34;#34;data#34;#34;#34;\"]\nn1[\"#34;a#60;b#62;#38;c#34;\"]\nn3[\"#34;x#35;1#34;\"]\nn5[\"#34;back\\slash#34;\"]\nn7[\"#34;tick#96;s#34;\"]\nend\n",
+   "n2[\"#34;is #34;#34;it#34;#34;#34;\"]\nn4[\"#34;n#35;#34;\"]\nn6[\"#34;p\\q#34;\"]\n",
+   "m2>\"target: #34;out|put#34;\"]\n"
+  ],
+  "lacks": [
+   "a<b>"
+  ]
+ },
+ {
+  "name": "names with special characters in DOT",
+  "files": {
+   "odd.sql": "create table \"raw \"\"data\"\"\" (\"a<b>&c\" int, \"x#1\" int, \"back\\slash\" int, \"tick`s\" int);\ncreate view \"out|put\" as select \"a<b>&c\" as \"is \"\"it\"\"\", \"x#1\" + 1 as \"n#\", \"back\\slash\" as \"p\\q\", \"tick`s\" as \"u\" from \"raw \"\"data\"\"\";\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "duckdb",
+   "--format",
+   "dot",
+   "odd.sql:2:1",
+   "odd.sql"
+  ],
+  "has": [
+   "label=\"\\\"raw \\\"\\\"data\\\"\\\"\\\"\";\nn1 [label=\"\\\"a<b>&c\\\"\"];\nn3 [label=\"\\\"x#1\\\"\"];\nn5 [label=\"\\\"back\\\\slash\\\"\"];\nn7 [label=\"\\\"tick`s\\\"\"];\n}\n",
+   "n6 [label=\"\\\"p\\\\q\\\"\"];\n",
+   "m2 [label=\"target: \\\"out|put\\\"\", shape=note];\n",
+   "m8 [label=\"expression: \\\"p\\\\q\\\" 2:77 to 2:88\", shape=note];\n"
+  ]
+ },
+ {
+  "name": "a write that reads its own table draws one box",
+  "files": {
+   "own.sql": "create table t (k int, a int, b int);\nupdate t set a = b where k > 0;\ncreate view v as select x, y from missing;\ncreate view w as select * from missing;\ncreate view r as select sum(a) from t;\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "duckdb",
+   "--format",
+   "mermaid",
+   "own.sql:2:1",
+   "own.sql"
+  ],
+  "has": [
+   "subgraph c1[\"t\"]\nn1[\"b\"]\nn2[\"a\"]\nend\n",
+   "n1 ==>|\"copy\"| n2\n"
+  ],
+  "lacks": [
+   "c2",
+   "n3"
+  ]
+ },
+ {
+  "name": "a refused write is notes alone",
+  "files": {
+   "own.sql": "create table t (k int, a int, b int);\nupdate t set a = b where k > 0;\ncreate view v as select x, y from missing;\ncreate view w as select * from missing;\ncreate view r as select sum(a) from t;\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "duckdb",
+   "--format",
+   "dot",
+   "own.sql:5:1",
+   "own.sql"
+  ],
+  "has": [
+   "m1 [label=\"id: own.sql:5:1\", shape=note];\nm2 [label=\"target: r\", shape=note];\nm3 [label=\"mode: replace\", shape=note];\nm4 [label=\"place: 5:1\", shape=note];\nm5 [label=\"columns: -\", shape=note];\nm6 [label=\"refused: unnamed_column output column 1 has no name\", shape=note];\nm7 [label=\"clause: SELECT 5:18\", shape=note];\nm8 [label=\"clause: FROM 5:32\", shape=note];\n"
+  ],
+  "lacks": [
+   " -> ",
+   "subgraph"
+  ]
+ },
+ {
+  "name": "no JSON Lines",
+  "files": {
+   "examples/tpch/reports.sql": "-- What the business reads.\n\nCREATE VIEW nation_revenue AS\nSELECT region, nation, sum(revenue) AS revenue, sum(orders) AS orders\nFROM customer_revenue\nGROUP BY region, nation;\n\nCREATE VIEW region_report AS\nSELECT region, sum(revenue) AS revenue, sum(revenue) / sum(orders) AS average_order\nFROM nation_revenue\nGROUP BY region;\n\nCREATE VIEW top_customers AS\nSELECT\n    region,\n    customer,\n    revenue,\n    rank() OVER (PARTITION BY region ORDER BY revenue DESC) AS position\nFROM customer_revenue\nQUALIFY rank() OVER (PARTITION BY region ORDER BY revenue DESC) <= 10;\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "duckdb",
+   "--format",
+   "jsonl",
+   "examples/tpch/reports.sql:8:1",
+   "examples/tpch/reports.sql"
+  ],
+  "status": 2,
+  "is": "",
+  "errors": [
+   "outline prints text, json, mermaid or dot"
+  ]
+ },
+ {
+  "name": "no CSV",
+  "files": {
+   "examples/tpch/reports.sql": "-- What the business reads.\n\nCREATE VIEW nation_revenue AS\nSELECT region, nation, sum(revenue) AS revenue, sum(orders) AS orders\nFROM customer_revenue\nGROUP BY region, nation;\n\nCREATE VIEW region_report AS\nSELECT region, sum(revenue) AS revenue, sum(revenue) / sum(orders) AS average_order\nFROM nation_revenue\nGROUP BY region;\n\nCREATE VIEW top_customers AS\nSELECT\n    region,\n    customer,\n    revenue,\n    rank() OVER (PARTITION BY region ORDER BY revenue DESC) AS position\nFROM customer_revenue\nQUALIFY rank() OVER (PARTITION BY region ORDER BY revenue DESC) <= 10;\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "duckdb",
+   "--format",
+   "csv",
+   "examples/tpch/reports.sql:8:1",
+   "examples/tpch/reports.sql"
+  ],
+  "status": 2,
+  "is": "",
+  "errors": [
+   "outline prints text, json, mermaid or dot"
+  ]
+ },
+ {
+  "name": "the text stays",
+  "files": {
+   "steps.sql": "create table s (id int, flag int);\ncreate view t as\nwith a as (select id, flag from s),\n     b as (select id from a where flag > 0)\nselect id + 1 as next from b;\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "duckdb",
+   "--format",
+   "text",
+   "steps.sql:2:1",
+   "steps.sql"
+  ],
+  "is": "id: steps.sql:2:1\ntarget: t\nmode: replace\nplace: 2:1\ncolumns: next\nstep: cte a 3:6\nstep: cte b 4:6\nedge: s.flag -> t.next rows\nvia: a.flag copy, b.id rows\nedge: s.id -> t.next derive\nvia: a.id copy, b.id copy\nexpression: next 5:8 to 5:13\nclause: WITH 3:1\nclause: SELECT 3:12\nclause: FROM 3:28\nclause: SELECT 4:12\nclause: FROM 4:22\nclause: WHERE 4:29 to 4:42 reads s.flag\nclause: SELECT 5:1\nclause: FROM 5:23\n"
+ }
+]

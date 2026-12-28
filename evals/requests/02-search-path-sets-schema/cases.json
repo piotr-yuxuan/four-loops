@@ -1,0 +1,157 @@
+[
+ {
+  "name": "the example of the request",
+  "files": {
+   "a.sql": "create table core.orders (id int); set search_path to core, public; create view v as select id from orders;\n"
+  },
+  "args": [
+   "lineage",
+   "--dialect",
+   "postgresql",
+   "a.sql"
+  ],
+  "is": "core.orders.id -> v.id copy a.sql:1:69\nskipped: 0"
+ },
+ {
+  "name": "redshift, each form of the statement, until the next one",
+  "files": {
+   "a.sql": "create table one.orders (id int);\ncreate table two.orders (id int);\ncreate table three.orders (id int);\nSET search_path = one;\ncreate view v1 as select id from orders;\nSET SESSION search_path TO two, one;\ncreate view v2 as select id from orders;\nSET LOCAL search_path TO three;\ncreate view v3 as select id from orders;\n"
+  },
+  "args": [
+   "lineage",
+   "--dialect",
+   "redshift",
+   "a.sql"
+  ],
+  "has": [
+   "one.orders.id -> v1.id copy a.sql:5:1\n",
+   "two.orders.id -> v2.id copy a.sql:7:1\n",
+   "three.orders.id -> v3.id copy a.sql:9:1\n",
+   "skipped: 0"
+  ],
+  "lacks": [
+   "gap: "
+  ]
+ },
+ {
+  "name": "\"$user\" is passed over, and what follows the first schema is ignored",
+  "files": {
+   "a.sql": "create table core.orders (id int);\ncreate table public.orders (id int);\nset search_path to \"$user\", core, public;\ncreate view v as select id from orders;\n"
+  },
+  "args": [
+   "lineage",
+   "--dialect",
+   "postgresql",
+   "a.sql"
+  ],
+  "has": [
+   "core.orders.id -> v.id copy a.sql:4:1\n",
+   "skipped: 0"
+  ],
+  "lacks": [
+   "public.orders.id ->",
+   "gap: "
+  ]
+ },
+ {
+  "name": "quoting and case in postgresql",
+  "files": {
+   "a.sql": "create table core.orders (id int);\ncreate table \"Core\".orders (id int);\nset search_path to \"Core\";\ncreate view v1 as select id from orders;\nset search_path to CORE;\ncreate view v2 as select id from orders;\n"
+  },
+  "args": [
+   "lineage",
+   "--dialect",
+   "postgresql",
+   "a.sql"
+  ],
+  "has": [
+   "\"Core\".orders.id -> v1.id copy a.sql:4:1\n",
+   "core.orders.id -> v2.id copy a.sql:6:1\n",
+   "skipped: 0"
+  ],
+  "lacks": [
+   "gap: "
+  ]
+ },
+ {
+  "name": "the database of --database stays",
+  "files": {
+   "a.sql": "create table shop.core.orders (id int);\nset search_path to core;\ncreate view v as select id from orders;\n"
+  },
+  "args": [
+   "lineage",
+   "--dialect",
+   "postgresql",
+   "--database",
+   "shop",
+   "a.sql"
+  ],
+  "has": [
+   "shop.core.orders.id -> v.id copy a.sql:3:1\n",
+   "skipped: 0"
+  ],
+  "lacks": [
+   "gap: "
+  ]
+ },
+ {
+  "name": "a list whose first schema is no name changes nothing and is counted",
+  "files": {
+   "a.sql": "create table core.orders (id int);\nset search_path to core;\nset search_path to default;\nset search_path to 'other';\nset search_path to \"$user\";\nset search_path to \"$user\", 'other', public;\ncreate view v as select id from orders;\n"
+  },
+  "args": [
+   "lineage",
+   "--dialect",
+   "postgresql",
+   "a.sql"
+  ],
+  "has": [
+   "core.orders.id -> v.id copy a.sql:7:1\n",
+   "skipped: 4 (SET 4)"
+  ],
+  "lacks": [
+   "gap: "
+  ]
+ },
+ {
+  "name": "the schema ends with its file",
+  "files": {
+   "a.sql": "create table core.orders (id int);\nset search_path to core;\ncreate view v as select id from orders;\n",
+   "b.sql": "create table orders (id int);\ncreate view w as select id from orders;\n"
+  },
+  "args": [
+   "lineage",
+   "--dialect",
+   "redshift",
+   "a.sql",
+   "b.sql"
+  ],
+  "has": [
+   "core.orders.id -> v.id copy a.sql:3:1\n",
+   "\norders.id -> w.id copy b.sql:2:1\n",
+   "skipped: 0"
+  ],
+  "lacks": [
+   "gap: "
+  ]
+ },
+ {
+  "name": "another SET, and another dialect, are still skipped",
+  "files": {
+   "a.sql": "set search_path = core;\nset threads = 4;\ncreate table orders (id int);\ncreate view v as select id from orders;\n"
+  },
+  "args": [
+   "lineage",
+   "--dialect",
+   "duckdb",
+   "a.sql"
+  ],
+  "has": [
+   "orders.id -> v.id copy a.sql:4:1\n",
+   "skipped: 2 (SET 2)"
+  ],
+  "lacks": [
+   "gap: "
+  ]
+ }
+]

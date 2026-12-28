@@ -1,0 +1,1061 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index eb84184..b6d40ef 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -367,7 +367,6 @@ dependencies = [
+  "polyglot-sql",
+  "serde",
+  "serde_json",
+- "syn 2.0.119",
+  "tracing",
+  "tracing-subscriber",
+ ]
+diff --git a/Cargo.toml b/Cargo.toml
+index 5f0400a..f94b740 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -29,14 +29,9 @@ serde_json = "1"
+ tracing = { version = "0.1", default-features = false, features = ["std", "attributes"] }
+ tracing-subscriber = { version = "0.3", default-features = false, features = ["env-filter", "fmt", "std"] }
+ 
+-[dev-dependencies]
+-# The concept check parses the sources, so that comments and associated types
+-# are not taken for types.
+-syn = { version = "2", features = ["full", "visit"] }
+-
+ [lints.clippy]
+ cognitive_complexity = "warn"
+ 
+-# R26: polyglot-sql from its fork, pinned by commit, while the fork carries a patch.
++# polyglot-sql from its fork, pinned by commit, while the fork carries a patch.
+ [patch.crates-io]
+ polyglot-sql = { git = "https://github.com/piotr-yuxuan/polyglot", rev = "34e1de7d7c10a03bc3eacca508242589d0fcd10f" }
+diff --git a/README.md b/README.md
+index 354378c..6c92799 100644
+--- a/README.md
++++ b/README.md
+@@ -16,8 +16,6 @@ another tool column lineage over JSON.
+ [![Minimum Rust](https://img.shields.io/badge/rust-1.99%2B-informational)](https://github.com/piotr-yuxuan/static-sql-lineage/blob/main/Cargo.toml)
+ [![Dialects](https://img.shields.io/badge/dialects-Databricks%20%7C%20DuckDB%20%7C%20PostgreSQL%20%7C%20Redshift%20%7C%20Snowflake%20%7C%20T--SQL-blue)](https://github.com/piotr-yuxuan/static-sql-lineage/blob/main/docs/protocol.md)
+ 
+-![static-sql-lineage: the columns of two tables run into a third, marked copy, derive and rows](./docs/social-media-preview.png)
+-
+ ## Features
+ 
+ - **Column-to-column edges, each with its kind**: `copy` passes the value as it is,
+@@ -485,6 +483,3 @@ skipped: 0
+ 
+ - [The protocol](docs/protocol.md): how to call it, from a shell or a program, and what
+   it answers.
+-- [The concepts](docs/concepts.md): the few ideas that it is built on, and where each is
+-  defined.
+-- [The decisions](docs/decisions.md): what it is for, and what it leaves out.
+diff --git a/docs/protocol.md b/docs/protocol.md
+index 82afb94..6105810 100644
+--- a/docs/protocol.md
++++ b/docs/protocol.md
+@@ -3,7 +3,7 @@
+ How a caller runs `static-sql-lineage`, and what it answers. Protocol 1 gives each
+ write as a query and its target, as dbt-lsp-plus gives a compiled model, or as a
+ statement and its target, and answers each write with its output columns, edges, gaps
+-or refusal, in the terms that `docs/concepts.md` leads to.
++or refusal, in the terms that the protocol leads to.
+ 
+ ## Uses
+ 
+@@ -31,7 +31,7 @@ A usage error is one that the command line's parser, clap, finds: an unknown com
+ option; an option without its value; a missing argument or path; a value that is not
+ one of an option's possible values, such as a dialect that the build lacks; `--describe`
+ with any other argument, `-` with any other argument but `-v` after it, and `-v` before
+-a command or `-`. Its form is clap's (R18): a first line `error: ` and the
++a command or `-`. Its form is clap's: a first line `error: ` and the
+ reason, then, as clap chooses for each kind of error, the possible values, a tip and a
+ usage, then a line that points to `--help`. An argument other than a path
+ that is not UTF-8 is one too.
+@@ -202,7 +202,7 @@ response to the request above:
+   `sql`, `[<place>, <end>]`, each `<line>:<column>`, the end the place of its last
+   character, in the order of `columns`, an alias at its end and the `AS` before it left
+   out, as is T-SQL's `x =` before it; for a traced answer to a replace write, else `null`;
+-  `null` too where one is not placed, as `docs/differences.md` lists, such as a select list
++  `null` too where one is not placed, as the protocol lists, such as a select list
+   with an item that starts with `*` or has one third or last, with `DISTINCT ON`, or with a
+   name spelled as a word that opens a clause, and a query whose first branch is in
+   parentheses.
+@@ -253,7 +253,7 @@ response to the request above:
+   `unknown_relation`, `unresolved_reference`, `ambiguous_relation`,
+   `unattributed_use` or `analysis_failed`; the `relation` it concerns, or the table
+   function that an `unattributed_use` gap names, as the write's SQL spells it, a table
+-  function by the engine's name where `docs/differences.md` says so, or `null`; the
++  function by the engine's name where the protocol says so, or `null`; the
+   output `column` it concerns, or a column that a contribute statement names and its
+   target lacks, or `null`; and a `detail`, text for a person, which this contract does
+   not fix. Ordered by these four fields.
+@@ -267,7 +267,7 @@ response to the request above:
+ 
+ ### What the catalog knows
+ 
+-The entry of Catalog decides which columns a relation has, from the lists and the writes
++The program decides which columns a relation has, from the lists and the writes
+ given together, in whatever order; this is what a caller sees of it. A request's
+ `catalog` lists the columns of a relation once; in scripts, each `CREATE TABLE` with a
+ column list does, so there may be several lists.
+@@ -340,7 +340,7 @@ Each file is a script, read in order:
+   last token has run out of text, and grows over the next such line; one where
+   polyglot-sql stops after a complete statement at a statement's first word, even within
+   a line, as in `IF ... INSERT ...`, ends there.
+-- A write is a statement that the entry of Write calls one, other than a bare query. Its
++- A write is a statement that fills a relation from a query, or changes its rows, other than a bare query. Its
+   id is its place, `<path>:<line>:<column>`: the path as given, or as found under a
+   directory, then the line and the column of its first token, from 1, counted in
+   characters.
+@@ -381,7 +381,7 @@ Each file is a script, read in order:
+   token past any `(` is none, as a procedure called by its bracketed name, is counted under
+   `-`. A statement read from SSMS's existence check is counted under its own keyword.
+ 
+-The entry of Write says which write comes before which: a write depends on every write
++Which write comes before which: a write depends on every write
+ of each relation that it reads, other than its own target, and a contribute write on the
+ replace writes of its target too, wherever they stand. Among the writes whose
+ dependencies are all ordered, the earliest in reading order comes next; writes that
+@@ -474,7 +474,7 @@ step, the step's write and those that read its target, with every write that dep
+ one of them, transitively, and every write that one of all these writes depends on,
+ transitively. No other write's answer could change what the walk prints. The walk follows
+ the edges of these answers, one per pair of columns, where several writes give one pair
+-the first of `copy`, `derive`, `rows` (R12), with the ids of those writes. Among these
++the first of `copy`, `derive`, `rows`, with the ids of those writes. Among these
+ edges is every edge of the lineage that the walk can reach.
+ 
+ The walk goes from the column, `trace` from children to parents and `uses` from parents to
+@@ -564,7 +564,7 @@ static-sql-lineage lineage --dialect <name> [--database <name>] [--schema <name>
+ Every write of the scripts is answered, in migration order, as `trace` answers a write.
+ `lineage` prints the walk of the whole lineage, from every child of its edges, upstream:
+ each edge once, at depth 1, with the ids of its writes, where several writes give one pair
+-of columns the first of `copy`, `derive`, `rows` (R12); every gap of every write and every
++of columns the first of `copy`, `derive`, `rows`; every gap of every write and every
+ answer's refusal, each with its write's id; every refused statement of the scripts, with its
+ place and detail; every finding not read; every relation replaced twice; every cycle of
+ columns; and the count of the statements skipped. Its text and JSON are a
+@@ -627,7 +627,7 @@ static-sql-lineage outline --dialect <name> [--database <name>] [--schema <name>
+   before a view's `CHECK OPTION` or `CASCADED CHECK OPTION`, PostgreSQL's `[NO] DATA` or
+   Redshift's `NO SCHEMA BINDING`; another word, as `RETURNING` or the `WITH` of
+   PostgreSQL's `WITH LOCAL CHECK OPTION`, is taken for part of the clause, as
+-  `docs/differences.md` lists. A `WITH` also ends before the `(` after a `)` that opens its
++  the protocol lists. A `WITH` also ends before the `(` after a `)` that opens its
+   query past its CTEs. For SSMS's existence check, the places are in the file, past the
+   string's `N'` and each doubled quote.
+ 
+diff --git a/src/dialect/mod.rs b/src/dialect/mod.rs
+index 6e9a394..90d123e 100644
+--- a/src/dialect/mod.rs
++++ b/src/dialect/mod.rs
+@@ -53,7 +53,7 @@ impl Dialect {
+         .collect()
+     }
+ 
+-    /// The row of this dialect's rules. Each rule for case is the one that the Dialect entry
++    /// The row of this dialect's rules. Each rule for case is the one that the protocol
+     /// states: SQL Server's is that of its default collation, where polyglot-sql's rule for T-SQL
+     /// keeps a delimited name's case (row `tsql_ignores_case` of `tests/engine.rs`).
+     fn rules(self) -> Rules {
+diff --git a/src/engine/grammar.rs b/src/engine/grammar.rs
+index 18b5c4b..ad615cd 100644
+--- a/src/engine/grammar.rs
++++ b/src/engine/grammar.rs
+@@ -22,7 +22,7 @@ use polyglot_sql::{
+ 
+ use crate::shared::name::{Name, RelationName};
+ 
+-/// The rules by which one product reads SQL, which the concept Dialect alone gives, and what
++/// The rules by which one product reads SQL, which the dialect alone gives, and what
+ /// polyglot-sql makes of a text under them.
+ pub trait Grammar: Sync {
+     /// The product as polyglot-sql names it.
+diff --git a/src/engine/known.rs b/src/engine/known.rs
+index b063079..d0f9947 100644
+--- a/src/engine/known.rs
++++ b/src/engine/known.rs
+@@ -6,7 +6,7 @@ use serde_json::json;
+ 
+ use crate::shared::name::{Name, RelationName};
+ 
+-/// What is known of relations' names and columns, which the concept Catalog alone gives, and what
++/// What is known of relations' names and columns, which the catalog alone gives, and what
+ /// polyglot-sql is told of it.
+ pub trait Known: Sync {
+     /// The relation as it is known, and its columns, if they are known.
+diff --git a/src/engine/mod.rs b/src/engine/mod.rs
+index 1d53d8d..ecd20ec 100644
+--- a/src/engine/mod.rs
++++ b/src/engine/mod.rs
+@@ -1,6 +1,6 @@
+ // SPDX-License-Identifier: EUPL-1.2
+-//! polyglot-sql: every call of it, and what reads its trees and its answers without deciding what a
+-//! concept decides, but for the workarounds: where it answers wrongly, they give the gap, or the
++//! polyglot-sql: every call of it, and what reads its trees and its answers without deciding what
++//! another module decides, but for the workarounds: where it answers wrongly, they give the gap, or the
+ //! kind of an edge, in its place.
+ 
+ pub mod grammar;
+diff --git a/src/engine/scoped.rs b/src/engine/scoped.rs
+index 6f34331..bc50462 100644
+--- a/src/engine/scoped.rs
++++ b/src/engine/scoped.rs
+@@ -132,7 +132,7 @@ impl<'a> Scoped<'a> {
+     /// [`first_name`] finds it.
+     pub fn first_name(&self) -> Option<usize> {
+         let first = std::iter::successors(Some(self.scope), |scope| scope.union_scopes.first()).last()?;
+-        // A derived table in two pairs of parentheses, a `Paren`, has no place (docs/differences.md).
++        // A derived table in two pairs of parentheses, a `Paren`, has no place.
+         let paired = |query: &&Expression| !matches!(query, Expression::Paren(_));
+         first_name(parenthesized(query_of(first)).take_while(paired).last()?)
+     }
+diff --git a/src/engine/workaround.rs b/src/engine/workaround.rs
+index 95308b7..677a340 100644
+--- a/src/engine/workaround.rs
++++ b/src/engine/workaround.rs
+@@ -1,5 +1,5 @@
+ // SPDX-License-Identifier: EUPL-1.2
+-//! Every workaround of polyglot-sql's faults (R26), a function each, naming its faults,
++//! Every workaround of polyglot-sql's faults, a function each, naming its faults,
+ //! their issues if any and their rows of `tests/engine.rs`, whose reasons name it back; no
+ //! other module holds one. Each changes nothing where its faults do not occur and keeps every
+ //! place; where it cannot be exact, the answer keeps a gap, or the engine's refusal.
+diff --git a/src/shared/mod.rs b/src/shared/mod.rs
+index 6b9a72f..42cd3e7 100644
+--- a/src/shared/mod.rs
++++ b/src/shared/mod.rs
+@@ -1,5 +1,5 @@
+ // SPDX-License-Identifier: EUPL-1.2
+-//! Names and values that every concept may use, which decide nothing that a concept decides.
++//! Names and values that every part may use, which decide nothing by themselves.
+ 
+ pub mod end;
+ pub mod name;
+diff --git a/src/syncs/mod.rs b/src/syncs/mod.rs
+index 3abaa44..ce437e7 100644
+--- a/src/syncs/mod.rs
++++ b/src/syncs/mod.rs
+@@ -1,5 +1,5 @@
+ // SPDX-License-Identifier: EUPL-1.2
+-//! What ties the concepts together: a file for each tie, named after what it says.
++//! What ties the parts together: a file for each tie, named after what it says.
+ 
+ pub mod column_is_followed;
+ pub mod script_is_read;
+diff --git a/tests/engine.rs b/tests/engine.rs
+index bff19df..b4bf48b 100644
+--- a/tests/engine.rs
++++ b/tests/engine.rs
+@@ -679,7 +679,7 @@ cases! {
+     // Databricks's `` `X` `` names the alias `x`: its names ignore case.
+     delimited_qualifier_case: assert_eq!(upstream(&analysis(Databricks, TU, "select `X`.k from s.t as x"), 0), ["s.t.k"]);
+     // T-SQL's `[X]` names the alias `x`: its names ignore case, delimited or not.
+-    #[ignore = "the code's general rule: the Dialect entry's rule for case, which Grammar::polyglot_text gives the engine"]
++    #[ignore = "the code's general rule: the protocol's rule for case, which Grammar::polyglot_text gives the engine"]
+     tsql_delimited_qualifier_case: assert_eq!(upstream(&analysis(TSQL, TU, "select [X].k from s.t as x"), 0), ["s.t.k"]);
+     // SQL Server's default collation compares names ignoring case, delimited or not.
+     #[ignore = "the code's general rule: Dialect's table states each dialect's rule for case"]
+@@ -871,7 +871,7 @@ cases! {
+     // ORDER BY and LIMIT may be attached to a query in parentheses (PostgreSQL's *Combining
+     // Queries*), whose ORDER BY then decides which rows the LIMIT keeps: a use of the column that
+     // it orders by, as without the parentheses. Not filed.
+-    #[ignore = "nowhere yet: no rows edge from its ORDER BY (docs/differences.md)"]
++    #[ignore = "nowhere yet: no rows edge from its ORDER BY"]
+     order_of_a_parenthesized_query: {
+         let found = analysis(PostgreSQL, &[("s.t", &["a", "c"])], "(select a, c from s.t) order by c limit 3");
+         assert!(found.column_uses.iter().any(|u| u.context == ColumnUseContext::Order), "{:?}", uses(&found));
+@@ -879,7 +879,7 @@ cases! {
+     // A branch of a set operation in parentheses may hold an ORDER BY (PostgreSQL's *Combining
+     // Queries*), and its clauses read the columns of its own FROM: `b` and `c` are those of `s.t`,
+     // as they are without that ORDER BY. Not filed.
+-    #[ignore = "nowhere yet: an unresolved_reference gap (docs/differences.md)"]
++    #[ignore = "nowhere yet: an unresolved_reference gap"]
+     order_of_a_parenthesized_branch: {
+         let tables: &[(&str, &[&str])] = &[("s.t", &["a", "b", "c"]), ("s.u", &["a"])];
+         let sql = "(select a from s.t where b > 0 order by c) union all select a from s.u";
+@@ -959,7 +959,7 @@ cases! {
+     };
+     // The keys of a window that a function names are those of its OVER (PostgreSQL's *SELECT*,
+     // *WINDOW Clause*), a subquery among them. Not filed.
+-    #[ignore = "nowhere yet: no edge from what the subquery reads (docs/differences.md)"]
++    #[ignore = "nowhere yet: no edge from what the subquery reads"]
+     subquery_of_a_named_window: {
+         let sql = "select sum(k) over w as n from s.t window w as (partition by (select max(x) from s.u))";
+         assert_eq!(upstream(&analysis(PostgreSQL, TU, sql), 0), ["s.t.k", "s.u.x"]);
+@@ -967,13 +967,13 @@ cases! {
+     // A WITH's CTEs serve the query that follows it, a query in parentheses with its own ORDER BY,
+     // LIMIT or OFFSET among them (PostgreSQL's *SELECT* and *WITH Queries*): `c` reads `s.t`. The
+     // engine's tree holds no WITH there, in DuckDB and Snowflake too. Not filed.
+-    #[ignore = "nowhere yet: an unknown_relation gap (docs/differences.md)"]
++    #[ignore = "nowhere yet: an unknown_relation gap"]
+     ctes_before_a_parenthesized_query_with_a_tail: assert_eq!(upstream(&analysis(PostgreSQL, &[("s.t", &["a", "b"])], "with c as (select a, b from s.t) (select a from c where b > 0) offset 1"), 0), ["s.t.a"]);
+     // A name in the select list is a column of the FROM before it is the alias of another output
+     // column (Databricks's *Name resolution*, Snowflake's *Object name resolution*, Redshift's
+     // *SELECT list*; DuckDB runs it so, and PostgreSQL and T-SQL give an alias no such use): `b` is
+     // `s.t.b`, whatever `a as b` says. Not filed.
+-    #[ignore = "nowhere yet: the edge comes from the alias's column (docs/differences.md)"]
++    #[ignore = "nowhere yet: the edge comes from the alias's column"]
+     alias_named_as_a_column: for dialect in [PostgreSQL, TSQL, DuckDB, Snowflake, Databricks, Redshift] {
+         let found = analysis(dialect, &[("s.t", &["a", "b"])], "select a as b, b as c from s.t");
+         assert_eq!(upstream(&found, 1), ["s.t.b"], "{dialect:?}");
+diff --git a/tests/protocol/agreement.rs b/tests/protocol/agreement.rs
+index ae03442..0270e9d 100644
+--- a/tests/protocol/agreement.rs
++++ b/tests/protocol/agreement.rs
+@@ -1,5 +1,5 @@
+ // SPDX-License-Identifier: EUPL-1.2
+-//! dbt's own lineage of the proof of concept's synthetic projects, the fixture and the
++//! dbt's own lineage of the prototype's synthetic projects, the fixture and the
+ //! probes, against the answers: every difference is explained by a line of the project's
+ //! `explain.tsv`, written from `definition.md` and dbt's lineage, and every line explains
+ //! one. Each project of `tests/agreement/` holds its protocol 1 `request.json`, dbt's
+diff --git a/tests/protocol/claims.rs b/tests/protocol/always.rs
+similarity index 93%
+rename from tests/protocol/claims.rs
+rename to tests/protocol/always.rs
+index f240c10..1b52121 100644
+--- a/tests/protocol/claims.rs
++++ b/tests/protocol/always.rs
+@@ -1,8 +1,5 @@
+ // SPDX-License-Identifier: EUPL-1.2
+-//! The claims of the concepts' entries, `src/<concept>/`, held against the program: those that
+-//! no other test holds, over many cases rather than one. The test that holds a claim, here or
+-//! elsewhere, names it on a line `Claim: <concept>.<Name>`; `tests/concepts.rs` checks that each
+-//! has one.
++//! What holds whatever the case, tried over many cases rather than one.
+ 
+ use std::collections::BTreeSet;
+ 
+@@ -41,7 +38,7 @@ fn in_every_order(name: &str, test: &str, statements: &[&str]) -> Vec<Vec<String
+ /// Two spellings of one name, or of two, in a dialect.
+ struct Spellings(&'static str, &'static str, &'static str, bool);
+ 
+-/// The Dialect entry's rules for quoting and case, one row or more for each dialect.
++/// The protocol's rules for quoting and case, one row or more for each dialect.
+ const SPELLINGS: [Spellings; 15] = [
+     Spellings("snowflake", "orders", "ORDERS", true),
+     Spellings("snowflake", "orders", "\"ORDERS\"", true),
+@@ -62,8 +59,6 @@ const SPELLINGS: [Spellings; 15] = [
+ 
+ #[test]
+ fn a_name_is_one_wherever_it_is_spelled() {
+-    // Claim: dialect.OneNameThroughout
+-    // Claim: dialect.Story
+     for Spellings(dialect, one, other, same) in SPELLINGS {
+         let edges = |catalog: &[(&str, &[&str])], writes: &[(&str, &str)]| {
+             let answers = respond(&request_in(dialect, catalog, writes));
+@@ -84,12 +79,11 @@ fn a_name_is_one_wherever_it_is_spelled() {
+     }
+ }
+ 
+-/// The dialects whose names ignore case, quoted or not, as the Dialect entry says.
++/// The dialects whose names ignore case, quoted or not, as the protocol says.
+ const IGNORE_CASE: [&str; 4] = ["tsql", "duckdb", "redshift", "databricks"];
+ 
+ #[test]
+ fn a_dialect_that_ignores_case_answers_any_case_alike() {
+-    // Claim: dialect.OneNameThroughout
+     let catalog: &[(&str, &[&str])] = &[("s", &["k", "a"]), ("u", &["k", "x"])];
+     for sql in [
+         "select q.* from s as q",
+@@ -116,7 +110,6 @@ fn a_dialect_that_ignores_case_answers_any_case_alike() {
+ 
+ #[test]
+ fn a_dialect_that_is_not_built_is_never_read_as_another() {
+-    // Claim: dialect.NeverGeneric
+     let path = scratch("a-dialect-not-built.sql", "create view v as select a from s;\n");
+     for unbuilt in ["generic", "ansi", "mysql", "SNOWFLAKE", ""] {
+         refused(&request_in(unbuilt, &[("s", &["a"])], &[("t", "select a from s")]), "dialect");
+@@ -128,9 +121,6 @@ fn a_dialect_that_is_not_built_is_never_read_as_another() {
+ 
+ #[test]
+ fn the_order_of_the_files_changes_no_answer() {
+-    // Claim: catalog.TwoWritesInEitherOrder
+-    // Claim: catalog.AListAndAWriteInEitherOrder
+-    // Claim: catalog.TwoListsInEitherOrder
+     let (list, reader) = ("create table s (a int, b int);", "create view u as select a, b from t;");
+     let cases = [
+         [list, "create table t as select a, b from s;", "create or replace table t as select b as a, a as b from s;"],
+@@ -159,8 +149,6 @@ fn the_order_of_the_files_changes_no_answer() {
+ 
+ #[test]
+ fn a_query_says_the_columns_of_its_target_and_no_other() {
+-    // Claim: catalog.AsItsQuerySays
+-    // Claim: write.NothingOfBefore
+     let (old, writes) = ("select a from t", [("t", "select b from s"), ("u", "select b from t")]);
+     let answers = respond(&request(&[("s", &["b"]), ("t", &["a"])], &[writes[0], writes[1], ("w", old)]));
+     let found: Vec<_> = answers.iter().map(outline).collect();
+@@ -169,8 +157,6 @@ fn a_query_says_the_columns_of_its_target_and_no_other() {
+ 
+ #[test]
+ fn a_contribute_write_leaves_the_columns_of_its_target() {
+-    // Claim: write.ColumnsStay
+-    // Claim: catalog.ContributeLeavesItsTarget
+     let read = [
+         "insert into t (b) select x from s",
+         "update t set b = s.x from s where t.a = s.x",
+@@ -190,7 +176,6 @@ fn a_contribute_write_leaves_the_columns_of_its_target() {
+ 
+ #[test]
+ fn a_statement_that_fills_is_a_write_whether_it_defines_or_not() {
+-    // Claim: write.FillingIsEnough
+     let statements = [
+         ("snowflake", "create table t as select a from s"),
+         ("snowflake", "create or replace view t as select a from s"),
+@@ -212,7 +197,6 @@ fn a_statement_that_fills_is_a_write_whether_it_defines_or_not() {
+ 
+ #[test]
+ fn a_write_fills_its_target_and_nothing_else() {
+-    // Claim: write.OneTarget
+     let estates =
+         [("duckdb", "examples/tpch"), ("tsql", "examples/legacy-estate"), ("tsql", "tests/scripts/tsql/lineage")];
+     for (dialect, path) in estates {
+@@ -236,8 +220,6 @@ fn a_write_fills_its_target_and_nothing_else() {
+ 
+ #[test]
+ fn each_write_is_told_after_those_that_it_needs() {
+-    // Claim: write.AfterWhatItReads
+-    // Claim: write.AfterItsDefinition
+     let statements = [
+         "create table t as select a from s;",
+         "insert into t select a from r;",
+@@ -253,7 +235,6 @@ fn each_write_is_told_after_those_that_it_needs() {
+ 
+ #[test]
+ fn each_statement_is_read_or_told_as_not_read() {
+-    // Claim: write.NothingInSilence
+     let sql = "use shop;\ncreate table s (a int);\ngo\ncreate view v as select a from s;\ngo\n\
+                create view w as select from from;\ngo\ncreate table x (;\ngo\nexec('insert into v select 1');\n\
+                drop table y;\ngrant select on v to bob;\nupdate s set a = 1 where a = 2;\n";
+@@ -274,7 +255,6 @@ fn each_statement_is_read_or_told_as_not_read() {
+ 
+ #[test]
+ fn a_refused_write_has_no_edge_and_no_gap() {
+-    // Claim: answer.Sound
+     let refused = [
+         ("select from where", "unparsed"),
+         ("truncate table t", "not_a_query"),
+@@ -296,8 +276,6 @@ fn a_refused_write_has_no_edge_and_no_gap() {
+ 
+ #[test]
+ fn each_relation_that_nobody_describes_has_its_gap() {
+-    // Claim: answer.NothingHidden
+-    // Claim: answer.UnknownIsNotNone
+     let known: [(&str, &[&str]); 5] = [("p", &["a"]), ("q", &["a"]), ("r", &["a"]), ("x", &["a"]), ("y", &["a"])];
+     let sql = "with c as (select a from p) select c.a from c join q on c.a = q.a \
+                where c.a in (select a from r) and exists (select 1 from x where x.a = c.a) \
+@@ -318,7 +296,6 @@ fn each_relation_that_nobody_describes_has_its_gap() {
+ 
+ #[test]
+ fn a_list_cures_each_unknown_relation_and_no_function() {
+-    // Claim: answer.AListCures
+     for (dialect, function) in [("postgresql", "generate_series"), ("duckdb", "range"), ("tsql", "dbo.udf")] {
+         let sql = format!("select r.a, q.b from r join q on r.a = q.a join {function}(3) as f on r.a = q.b");
+         let named = |catalog: &[(&str, &[&str])]| {
+@@ -334,8 +311,6 @@ fn a_list_cures_each_unknown_relation_and_no_function() {
+ 
+ #[test]
+ fn the_first_kind_is_kept_whatever_the_order() {
+-    // Claim: answer.WhateverTheOrder
+-    // Claim: answer.TheFirstOfThem
+     let merged = |updated: &str, inserted: &str, on: &str| {
+         let sql = format!(
+             "merge into t using s on t.k = {on} when matched then update set x = {updated} \
+@@ -356,7 +331,6 @@ fn the_first_kind_is_kept_whatever_the_order() {
+ 
+ #[test]
+ fn the_kinds_of_several_writes_are_one_whatever_their_order() {
+-    // Claim: lineage.WhicheverWriteIsFirst
+     let statements = [
+         "create table s (a int); create table t (x int);",
+         "insert into t select a + 1 from s;",
+@@ -374,10 +348,6 @@ fn the_kinds_of_several_writes_are_one_whatever_their_order() {
+ 
+ #[test]
+ fn a_walk_follows_each_edge_to_the_end_and_no_other() {
+-    // Claim: lineage.ToTheEnd
+-    // Claim: lineage.EachWriteIsFollowed
+-    // Claim: lineage.NothingElse
+-    // Claim: lineage.Story
+     // The edges on the way from each column, worked out here from all the edges. In these
+     // estates, two names that differ only by their case or their brackets are one.
+     let estates = [
+diff --git a/tests/protocol/answers.rs b/tests/protocol/answers.rs
+index 72715d4..669320a 100644
+--- a/tests/protocol/answers.rs
++++ b/tests/protocol/answers.rs
+@@ -1,6 +1,6 @@
+ // SPDX-License-Identifier: EUPL-1.2
+ //! The parts of an answer: its columns, its refusals and its gaps, as
+-//! `docs/protocol.md` and the Answer entry define them, and the names of T-SQL, which
++//! `docs/protocol.md` and the protocol define them, and the names of T-SQL, which
+ //! compare as SQL Server's default collation compares them, ignoring case, bare or
+ //! delimited.
+ 
+@@ -39,7 +39,7 @@ cases! {
+         assert_eq!(outline(&respond(&request)[0]), ["db.s.\"Orders\".id -> t.id copy"]);
+     };
+     // A quoted name names its relation through a `*`, a key of `USING` and a path into a value
+-    // too, the answers of the catalogue's and the Answer entry's clauses.
++    // too, the answers of the catalogue's and the protocol's clauses.
+     a_star_over_a_quoted_relation_copies_its_columns:
+         traces(&[("\"s\"", &["k", "a"])], "select * from \"s\"", &["\"s\".k -> t.k copy", "\"s\".a -> t.a copy"]);
+     an_inner_using_key_of_a_quoted_relation_copies_both: traces(&[("\"s\"", &["k", "a"]), ("u", &["k", "c"])],
+@@ -86,7 +86,7 @@ cases! {
+         traces_in("postgresql", catalog, "with c as (select a from s) select z from \"C\"", &ambiguous);
+         traces_in("postgresql", catalog, "with c as (select a from s) select a from C", &["s.a -> t.a copy"]);
+     };
+-    // The Answer entry: a column that a relation lacks gives a gap for each output column
++    // The protocol: a column that a relation lacks gives a gap for each output column
+     // that it reaches, wherever the write reads it, and the rest is traced.
+     a_missing_column_is_a_gap_wherever_it_is_read: {
+         let catalog: &[(&str, &[&str])] = &[("s", &["a", "b"]), ("u", &["k", "x"])];
+@@ -101,7 +101,7 @@ cases! {
+         traces(catalog, "select s.nope, a from s", &["s.a -> t.a copy", nope]);
+     };
+     // A column that a relation lacks keeps its refusal in a write that holds a derived
+-    // table's column list, where the Answer entry gives a gap, as `docs/differences.md` says:
++    // table's column list, where the protocol gives a gap, as the protocol says:
+     // one that the list hides, beside another list or not, and one that it names over a `*`.
+     a_column_that_a_derived_tables_list_hides_is_refused: {
+         let catalog: &[(&str, &[&str])] = &[("s", &["a", "b"]), ("u", &["k"])];
+@@ -118,7 +118,7 @@ cases! {
+             traces(catalog, &sql, &["refused invalid"]);
+         }
+     };
+-    // The Answer entry: a column that the dialect tells from a relation's only by case is one
++    // The protocol: a column that the dialect tells from a relation's only by case is one
+     // that the relation lacks, a gap, with no edge from the column that the engine folds it
+     // onto and the other edges kept, read where SQL scopes it; DuckDB ignores case.
+     a_column_matched_by_folding_case_is_a_gap: {
+@@ -175,7 +175,7 @@ cases! {
+         let catalog: &[(&str, &[&str])] = &[("a", &["id", "x"]), ("b", &["\"ID\"", "y"])];
+         traces_in("postgresql", catalog, "select * from a join b using (id)", &[gap, "gap unresolved_reference - -"]);
+     };
+-    // The Answer entry: a key of `USING` that a side lacks is a column that it lacks, a gap,
++    // The protocol: a key of `USING` that a side lacks is a column that it lacks, a gap,
+     // as where a side's columns are unknown, its key there or not; a relation unknown to the
+     // catalog has its own gap, and a key of both sides none.
+     a_key_of_using_that_a_side_lacks_is_a_gap: {
+@@ -219,7 +219,7 @@ cases! {
+     };
+     // SQL Server reads `'<name>' = <expression>` in a select list, and `N'<name>'` of the same text,
+     // as an alias of the string's text (its deprecated features: "String literals as column aliases"),
+-    // its column spelled as T-SQL quotes an identifier (`docs/differences.md`), and a string compared in
++    // its column spelled as T-SQL quotes an identifier, and a string compared in
+     // a `WHERE` as a comparison.
+     tsql_a_string_before_its_expression_is_a_name: traces_in("tsql", &[("s", &["k", "y", "a"])],
+         "select k, 'Total' = a, N'it''s' = a + 1 from s where 'x' = k", &[
+@@ -232,7 +232,7 @@ cases! {
+         "with c as (select k, '2010' = a from s) select * from c", &["s.k -> t.k copy", "s.a -> t.[2010] copy"]);
+     // SQL Server's select list names the column of `a as '2010'` and `a '2011'` by the string's
+     // text, spelled as T-SQL quotes an identifier, in a query as in a `SELECT ... INTO`
+-    // (`docs/differences.md`).
++    //.
+     tsql_a_string_after_its_expression_is_a_name: for sql in
+         ["select k, a as '2010', a '2011' from s", "select k, a as '2010', a '2011' into t from s"]
+     {
+@@ -351,7 +351,7 @@ fn tsql_edges_keep_their_spellings() {
+     );
+ }
+ 
+-// The Answer entry's part clauses and the Write entry's location part (T3), in Snowflake but
++// The protocol's part clauses and the protocol's location part (T3), in Snowflake but
+ // where a row names its dialect.
+ cases! {
+     clauses_of_joins: {
+@@ -405,7 +405,7 @@ cases! {
+         clauses_and_expressions("snowflake", catalog, "select a, fetch from s where fetch > 0", &["WHERE 1:24 1:38 s.fetch", "1:8 1:8", "1:11 1:15"]);
+         clauses_and_expressions("snowflake", catalog, "select a from s where b > a::timestamp with local time zone and a > 0", &["WHERE 1:17 1:69 s.a, s.b", "1:8 1:8"]);
+         // An OFFSET whose count is no number, or a word that the location part does not read, is
+-        // taken for part of the clause before it, which runs to the text's end (docs/differences.md).
++        // taken for part of the clause before it, which runs to the text's end.
+         clauses_and_expressions("postgresql", catalog, "select a from s where b > 0 offset (5)", &["WHERE 1:17 1:38 s.b", "1:8 1:8"]);
+         clauses_and_expressions("postgresql", catalog, "create view t as select a from s where b > 0 with local check option", &["WHERE 1:34 1:68 s.b", "1:25 1:25"]);
+         let returning = "insert into t select a from s where b > 0 returning a";
+@@ -429,7 +429,7 @@ cases! {
+         clauses_and_expressions("snowflake", catalog, joined, &["ON 1:26 1:38 s.id, u.k", "ON 1:47 1:87 u.k, w.j, w.k", "1:8 1:10"]);
+         let distinct = "select a from s where a is not distinct from (select max(k) from u where u.x > 0) and id > 0";
+         clauses_and_expressions("snowflake", catalog, distinct, &["WHERE 1:17 1:92 s.a, s.id, u.k, u.x", "1:8 1:8"]);
+-        // A subquery without a place: no clause reads its uses (docs/differences.md).
++        // A subquery without a place: no clause reads its uses.
+         let nameless = "select a from s where exists (select 1 union select k from u where u.k = s.b)";
+         clauses_and_expressions("snowflake", catalog, nameless, &["1:8 1:8"]);
+     };
+@@ -468,7 +468,7 @@ cases! {
+         clauses_and_expressions("databricks", catalog, except, &["WHERE 1:46 1:56 s.a", "-"]);
+         let ctes = "with a as (select id, flag from s), b as (select id from a where flag) select id from b";
+         clauses_and_expressions("snowflake", &[("s", &["id", "flag"])], ctes, &["WHERE 1:60 1:69 s.flag", "1:79 1:80"]);
+-        // A derived table in two pairs of parentheses has no place: no clause reads its uses (docs/differences.md).
++        // A derived table in two pairs of parentheses has no place: no clause reads its uses.
+         clauses_and_expressions("snowflake", catalog, "select a from ((select a from s where b > 0)) d", &["1:8 1:8"]);
+     };
+     clauses_of_parenthesized_queries: {
+@@ -533,7 +533,7 @@ cases! {
+         clauses_and_expressions("snowflake", catalog, "(select a from s) union (select a from u)", &["-"]);
+         let first = "create view t as (select a from s where b > 0) union select b as a from u";
+         clauses_and_expressions("snowflake", catalog, first, &["WHERE 1:35 1:45 s.b", "-"]);
+-        // A name spelled as a clause's word cuts the select list (docs/differences.md).
++        // A name spelled as a clause's word cuts the select list.
+         clauses_and_expressions("snowflake", &[("s", &["output", "a"])], "select output, a from s where a > 0", &["WHERE 1:25 1:35 s.a", "-"]);
+         clauses_and_expressions("snowflake", catalog, "select a, a from s", &["-"]);
+         clauses_and_expressions("snowflake", catalog, "select * from s pivot (sum(a) for b in ('x')) as p (c, d)", &["-"]);
+diff --git a/tests/protocol/cases.rs b/tests/protocol/cases.rs
+index 05cf119..fc12b50 100644
+--- a/tests/protocol/cases.rs
++++ b/tests/protocol/cases.rs
+@@ -1,16 +1,16 @@
+ // SPDX-License-Identifier: EUPL-1.2
+-//! The proof of concept's Snowflake cases, from its `cases/snowflake.py`, each one write
++//! The prototype's Snowflake cases, from its `cases/snowflake.py`, each one write
+ //! whose target is `T`, against the file's relations. Their expectations are the file's,
+ //! which takes them from its `definition.md`, in protocol 1's terms: an edge spells its
+ //! parent as the catalog does, and its child as the write's query, or a `*`, does; an
+ //! "error" is a refusal and a "gap" a gap and no edge; its one case "outside", a `MERGE`,
+-//! is read as the Write entry reads one. The pivot's `FOR` column is a `derive`, as the
+-//! Answer entry calls `CASE`.
++//! is read as the protocol reads one. The pivot's `FOR` column is a `derive`, as the
++//! protocol calls `CASE`.
+ 
+ use super::{outline, request, respond};
+ 
+-/// The file's relations, each by its short name, with its columns. As R7 of
+-/// `docs/decisions.md` rules, `"MixedCase"` declares `"Amount"`, which the file declares
++/// The file's relations, each by its short name, with its columns. As
++/// the protocol says, `"MixedCase"` declares `"Amount"`, which the file declares
+ /// bare to mean its exact name.
+ const RELATIONS: &[(&str, &str, &[&str])] = &[
+     ("ORDERS", "DB.S.ORDERS", &["ID", "CUSTOMER_ID", "AMOUNT", "STATUS", "CREATED_AT", "ITEMS"]),
+diff --git a/tests/protocol/catalogue.rs b/tests/protocol/catalogue.rs
+index b17123f..cb69f22 100644
+--- a/tests/protocol/catalogue.rs
++++ b/tests/protocol/catalogue.rs
+@@ -1,8 +1,8 @@
+ // SPDX-License-Identifier: EUPL-1.2
+-//! The clauses of the proof of concept's catalogue that its Snowflake cases leave out, as
+-//! the Answer entry gives them: uses in subqueries, filtering branches, keys that a join
++//! The clauses of the prototype's catalogue that its Snowflake cases leave out, as
++//! the protocol gives them: uses in subqueries, filtering branches, keys that a join
+ //! merges, an aggregate's order; and the gaps or refusals of the clauses that polyglot does
+-//! not trace. The catalogue is not tracked here (`docs/decisions.md`, *Provenance*).
++//! not trace. The catalogue is not tracked here (the protocol, *Provenance*).
+ 
+ use serde_json::json;
+ 
+@@ -204,7 +204,7 @@ cases! {
+     // A pivot over a join in parentheses, a chain, an aggregate's alias, a list after an alias, a
+     // pivot that follows a join, whose key both sides have, and a name apart by case alone from a
+     // value's column or an unpivot's, which Snowflake names `Q1` and `V`, reading an unquoted name
+-    // in upper case: the write keeps the columns that its list names, as the Answer entry keeps
++    // in upper case: the write keeps the columns that its list names, as the protocol keeps
+     // them beside a gap.
+     a_pivot_that_the_engine_misreads_is_a_gap: for (sql, column) in [
+         ("select k from (a join b on a.k = b.j) pivot (sum(x) for q in ('Q1')) as p", "k"),
+@@ -220,7 +220,7 @@ cases! {
+     };
+     // A pivot reads its input alone (SQL Server's PIVOT): a column of its aggregate that a derived
+     // table, a CTE, through a renamed or a computed `FOR` column, or a relation lacks resolves to
+-    // nothing known, a gap on the pivoted column (the Answer entry), its other edges kept.
++    // nothing known, a gap on the pivoted column (the protocol), its other edges kept.
+     a_pivot_whose_input_lacks_its_aggregates_column_is_a_gap: {
+         let lacked = ["s.k -> t.k copy", "s.k -> t.[1] rows", "s.y -> t.[1] derive", "gap unresolved_reference - [1]"];
+         for sql in [
+@@ -241,7 +241,7 @@ cases! {
+         }
+     };
+     // Where the pivoted column is renamed in the output, no output column bears its name: one gap
+-    // with no column (`docs/differences.md`).
++    // with no column.
+     a_pivoted_column_renamed_in_the_output_is_a_gap_without_a_column: traces_in("tsql", &[("s", &["k", "y"])],
+         "select k, [1] as one from (select k, y from s) as d pivot (sum(a) for y in ([1])) as p",
+         &["s.k -> t.k copy", "s.k -> t.one rows", "s.y -> t.one derive", "gap unresolved_reference - -"]);
+@@ -274,10 +274,10 @@ cases! {
+     ]);
+     // A table function in a `FROM` or a join (SQL Server's `user_defined_function [ [ AS ] table_alias ]`,
+     // its OPENJSON, DuckDB's and PostgreSQL's functions) is a gap, `unattributed_use`, since no list and no
+-    // write could tell its columns (the Answer entry), which names it as the write spells it
++    // write could tell its columns (the protocol), which names it as the write spells it
+     // (`docs/protocol.md`), each column that reads it unresolved, the other columns' edges kept; under
+-    // `CROSS APPLY` its argument decides the rows, as the Answer entry gives a lateral table
+-    // function's input, but OPENJSON's (`docs/differences.md`).
++    // `CROSS APPLY` its argument decides the rows, as the protocol gives a lateral table
++    // function's input, but OPENJSON's.
+     a_table_function_is_a_gap: {
+         let catalog: &[(&str, &[&str])] = &[("s", &["k", "x"])];
+         traces_in("tsql", catalog, "select s.k, f.k as v from s join [dbo].[udf](1) as f on f.k = s.k", &[
+@@ -319,7 +319,7 @@ cases! {
+         // SQL shows a function's alias to the query whose `FROM` holds the function, to its subqueries
+         // and to what `APPLY` or `LATERAL` joins after it: a column that the alias qualifies elsewhere,
+         // as in a query around it or in a CTE of its statement, is not valid against the catalog, the
+-        // Answer entry's refusal `invalid`.
++        // protocol's refusal `invalid`.
+         for (dialect, sql) in [
+             ("tsql", "select f.k from (select s.k from s cross apply dbo.udf(s.x) as f) as d"),
+             ("tsql", "with c as (select s.k from s cross apply dbo.udf(s.x) as f) select f.k from c"),
+@@ -334,7 +334,7 @@ cases! {
+     };
+     // SQL's derived column list renames a table's columns under its alias, so that `x.b` is `s.a`,
+     // which the engine reads as `s.b`: a gap in place of a wrong edge, the columns kept beside it,
+-    // as the Answer entry keeps them.
++    // as the protocol keeps them.
+     a_table_alias_with_a_column_list_is_a_gap: for dialect in ["snowflake", "postgresql"] {
+         let request = request_in(dialect, &[("s", &["a", "b"])], &[("t", "select x.b from s as x (b, a)")]);
+         let answer = &respond(&request)[0];
+@@ -440,7 +440,7 @@ const USERS: &[(&str, &[&str])] = &[("users", &["id", "name"])];
+ 
+ /// Asserts that the answer to `sql` against `catalog` in `dialect`, its target `t`, gives
+ /// the edges `required`, in their order, and an `unattributed_use` gap, and no other line but edges
+-/// among `fed`, those that the Answer entry gives from the `*`.
++/// among `fed`, those that the protocol gives from the `*`.
+ #[track_caller]
+ fn traces_a_gap_among(dialect: &str, catalog: &[(&str, &[&str])], sql: &str, required: &[&str], fed: &[&str]) {
+     let found = super::trace_in(dialect, catalog, sql);
+diff --git a/tests/protocol/commands.rs b/tests/protocol/commands.rs
+index 16ef507..7fae1bb 100644
+--- a/tests/protocol/commands.rs
++++ b/tests/protocol/commands.rs
+@@ -1,8 +1,7 @@
+ // SPDX-License-Identifier: EUPL-1.2
+ //! The commands `graph`, `trace`, `uses` and `outline`, run as a caller runs them on the scripts of
+ //! `tests/scripts/`, as `docs/protocol.md` gives them. Expectations from plans 008 and 009,
+-//! the probe's observations of the scripts of SQL Server's tools, the rulings and the Answer
+-//! entry; and the README's examples.
++//! the probe's observations of the scripts of SQL Server's tools, the protocol; and the README's examples.
+ 
+ use std::process::Output;
+ 
+@@ -220,7 +219,6 @@ cases! {
+     // refused write, `u` refused in each, after it.
+     graph_finds_a_relation_declared_again_in_another_file: prints("graph-duckdb-declared");
+     // `s` with one column, then with two: which it has is unknown, in either order.
+-    // Claim: catalog.NeverOneOfTwo
+     trace_keeps_neither_of_two_declarations_that_differ: {
+         prints("trace-duckdb-declared-t-c");
+         // The refused statements are told in reading order, the gap before them in both.
+@@ -334,8 +332,6 @@ fn migration(name: &str) -> String {
+ 
+ #[test]
+ fn graph_reports_a_cycle() {
+-    // Claim: write.NoneIsLeft
+-    // Claim: write.Cycle
+     // Two inserts that read each other's target, in reading order, at the earlier's turn.
+     let path = migration("a-load");
+     let found = tsql(&[&path]);
+@@ -378,7 +374,7 @@ fn graph_json_lists_writes_and_findings() {
+ 
+ #[test]
+ fn a_broken_query_that_no_write_holds_is_skipped() {
+-    // The Write entry: a statement that is no write is counted under its first words, and one that
++    // The protocol: a statement that is no write is counted under its first words, and one that
+     // should be a write and does not parse is told with its place. A query is no write, after a
+     // `WITH` as without one; with an `INTO`, or where an `INSERT` holds it, it is one.
+     let sql = "select from where;\nwith c as (select a from s) select from where;\n\
+@@ -590,8 +586,7 @@ fn edge(parent: Value, child: Value, kind: &str, writes: &[String], depth: usize
+ 
+ #[test]
+ fn trace_unites_the_edges_of_several_writes() {
+-    // Claim: write.Story
+-    // The first load copies `Amount`, the second derives it: one edge, a copy, of both (R12).
++    // The first load copies `Amount`, the second derives it: one edge, a copy, of both.
+     let found = traced("trace", "tsql", "dbo.Fact.Amount", &[LINEAGE]);
+     let copy = edge(end("dbo.Stage", "Amount"), end("dbo.Fact", "[Amount]"), "copy", &[load(1), load(2)], 1);
+     assert_eq!(found["edges"][0], copy);
+@@ -617,8 +612,6 @@ fn trace_gives_gaps_and_refusals_on_the_way() {
+ 
+ #[test]
+ fn uses_gives_every_gap_of_the_writes_on_the_way() {
+-    // Claim: lineage.EveryGapOnTheWay
+-    // Claim: lineage.ItsOwnGapsAlone
+     // `v` reads `o`, and a column that `o` lacks: the change to `o.a` may reach `v.m`, and nobody
+     // can tell. Upstream, that gap says nothing of `v.a`. From a step, the gap of its own write,
+     // which reads the unknown `q`, is given either way.
+@@ -686,7 +679,7 @@ fn uses_goes_on_through_a_write_that_reads_its_own_target() {
+ 
+ #[test]
+ fn a_walk_goes_through_a_star_over_an_undescribed_table() {
+-    // R32: the dump lists the columns of `inc`, whose query is a `*` over `stg` alone, of which it
++    // The dump lists the columns of `inc`, whose query is a `*` over `stg` alone, of which it
+     // says nothing. With lists that differ, somebody describes `stg`, and nothing more is told.
+     let sql = "create table inc (id int, amount int);\ncreate or replace table inc as select * from stg;\n\
+                create view board as select * from inc;\n";
+@@ -712,7 +705,7 @@ fn a_walk_goes_through_a_star_over_an_undescribed_table() {
+ 
+ #[test]
+ fn a_use_of_more_than_a_database_and_a_schema_sets_nothing() {
+-    // The Write entry: a `USE` completes the names after it. No dialect's names a third part, so
++    // The protocol: a `USE` completes the names after it. No dialect's names a third part, so
+     // `v` is not `a.b.v`, and `w`, which reads that, waits for no write.
+     let sql = "use a.b.c;\ncreate view w as select x from a.b.v;\ncreate view v as select x from s;\n";
+     let path = scratch("use-of-three-parts.sql", sql);
+@@ -819,7 +812,6 @@ fn tsql_writes_on_one_line_are_each_read() {
+ 
+ #[test]
+ fn walks_count_the_statements_skipped() {
+-    // Claim: lineage.EmptyIsNotUnused
+     // Nothing uses the column, and three statements were not read: any of them may.
+     let sql = "create table o (a int);\ndrop table x;\nselect a from o;\ncall load(o);\n";
+     let path = scratch("skipped.sql", sql);
+@@ -837,7 +829,7 @@ fn walks_count_the_statements_skipped() {
+ 
+ #[test]
+ fn walks_tell_a_declaration_that_is_refused() {
+-    // The Lineage entry: both walks tell all that was not read, the statements that do not parse
++    // The protocol: both walks tell all that was not read, the statements that do not parse
+     // with their places. The first list does not parse, the second declares `a` twice: `s` has
+     // columns that nobody knows, and the walk says why.
+     let sql = "create table s (a int,, b int);\ncreate table s (a int, a int);\ncreate view v as select a from s;\n";
+@@ -1224,7 +1216,7 @@ fn outline_prints_text_or_json() {
+ 
+ #[test]
+ fn lineage_says_every_refusal() {
+-    // R12: the first two loads both give `Amount`, the first a copy, the second a derive.
++    // The first two loads both give `Amount`, the first a copy, the second a derive.
+     prints("lineage-lineage");
+     let path = "tests/scripts/tsql/23-refused-reader.sql";
+     let found = lines(&["lineage", "--dialect", "tsql", path]);
+@@ -1323,7 +1315,6 @@ fn help_ends_with_examples_that_run() {
+ 
+ #[test]
+ fn readme_shows_what_the_binary_prints() {
+-    // Claim: catalog.Story
+     // Each `console` block of the README whose first line runs the binary is followed by what
+     // that command prints from the repository's root: on the block's other lines or, after a
+     // command alone, in a drawing right after it or in the next `console` block. Every command
+diff --git a/tests/protocol/edges.rs b/tests/protocol/edges.rs
+index 631dbad..271cef0 100644
+--- a/tests/protocol/edges.rs
++++ b/tests/protocol/edges.rs
+@@ -1,5 +1,5 @@
+ // SPDX-License-Identifier: EUPL-1.2
+-//! The kinds of edges and their reach, as the Answer entry and the proof of concept's
++//! The kinds of edges and their reach, as the protocol and the prototype's
+ //! catalogue of clauses give them.
+ 
+ use serde_json::json;
+@@ -14,7 +14,7 @@ cases! {
+     a_derived_table_is_a_step: traces(&[("s", &["a"])], "select x from (select a as x from s) d", &["s.a -> t.x copy"]);
+     each_branch_of_a_union_copies: traces(&[("s", &["a"]), ("u", &["a"])], "select a from s union all select a from u",
+         &["s.a -> t.a copy", "u.a -> t.a copy"]);
+-    // The Answer entry's `copy`: a column that one branch copies and another computes is a
++    // The protocol's `copy`: a column that one branch copies and another computes is a
+     // `derive`, whichever comes first; one that a branch copies, and that decides the rows of
+     // another, a `copy`.
+     a_column_copied_and_computed_by_a_union_derives: for (query, kinds) in [
+@@ -186,7 +186,7 @@ cases! {
+         assert_eq!(steps, &json!([{"kind": "subquery", "name": null, "place": "1:25"}]), "{tail}");
+         traces(catalog, &limited("w"), &["s.a -> t.a copy", "gap unknown_relation w -"]);
+     };
+-    // In a branch in parentheses the column is not resolved, and that is told (docs/differences.md).
++    // In a branch in parentheses the column is not resolved, and that is told.
+     order_by_under_a_limit_in_a_parenthesized_branch_is_a_gap: for limit in ["limit 3", "offset 3", "fetch first 3 rows only"] {
+         let limited = format!("(select a from s order by b {limit})");
+         for sql in [format!("{limited} union all select a from s"), format!("select a from s union all {limited}")] {
+@@ -225,7 +225,7 @@ cases! {
+     derive_outranks_rows: traces(&[("s", &["a"])], "select a + 1 as x from s where a > 0", &["s.a -> t.x derive"]);
+     a_literal_or_count_has_no_parent:
+         assert!(trace(&[("s", &["a"])], "select 1 as one, count(*) as n, current_date as d from s").is_empty());
+-    // The Write entry: a derived table's column list renames its columns by position.
++    // The protocol: a derived table's column list renames its columns by position.
+     a_derived_tables_column_list_renames_by_position:
+         traces(&[("s", &["k", "a"])], "select d.y from (select k, a from s) as d (x, y)", &["s.a -> t.y copy"]);
+     // The `WHERE` of a subquery in one branch of a CTE bears on the column that the list names there,
+@@ -246,13 +246,13 @@ cases! {
+     // An unaliased derived table is read as an aliased one: its `c` groups the rows of `n`.
+     a_group_through_an_unaliased_derived_table_decides_rows: traces(&[("s", &["id"])],
+         "select c, count(*) as n from (select id as c from s) group by c", &["s.id -> t.c copy", "s.id -> t.n rows"]);
+-    // The Answer entry's `rows`: `DISTINCT ON`, where the dialect has it, decides rows as
++    // The protocol's `rows`: `DISTINCT ON`, where the dialect has it, decides rows as
+     // `DISTINCT` and `GROUP BY` do.
+     distinct_on_decides_rows: for dialect in ["duckdb", "postgresql"] {
+         let expected = ["s.a -> t.a copy", "s.k -> t.a rows"];
+         traces_in(dialect, &[("s", &["k", "a"])], "select distinct on (k) a from s", &expected);
+     };
+-    // The Answer entry's `rows`: under a `DISTINCT ON`, `ORDER BY` chooses the row that each key
++    // The protocol's `rows`: under a `DISTINCT ON`, `ORDER BY` chooses the row that each key
+     // keeps, so that it reaches what the other clauses of its `SELECT` reach.
+     order_under_distinct_on_decides_rows: for dialect in ["duckdb", "postgresql"] {
+         let catalog: &[(&str, &[&str])] = &[("s", &["k", "a", "ts"]), ("u", &["k", "x"])];
+@@ -270,7 +270,7 @@ cases! {
+         traces_in(dialect, catalog, whole, &["s.a -> t.a copy", "s.k -> t.a rows", "u.x -> t.a copy"]);
+     };
+     // A CTE's column list renames by position (SQL's `WITH`): over a `*`, a gap, as
+-    // `docs/differences.md` says; over an explicit list, its edges.
++    // the protocol says; over an explicit list, its edges.
+     a_ctes_column_list_over_a_star_is_a_gap: for dialect in ["snowflake", "duckdb"] {
+         let catalog: &[(&str, &[&str])] = &[("s", &["a", "b"])];
+         for sql in [
+@@ -303,7 +303,7 @@ cases! {
+         stepped(&[("s", &["id"])], "select s.id from s, (select 1) x, (select 1) y")[0],
+         ["derived_table x -", "derived_table y -"]);
+     // A derived table of `VALUES` with an alias stands at its `VALUES`, as one of a `SELECT` at its
+-    // `SELECT` (`docs/protocol.md`, `steps`), and twins each at its own, as the Write entry places each
++    // `SELECT` (`docs/protocol.md`, `steps`), and twins each at its own, as the protocol places each
+     // step, whether its rows read a column, as T-SQL's `CROSS APPLY` of one does, or not; the view's
+     // query starts at the offset 17.
+     a_derived_table_of_values_is_placed: {
+@@ -521,7 +521,7 @@ fn twin_ctes_of_two_scopes_are_two_steps() {
+ #[test]
+ fn windows_named_alike_in_two_queries_are_read_as_written() {
+     // Each function names a window of its own query, and no path is known from the keys of one that
+-    // a function of the select list names (`docs/differences.md`), whatever a query beside it names.
++    // a function of the select list names, whatever a query beside it names.
+     let sql = "with c as (select sum(a) over w as n, k from s window w as (partition by b)) \
+         select sum(n) over w as m from c window w as (partition by k)";
+     let answer = answer_in("duckdb", &[("s", &["k", "a", "b"])], &format!("create view t as {sql}"));
+@@ -533,8 +533,7 @@ fn windows_named_alike_in_two_queries_are_read_as_written() {
+ 
+ #[test]
+ fn a_request_gives_one_answer_each_time() {
+-    // Claim: answer.OneAnswer
+-    // The same request gives the same response (`docs/decisions.md`), twins' steps included.
++    // The same request gives the same response, twins' steps included.
+     let first = stepped(&[("s", &["id"])], TWINS);
+     assert!((0..8).all(|_| stepped(&[("s", &["id"])], TWINS) == first));
+ }
+diff --git a/tests/protocol/main.rs b/tests/protocol/main.rs
+index c17319a..5e14a87 100644
+--- a/tests/protocol/main.rs
++++ b/tests/protocol/main.rs
+@@ -6,10 +6,10 @@
+ mod rows;
+ 
+ mod agreement;
++mod always;
+ mod answers;
+ mod cases;
+ mod catalogue;
+-mod claims;
+ mod commands;
+ mod edges;
+ mod logging;
+@@ -128,7 +128,7 @@ fn outline(answer: &Value) -> Vec<String> {
+         .map(|gap| format!("gap {} {} {}", text(&gap["reason"]), text(&gap["relation"]), text(&gap["column"])));
+     let refusal = answer["refusal"]["reason"].as_str().map(|reason| format!("refused {reason}"));
+     // Each clause's reads, by relation then column, each once, each the parent of an edge, and
+-    // each parent of a `rows` edge among them (the Answer entry's part clauses).
++    // each parent of a `rows` edge among them (the protocol's part clauses).
+     let parent = |end: &Value| (text(&end["relation"]), text(&end["column"]));
+     let reads: Vec<Vec<_>> =
+         all_of(&answer["clauses"]).map(|clause| all_of(&clause["reads"]).map(parent).collect()).collect();
+diff --git a/tests/protocol/rows.rs b/tests/protocol/rows.rs
+index 78f7535..7fdf50d 100644
+--- a/tests/protocol/rows.rs
++++ b/tests/protocol/rows.rs
+@@ -1,5 +1,5 @@
+ // SPDX-License-Identifier: EUPL-1.2
+-//! The macro of rows, which `tests/concepts.rs` and `tests/engine.rs` load too.
++//! The macro of rows, which `tests/engine.rs` loads too.
+ 
+ /// One test per row, `name: body;`, named after the case: a scenario's identifier, `.`
+ /// and `-` becoming `_`. The row's attributes, such as `ignore`, pass through.
+diff --git a/tests/protocol/scenarios.rs b/tests/protocol/scenarios.rs
+index cdd1d63..5bbb171 100644
+--- a/tests/protocol/scenarios.rs
++++ b/tests/protocol/scenarios.rs
+@@ -1,5 +1,5 @@
+ // SPDX-License-Identifier: EUPL-1.2
+-//! The scenarios of `docs/concepts.md`, each test named after its identifier, with the
++//! The scenarios of the protocol, each test named after its identifier, with the
+ //! defaults of its section Scenarios: Snowflake, one write whose target is `t`, and a
+ //! catalog of what the query names.
+ 
+@@ -280,8 +280,6 @@ cases! {
+     ]);
+     edge_unpivot_name_copied: lacks(&unpivoted(), |line| line == "s.a -> t.metric copy");
+     answer_silent_none: assert!(!trace(&[], "select * from r").is_empty());
+-    // Claim: answer.Story
+-    // Claim: catalog.NothingStale
+     answer_refusal_spreads: assert_eq!(spread()[1..], [["refused unnamed_column"], ["gap unknown_relation t -"]]);
+     answer_stale_shape: lacks(&spread()[2], |line| line == "t.a -> u.a copy");
+     answer_missing_column_is_a_gap: assert_eq!(missing(),
+@@ -302,10 +300,8 @@ cases! {
+     };
+     catalog_broken_contribute_as_unknown:
+         lacks(&kept_after("insert into t (a) select from where"), |line| line == "gap unknown_relation t -");
+-    // Claim: catalog.TheListCounts
+     catalog_list_counts: assert_eq!(listed(), [["refused unnamed_column"], ["t.a -> u.a copy"]]);
+     catalog_list_forgotten: lacks(&listed().concat(), |line| line == "gap unknown_relation t -");
+-    // Claim: catalog.NeverOneOfTwo
+     catalog_two_queries_differ: assert_eq!(differing()[2], ["gap unknown_relation t -"]);
+     catalog_one_of_two_queries: lacks(&differing()[2], |line| line == "t.a -> u.a copy");
+     catalog_order_changes_nothing: {
+@@ -348,7 +344,6 @@ fn answer_unknown_star() {
+ 
+ #[test]
+ fn answer_star_gives_the_list() {
+-    // Claim: answer.FromItsNamesake
+     let unknown = ["gap unknown_relation r -", "gap wildcard r -"];
+     let edges = ["r.a -> t.a copy", "r.b -> t.b copy"];
+     let answers = respond(&request(&[("t", &["a", "b"])], &[("t", "select * from r")]));
+diff --git a/tests/protocol/stars.rs b/tests/protocol/stars.rs
+index 891d798..5ac6238 100644
+--- a/tests/protocol/stars.rs
++++ b/tests/protocol/stars.rs
+@@ -1,6 +1,6 @@
+ // SPDX-License-Identifier: EUPL-1.2
+-//! Output columns through a `*`, each a `copy` as the Answer entry says, and named as
+-//! what the `*` reads names it, as the Dialect entry says.
++//! Output columns through a `*`, each a `copy` as the protocol says, and named as
++//! what the `*` reads names it, as the protocol says.
+ 
+ use serde_json::{Value, json};
+ 
+@@ -81,7 +81,7 @@ cases! {
+         ("snowflake", "s pivot (sum(x) for q in ('it''s', 'Q2')) as p"),
+         ("snowflake", "s pivot (sum(x) as total for q in ('Q1')) as p"),
+         // Snowflake's `IN` takes values, which name its columns, or `ANY` or a subquery: an
+-        // identifier names none (`docs/concepts.md`, `Dialect::name_of_pivot_value`, "as
++        // identifier names none (the protocol, `Dialect::name_of_pivot_value`, "as
+         // Snowflake names it").
+         ("snowflake", "s pivot (sum(x) for q in (q1, q2)) as p"),
+         ("snowflake", "s join u on s.k = u.j pivot (sum(y) for q in ('Q1', 'Q2'))"),
+@@ -105,7 +105,7 @@ cases! {
+             }
+         };
+     // Mapped by position, a `*` over `USING` maps in the dialect's order, keys first but in
+-    // DuckDB (the Write entry): a gap where the engine's order is another; else its edges.
++    // DuckDB (the protocol): a gap where the engine's order is another; else its edges.
+     a_positional_star_over_using_is_a_gap: {
+         let catalog: &[(&str, &[&str])] =
+             &[("s", &["a", "k"]), ("s2", &["k", "a"]), ("u", &["x", "k"]), ("t", &["p", "q", "r"])];
+diff --git a/tests/protocol/statements.rs b/tests/protocol/statements.rs
+index 8a0545b..6302999 100644
+--- a/tests/protocol/statements.rs
++++ b/tests/protocol/statements.rs
+@@ -1,7 +1,7 @@
+ // SPDX-License-Identifier: EUPL-1.2
+-//! Writes given as statements, as the Write entry reads them: replace statements,
++//! Writes given as statements, as the protocol reads them: replace statements,
+ //! contribute statements, and the statements that are not writes. Expectations from it, the
+-//! owner's rulings, and checks on Snowflake.
++//! maintainer's words, and checks on Snowflake.
+ 
+ use serde_json::{Value, json};
+ 
+@@ -36,7 +36,7 @@ cases! {
+     };
+     // A view's first branch in parentheses is read, after `AS` as after dbt's `(`; one that
+     // holds its own `LIMIT`, `ORDER BY`, `WITH` or set operation stays refused, as
+-    // `docs/differences.md` says, since without its parentheses it would mean another query.
++    // the protocol says, since without its parentheses it would mean another query.
+     a_view_whose_first_branch_is_parenthesized_is_read: {
+         let expected = ["s.k -> t.k copy", "u.k -> t.k copy", "s.x -> t.x copy", "u.z -> t.x copy"];
+         let union = "(select k, x from s) union all (select k, z from u)";
+@@ -171,7 +171,7 @@ cases! {
+     ] {
+         expect("snowflake", sql, &["s.k -> t.k copy", "s.x -> t.x copy"]);
+     };
+-    // T-SQL's alias before its expression names its output column, as the Write entry does,
++    // T-SQL's alias before its expression names its output column, as the protocol does,
+     // in a bare query, a view and `SELECT ... INTO`, a subquery's step placed at its `SELECT`.
+     tsql_an_alias_before_its_expression_names_the_column: {
+         let list = "k, Total = x + 1, [Top] = (select max(z) from u where u.k = s.k)";
+@@ -206,7 +206,7 @@ cases! {
+         for sql in ["insert into t (k, a) values (1, 2)", "create view v as select k, x from s"] {
+             assert_eq!(traced("snowflake", &[("t", sql), ("w", "select b from t")])[1], ["t.b -> w.b copy"], "{sql}");
+         };
+-    // The Catalog entry: such a statement says nothing of its target's columns, nor does a contribute
++    // The protocol: such a statement says nothing of its target's columns, nor does a contribute
+     // write that does not parse, so that the target's replace write tells them, and its spelling.
+     a_refused_statement_leaves_its_target_to_its_replace_write: for sql in [
+         "insert into t (k, a) values (1, 2)",

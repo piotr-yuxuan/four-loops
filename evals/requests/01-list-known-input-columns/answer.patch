@@ -1,0 +1,400 @@
+diff --git a/README.md b/README.md
+index 6c92799..a32bf8e 100644
+--- a/README.md
++++ b/README.md
+@@ -363,6 +363,7 @@ target: region_report
+ mode: replace
+ place: 8:1
+ columns: region, revenue, average_order
++read: nation_revenue region, nation, revenue, orders
+ edge: nation_revenue.region -> region_report.region copy
+ edge: nation_revenue.region -> region_report.revenue rows
+ edge: nation_revenue.revenue -> region_report.revenue derive
+@@ -379,10 +380,11 @@ clause: GROUP BY 11:1 to 11:15 reads nation_revenue.region
+ </details>
+ 
+ `mode: replace` says that it replaces its target, as a `CREATE VIEW` does; an `INSERT`
+-would say `contribute`. Then come where each output column's expression lies, and where
+-each clause starts, with the columns that a clause choosing rows reads. Where the query
+-has steps, such as CTEs, a line `step:` gives each, and under an edge a line `via:` gives
+-the steps that it goes through.
++would say `contribute`. A line `read:` gives each relation that it reads, with the columns
++that the tool knew of it, or `-` where it did not know them. Then come where each output
++column's expression lies, and where each clause starts, with the columns that a clause
++choosing rows reads. Where the query has steps, such as CTEs, a line `step:` gives each,
++and under an edge a line `via:` gives the steps that it goes through.
+ 
+ ### What does it miss?
+ 
+diff --git a/docs/protocol.md b/docs/protocol.md
+index 6105810..9bb38f3 100644
+--- a/docs/protocol.md
++++ b/docs/protocol.md
+@@ -146,6 +146,7 @@ response to the request above:
+     {
+       "write": "model.shop.stg_orders",
+       "columns": ["order_id", "amount"],
++      "relations": [{"relation": "DB.RAW.ORDERS", "columns": ["ID", "AMOUNT_CENTS"]}],
+       "expressions": [["1:8", "1:9"], ["1:24", "1:41"]],
+       "steps": [],
+       "edges": [
+@@ -169,6 +170,8 @@ response to the request above:
+     {
+       "write": "model.shop.orders",
+       "columns": ["order_id", "method"],
++      "relations": [{"relation": "payments", "columns": null},
++                    {"relation": "STG_ORDERS", "columns": ["order_id", "amount"]}],
+       "expressions": [["1:8", "1:17"], ["1:20", "1:27"]],
+       "steps": [],
+       "edges": [
+@@ -198,6 +201,10 @@ response to the request above:
+   statement's column list, names it, or `null` when they are not all known or the write
+   is refused; for a contribute statement, the target's columns that it writes, in the
+   target's order, or `null` when the catalog does not know the target.
++- `relations`: each relation that the write reads, in the order in which `graph` lists them, a
++  `relation` and its `columns`, those against which this write was answered, as *What the
++  catalog knows* says, both spelled as an edge's `parent`; or, where the catalog did not know
++  them, the `relation` as the write's SQL spells it and `null`. `[]` for a refused answer.
+ - `expressions`: where each output column's expression starts and ends in the write's
+   `sql`, `[<place>, <end>]`, each `<line>:<column>`, the end the place of its last
+   character, in the order of `columns`, an alias at its end and the `AS` before it left
+@@ -636,8 +643,9 @@ one line: for the id of a statement that `graph` lists as refused, a write or a
+ declaration, that finding as `graph` prints it, `refused: <place> <detail>`; for any other
+ id that no write of the scripts has, `no script has the write <id>`.
+ 
+-The text, by default: one field per line, then the answer's steps, `step: <kind> <name>
+-<place>`, its edges, `edge: <parent> -> <child> <kind>`, each followed by one line per path,
++The text, by default: one field per line, the relations that the answer reads just after its
++columns, `read: <relation> <column>, ...`, `-` for unknown columns; then the answer's steps,
++`step: <kind> <name> <place>`, its edges, `edge: <parent> -> <child> <kind>`, each followed by one line per path,
+ `via: <hop>, ...`, a hop `<step>.<column> <kind>`, the step by its name, or, without one,
+ `<kind>@<place>`, or one line `via: unknown` where its paths are unknown, which is no hop,
+ so that the number of these lines is the number of edges whose paths are unknown, as
+@@ -653,6 +661,7 @@ target: dbo.vBase
+ mode: replace
+ place: 3:1
+ columns: id, Total
++read: [dbo].[Fact] [Id], [Amount]
+ edge: [dbo].[Fact].[Id] -> dbo.vBase.id copy
+ edge: [dbo].[Fact].[Amount] -> dbo.vBase.Total copy
+ expression: id 3:33 to 3:34
+@@ -672,6 +681,7 @@ in the file:
+ {"id": "views.sql:3:1", "target": "dbo.vBase", "mode": "replace", "place": "3:1",
+  "clauses": [{"keyword": "SELECT", "place": "3:26"}, {"keyword": "FROM", "place": "3:53"}],
+  "answer": {"write": "views.sql:3:1", "columns": ["id", "Total"],
++            "relations": [{"relation": "[dbo].[Fact]", "columns": ["[Id]", "[Amount]"]}],
+             "expressions": [["3:33", "3:34"], ["3:37", "3:42"]],
+             "steps": [],
+             "edges": [{"parent": {"relation": "[dbo].[Fact]", "column": "[Id]"},
+diff --git a/src/catalog/mod.rs b/src/catalog/mod.rs
+index ba23e19..808e09d 100644
+--- a/src/catalog/mod.rs
++++ b/src/catalog/mod.rs
+@@ -3,6 +3,8 @@
+ 
+ use std::collections::{HashMap, HashSet};
+ 
++use serde::Serialize;
++
+ use crate::engine::known::Known;
+ use crate::shared::name::{Name, RelationName};
+ use crate::shared::text::{repeated, unrepeated};
+@@ -28,6 +30,14 @@ impl Told {
+     }
+ }
+ 
++/// A relation as an answer tells it: under the name by which the catalog knows it, with its columns,
++/// or, where it does not know them, as a write names it, with none.
++#[derive(Clone, Serialize)]
++pub struct Described {
++    pub relation: RelationName,
++    pub columns: Option<Vec<Name>>,
++}
++
+ /// What is known of the relations given together, each under the name by which the last
+ /// statement that counts for it names it: the queries of its replace writes, or, as soon as one
+ /// of these cannot tell the columns, the lists of them. And the relations of which a replace
+@@ -76,6 +86,14 @@ impl Catalog {
+         }
+     }
+ 
++    /// `relation`, as a write names it, as the catalog describes it at this moment.
++    pub fn described(&self, relation: &RelationName) -> Described {
++        match self.get(relation) {
++            Some((known, columns)) => Described { relation: known.clone(), columns: Some(columns.to_vec()) },
++            None => Described { relation: relation.clone(), columns: None },
++        }
++    }
++
+     /// Records that a replace write of each of `relations` does not parse, so that its columns
+     /// are those of its lists alone.
+     pub fn untold(&mut self, relations: impl IntoIterator<Item = RelationName>) {
+diff --git a/src/syncs/write_is_answered.rs b/src/syncs/write_is_answered.rs
+index 9f5912e..af12c80 100644
+--- a/src/syncs/write_is_answered.rs
++++ b/src/syncs/write_is_answered.rs
+@@ -8,7 +8,7 @@ use serde::ser::SerializeStruct;
+ use serde::{Serialize, Serializer};
+ 
+ use crate::answer::{Answer, Hop, Query, Refusal};
+-use crate::catalog::Catalog;
++use crate::catalog::{Catalog, Described};
+ use crate::engine::grammar::Grammar;
+ use crate::engine::known::Known;
+ use crate::engine::scoped::Scoped;
+@@ -29,11 +29,14 @@ pub struct Given {
+     pub hides: bool,
+ }
+ 
+-/// A write with its answer, as protocol 1 tells them: its id; the steps of its query, in the order
+-/// of their places; where each output column's expression starts and ends, in the order of the
+-/// columns, where the location part places each; its answer; and the clauses that this lists.
++/// A write with its answer, as protocol 1 tells them: its id; the relations that it reads, in the
++/// order of [`Write::reads`], as the catalog that it is answered against describes them, none for
++/// a write that is refused; the steps of its query, in the order of their places; where each output
++/// column's expression starts and ends, in the order of the columns, where the location part places
++/// each; its answer; and the clauses that this lists.
+ pub struct Answered {
+     pub write: String,
++    pub relations: Vec<Described>,
+     pub steps: Vec<Step>,
+     pub expressions: Option<Vec<(Place, Place)>>,
+     pub answer: Answer,
+@@ -100,7 +103,8 @@ impl Answered {
+     }
+ 
+     /// The answer to `write` against `catalog` as it stands just before it, `full` or not: only
+-    /// then with its steps, the paths of its edges, its clauses and its expressions.
++    /// then with the relations that it reads, its steps, the paths of its edges, its clauses and its
++    /// expressions.
+     pub fn of(write: &Write, catalog: &Catalog, dialect: &dyn Grammar, full: bool) -> Answered {
+         let location = full.then(|| Location::of(&write.sql, dialect));
+         let answered = Answered::whole(write, catalog, dialect, location.as_ref());
+@@ -108,11 +112,14 @@ impl Answered {
+         let listed = answered.answer.clauses.iter();
+         let clauses =
+             location.iter().flat_map(|location| listed.clone().map(|listed| location.clauses[listed.clause].clone()));
+-        Answered { clauses: clauses.collect(), ..answered }
++        let reads = write.reads.iter().filter(|_| full && answered.answer.refusal.is_none());
++        let relations = reads.map(|relation| catalog.described(relation)).collect();
++        Answered { relations, clauses: clauses.collect(), ..answered }
+     }
+ 
+     /// The answer to `write` against `catalog`, from those to the pieces that its statement is read
+-    /// into, its clauses not yet placed; or why it is refused.
++    /// into, the relations that it reads not yet described and its clauses not yet placed; or why it
++    /// is refused.
+     pub fn whole(
+         write: &Write,
+         catalog: &Catalog,
+@@ -147,7 +154,14 @@ impl Answered {
+         let known = catalog.get(&write.target).map(|(_, columns)| columns);
+         let (columns, named) = (Piece::target_columns(pieces, known), Piece::target_columns(pieces, None));
+         let answer = Answer::merged(answers, (&write.target, found), columns, &named, catalog).told();
+-        Answered { write: write.id.clone(), steps, expressions: None, answer, clauses: Vec::new() }
++        Answered {
++            write: write.id.clone(),
++            relations: Vec::new(),
++            steps,
++            expressions: None,
++            answer,
++            clauses: Vec::new(),
++        }
+     }
+ 
+     /// The answer to `piece`, one of `write`'s, whose target the statement names `found`, against
+@@ -184,7 +198,7 @@ impl Answered {
+         let count = answer.columns.as_deref().map_or(0, <[Name]>::len);
+         let expressions = location.filter(|_| answer.traced);
+         let expressions = expressions.and_then(|location| location.expressions(written.1, count));
+-        Ok(Answered { write: write.id.clone(), steps, expressions, answer, clauses: Vec::new() })
++        Ok(Answered { write: write.id.clone(), relations: Vec::new(), steps, expressions, answer, clauses: Vec::new() })
+     }
+ 
+     /// This answer, to `piece`, the query of the replace write `write`, whose statement names its
+@@ -234,7 +248,7 @@ impl Answered {
+     /// The answer to the write `id`, refused, with nothing traced.
+     fn refused(id: String, refusal: Refusal) -> Answered {
+         let answer = Answer::refused(refusal);
+-        Answered { write: id, steps: Vec::new(), expressions: None, answer, clauses: Vec::new() }
++        Answered { write: id, relations: Vec::new(), steps: Vec::new(), expressions: None, answer, clauses: Vec::new() }
+     }
+ 
+     /// The clauses that the answer lists, each with what it reads.
+@@ -246,9 +260,10 @@ impl Answered {
+ impl Serialize for Answered {
+     /// The answer in the order in which protocol 1 lists its fields.
+     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+-        let mut told = serializer.serialize_struct("Answered", 8)?;
++        let mut told = serializer.serialize_struct("Answered", 9)?;
+         told.serialize_field("write", &self.write)?;
+         told.serialize_field("columns", &self.answer.columns)?;
++        told.serialize_field("relations", &self.relations)?;
+         told.serialize_field("expressions", &self.expressions)?;
+         told.serialize_field("steps", &self.steps)?;
+         told.serialize_field("edges", &self.answer.edges)?;
+@@ -261,13 +276,16 @@ impl Serialize for Answered {
+ 
+ impl fmt::Display for Answered {
+     /// The answer, a line for each of its parts: its columns, `-` when they are unknown, none
+-    /// listed when they are known and none; each step, its kind, its name and its place; each
+-    /// edge, then each of its paths, a hop its step's name, or its kind and its place, its
+-    /// column and its kind, or `via: unknown` where they are unknown; each gap; and its
+-    /// refusal.
++    /// listed when they are known and none; each relation that it reads, with its columns alike; each
++    /// step, its kind, its name and its place; each edge, then each of its paths, a hop its step's
++    /// name, or its kind and its place, its column and its kind, or `via: unknown` where they are
++    /// unknown; each gap; and its refusal.
+     fn fmt(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
+         let Answer { columns, edges, gaps, refusal, .. } = &self.answer;
+-        let columns = format!("columns: {}", columns.as_ref().map_or_else(|| "-".to_string(), listing));
++        let listed = |columns: &Option<Vec<Name>>| columns.as_ref().map_or_else(|| "-".to_string(), listing);
++        let columns = format!("columns: {}", listed(columns));
++        let relations = self.relations.iter();
++        let relations = relations.map(|read| format!("read: {} {}", read.relation, listed(&read.columns)));
+         let place = |step: &Step| spelled(&step.place);
+         let steps = self
+             .steps
+@@ -286,7 +304,7 @@ impl fmt::Display for Answered {
+         });
+         let gaps = gaps.iter().map(|gap| format!("gap: {gap}"));
+         let refusal = refusal.iter().map(|refusal| format!("refused: {refusal}"));
+-        let lines = std::iter::once(columns).chain(steps).chain(edges).chain(gaps).chain(refusal);
++        let lines = std::iter::once(columns).chain(relations).chain(steps).chain(edges).chain(gaps).chain(refusal);
+         formatter.write_str(&lines.collect::<Vec<_>>().join("\n"))
+     }
+ }
+diff --git a/tests/protocol/always.rs b/tests/protocol/always.rs
+index 1b52121..a1bf4b4 100644
+--- a/tests/protocol/always.rs
++++ b/tests/protocol/always.rs
+@@ -98,7 +98,13 @@ fn a_dialect_that_ignores_case_answers_any_case_alike() {
+             words.collect::<Vec<_>>().join(" ")
+         };
+         for dialect in IGNORE_CASE {
+-            let answer = |sql: &str| answer_in(dialect, catalog, sql).to_string().to_lowercase();
++            let answer = |sql: &str| {
++                let mut answer = answer_in(dialect, catalog, sql);
++                // They come in the order of their spelling in the write, where case counts.
++                let relations = answer["relations"].as_array_mut().expect("relations");
++                relations.sort_by_key(|read| read["relation"].to_string().to_lowercase());
++                answer.to_string().to_lowercase()
++            };
+             let plain = answer(sql);
+             assert!(plain.contains("\"kind\":\"copy\"") && plain.contains("\"gaps\":[]"), "{dialect}: {sql}: {plain}");
+             for from in [0, 1] {
+diff --git a/tests/protocol/commands.rs b/tests/protocol/commands.rs
+index 7fae1bb..16c789a 100644
+--- a/tests/protocol/commands.rs
++++ b/tests/protocol/commands.rs
+@@ -986,13 +986,14 @@ fn outline_says_which_paths_are_unknown() {
+ 
+ #[test]
+ fn outline_gives_steps_and_their_paths() {
+-    // D10: a line per step after the columns, a line per path after its edge; a step with no
+-    // name is known by its kind and its place.
++    // D10: a line per step after the columns and the relations read, a line per path after its
++    // edge; a step with no name is known by its kind and its place.
+     let outline = |line: usize| walked("outline", "snowflake", &format!("{STEPS}:{line}:1"), &[STEPS]);
+     let (view, union) = (outline(2), outline(7));
+     let after = |found: &[String]| found.iter().position(|line| line.starts_with("columns: ")).map(|at| at + 1);
+     let view = &view[after(&view).expect("columns")..];
+     let lines = [
++        "read: s id, flag",
+         "step: cte a 3:6",
+         "step: cte b 4:6",
+         "edge: s.flag -> t.id rows",
+@@ -1000,8 +1001,8 @@ fn outline_gives_steps_and_their_paths() {
+         "edge: s.id -> t.id copy",
+         "via: a.id copy, b.id copy",
+     ];
+-    assert_eq!(view[..6], lines);
+-    let union = &union[after(&union).expect("columns")..];
++    assert_eq!(view[..7], lines);
++    let union = &union[after(&union).expect("columns") + 2..];
+     assert_eq!(union[..2], ["step: branch - 7:18", "step: branch - 7:45"]);
+     assert_eq!(
+         union[2..6],
+@@ -1020,6 +1021,49 @@ fn outline_gives_a_write_in_brief() {
+     assert!(refused[5].starts_with("refused: invalid "), "{refused:?}");
+ }
+ 
++#[test]
++fn outline_gives_the_relations_that_the_write_was_answered_with() {
++    let reads = |name: &str, sql: &str, line: usize| -> Vec<String> {
++        let path = scratch(name, sql);
++        let id = format!("{path}:{line}:1");
++        let found = walked("outline", "snowflake", &id, &[&path]);
++        let read: Vec<String> = found.iter().filter(|line| line.starts_with("read: ")).cloned().collect();
++        // Just after the columns, and the same in JSON.
++        let columns = found.iter().position(|line| line.starts_with("columns: ")).expect("columns");
++        assert_eq!(found[columns + 1..][..read.len()], read);
++        let json = printed_json(&["outline", "--dialect", "snowflake", "--json", &id, &path]);
++        let told = json["answer"]["relations"].as_array().expect("relations").iter().map(|read| {
++            let columns = read["columns"].as_array();
++            let columns = columns.map(|columns| columns.iter().map(super::text).collect::<Vec<_>>().join(", "));
++            format!("read: {} {}", super::text(&read["relation"]), columns.unwrap_or_else(|| "-".to_string()))
++        });
++        assert_eq!(told.collect::<Vec<_>>(), read);
++        read
++    };
++    // Known, spelled as its declaration spells it, and unknown, as the write does, in `graph`'s order.
++    let sql = "create table S.Orders (Id int, Amount int);\n\
++               create view v as select o.id from s.orders o join Payments p on p.id = o.id;\n";
++    assert_eq!(reads("reads-known.sql", sql, 2), ["read: Payments -", "read: S.Orders Id, Amount"]);
++    // Declared twice, with other columns.
++    let sql = "create table S (a int);\ncreate table S (b int);\ncreate view v as select a from s;\n";
++    assert_eq!(reads("reads-twice.sql", sql, 3), ["read: s -"]);
++    // A view's query, in place of its list; but the list alone for the write that reads its own name.
++    let sql = "create table s (x int, y int);\ncreate table w (a int, b int);\n\
++               create view w as select a from w;\ncreate view v as select a from w;\n\
++               create view o as select a from o;\ninsert into w select x from s;\n";
++    assert_eq!(reads("reads-own.sql", sql, 3), ["read: w a, b"]);
++    assert_eq!(reads("reads-own.sql", sql, 4), ["read: w a"]);
++    assert_eq!(reads("reads-own.sql", sql, 5), ["read: o -"]);
++    // A cycle: the first write knows nothing of the other, which knows the first.
++    let sql = "create view p as select a from q;\ncreate view q as select a from p;\n";
++    assert_eq!(reads("reads-cycle.sql", sql, 1), ["read: q -"]);
++    assert_eq!(reads("reads-cycle.sql", sql, 2), ["read: p a"]);
++    // The target's list gives edges from `raw`, whose columns stay unknown; a refused write reads none.
++    let sql = "create table t (a int);\ncreate view t as select * from raw;\ncreate view u as select 1 + 1 from t;\n";
++    assert_eq!(reads("reads-raw.sql", sql, 2), ["read: raw -"]);
++    assert_eq!(reads("reads-raw.sql", sql, 3), Vec::<String>::new());
++}
++
+ #[test]
+ fn outline_of_a_refused_statement_prints_its_refusal() {
+     // A refused write and a declaration refused by the catalog's rule: that finding as `graph`
+@@ -1105,6 +1149,7 @@ fn commands_give_json_on_request() {
+     let answer = json!({
+         "write": view(5),
+         "columns": ["Id"],
++        "relations": [{"relation": "dbo.Missing", "columns": null}],
+         "expressions": [["5:34", "5:35"]],
+         "steps": [],
+         "edges": [],
+diff --git a/tests/protocol/requests.rs b/tests/protocol/requests.rs
+index c92cae9..10b2cf8 100644
+--- a/tests/protocol/requests.rs
++++ b/tests/protocol/requests.rs
+@@ -72,7 +72,7 @@ fn answers_a_request_on_standard_input() {
+     let fields = |answer: &Value| answer.as_object().map(|answer| answer.keys().cloned().collect::<Vec<_>>());
+     let answers = response["answers"].as_array().expect("answers");
+     assert_eq!(answers.iter().map(|answer| answer["write"].clone()).collect::<Vec<_>>(), [json!("t"), json!("u")]);
+-    assert!(answers.iter().all(|answer| fields(answer).is_some_and(|fields| fields.len() == 8)), "{answers:?}");
++    assert!(answers.iter().all(|answer| fields(answer).is_some_and(|fields| fields.len() == 9)), "{answers:?}");
+ }
+ 
+ #[test]
+diff --git a/tests/scripts/expected/outline-lineage-vBase.txt b/tests/scripts/expected/outline-lineage-vBase.txt
+index f859d73..f315225 100644
+--- a/tests/scripts/expected/outline-lineage-vBase.txt
++++ b/tests/scripts/expected/outline-lineage-vBase.txt
+@@ -4,6 +4,7 @@ target: dbo.vBase
+ mode: replace
+ place: 3:1
+ columns: id, Total
++read: [dbo].[Fact] [Id], [Amount]
+ edge: [dbo].[Fact].[Id] -> dbo.vBase.id copy
+ edge: [dbo].[Fact].[Amount] -> dbo.vBase.Total copy
+ expression: id 3:33 to 3:34

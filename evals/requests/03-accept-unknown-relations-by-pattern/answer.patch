@@ -1,0 +1,342 @@
+diff --git a/README.md b/README.md
+index 6c92799..40004f5 100644
+--- a/README.md
++++ b/README.md
+@@ -439,6 +439,10 @@ Read alone, `reports.sql` does not know `customer_revenue`, so each view that re
+ has a gap: the tool says what it does not know rather than guess. After the reason come
+ the table and the column concerned, or `-` where there is none.
+ 
++Where some tables are known to come from elsewhere, `--accept-unknown 'stg_*'` leaves out the
++`unknown_relation` gaps of those whose whole name matches, `*` being any text, and a line
++`accepted: <n>` counts them. The option may be given several times.
++
+ ### How do I ask this of a dbt project?
+ 
+ `dbt compile` writes each model's SQL, and the name of its table, in
+diff --git a/docs/protocol.md b/docs/protocol.md
+index 6105810..b2cdb75 100644
+--- a/docs/protocol.md
++++ b/docs/protocol.md
+@@ -558,7 +558,7 @@ write with their number, `[{"write": "views.sql:3:1", "count": 2}]`, or nothing:
+ ## `lineage`
+ 
+ ```
+-static-sql-lineage lineage --dialect <name> [--database <name>] [--schema <name>] [--format <format>] [--json] [--fail-on-refusal] <path>...
++static-sql-lineage lineage --dialect <name> [--database <name>] [--schema <name>] [--format <format>] [--json] [--fail-on-refusal] [--accept-unknown <pattern>]... <path>...
+ ```
+ 
+ Every write of the scripts is answered, in migration order, as `trace` answers a write.
+@@ -572,6 +572,14 @@ walk's, its JSON's `column` `null`. A refusal is an element of `refusals`: an an
+ refusal or a script's refused statement. With `--fail-on-refusal`, the status is 1 when it
+ lists one, and standard output is the same.
+ 
++With `--accept-unknown <pattern>`, which may be given several times, each gap
++`unknown_relation` whose relation matches one of the patterns is left out, in every format.
++In a pattern, `*` stands for any text, even none, and every other character for itself, in
++any case; a pattern matches the whole relation as the gap prints it, quotes and schema
++included. The text then has a line `accepted: <n>` after the gaps that are left, and the JSON
++a field `accepted`: the number of gaps left out, `0` included. Without the option there is
++neither. The other gaps, the refusals and the status stay as they are.
++
+ Its edges come in this order: the children in the order of their first edge, the answers in
+ migration order and each answer's edges in its own order; each child's edges in that same
+ order. Two relations spelled alike that are not the same, as a name under `USE` and the same
+@@ -690,13 +698,13 @@ default, `json`, `jsonl`, `csv`, `mermaid` or `dot`; `outline`, `text` or `json`
+ JSON Lines and CSV list the items of the command's JSON: each element of each field that
+ holds a list, and the value of each other field that is not `null`, the fields in the order
+ of their names. An item is named after its field, less a final `s`: `cycle`, `edge`, `gap`,
+-`refusal`, `finding`, `write`; `column`, `not_read`, `paths_unknown`, `replaced_twice`,
+-`skipped` and `skipped_by` keep theirs. JSON Lines: a line per item, `{"<name>": <value>}`.
++`refusal`, `finding`, `write`; `accepted`, `column`, `not_read`, `paths_unknown`,
++`replaced_twice`, `skipped` and `skipped_by` keep theirs. JSON Lines: a line per item, `{"<name>": <value>}`.
+ 
+ CSV, quoted as RFC 4180 says: a line of headings, then a record per item. The first
+ heading, `item`, holds the item's name; each other names the field that it reads in the
+ item's value, a field within a field joined by `_`, as `parent_relation`; `value` reads a
+-value that is no JSON object, as `skipped`'s count or a cycle's list. A cell holds a
++value that is no JSON object, as `skipped`'s or `accepted`'s count or a cycle's list. A cell holds a
+ string's text; nothing for `null` or a field that the value lacks; else its JSON, as a list
+ of ids. A walk's headings, for `trace`, `uses` and `lineage`: `item`, `parent_relation`,
+ `parent_column`, `child_relation`, `child_column`, `kind`, `writes`, `depth`, `write`,
+@@ -708,7 +716,8 @@ Every line ends with LF. In JSON Lines and CSV, a walk lists its `column` first,
+ cycles, edges, gaps, findings not read, edges of unknown paths, refusals, relations
+ replaced twice, count of
+ statements skipped and keywords with their counts, and `lineage`, whose `column` is `null`,
+-the same without it; `graph` lists its findings, then its count of statements
++the same without it, after its count of gaps accepted where `--accept-unknown` is given;
++`graph` lists its findings, then its count of statements
+ skipped, then each keyword with its count, then its writes. A `lineage` that finds nothing prints its count of
+ statements skipped, `skipped: 0`.
+ 
+@@ -755,9 +764,9 @@ out. A drawing shows each line of the text:
+ - each write of `graph` that reads relations, as an arrow from each relation that it reads
+   to its target, labeled with its id; each relation, as a node labeled as first met, in no
+   cluster;
+-- every other line, as a note that holds it as the text prints it: a gap, a refusal, a
+-  refused statement, a finding, a cycle, the count of statements skipped, the line on queries
+-  without a target, and a write that reads nothing.
++- every other line, as a note that holds it as the text prints it: a gap, the count of gaps
++  accepted, a refusal, a refused statement, a finding, a cycle, the count of statements
++  skipped, the line on queries without a target, and a write that reads nothing.
+ 
+ Two ends, or two relations, that name the same under the dialect are one node, however they
+ are spelled, as `[dbo].[Fact].[Amount]` and `dbo.Fact.[Amount]` in T-SQL; a walk's start, which
+diff --git a/src/command.rs b/src/command.rs
+index bb6ee4a..5ef3de8 100644
+--- a/src/command.rs
++++ b/src/command.rs
+@@ -155,6 +155,11 @@ pub enum Verb {
+         /// statement.
+         #[arg(long)]
+         fail_on_refusal: bool,
++        /// Leave out each gap `unknown_relation` whose whole relation, as the gap prints it, matches
++        /// this pattern, and count them: `*` is any text, every other character itself, in any
++        /// case. May be given several times.
++        #[arg(long, value_name = "PATTERN")]
++        accept_unknown: Vec<String>,
+         #[command(flatten)]
+         options: Options,
+     },
+@@ -208,10 +213,11 @@ impl Command {
+     /// read, or an argument that names no column or write of the scripts. The scripts that
+     /// [`Command::scripts`] reads give the
+     /// graph of their writes and the catalog of their declarations; then `graph` prints the
+-    /// graph as [`Command::graph`] spells it, `lineage` the whole lineage of every write, its
+-    /// status 1 where `--fail-on-refusal` holds and it lists a refusal, `trace` and `uses` the walk
+-    /// from the argument's column, upstream or downstream, over the lineage of the writes, and
+-    /// `outline` the argument's write in brief.
++    /// graph as [`Command::graph`] spells it, `lineage` the whole lineage of every write, less the
++    /// gaps that `--accept-unknown` accepts, which it counts, its status 1 where
++    /// `--fail-on-refusal` holds and it lists a refusal, `trace` and `uses` the walk from the
++    /// argument's column, upstream or downstream, over the lineage of the writes, and `outline`
++    /// the argument's write in brief.
+     #[tracing::instrument(level = "info", skip_all, fields(dialect = %self.dialect.name(), files = Empty, writes = Empty))]
+     pub fn run(&self) -> Result<(String, ExitCode), String> {
+         let (argument, _) = self.verb.parts();
+@@ -219,13 +225,15 @@ impl Command {
+         tracing::Span::current().record("files", scripts.len());
+         let (graph, catalog) = graph_and_catalog(scripts);
+         tracing::Span::current().record("writes", graph.writes.len());
+-        match self.verb {
++        match &self.verb {
+             Verb::Graph(_) => Ok((self.graph(graph, catalog), ExitCode::SUCCESS)),
+-            Verb::Lineage { fail_on_refusal, .. } => {
++            Verb::Lineage { fail_on_refusal, accept_unknown, .. } => {
+                 let gathered = Gathered::of(&graph, 0..graph.writes.len(), catalog, &self.dialect, false);
+                 let lineage = gathered.lineage();
+-                let whole = Followed { from: Value::Null, walk: lineage.whole(), skipped: &graph.skipped };
+-                let refused = fail_on_refusal && whole.refused();
++                let (from, walk) = (Value::Null, lineage.whole());
++                let whole = Followed { from, walk, accepted: None, skipped: &graph.skipped };
++                let whole = if accept_unknown.is_empty() { whole } else { whole.accepting(accept_unknown) };
++                let refused = *fail_on_refusal && whole.refused();
+                 Ok((whole.printed(self.format), ExitCode::from(u8::from(refused))))
+             }
+             Verb::Outline(_) => self.outline(&graph, catalog, argument),
+@@ -334,7 +342,7 @@ impl Command {
+         let mut lineage = gathered.lineage();
+         let origin = gathered.origin(&from, &mut lineage)?;
+         let walk = lineage.walk(&origin, upstream);
+-        let followed = Followed { from: json!(from), walk, skipped: &graph.skipped };
++        let followed = Followed { from: json!(from), walk, accepted: None, skipped: &graph.skipped };
+         Ok((followed.printed(self.format), ExitCode::SUCCESS))
+     }
+ 
+diff --git a/src/walk.rs b/src/walk.rs
+index e6160f1..b1d86f1 100644
+--- a/src/walk.rs
++++ b/src/walk.rs
+@@ -3,7 +3,7 @@
+ 
+ use serde_json::{Value, json};
+ 
+-use crate::answer::{Edge, Kind};
++use crate::answer::{Edge, GapReason, Kind};
+ use crate::format::{Drawing, Printed};
+ use crate::lineage::Walk;
+ use crate::shared::text::{listing, spelled};
+@@ -11,14 +11,49 @@ use crate::syncs::column_is_followed::Hiding;
+ use crate::write::{Finding, Skipped};
+ 
+ /// A walk as `trace`, `uses` and `lineage` print it: the column or the step's column that it is
+-/// from, `null` for the whole lineage; the walk; and the statements of the scripts skipped.
++/// from, `null` for the whole lineage; the walk; how many of its gaps are accepted, and so left out
++/// of it, none where nobody asks; and the statements of the scripts skipped.
+ pub struct Followed<'l> {
+     pub from: Value,
+     pub walk: Walk<'l, Kind, Hiding<'l>>,
++    pub accepted: Option<usize>,
+     pub skipped: &'l Skipped,
+ }
+ 
++/// `text` with each character in lower case, whatever stands beside it.
++fn lowered(text: &str) -> String {
++    text.chars().flat_map(char::to_lowercase).collect()
++}
++
++/// Whether `pattern`, one of `--accept-unknown`, matches the whole of `text`, both [`lowered`]: `*`
++/// is any text, even none, and every other character is itself.
++fn accepts(pattern: &str, text: &str) -> bool {
++    let Some((start, rest)) = pattern.split_once('*') else { return pattern == text };
++    let (middle, end) = rest.rsplit_once('*').unwrap_or(("", rest));
++    // What follows each part between two stars, found at its first place after the part before it.
++    let left = text.strip_prefix(start).and_then(|text| {
++        let mut parts = middle.split('*');
++        parts.try_fold(text, |left, part| left.split_once(part).map(|(_, left)| left))
++    });
++    left.is_some_and(|left| left.ends_with(end))
++}
++
+ impl Followed<'_> {
++    /// This walk without its gaps `unknown_relation` whose relation, as the gap prints it, one of
++    /// `patterns` matches; and with their number.
++    pub fn accepting(mut self, patterns: &[String]) -> Self {
++        let patterns: Vec<String> = patterns.iter().map(|pattern| lowered(pattern)).collect();
++        let listed = self.walk.hiding.len();
++        self.walk.hiding.retain(|hiding| {
++            let Hiding::Gap(_, gap) = hiding else { return true };
++            let unknown = gap.relation.as_deref().filter(|_| gap.reason == GapReason::UnknownRelation);
++            let accepted = |relation: String| patterns.iter().any(|pattern| accepts(pattern, &relation));
++            !unknown.map(lowered).is_some_and(accepted)
++        });
++        self.accepted = Some(listed - self.walk.hiding.len());
++        self
++    }
++
+     /// Whether the walk lists a refusal, a write's or a script's refused statement.
+     pub fn refused(&self) -> bool {
+         let refuses =
+@@ -40,7 +75,7 @@ impl Followed<'_> {
+ impl Printed for Followed<'_> {
+     /// An edge's fields, its ends' within them, a gap's, a refusal's, a finding's,
+     /// those of the column or step that the walk is from, a keyword's with its count, and `value`,
+-    /// a cycle's list or the count of statements skipped.
++    /// a cycle's list, the count of gaps accepted or that of statements skipped.
+     const HEADINGS: &'static [&'static str] = &[
+         "/parent/relation",
+         "/parent/column",
+@@ -63,7 +98,7 @@ impl Printed for Followed<'_> {
+ 
+     /// The column or step that the walk is from, its edges, its gaps, its refusals, its findings,
+     /// each kind under its name, its cycles and, from a step, its write's edges of unknown paths,
+-    /// with the fields of [`Skipped::told_in`].
++    /// the count of the gaps accepted where it is asked, with the fields of [`Skipped::told_in`].
+     fn json(&self) -> Value {
+         let edges = self.walk.edges.iter().map(|(edge, depth)| {
+             let (parent, child, kind, writes) = (edge.parent, edge.child, edge.kind, &edge.writes);
+@@ -94,6 +129,9 @@ impl Printed for Followed<'_> {
+         if self.from.get("step").is_some() {
+             value["paths_unknown"] = json!(unknown);
+         }
++        if let Some(accepted) = self.accepted {
++            value["accepted"] = json!(accepted);
++        }
+         self.skipped.told_in(value)
+     }
+ 
+@@ -115,9 +153,9 @@ impl Printed for Followed<'_> {
+     }
+ 
+     /// The lines of the walk's text: one per edge, indented by two spaces for each depth after
+-    /// the first, with the ids of its writes; then one per gap, per refusal of the writes met,
+-    /// for the step's write's edges of unknown paths, per finding, and per cycle, after its kind and
+-    /// a colon; then [`Skipped::lines`].
++    /// the first, with the ids of its writes; then one per gap, for the count of the gaps accepted
++    /// where it is asked, per refusal of the writes met, for the step's write's edges of unknown
++    /// paths, per finding, and per cycle, after its kind and a colon; then [`Skipped::lines`].
+     fn lines(&self) -> Vec<String> {
+         let edges = self.walk.edges.iter().map(|(edge, depth)| {
+             let text = Edge::text(edge.parent, edge.child, edge.kind);
+@@ -133,6 +171,41 @@ impl Printed for Followed<'_> {
+             }
+         }
+         let cycles = self.walk.cycles.iter().map(|cycle| format!("cycle: {}", listing(cycle)));
+-        edges.chain(gaps).chain(refusals).chain(findings).chain(cycles).chain(self.skipped.lines()).collect()
++        let accepted = self.accepted.map(|count| format!("accepted: {count}"));
++        let hiding = gaps.into_iter().chain(accepted).chain(refusals).chain(findings);
++        edges.chain(hiding).chain(cycles).chain(self.skipped.lines()).collect()
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn a_star_alone_is_special_in_a_pattern() {
++        let cases = [
++            ("stg_*", "stg_orders", true),
++            ("stg_*", "STG_", true),
++            ("stg_*", "stgXorders", false),
++            ("stg_*", "raw.stg_orders", false),
++            ("50%*", "50% off", true),
++            ("50%*", "500", false),
++            ("a\\*", "a\\b", true),
++            ("a\\*", "a*", false),
++            ("stg", "stg_orders", false),
++            ("*", "", true),
++            ("", "a", false),
++            ("a*a", "a", false),
++            ("a**a", "aa", true),
++            ("*ab*b", "aab", false),
++            ("*ab*b", "ab.ab", true),
++            ("*a*b*c", "xaybzc", true),
++            ("*a*b*c", "xbyazc", false),
++            // A capital sigma is one letter, wherever it stands in the word.
++            ("ΟΔΟΣ*", "οδοσ_x", true),
++        ];
++        for (pattern, text, accepted) in cases {
++            assert_eq!(accepts(&lowered(pattern), &lowered(text)), accepted, "{pattern} {text}");
++        }
+     }
+ }
+diff --git a/tests/protocol/commands.rs b/tests/protocol/commands.rs
+index 7fae1bb..499bc24 100644
+--- a/tests/protocol/commands.rs
++++ b/tests/protocol/commands.rs
+@@ -1261,6 +1261,45 @@ fn lineage_fails_on_refusal_on_request() {
+     }
+ }
+ 
++#[test]
++fn lineage_leaves_out_the_unknown_relations_accepted() {
++    // Four relations that no script describes, one of them under a `*`, whose gap `wildcard` stays;
++    // and a refused statement, whose status stays.
++    let sql = "create view v1 as select a from stg_orders;\n\
++               create view v2 as select a from raw.\"Stg_x\";\n\
++               create view v3 as select a from stgXorders;\n\
++               create view v4 as select * from stg_all;\n\
++               create view v5 as select from from;\n";
++    let path = scratch("accept-unknown.sql", sql);
++    let run = |options: &[&str]| lines(&[&["lineage", "--dialect", "duckdb", &path], options].concat());
++    let all = run(&[]);
++    assert!(!all.iter().any(|line| line.starts_with("accepted")), "{all:?}");
++    let cases: [(&[&str], &[&str]); 4] = [
++        (&["STG_*"], &["stg_orders", "stg_all"]),
++        (&["stg_o*", "raw.\"*\""], &["stg_orders", "raw.\"Stg_x\""]),
++        (&["*stg_*", "stg_*"], &["stg_orders", "raw.\"Stg_x\"", "stg_all"]),
++        (&["orders", "raw.Stg_x"], &[]),
++    ];
++    for (patterns, left_out) in cases {
++        let options: Vec<&str> = patterns.iter().flat_map(|pattern| ["--accept-unknown", pattern]).collect();
++        let told = |name: &&str| format!(" unknown_relation {name} -");
++        let is_out = |line: &str| left_out.iter().any(|name| line.ends_with(&told(name)));
++        // The same lines less those left out, whose count comes after the last gap.
++        let mut kept: Vec<String> = all.iter().filter(|line| !is_out(line)).cloned().collect();
++        assert_eq!(all.len() - kept.len(), left_out.len(), "{all:?}");
++        let last = kept.iter().rposition(|line| line.starts_with("gap: ")).expect("a gap is left");
++        kept.insert(last + 1, format!("accepted: {}", left_out.len()));
++        assert_eq!(run(&options), kept, "{patterns:?}");
++        let json = printed_json(&[&["lineage", "--dialect", "duckdb", "--json", &path], &*options].concat());
++        let gaps = kept.iter().filter(|line| line.starts_with("gap: ")).count();
++        assert_eq!((&json["accepted"], all_of(&json["gaps"]).count()), (&json!(left_out.len()), gaps));
++        let json_lines = run(&[&["--format", "jsonl"], &*options].concat());
++        assert_eq!(json_lines[0], format!("{{\"accepted\":{}}}", left_out.len()));
++    }
++    let failing = ["lineage", "--dialect", "duckdb", "--fail-on-refusal", "--accept-unknown", "*", &path];
++    assert_eq!(command(&failing).status.code(), Some(1));
++}
++
+ #[test]
+ fn uses_reports_the_scripts_refused_writes() {
+     // `dbo.Bad` reads `dbo.O` but does not parse, and takes the views after it with it: no edge

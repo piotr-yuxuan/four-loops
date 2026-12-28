@@ -1,0 +1,249 @@
+diff --git a/README.md b/README.md
+index 6c92799..3459e62 100644
+--- a/README.md
++++ b/README.md
+@@ -359,6 +359,7 @@ $ static-sql-lineage outline --dialect duckdb examples/tpch/reports.sql:8:1 exam
+ 
+ ```console
+ id: examples/tpch/reports.sql:8:1
++statement: CREATE VIEW
+ target: region_report
+ mode: replace
+ place: 8:1
+@@ -378,7 +379,7 @@ clause: GROUP BY 11:1 to 11:15 reads nation_revenue.region
+ ```
+ </details>
+ 
+-`mode: replace` says that it replaces its target, as a `CREATE VIEW` does; an `INSERT`
++`statement:` gives the words that its statement starts with. `mode: replace` says that it replaces its target, as a `CREATE VIEW` does; an `INSERT`
+ would say `contribute`. Then come where each output column's expression lies, and where
+ each clause starts, with the columns that a clause choosing rows reads. Where the query
+ has steps, such as CTEs, a line `step:` gives each, and under an edge a line `via:` gives
+diff --git a/docs/protocol.md b/docs/protocol.md
+index 6105810..eb851d3 100644
+--- a/docs/protocol.md
++++ b/docs/protocol.md
+@@ -598,7 +598,7 @@ skipped: 0
+ 
+ ## `outline`
+ 
+-One write in brief: its target, its mode, its place, its answer, where its output columns'
++One write in brief: the words of its statement, its target, its mode, its place, its answer, where its output columns'
+ expressions start and end, and the places of its clauses.
+ 
+ ```
+@@ -636,6 +636,11 @@ one line: for the id of a statement that `graph` lists as refused, a write or a
+ declaration, that finding as `graph` prints it, `refused: <place> <detail>`; for any other
+ id that no write of the scripts has, `no script has the write <id>`.
+ 
++`statement` is the statement's keyword, as `graph` counts a skipped one's: `CREATE VIEW` for
++`create or alter view`, `CREATE TEMP` for `create or replace temp table`, `INSERT`, `WITH` for
++`with ... insert`, `SELECT` for `(select a into g from s)`; for SSMS's existence check, that of
++the statement that its string holds.
++
+ The text, by default: one field per line, then the answer's steps, `step: <kind> <name>
+ <place>`, its edges, `edge: <parent> -> <child> <kind>`, each followed by one line per path,
+ `via: <hop>, ...`, a hop `<step>.<column> <kind>`, the step by its name, or, without one,
+@@ -649,6 +654,7 @@ by ` to <end> reads <relation>.<column>`, with `, ` between two reads:
+ 
+ ```
+ id: views.sql:3:1
++statement: CREATE VIEW
+ target: dbo.vBase
+ mode: replace
+ place: 3:1
+@@ -669,7 +675,7 @@ the write's answer as protocol 1 gives it, every place of its steps, clauses and
+ in the file:
+ 
+ ```json
+-{"id": "views.sql:3:1", "target": "dbo.vBase", "mode": "replace", "place": "3:1",
++{"id": "views.sql:3:1", "statement": "CREATE VIEW", "target": "dbo.vBase", "mode": "replace", "place": "3:1",
+  "clauses": [{"keyword": "SELECT", "place": "3:26"}, {"keyword": "FROM", "place": "3:53"}],
+  "answer": {"write": "views.sql:3:1", "columns": ["id", "Total"],
+             "expressions": [["3:33", "3:34"], ["3:37", "3:42"]],
+diff --git a/src/command.rs b/src/command.rs
+index bb6ee4a..b7de34d 100644
+--- a/src/command.rs
++++ b/src/command.rs
+@@ -16,6 +16,7 @@ use tracing::field::Empty;
+ use crate::catalog::Catalog;
+ use crate::dialect::{Defaults, Dialect};
+ use crate::engine::known::Known;
++use crate::engine::words::Words;
+ use crate::format::{Format, Printed};
+ use crate::shared::name::{Name, RelationName};
+ use crate::shared::parallel::in_parallel;
+@@ -339,7 +340,8 @@ impl Command {
+     }
+ 
+     /// The write of `graph` whose id is `argument`, in brief, answered with every write that
+-    /// it depends on, transitively, against `catalog`: as JSON, or one field per line, then
++    /// it depends on, transitively, against `catalog`: as JSON, or one field per line, the
++    /// words that call its statement, as [`Words::statement`] gives them, after its id, then
+     /// its answer as it displays, each step at its place in the file, then where each output
+     /// column's expression starts and ends, then the words and the place of each of its
+     /// clauses, with where it ends and what it reads where the answer lists it, as
+@@ -354,17 +356,21 @@ impl Command {
+         let (answer, clauses) = Command::in_file(position, answer, Location::of(&write.sql, &self.dialect));
+         let place = position.start();
+         let mode = spelled(&write.mode);
++        // The write's own text: for SSMS's existence check, the statement that its `EXEC` runs.
++        let statement = Words::read(&write.sql, &self.dialect).statement();
+         if self.format == Format::Json {
+             let clauses = clauses.iter().map(|clause| json!({"keyword": clause.keyword, "place": clause.place}));
+             let clauses: Vec<_> = clauses.collect();
+             let (id, target) = (&write.id, &write.target);
+             let value = json!({
+-                "id": id, "target": target, "mode": mode, "place": place, "clauses": clauses, "answer": answer,
++                "id": id, "statement": statement, "target": target, "mode": mode, "place": place,
++                "clauses": clauses, "answer": answer,
+             });
+             return Ok((value.to_string(), ExitCode::SUCCESS));
+         }
+         let fields = [
+             format!("id: {}", write.id),
++            format!("statement: {statement}"),
+             format!("target: {}", write.target),
+             format!("mode: {mode}"),
+             format!("place: {place}"),
+diff --git a/src/engine/words.rs b/src/engine/words.rs
+index d071c34..a545dc7 100644
+--- a/src/engine/words.rs
++++ b/src/engine/words.rs
+@@ -116,6 +116,22 @@ impl Words {
+         (open + 1..self.tokens.len()).map(|at| self.word(at)).find(|word| *word != "(").unwrap_or("")
+     }
+ 
++    /// The words by which this text, a statement, is called: its first word past any `(`,
++    /// `-` where its first token is a quoted name or a string; after `CREATE`, `ALTER` or `DROP`,
++    /// with the first word after it that is none of those passed over, as `CREATE INDEX` for
++    /// `CREATE UNIQUE NONCLUSTERED INDEX`.
++    pub fn statement(&self) -> String {
++        let count = self.tokens.len();
++        let opened = (0..count).find(|&at| self.word(at) != "(").unwrap_or(count);
++        let first = Some(self.word(opened)).filter(|word| !word.is_empty()).unwrap_or("-");
++        let passed = ["OR", "REPLACE", "ALTER", "UNIQUE", "CLUSTERED", "NONCLUSTERED"];
++        let next = (opened + 1..count).map(|at| self.word(at)).find(|word| !passed.contains(word));
++        match next {
++            Some(next) if ["CREATE", "ALTER", "DROP"].contains(&first) => format!("{first} {next}"),
++            _ => first.to_string(),
++        }
++    }
++
+     /// The first token that starts at `offset` or after it, the number of tokens where none does.
+     pub fn at(&self, offset: usize) -> usize {
+         first_at(&self.tokens, offset)
+diff --git a/src/write/script.rs b/src/write/script.rs
+index d2dd74b..3e57237 100644
+--- a/src/write/script.rs
++++ b/src/write/script.rs
+@@ -111,7 +111,7 @@ impl fmt::Display for Finding {
+ }
+ 
+ /// The statements of scripts that are neither a write, a declaration nor a `USE`, and are not
+-/// told as findings: how many there are under each keyword, as [`Script::skip`] gives it, the
++/// told as findings: how many there are under each keyword, as [`Words::statement`] gives it, the
+ /// keywords in their byte order.
+ #[derive(Default)]
+ pub struct Skipped {
+@@ -362,26 +362,15 @@ impl<'g> Script<'g> {
+     }
+ 
+     /// Tells `text`, a statement whose place is `id`, as not read where it runs dynamic SQL, as
+-    /// [`Script::dynamic`] finds; else counts it as skipped, under its keyword: its first word
+-    /// past any `(`, in upper case, `-` where its first token is a quoted name or a string;
+-    /// after `CREATE`, `ALTER` or `DROP`, with the first word after it that is none of those
+-    /// passed over, as `CREATE INDEX` for `CREATE UNIQUE NONCLUSTERED INDEX`.
++    /// [`Script::dynamic`] finds; else counts it as skipped, under its keyword, the words that
++    /// [`Words::statement`] gives.
+     fn skip(&mut self, text: &str, id: String) {
+         let words = Words::read(text, self.dialect);
+         if Script::dynamic(&words) {
+             self.findings.push(Finding::NotRead { place: id, detail: "dynamic SQL".to_string() });
+             return;
+         }
+-        let count = words.tokens.len();
+-        let opened = (0..count).find(|&at| words.word(at) != "(").unwrap_or(count);
+-        let first = Some(words.word(opened)).filter(|word| !word.is_empty()).unwrap_or("-");
+-        let passed = ["OR", "REPLACE", "ALTER", "UNIQUE", "CLUSTERED", "NONCLUSTERED"];
+-        let next = (opened + 1..count).map(|at| words.word(at)).find(|word| !passed.contains(word));
+-        let keyword = match next {
+-            Some(next) if ["CREATE", "ALTER", "DROP"].contains(&first) => format!("{first} {next}"),
+-            _ => first.to_string(),
+-        };
+-        *self.skipped.counts.entry(keyword).or_default() += 1;
++        *self.skipped.counts.entry(words.statement()).or_default() += 1;
+     }
+ 
+     /// Reads `tree`, the tree of `text`, a statement of the script at `position`: a write; a
+diff --git a/tests/protocol/commands.rs b/tests/protocol/commands.rs
+index 7fae1bb..afa499e 100644
+--- a/tests/protocol/commands.rs
++++ b/tests/protocol/commands.rs
+@@ -1014,10 +1014,31 @@ fn outline_gives_a_write_in_brief() {
+     // A replace write and its answer; a contribute write, refused, its detail text for a person.
+     prints("outline-lineage-vBase");
+     let refused = walked("outline", "tsql", &load(4), &[LINEAGE]);
+-    let fields = [format!("id: {}", load(4)), "target: dbo.Fact".to_string(), "mode: contribute".to_string()];
+-    assert_eq!(refused[..3], fields);
+-    assert_eq!(refused[3..5], ["place: 4:1", "columns: -"]);
+-    assert!(refused[5].starts_with("refused: invalid "), "{refused:?}");
++    assert_eq!(refused[0], format!("id: {}", load(4)));
++    let fields = ["statement: INSERT", "target: dbo.Fact", "mode: contribute", "place: 4:1", "columns: -"];
++    assert_eq!(refused[1..6], fields);
++    assert!(refused[6].starts_with("refused: invalid "), "{refused:?}");
++}
++
++#[test]
++fn outline_gives_the_words_of_the_statement() {
++    let cases = [
++        ("tsql", "create or alter view dbo.v as select a from s", "CREATE VIEW"),
++        ("tsql", "alter view dbo.v as select a from s", "ALTER VIEW"),
++        ("tsql", "with k as (select a from s) insert into f (a) select a from k", "WITH"),
++        ("tsql", "select a into g from s", "SELECT"),
++        ("postgresql", "(select a into g from s)", "SELECT"),
++        ("duckdb", "create or replace temp table t as select a from s", "CREATE TEMP"),
++        ("duckdb", "/* create view */ insert into f select a from s", "INSERT"),
++        ("snowflake", "merge into f using s on f.a = s.a when matched then update set b = s.b", "MERGE"),
++    ];
++    for (at, (dialect, sql, expected)) in cases.into_iter().enumerate() {
++        let path = scratch(&format!("statement-{at}.sql"), sql);
++        let id = printed(&["--dialect", dialect, &path])[0].split(' ').next().expect("an id").to_string();
++        assert_eq!(walked("outline", dialect, &id, &[&path])[1], format!("statement: {expected}"), "{sql}");
++        let json = printed_json(&["outline", "--dialect", dialect, "--json", &id, &path]);
++        assert_eq!(json["statement"], expected, "{sql}");
++    }
+ }
+ 
+ #[test]
+@@ -1079,7 +1100,9 @@ fn outline_places_clauses_inside_an_existence_check() {
+     let line = file.lines().nth(1).expect("the script's second line");
+     let place = |words: &str| format!("clause: {words} 2:{}", line.find(words).expect("the words are on the line") + 1);
+     let found = walked("outline", "tsql", &format!("{path}:2:1"), &[path]);
+-    assert_eq!(found[3], "place: 2:1");
++    // The words of the view's own statement, not of the `EXEC` around it.
++    assert_eq!(found[1], "statement: CREATE VIEW");
++    assert_eq!(found[4], "place: 2:1");
+     let clauses = ["SELECT", "FROM", "WHERE", "GROUP BY"].map(place);
+     assert_eq!(found[found.len() - 4..], clauses);
+ }
+@@ -1112,7 +1135,7 @@ fn commands_give_json_on_request() {
+         "gaps": [{"reason": "unknown_relation", "relation": "dbo.Missing", "column": null, "detail": "unknown to the catalog"}],
+         "refusal": null,
+     });
+-    let expected = json!({"id": view(5), "target": "dbo.vOther", "mode": "replace", "place": "5:1", "clauses": clauses, "answer": answer});
++    let expected = json!({"id": view(5), "statement": "CREATE VIEW", "target": "dbo.vOther", "mode": "replace", "place": "5:1", "clauses": clauses, "answer": answer});
+     assert_eq!(outline, expected);
+ }
+ 
+diff --git a/tests/scripts/expected/outline-lineage-vBase.txt b/tests/scripts/expected/outline-lineage-vBase.txt
+index f859d73..92c4857 100644
+--- a/tests/scripts/expected/outline-lineage-vBase.txt
++++ b/tests/scripts/expected/outline-lineage-vBase.txt
+@@ -1,5 +1,6 @@
+ $ static-sql-lineage outline --dialect tsql tests/scripts/tsql/lineage/3-views.sql:3:1 tests/scripts/tsql/lineage
+ id: tests/scripts/tsql/lineage/3-views.sql:3:1
++statement: CREATE VIEW
+ target: dbo.vBase
+ mode: replace
+ place: 3:1

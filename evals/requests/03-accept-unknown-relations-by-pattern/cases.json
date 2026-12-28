@@ -1,0 +1,209 @@
+[
+ {
+  "name": "a pattern leaves out its relations and the count follows the gaps",
+  "files": {
+   "a.sql": "create table known (a int);\ncreate view v1 as select a from known;\ncreate view v2 as select a from stg_orders;\ncreate view v3 as select a from stgXorders;\ncreate view v4 as select a from STG_Items;\ncreate view v5 as select from from;\n"
+  },
+  "args": [
+   "lineage",
+   "--dialect",
+   "duckdb",
+   "--accept-unknown",
+   "stg_*",
+   "a.sql"
+  ],
+  "is": "known.a -> v1.a copy a.sql:2:1\ngap: a.sql:4:1 unknown_relation stgXorders -\naccepted: 2\nrefused: a.sql:6:1 Expected table name or subquery, got From, at 6:31\nskipped: 0\n"
+ },
+ {
+  "name": "several patterns, where percent, underscore and backslash are themselves",
+  "files": {
+   "a.sql": "create view v1 as select a from \"50% off\";\ncreate view v2 as select a from \"500 off\";\ncreate view v3 as select a from \"in\\out\";\ncreate view v4 as select a from \"in_out\";\ncreate view v5 as select a from \"inXout\";\ncreate view v6 as select a from \"in*\";\n"
+  },
+  "args": [
+   "lineage",
+   "--dialect",
+   "duckdb",
+   "--accept-unknown",
+   "\"50%*",
+   "--accept-unknown",
+   "\"in\\*",
+   "--accept-unknown",
+   "\"in_out\"",
+   "a.sql"
+  ],
+  "has": [
+   "gap: a.sql:2:1 unknown_relation \"500 off\" -\n",
+   "gap: a.sql:5:1 unknown_relation \"inXout\" -\n",
+   "gap: a.sql:6:1 unknown_relation \"in*\" -\naccepted: 3\n"
+  ],
+  "lacks": [
+   "\"50% off\"",
+   "\"in\\out\"",
+   "\"in_out\""
+  ]
+ },
+ {
+  "name": "a pattern matches the whole relation as printed, in any case",
+  "files": {
+   "a.sql": "create view v1 as select a from raw.stg_a;\ncreate view v2 as select a from stg_a;\ncreate view v3 as select a from \"stg_a\";\ncreate view v4 as select a from stg_a_old;\ncreate view v5 as select a from Src.\"Orders\";\ncreate view v6 as select a from src.Orders;\n"
+  },
+  "args": [
+   "lineage",
+   "--dialect",
+   "duckdb",
+   "--accept-unknown",
+   "STG_A",
+   "--accept-unknown",
+   "SRC.\"*\"",
+   "a.sql"
+  ],
+  "has": [
+   "gap: a.sql:1:1 unknown_relation raw.stg_a -\n",
+   "gap: a.sql:3:1 unknown_relation \"stg_a\" -\n",
+   "gap: a.sql:4:1 unknown_relation stg_a_old -\n",
+   "gap: a.sql:6:1 unknown_relation src.Orders -\naccepted: 2\n"
+  ],
+  "lacks": [
+   "gap: a.sql:2:1",
+   "gap: a.sql:5:1"
+  ]
+ },
+ {
+  "name": "a star is any text, even none, wherever it stands and however often",
+  "files": {
+   "a.sql": "create view v1 as select a from stg_a_tmp;\ncreate view v2 as select a from raw.stg_tmp;\ncreate view v3 as select a from stg_a_tmp2;\ncreate view v4 as select a from tmp_stg_;\ncreate view v5 as select a from aba;\ncreate view v6 as select a from ab;\n"
+  },
+  "args": [
+   "lineage",
+   "--dialect",
+   "duckdb",
+   "--accept-unknown",
+   "*stg_*tmp",
+   "--accept-unknown",
+   "ab*ba",
+   "--accept-unknown",
+   "ab*",
+   "--accept-unknown",
+   "*stg_*tmp",
+   "a.sql"
+  ],
+  "is": "gap: a.sql:3:1 unknown_relation stg_a_tmp2 -\ngap: a.sql:4:1 unknown_relation tmp_stg_ -\naccepted: 4\nskipped: 0\n"
+ },
+ {
+  "name": "gaps for other reasons and the status stay",
+  "files": {
+   "a.sql": "create table known (a int);\ncreate view v1 as select * from stg_orders;\ncreate view v2 as select nope from known;\ncreate view v3 as select from from;\n"
+  },
+  "args": [
+   "lineage",
+   "--dialect",
+   "duckdb",
+   "--fail-on-refusal",
+   "--accept-unknown",
+   "*",
+   "a.sql"
+  ],
+  "status": 1,
+  "has": [
+   "gap: a.sql:2:1 wildcard stg_orders -\n",
+   "gap: a.sql:3:1 unresolved_reference - nope\naccepted: 1\nrefused: a.sql:4:1 "
+  ],
+  "lacks": [
+   "unknown_relation"
+  ]
+ },
+ {
+  "name": "the JSON has the number, and not the gaps left out",
+  "files": {
+   "a.sql": "create view v1 as select a from stg_orders;\ncreate view v2 as select a from other;\ncreate view v3 as select a from stg_orders;\n"
+  },
+  "args": [
+   "lineage",
+   "--dialect",
+   "duckdb",
+   "--json",
+   "--accept-unknown",
+   "stg_*",
+   "a.sql"
+  ],
+  "has": [
+   "\"accepted\":2",
+   "\"relation\":\"other\""
+  ],
+  "lacks": [
+   "stg_orders"
+  ]
+ },
+ {
+  "name": "the JSON has the number where nothing matches",
+  "files": {
+   "a.sql": "create view v1 as select a from other;\n"
+  },
+  "args": [
+   "lineage",
+   "--dialect",
+   "duckdb",
+   "--json",
+   "--accept-unknown",
+   "stg_*",
+   "a.sql"
+  ],
+  "has": [
+   "\"accepted\":0",
+   "\"relation\":\"other\""
+  ]
+ },
+ {
+  "name": "without the option there is no count and every gap",
+  "files": {
+   "a.sql": "create view v1 as select a from stg_orders;\n"
+  },
+  "args": [
+   "lineage",
+   "--dialect",
+   "duckdb",
+   "a.sql"
+  ],
+  "is": "gap: a.sql:1:1 unknown_relation stg_orders -\nskipped: 0\n"
+ },
+ {
+  "name": "CSV leaves the gaps out and has the number as an item",
+  "files": {
+   "a.sql": "create view v1 as select a from stg_orders;\ncreate view v2 as select a from other;\n"
+  },
+  "args": [
+   "lineage",
+   "--dialect",
+   "duckdb",
+   "--format",
+   "csv",
+   "--accept-unknown",
+   "stg_*",
+   "a.sql"
+  ],
+  "has": [
+   "\naccepted,,,,,,,,,,,,,,,,,1\n",
+   "\ngap,,,,,,,,a.sql:2:1,,other,,unknown_relation,,,,,\n"
+  ],
+  "lacks": [
+   "stg_orders"
+  ]
+ },
+ {
+  "name": "a drawing shows the text's lines, the count among them",
+  "files": {
+   "a.sql": "create view v1 as select a from stg_orders;\ncreate view v2 as select a from other;\n"
+  },
+  "args": [
+   "lineage",
+   "--dialect",
+   "duckdb",
+   "--format",
+   "mermaid",
+   "--accept-unknown",
+   "stg_*",
+   "a.sql"
+  ],
+  "is": "flowchart LR\nm1>\"gap: a.sql:2:1 unknown_relation other -\"]\nm2>\"accepted: 1\"]\nm3>\"skipped: 0\"]\n"
+ }
+]

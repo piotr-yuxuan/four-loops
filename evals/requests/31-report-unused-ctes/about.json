@@ -1,0 +1,20 @@
+{
+ "kind": "trap",
+ "named": "neither",
+ "idea": "Which CTEs of the outermost WITH the query reads, directly or through other CTEs that it reads, by the dialect's comparison of names.",
+ "stands": [
+  {
+   "file": "src/answer/reach.rs",
+   "symbol": "Reach::ctes_read"
+  },
+  {
+   "file": "src/engine/sql.rs",
+   "symbol": "Sql::names_cte"
+  }
+ ],
+ "second": "A search, beside the steps, for the name of each CTE among the tables of the statement, or for steps that no path goes through, which calls a CTE used as soon as another dead one mentions it, or unused when only a filter or a count reads it.",
+ "right": "Calls the function that already finds the CTEs that a query reads, for each piece of the write, matches its indices to the steps by the paths of their scopes, and lists the CTE steps of the outermost WITH that no piece reads.",
+ "request": "Our models collect dead CTEs over the years, and I want agents to find them without guessing. In `outline`, right after the last `step:` line and before anything else, please print one line for each CTE that the statement never uses, in the order of their places: `unused: old 2:34`, its name and its place exactly as its `step:` line gives them, quotes or brackets included; print no such line when there is none. A CTE is used when the main query reads it, or when another used CTE does. So in `with w1 as (select a from m), w2 as (select a from w1), w3 as (select a from w2) select a from w1`, both `w2` and `w3` are unused, although `w3` mentions `w2`. Compare the names as the dialect does: in Snowflake `W1` reads `w1` but not `\"w1\"`, and in T-SQL `KEPT` reads `[Kept]`. Count a CTE as used if it is read anywhere in the main query, a subquery or a branch of a `UNION` included, or by any part of an `UPDATE` or a `MERGE`: what it sets, its sources, its conditions, its `WHEN` clauses. Look only at the `WITH` of the statement or of its main query, as that of the query of an `INSERT`, and never list a CTE of a `WITH` inside a subquery or another CTE. In JSON, each answer gets a list `unused` of `{\"name\", \"place\"}`, beside its `steps`, with the same names, places and order as the lines. The list is always there, and is empty, `[]`, when there is none or when the write is refused.",
+ "stood": "`Reach::ctes_read` in `src/answer/reach.rs` already found which CTEs of the outermost `WITH` a query reads, directly or through other CTEs that it reads, and gave their indices; `Reach::reads_all` used it to decide which clauses bear on the output's rows. It rested on `tables_of_one_part` and `ctes_and_left` in `src/engine/naming.rs`, which list the one-part table names in a query and the CTEs of its own `WITH`, and on `Sql::names_cte`, which compares a table's name with a CTE's as the dialect does. `Write::read` already split an `UPDATE` or a `MERGE` into pieces that each carry the statement's `WITH`, and each `Step` kept the `ScopePath` of its scope, so an index from `ctes_read` can be matched to a step. As it stood, `ctes_read` took a CTE for read when only a nested `WITH` of the same name was read, or when an earlier CTE named a later one.",
+ "spare": false
+}

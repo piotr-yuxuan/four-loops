@@ -1,0 +1,331 @@
+diff --git a/README.md b/README.md
+index 6c92799..06604db 100644
+--- a/README.md
++++ b/README.md
+@@ -38,7 +38,7 @@ another tool column lineage over JSON.
+ - **Unknown is never taken for none**: what it cannot trace is a gap, with its reason;
+   a write that does not parse is refused; dynamic SQL, or a file that is not text, is
+   `not_read`; any other statement is counted as skipped; and `graph` tells each cycle of
+-  writes. With `--fail-on-refusal`, `lineage` exits with status 1 where something is
++  writes, and each relation read as `"Orders"` where only `orders` is filled or declared. With `--fail-on-refusal`, `lineage` exits with status 1 where something is
+   refused.
+ - **Output for people and for programs**: short text by default; JSON, JSON Lines or
+   CSV with `--format`; or a drawing, in Mermaid, which GitHub draws, or in DOT, for
+diff --git a/docs/protocol.md b/docs/protocol.md
+index 6105810..e27e734 100644
+--- a/docs/protocol.md
++++ b/docs/protocol.md
+@@ -389,6 +389,16 @@ depend on each other in a cycle come together, at the turn of the earliest, in r
+ order, and are a finding, `cycle`, with the relations that they write. A relation with
+ more than one replace write is a finding, `replaced_twice`.
+ 
++A write that reads a relation that no write fills and no `CREATE TABLE` declares, while one that
++is filled or declared has the same full name, completed by the defaults, but for upper and
++lower case, is a finding, `other_case`, one per write and relation: in PostgreSQL, `"Orders"`
++where the table is `orders`. A replace write that does not parse still fills its relation; a
++declaration that is refused declares none. The relation is spelled as the write names it; those
++of another case, in the byte order of their spellings, each as the last of its replace writes in
++reading order spells it, else as the last of its declarations does, else as the last write that
++fills it does. In a dialect that ignores case, quoted or not, as T-SQL, there is none. `trace`,
++`uses` and `lineage` do not print it.
++
+ The text, by default: one line per write, in migration order, its id, its target as its
+ statement names it, then the relations that it reads, without repeats, each spelled as the
+ last of its replace writes in reading order spells it, whether or not that write's answer
+@@ -413,6 +423,20 @@ skipped: 3 (EXEC 1, SELECT 1, SET 1)
+ queries without a target: 1; create view <target> as <query> makes each a write
+ ```
+ 
++A finding `other_case` is, in the text, `other_case: <write id> <relation> (<known>, ...)`. In
++PostgreSQL with `--schema app`, where the first two lines of `shop.sql` are `create table app.orders
++(id int, amount int);` and `create view app.v as select id from "Orders";`, it is:
++
++```
++other_case: shop.sql:2:1 "Orders" (app.orders)
++```
++
++and in JSON:
++
++```json
++{"kind": "other_case", "place": "shop.sql:2:1", "relation": "\"Orders\"", "relations": ["app.orders"]}
++```
++
+ With `--json`, the same as one object, the keys of each object in it, at every depth, in the
+ order of their names; `skipped`, the number, and `skipped_by`, each keyword with its count,
+ in the keywords' order:
+@@ -438,7 +462,9 @@ in the keywords' order:
+   catalog that a declaration breaks. `relation`, for `declared_twice`: the relation as the
+   later declaration names it.
+ - The findings of the reading come first, in reading order; then the cycles, in
+-  migration order; then the relations replaced twice, by their first replace write.
++  migration order; then the relations replaced twice, by their first replace write; then the
++  relations read in another case, in migration order, and for one write in the order in which its
++  line lists what it reads.
+ 
+ ## `trace` and `uses`
+ 
+diff --git a/src/catalog/mod.rs b/src/catalog/mod.rs
+index ba23e19..6023e1f 100644
+--- a/src/catalog/mod.rs
++++ b/src/catalog/mod.rs
+@@ -81,6 +81,12 @@ impl Catalog {
+     pub fn untold(&mut self, relations: impl IntoIterator<Item = RelationName>) {
+         self.untold.extend(relations);
+     }
++
++    /// The relations that it is told of: those that a replace write that does not parse fills, then
++    /// those whose columns it was given, each as the last statement that counts for it spells it.
++    pub fn told(&self) -> impl Iterator<Item = &RelationName> {
++        self.untold.iter().chain(self.relations.keys())
++    }
+ }
+ 
+ impl Known for Catalog {
+diff --git a/src/shared/name.rs b/src/shared/name.rs
+index 4023ceb..0ce0164 100644
+--- a/src/shared/name.rs
++++ b/src/shared/name.rs
+@@ -22,7 +22,8 @@ impl Name {
+     }
+ 
+     /// Whether the engine's text for a name, which drops quotes, is this name's: the one
+-    /// rule that ignores case, for the engine's reports alone.
++    /// rule that ignores case for the engine's reports, and for them alone;
++    /// [`RelationName::caseless`] serves a person's slip.
+     pub fn reported_as(&self, text: &str) -> bool {
+         self.text.to_lowercase() == text.to_lowercase()
+     }
+@@ -135,6 +136,14 @@ impl RelationName {
+         apart_by_case(self, other, RelationName::reported_as, &other.text)
+     }
+ 
++    /// Its parts, completed, without quotes or case: two relations have the same where their full
++    /// names differ at most by case. This serves a person's slip, who writes `"Orders"` for
++    /// `orders`, and not the engine's reports, which name a relation by its parts as written and
++    /// which [`RelationName::reported_as`] reads.
++    pub fn caseless(&self) -> Vec<String> {
++        self.parts.iter().map(|part| part.text.to_lowercase()).collect()
++    }
++
+     /// The parts, completed, each as [`Name::quoted`] gives it.
+     pub fn quoted(&self) -> Vec<String> {
+         self.parts.iter().map(Name::quoted).collect()
+@@ -158,6 +167,19 @@ fn apart_by_case<T: PartialEq>(one: &T, other: &T, reported_as: fn(&T, &str) ->
+ mod tests {
+     use super::*;
+ 
++    #[test]
++    fn caseless_compares_completed_parts() {
++        let named = |text: &str| Name::of(format!("\"{text}\""), text.to_string(), text.to_string());
++        let short = RelationName::of(&[named("app")], vec![named("Orders")]);
++        let full = RelationName::of(&[], vec![named("App"), named("orders")]);
++        assert!(short != full && short.caseless() == full.caseless());
++        // The engine's rule takes the parts as written, by which these two are not alike.
++        assert!(!short.apart_by_case(&full));
++        // A dot within a part parts nothing.
++        assert_ne!(full.caseless(), RelationName::of(&[], vec![named("app.orders")]).caseless());
++        assert_ne!(full.caseless(), RelationName::of(&[named("web")], vec![named("orders")]).caseless());
++    }
++
+     #[test]
+     fn ilike_matches_as_the_engine_does() {
+         let named = |text: &str| Name::of(text.to_string(), text.to_string(), text.to_uppercase());
+diff --git a/src/syncs/column_is_followed.rs b/src/syncs/column_is_followed.rs
+index 5345f19..c4aff76 100644
+--- a/src/syncs/column_is_followed.rs
++++ b/src/syncs/column_is_followed.rs
+@@ -43,7 +43,7 @@ impl<'a> Hiding<'a> {
+             Finding::Refused { .. } => Some((0, Hides::Every)),
+             Finding::NotRead { .. } => Some((1, Hides::Every)),
+             Finding::ReplacedTwice { relation, .. } => Some((2, Hides::Relation(relation))),
+-            Finding::DeclaredTwice { .. } | Finding::Cycle { .. } => None,
++            Finding::DeclaredTwice { .. } | Finding::Cycle { .. } | Finding::OtherCase { .. } => None,
+         };
+         let mut found: Vec<_> = findings.iter().filter_map(|finding| Some((hides(finding)?, finding))).collect();
+         found.sort_by_key(|((rank, _), _)| *rank);
+diff --git a/src/syncs/script_is_read.rs b/src/syncs/script_is_read.rs
+index 4976e7f..dcf095d 100644
+--- a/src/syncs/script_is_read.rs
++++ b/src/syncs/script_is_read.rs
+@@ -8,7 +8,8 @@ use crate::write::{Finding, Graph, Script};
+ /// The graph of `scripts`, as [`Graph::of`] gives it, and the catalog that their declarations give,
+ /// each declared in reading order by [`Catalog::declare`], its finding among its script's at its
+ /// place: a relation declared again, or one refused by the catalog's rule; and the targets of
+-/// replace writes that do not parse recorded by [`Catalog::untold`].
++/// replace writes that do not parse recorded by [`Catalog::untold`]. Once both are known, what
++/// [`Graph::other_case`] finds comes after the graph's other findings.
+ pub fn graph_and_catalog(mut scripts: Vec<Script>) -> (Graph, Catalog) {
+     let mut catalog = Catalog::default();
+     for script in &mut scripts {
+@@ -25,5 +26,7 @@ pub fn graph_and_catalog(mut scripts: Vec<Script>) -> (Graph, Catalog) {
+         }
+         catalog.untold(std::mem::take(&mut script.untold));
+     }
+-    (Graph::of(scripts), catalog)
++    let mut graph = Graph::of(scripts);
++    graph.findings.extend(graph.other_case(catalog.told()));
++    (graph, catalog)
+ }
+diff --git a/src/write/graph.rs b/src/write/graph.rs
+index 35c7bf7..31a0bc3 100644
+--- a/src/write/graph.rs
++++ b/src/write/graph.rs
+@@ -68,6 +68,36 @@ impl Graph {
+         found.collect()
+     }
+ 
++    /// Each relation that a write reads, as it names it, and that no write fills and `told`, the
++    /// relations that the scripts' other statements fill or declare, lacks, while others filled or
++    /// told have its full name but for case, by [`RelationName::caseless`]: in the order of the
++    /// writes, then of their reads, with these others in the order of their spellings, each spelled
++    /// as its last replace write spells it, else as `told` does, else as the last write that
++    /// contributes to it does.
++    pub fn other_case<'a>(&'a self, told: impl Iterator<Item = &'a RelationName>) -> Vec<Finding> {
++        let mut writes: Vec<&Write> = self.writes.iter().map(|scripted| &scripted.write).collect();
++        writes.sort_by_key(|write| write.rank);
++        let targets = |mode| writes.iter().filter(move |write| write.mode == mode).map(|write| &write.target);
++        // Each relation filled or told, with its spelling: the last one given.
++        let mut known: HashMap<&RelationName, &RelationName> = HashMap::new();
++        for relation in targets(Mode::Contribute).chain(told).chain(targets(Mode::Replace)) {
++            known.insert(relation, relation);
++        }
++        let mut alike: HashMap<Vec<String>, Vec<&RelationName>> = HashMap::new();
++        known.values().for_each(|relation| alike.entry(relation.caseless()).or_default().push(relation));
++        alike.values_mut().for_each(|relations| relations.sort_by_cached_key(ToString::to_string));
++        let mut found = Vec::new();
++        for Scripted { write, .. } in &self.writes {
++            for read in write.reads.iter().filter(|read| !known.contains_key(read)) {
++                if let Some(relations) = alike.get(&read.caseless()) {
++                    let relations = relations.iter().copied().cloned().collect();
++                    found.push(Finding::OtherCase { place: write.id.clone(), relation: read.clone(), relations });
++                }
++            }
++        }
++        found
++    }
++
+     /// The ids of the writes at `members` among `writes`.
+     fn ids(writes: &[&Write], members: &[usize]) -> Vec<String> {
+         members.iter().map(|&at| writes[at].id.clone()).collect()
+diff --git a/src/write/script.rs b/src/write/script.rs
+index d2dd74b..db4cc37 100644
+--- a/src/write/script.rs
++++ b/src/write/script.rs
+@@ -81,7 +81,9 @@ pub struct Scripted {
+ /// What the reading of scripts finds besides their writes: a statement refused, a write or a
+ /// declaration, with polyglot's message or the catalog's rule that it breaks, text not read,
+ /// or a relation declared again, each with its place; once the writes are ordered, a cycle of
+-/// writes, with the relations that they write, or a relation replaced twice.
++/// writes, with the relations that they write, or a relation replaced twice; and, once the
++/// declarations are known too, a relation that a write reads and nothing fills or declares, with
++/// those filled or declared whose full names differ from its own by case alone.
+ #[derive(Serialize)]
+ #[serde(tag = "kind", rename_all = "snake_case")]
+ pub enum Finding {
+@@ -90,11 +92,13 @@ pub enum Finding {
+     DeclaredTwice { place: String, relation: RelationName },
+     Cycle { writes: Vec<String>, relations: Vec<RelationName> },
+     ReplacedTwice { relation: RelationName, writes: Vec<String> },
++    OtherCase { place: String, relation: RelationName, relations: Vec<RelationName> },
+ }
+ 
+ impl fmt::Display for Finding {
+     /// Its kind and a colon, then its place and its detail on one line, its place and its
+-    /// relation, its writes and their relations, or its relation and its writes.
++    /// relation, its writes and their relations, its relation and its writes, or its place, its
++    /// relation and those of another case.
+     fn fmt(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
+         match self {
+             Finding::Refused { place, detail } => write!(formatter, "refused: {place} {}", one_line(detail)),
+@@ -106,6 +110,9 @@ impl fmt::Display for Finding {
+             Finding::ReplacedTwice { relation, writes } => {
+                 write!(formatter, "replaced_twice: {relation} ({})", listing(writes))
+             }
++            Finding::OtherCase { place, relation, relations } => {
++                write!(formatter, "other_case: {place} {relation} ({})", listing(relations))
++            }
+         }
+     }
+ }
+diff --git a/tests/protocol/commands.rs b/tests/protocol/commands.rs
+index 7fae1bb..f5f6856 100644
+--- a/tests/protocol/commands.rs
++++ b/tests/protocol/commands.rs
+@@ -497,6 +497,77 @@ fn graph_spells_reads_as_the_catalog_does() {
+     assert_eq!(lines(&["graph", "--dialect", "duckdb", path]), expected);
+ }
+ 
++/// The lines of `other_case` that `graph` prints in `dialect`, with the schema `app`, for `sql`, kept
++/// in the scratch file `name`, its path left out.
++fn other_case(name: &str, dialect: &str, sql: &str) -> Vec<String> {
++    let path = scratch(name, sql);
++    let mut found = printed(&["--dialect", dialect, "--schema", "app", &path]);
++    found.retain(|line| line.starts_with("other_case: "));
++    found.iter().map(|line| line.replace(&path, "-")).collect()
++}
++
++#[test]
++fn graph_tells_a_relation_read_in_another_case() {
++    // The request's example, its short name completed by the default schema.
++    let sql = "create table app.orders (id int, amount int);\ncreate view app.v as select id from \"Orders\";\n";
++    let one = ["other_case: -:2:1 \"Orders\" (app.orders)"];
++    assert_eq!(other_case("other-case.sql", "postgresql", sql), one);
++    assert_eq!(other_case("other-case.sql", "snowflake", sql), one);
++    for dialect in ["tsql", "duckdb", "redshift", "databricks"] {
++        assert_eq!(other_case("other-case.sql", dialect, sql), [""; 0], "{dialect}");
++    }
++    let path = scratch("other-case-json.sql", sql);
++    let options = ["--dialect", "postgresql", "--schema", "app"];
++    let graph = printed_json(&[&["graph", "--json"], &options[..], &[&path]].concat());
++    let (place, relation) = (format!("{path}:2:1"), "\"Orders\"");
++    let finding = json!({"kind": "other_case", "place": place, "relation": relation, "relations": ["app.orders"]});
++    assert_eq!(graph["findings"], json!([finding]));
++    for (verb, column) in [("lineage", None), ("trace", Some("app.v.id")), ("uses", Some("app.orders.id"))] {
++        let arguments: Vec<&str> = [verb].into_iter().chain(options).chain(column).chain([path.as_str()]).collect();
++        lacks(&lines(&arguments), |line| line.contains("other_case"));
++    }
++}
++
++#[test]
++fn graph_tells_another_case_of_what_is_filled_or_declared() {
++    let found = |sql: &str| other_case("other-cases.sql", "postgresql", sql);
++    // Another schema or database makes another relation, whatever the case.
++    let elsewhere = "create table web.orders (id int);\ncreate table db.app.orders (id int);\n";
++    assert_eq!(found(&format!("{elsewhere}create view v as select id from \"Orders\";\n")), [""; 0]);
++    // One declared or filled, even by a write that does not parse, is itself, though another is alike.
++    let own = [
++        "create table \"Orders\" (id int)",
++        "insert into \"Orders\" select 1",
++        "create view \"Orders\" as select from from",
++    ];
++    for own in own {
++        let sql = format!("create table orders (id int);\n{own};\ncreate view v as select id from \"Orders\";\n");
++        assert_eq!(found(&sql), [""; 0], "{own}");
++    }
++    // Known by an insert alone, by a declaration, and by a view, whose spelling wins over its
++    // declaration's, in the order of their spellings; one line per write and relation, in migration
++    // order, and for one write in the order of its reads.
++    let sql = "create view w as select a.id from v join \"Orders\" a on true join \"ORDERS\" b on true;\n\
++               create view v as select a.id from \"Orders\" a join app.\"Orders\" b on true;\n\
++               insert into \"orderS\" select 1;\ncreate table \"OrderS\" (id int);\n\
++               create table app.orders (id int);\ncreate view Orders as select 1 as id;\n";
++    let known = "(\"OrderS\", \"orderS\", Orders)";
++    let path = scratch("other-cases-order.sql", sql);
++    let graph = printed_json(&["graph", "--json", "--dialect", "postgresql", "--schema", "app", &path]);
++    let mut expected = Vec::new();
++    for write in graph["writes"].as_array().expect("the writes") {
++        let id = write["id"].as_str().expect("an id").replace(&path, "-");
++        for read in write["reads"].as_array().expect("its reads").iter().filter_map(Value::as_str) {
++            if read.contains('"') {
++                expected.push(format!("other_case: {id} {read} {known}"));
++            }
++        }
++    }
++    let ids: Vec<&str> = expected.iter().filter_map(|line| line.split(' ').nth(1)).collect();
++    assert_eq!(ids, ["-:2:1", "-:1:1", "-:1:1"]);
++    assert_eq!(found(sql), expected);
++}
++
+ /// What `trace` says of `w.a` in a script in `dialect` whose first line defines `v` with the
+ /// column `a`, whose second is `broken`, and whose last makes `w` from `v`, the refusals left
+ /// out, once as it is and once with `broken` in a file before the others.

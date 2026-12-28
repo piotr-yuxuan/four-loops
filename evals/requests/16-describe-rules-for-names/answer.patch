@@ -1,0 +1,144 @@
+diff --git a/README.md b/README.md
+index 6c92799..894d3be 100644
+--- a/README.md
++++ b/README.md
+@@ -45,7 +45,7 @@ another tool column lineage over JSON.
+   Graphviz. `outline` prints text or JSON only.
+ - **A protocol for other tools**: one JSON request on standard input, one JSON
+   response on standard output; `--describe` gives a build's version, protocols and
+-  dialects.
++  dialects, and how each dialect treats names.
+ - **Offline and deterministic**: no network, and the same input gives the same output.
+ - **Shell completion** for bash, zsh and fish.
+ 
+diff --git a/docs/protocol.md b/docs/protocol.md
+index 6105810..e92ed95 100644
+--- a/docs/protocol.md
++++ b/docs/protocol.md
+@@ -897,6 +897,14 @@ What this build is:
+     "source": "registry+https://github.com/rust-lang/crates.io-index"
+   },
+   "dialects": ["snowflake", "tsql", "duckdb", "postgresql", "redshift", "databricks"],
++  "names": [
++    {"dialect": "snowflake", "default_schema": "PUBLIC", "case": "upper"},
++    {"dialect": "tsql", "default_schema": "dbo", "case": "ignored"},
++    {"dialect": "duckdb", "default_schema": "main", "case": "ignored"},
++    {"dialect": "postgresql", "default_schema": "public", "case": "lower"},
++    {"dialect": "redshift", "default_schema": "public", "case": "ignored"},
++    {"dialect": "databricks", "default_schema": "default", "case": "ignored"}
++  ],
+   "documentation": "https://github.com/piotr-yuxuan/static-sql-lineage/tree/0.1.0"
+ }
+ ```
+@@ -908,5 +916,11 @@ What this build is:
+   source is given verbatim, so a fork would show its commit.
+ - `dialects`: the dialects of this build, in this order; a request may name no other.
+   A build may leave some out, by its Cargo features.
++- `names`: how each of `dialects` treats names, one object per dialect, in the same order:
++  - `dialect`: its name.
++  - `default_schema`: the schema that a database given without one takes.
++  - `case`: `upper` where an unquoted name is read in upper case and a quoted one as it is;
++    `lower` where an unquoted name is read in lower case and a quoted one as it is;
++    `ignored` where case never tells two names apart, quoted or not.
+ - `documentation`: the address of this version's documentation, the repository's tree at
+   the version's release tag, `https://github.com/piotr-yuxuan/static-sql-lineage/tree/<version>`.
+diff --git a/src/describe.rs b/src/describe.rs
+index 24c2c48..7a40355 100644
+--- a/src/describe.rs
++++ b/src/describe.rs
+@@ -9,8 +9,9 @@ use crate::request::Protocol;
+ /// The engine, by its name in `Cargo.lock`.
+ const ENGINE: &str = "polyglot-sql";
+ 
+-/// What this build is: its version, the protocols it serves, its engine, its dialects
+-/// and the address of its version's documentation, the repository's tree at its tag.
++/// What this build is: its version, the protocols it serves, its engine, its dialects, how
++/// each treats names, and the address of its version's documentation, the repository's tree
++/// at its tag.
+ #[derive(Serialize)]
+ pub struct Description {
+     tool: &'static str,
+@@ -18,6 +19,7 @@ pub struct Description {
+     protocols: Vec<Protocol>,
+     engine: Engine,
+     dialects: Vec<Dialect>,
++    names: Vec<Names>,
+     documentation: String,
+ }
+ 
+@@ -30,6 +32,22 @@ pub struct Engine {
+     source: String,
+ }
+ 
++/// How a dialect treats names: the schema of a database given without one, and its rule for
++/// case.
++#[derive(Serialize)]
++pub struct Names {
++    dialect: Dialect,
++    default_schema: &'static str,
++    case: &'static str,
++}
++
++impl Names {
++    /// How `dialect` treats names, as its own rules say it.
++    fn of(dialect: Dialect) -> Names {
++        Names { dialect, default_schema: dialect.default_schema(), case: dialect.case() }
++    }
++}
++
+ impl Description {
+     /// This build's description, its engine read from `lock`, its `Cargo.lock`.  The
+     /// lock is this build's own, so an engine missing from it is a defect of the build.
+@@ -53,6 +71,7 @@ impl Description {
+                 source: field("source").unwrap_or_default(),
+             },
+             dialects: Dialect::built(),
++            names: Dialect::built().into_iter().map(Names::of).collect(),
+             documentation: format!("{}/tree/{}", env!("CARGO_PKG_REPOSITORY"), env!("CARGO_PKG_VERSION")),
+         }
+     }
+diff --git a/src/dialect/mod.rs b/src/dialect/mod.rs
+index 90d123e..32371f3 100644
+--- a/src/dialect/mod.rs
++++ b/src/dialect/mod.rs
+@@ -94,6 +94,16 @@ impl Dialect {
+     pub fn default_schema(self) -> &'static str {
+         self.rules().schema
+     }
++
++    /// The dialect's rule for the case of names, as `--describe` spells it.
++    pub fn case(self) -> &'static str {
++        match self.rules().case {
++            NormalizationStrategy::Uppercase => "upper",
++            NormalizationStrategy::Lowercase => "lower",
++            NormalizationStrategy::CaseInsensitive | NormalizationStrategy::CaseInsensitiveUppercase => "ignored",
++            NormalizationStrategy::CaseSensitive => unreachable!("no dialect's row keeps the case of unquoted names"),
++        }
++    }
+ }
+ 
+ impl Serialize for Dialect {
+diff --git a/tests/protocol/main.rs b/tests/protocol/main.rs
+index 5e14a87..cb69968 100644
+--- a/tests/protocol/main.rs
++++ b/tests/protocol/main.rs
+@@ -286,6 +286,19 @@ fn describe_names_the_build() {
+     assert_eq!(description["dialects"], json!(["snowflake", "tsql", "duckdb", "postgresql", "redshift", "databricks"]));
+ }
+ 
++#[test]
++fn describe_tells_how_each_dialect_treats_names() {
++    let names = json!([
++        {"dialect": "snowflake", "default_schema": "PUBLIC", "case": "upper"},
++        {"dialect": "tsql", "default_schema": "dbo", "case": "ignored"},
++        {"dialect": "duckdb", "default_schema": "main", "case": "ignored"},
++        {"dialect": "postgresql", "default_schema": "public", "case": "lower"},
++        {"dialect": "redshift", "default_schema": "public", "case": "ignored"},
++        {"dialect": "databricks", "default_schema": "default", "case": "ignored"}
++    ]);
++    assert_eq!(printed_json(&["--describe"])["names"], names);
++}
++
+ #[test]
+ fn describe_gives_the_documentation_of_its_version() {
+     let address = format!("https://github.com/piotr-yuxuan/static-sql-lineage/tree/{}", env!("CARGO_PKG_VERSION"));

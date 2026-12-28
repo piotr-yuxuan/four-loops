@@ -1,0 +1,251 @@
+diff --git a/README.md b/README.md
+index 6c92799..ee6c527 100644
+--- a/README.md
++++ b/README.md
+@@ -42,7 +42,8 @@ another tool column lineage over JSON.
+   refused.
+ - **Output for people and for programs**: short text by default; JSON, JSON Lines or
+   CSV with `--format`; or a drawing, in Mermaid, which GitHub draws, or in DOT, for
+-  Graphviz. `outline` prints text or JSON only.
++  Graphviz. `outline` prints text or JSON only. With `--output <file>`, a command writes
++  its answer to a file in place of standard output.
+ - **A protocol for other tools**: one JSON request on standard input, one JSON
+   response on standard output; `--describe` gives a build's version, protocols and
+   dialects.
+diff --git a/docs/protocol.md b/docs/protocol.md
+index 6105810..95484e1 100644
+--- a/docs/protocol.md
++++ b/docs/protocol.md
+@@ -22,7 +22,8 @@ or refusal, in the terms that the protocol leads to.
+ | `static-sql-lineage outline`, its options, a write's id and paths | 0 | the write in brief, as text or JSON | nothing |
+ | `static-sql-lineage lineage`, its options and paths | 0 | the lineage of every write, with every gap and refusal, as text, JSON, JSON Lines, CSV, Mermaid or DOT | nothing |
+ | the same, with `--fail-on-refusal`, a refusal listed | 1 | the same | nothing |
+-| any of these commands, unable to run | 2 | nothing | one line, naming the reason |
++| any of these five commands, with `--output <file>` | as without it | nothing: the file gets the answer | nothing |
++| any of these commands, unable to run, or whose `--output` file cannot be written | 2 | nothing | one line, naming the reason |
+ | any other argument | 2 | nothing | a usage error |
+ 
+ Each "nothing" on standard error holds unless a log is asked for, as *Logging* says.
+@@ -308,7 +309,7 @@ Redshift and Databricks write them, in the order to migrate them in. Which relat
+ write reads needs no catalog.
+ 
+ ```
+-static-sql-lineage graph --dialect <name> [--database <name>] [--schema <name>] [--format <format>] [--json] <path>...
++static-sql-lineage graph --dialect <name> [--database <name>] [--schema <name>] [--format <format>] [--json] [--output <file>] <path>...
+ ```
+ 
+ - `--dialect`: required; one of this build's, as `--describe` spells them.
+@@ -318,6 +319,11 @@ static-sql-lineage graph --dialect <name> [--database <name>] [--schema <name>]
+   PostgreSQL and Redshift, `default` in Databricks.
+ - `--format`: `text`, by default, `json`, `jsonl`, `csv`, `mermaid` or `dot`, as *The
+   commands' formats* says; `--json` is `--format json`, and the two together a usage error.
++- `--output`: a file that gets the answer in place of standard output, which stays empty:
++  the same bytes, the last line end included, with the same status. A file already there is
++  replaced. Where the command cannot run, the file is neither created nor changed. Where the
++  file cannot be written, status 2, nothing on standard output and one line on standard
++  error, `static-sql-lineage: <file> does not write: <reason>`, the reason the system's.
+ - a path: a file, whatever its name, or a directory, whose files ending `.sql`, in any
+   case and at any depth, are read sorted by path; at least one, read in the order given.
+ 
+@@ -446,9 +452,9 @@ A column's edges, followed upstream through the writes that fill its relation to
+ that no write fills, or downstream through the writes that read it.
+ 
+ ```
+-static-sql-lineage trace --dialect <name> [--database <name>] [--schema <name>] [--format <format>] [--json] <relation>.<column> <path>...
+-static-sql-lineage uses --dialect <name> [--database <name>] [--schema <name>] [--format <format>] [--json] <relation>.<column> <path>...
+-static-sql-lineage trace --dialect <name> [--format <format>] [--json] <write id>/<step>.<column> <path>...
++static-sql-lineage trace --dialect <name> [--database <name>] [--schema <name>] [--format <format>] [--json] [--output <file>] <relation>.<column> <path>...
++static-sql-lineage uses --dialect <name> [--database <name>] [--schema <name>] [--format <format>] [--json] [--output <file>] <relation>.<column> <path>...
++static-sql-lineage trace --dialect <name> [--format <format>] [--json] [--output <file>] <write id>/<step>.<column> <path>...
+ ```
+ 
+ - The options and the paths are `graph`'s, and the scripts are read as `graph` reads them.
+@@ -558,7 +564,7 @@ write with their number, `[{"write": "views.sql:3:1", "count": 2}]`, or nothing:
+ ## `lineage`
+ 
+ ```
+-static-sql-lineage lineage --dialect <name> [--database <name>] [--schema <name>] [--format <format>] [--json] [--fail-on-refusal] <path>...
++static-sql-lineage lineage --dialect <name> [--database <name>] [--schema <name>] [--format <format>] [--json] [--output <file>] [--fail-on-refusal] <path>...
+ ```
+ 
+ Every write of the scripts is answered, in migration order, as `trace` answers a write.
+@@ -570,7 +576,7 @@ place and detail; every finding not read; every relation replaced twice; every c
+ columns; and the count of the statements skipped. Its text and JSON are a
+ walk's, its JSON's `column` `null`. A refusal is an element of `refusals`: an answer's
+ refusal or a script's refused statement. With `--fail-on-refusal`, the status is 1 when it
+-lists one, and standard output is the same.
++lists one, and the answer is the same.
+ 
+ Its edges come in this order: the children in the order of their first edge, the answers in
+ migration order and each answer's edges in its own order; each child's edges in that same
+@@ -602,7 +608,7 @@ One write in brief: its target, its mode, its place, its answer, where its outpu
+ expressions start and end, and the places of its clauses.
+ 
+ ```
+-static-sql-lineage outline --dialect <name> [--database <name>] [--schema <name>] [--format <format>] [--json] <id> <path>...
++static-sql-lineage outline --dialect <name> [--database <name>] [--schema <name>] [--format <format>] [--json] [--output <file>] <id> <path>...
+ ```
+ 
+ - The options and the paths are `graph`'s; `<id>`, a write's id as `graph` prints it.
+diff --git a/src/command.rs b/src/command.rs
+index bb6ee4a..97fa5bb 100644
+--- a/src/command.rs
++++ b/src/command.rs
+@@ -53,6 +53,15 @@ impl Cli {
+         cli
+     }
+ 
++    /// The file that a command's answer goes to, where `--output` names one; else it goes to
++    /// standard output, as does all that the other uses print.
++    pub fn output(&self) -> Option<&Path> {
++        match self.verb.as_ref()? {
++            Verb::Completions { .. } | Verb::Request => None,
++            verb => verb.parts().1.output.as_deref(),
++        }
++    }
++
+     /// The log asked for: by `-v` when given, else by the first variable set, else none.
+     pub fn log(&self) -> String {
+         let level = [None, Some("info"), Some("debug"), Some("trace")][usize::from(self.verbose.min(3))];
+@@ -82,6 +91,9 @@ pub struct Options {
+     /// As --format json.
+     #[arg(long, conflicts_with = "format")]
+     json: bool,
++    /// Write the answer to this file, replaced if it is there, in place of standard output.
++    #[arg(long, value_name = "FILE")]
++    output: Option<PathBuf>,
+     /// A file, or a directory whose files ending `.sql` are read, sorted by path.
+     #[arg(required = true)]
+     paths: Vec<PathBuf>,
+diff --git a/src/main.rs b/src/main.rs
+index 2a03b47..1f88a9f 100644
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -16,6 +16,7 @@ mod syncs;
+ mod walk;
+ mod write;
+ 
++use std::path::{Path, PathBuf};
+ use std::process::ExitCode;
+ 
+ use clap::CommandFactory;
+@@ -29,8 +30,19 @@ use tracing_subscriber::fmt::format::FmtSpan;
+ /// megabytes.
+ const LIMIT: u64 = 512 << 20;
+ 
++/// Gives `answer` and its line end: to the file at `path`, replaced if it is there, or, without
++/// one, to standard output. Why not: a file that does not write.
++fn deliver(answer: &str, path: Option<&Path>) -> Result<(), String> {
++    let Some(path) = path else {
++        println!("{answer}");
++        return Ok(());
++    };
++    std::fs::write(path, format!("{answer}\n")).map_err(|error| format!("{} does not write: {error}", path.display()))
++}
++
+ fn main() -> ExitCode {
+     let cli = Cli::given();
++    let path = cli.output().map(PathBuf::from);
+     let filter = EnvFilter::new(cli.log());
+     let subscriber = tracing_subscriber::fmt().with_writer(std::io::stderr).with_timer(()).with_env_filter(filter);
+     subscriber.with_span_events(FmtSpan::CLOSE).init();
+@@ -49,11 +61,8 @@ fn main() -> ExitCode {
+         }
+         Cli { verb: Some(verb), .. } => Command::read(verb).and_then(|command| command.run()),
+     };
+-    match output {
+-        Ok((output, code)) => {
+-            println!("{output}");
+-            code
+-        }
++    match output.and_then(|(answer, code)| deliver(&answer, path.as_deref()).map(|()| code)) {
++        Ok(code) => code,
+         Err(reason) => {
+             eprintln!("{}: {reason}", env!("CARGO_PKG_NAME"));
+             ExitCode::from(2)
+diff --git a/tests/protocol/commands.rs b/tests/protocol/commands.rs
+index 7fae1bb..cb0cbc6 100644
+--- a/tests/protocol/commands.rs
++++ b/tests/protocol/commands.rs
+@@ -1156,6 +1156,68 @@ fn json_is_a_format() {
+     }
+ }
+ 
++/// The path of `name` in the tests' scratch directory, with no file there.
++fn vacant(name: &str) -> String {
++    let path = scratch(name, "");
++    std::fs::remove_file(&path).expect("the scratch file goes");
++    path
++}
++
++/// Asserts that `arguments`, with `--output`, write to the scratch file `name` what they print
++/// without it, whether a file is there or not, with the same status, and print nothing.
++#[track_caller]
++fn writes_what_it_prints(arguments: &[&str], name: &str) {
++    let printed = command(arguments);
++    assert!(printed.stdout.ends_with(b"\n"), "{arguments:?}");
++    let longer = "x".repeat(printed.stdout.len() + 1);
++    for path in [vacant(name), scratch(name, &longer)] {
++        let written = command(&[arguments, &["--output", &path]].concat());
++        assert_eq!((written.status, written.stdout, written.stderr), (printed.status, vec![], vec![]), "{arguments:?}");
++        assert_eq!(std::fs::read(&path).expect("the file is written"), printed.stdout, "{arguments:?}");
++    }
++}
++
++#[test]
++fn output_goes_to_a_file_on_request() {
++    let id = view(5);
++    let commands: [&[&str]; 6] = [
++        &["graph"],
++        &["trace", "dbo.vTop.Total"],
++        &["uses", "dbo.vTop.Total"],
++        &["outline", &id],
++        &["lineage"],
++        &["lineage", "--fail-on-refusal"],
++    ];
++    for arguments in commands {
++        for format in ["text", "json"] {
++            let arguments = [arguments, &["--dialect", "tsql", "--format", format, LINEAGE]].concat();
++            writes_what_it_prints(&arguments, "output");
++        }
++    }
++}
++
++#[test]
++fn a_command_that_cannot_run_leaves_its_output_file() {
++    let (kept, vacant) = (scratch("output-kept", "kept"), vacant("output-vacant"));
++    for path in [&kept, &vacant] {
++        let given = |arguments: &[&str]| command(&[arguments, &["--dialect", "tsql", "--output", path]].concat());
++        assert_refused(&given(&["graph", "tests/scripts/none.sql"]), "tests/scripts/none.sql does not read: ");
++        assert_says(&given(&["outline", "none.sql:1:1", LINEAGE]), "no script has the write none.sql:1:1");
++    }
++    assert_eq!(std::fs::read_to_string(&kept).expect("the file is there"), "kept");
++    assert!(!std::path::Path::new(&vacant).exists());
++}
++
++#[test]
++fn an_output_file_that_does_not_write_is_told() {
++    let directory = env!("CARGO_TARGET_TMPDIR");
++    for path in [directory.to_string(), format!("{directory}/none/output")] {
++        let reason = std::fs::write(&path, "").expect_err("no file can be there");
++        let output = command(&["lineage", "--dialect", "tsql", "--fail-on-refusal", "--output", &path, LINEAGE]);
++        assert_says(&output, &format!("{path} does not write: {reason}"));
++    }
++}
++
+ #[test]
+ fn json_lines_are_the_items_of_the_json() {
+     // The walk's `column` comes first; `graph`'s count skipped, with no finding here, first too.
+diff --git a/tests/protocol/main.rs b/tests/protocol/main.rs
+index 5e14a87..789b282 100644
+--- a/tests/protocol/main.rs
++++ b/tests/protocol/main.rs
+@@ -317,7 +317,7 @@ cases! {
+     };
+     completions_name_the_commands_and_dialects: for shell in ["bash", "zsh", "fish"] {
+         let script = stdout(&["completions", shell]);
+-        for word in ["graph", "trace", "uses", "outline", "completions", "dialect", "database", "schema", "json", "snowflake", "tsql", "duckdb", "postgresql", "redshift", "databricks"] {
++        for word in ["graph", "trace", "uses", "outline", "completions", "dialect", "database", "schema", "json", "output", "snowflake", "tsql", "duckdb", "postgresql", "redshift", "databricks"] {
+             assert!(script.contains(word), "{shell} lacks {word}");
+         }
+     };

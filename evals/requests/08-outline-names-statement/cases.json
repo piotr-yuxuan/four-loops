@@ -1,0 +1,159 @@
+[
+ {
+  "name": "create or alter view, the whole text",
+  "files": {
+   "a.sql": "create or alter view dbo.v as select a from dbo.s\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "tsql",
+   "a.sql:1:1",
+   "a.sql"
+  ],
+  "has": [
+   "id: a.sql:1:1\nstatement: CREATE VIEW\ntarget: dbo.v\nmode: replace\nplace: 1:1\n"
+  ]
+ },
+ {
+  "name": "alter view, and the field in JSON",
+  "files": {
+   "a.sql": "alter view dbo.v as select a from dbo.s\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "tsql",
+   "--json",
+   "a.sql:1:1",
+   "a.sql"
+  ],
+  "has": [
+   "\"id\":\"a.sql:1:1\"",
+   "\"statement\":\"ALTER VIEW\"",
+   "\"mode\":\"replace\""
+  ]
+ },
+ {
+  "name": "create or replace temp table, a comment before it and within",
+  "files": {
+   "a.sql": "create table s (a int, b int);\n-- insert\ncreate /* view */ or replace\n  temp table t as select a from s;\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "duckdb",
+   "a.sql:3:1",
+   "a.sql"
+  ],
+  "has": [
+   "id: a.sql:3:1\nstatement: CREATE TEMP\ntarget: "
+  ]
+ },
+ {
+  "name": "insert",
+  "files": {
+   "a.sql": "create table s (a int, b int);\ninsert into f select a from s;\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "duckdb",
+   "a.sql:2:1",
+   "a.sql"
+  ],
+  "has": [
+   "id: a.sql:2:1\nstatement: INSERT\ntarget: f\nmode: contribute\n"
+  ]
+ },
+ {
+  "name": "with before an insert",
+  "files": {
+   "a.sql": "with k as (select a from s) insert into f (a) select a from k\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "tsql",
+   "a.sql:1:1",
+   "a.sql"
+  ],
+  "has": [
+   "id: a.sql:1:1\nstatement: WITH\ntarget: "
+  ]
+ },
+ {
+  "name": "select into in parentheses",
+  "files": {
+   "a.sql": "(select a into g from s);\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "postgresql",
+   "a.sql:1:1",
+   "a.sql"
+  ],
+  "has": [
+   "id: a.sql:1:1\nstatement: SELECT\ntarget: "
+  ]
+ },
+ {
+  "name": "the existence check of SSMS",
+  "files": {
+   "a.sql": "IF NOT EXISTS (SELECT * FROM sys.views WHERE object_id = OBJECT_ID(N'[dbo].[v]'))\nEXEC dbo.sp_executesql @statement = N'CREATE VIEW [dbo].[v] AS SELECT o.[a] FROM [dbo].[s] AS o WHERE o.[b] = ''x'''\nGO\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "tsql",
+   "a.sql:2:1",
+   "a.sql"
+  ],
+  "has": [
+   "id: a.sql:2:1\nstatement: CREATE VIEW\ntarget: "
+  ],
+  "lacks": [
+   "statement: EXEC"
+  ]
+ },
+ {
+  "name": "the existence check of SSMS, in JSON",
+  "files": {
+   "a.sql": "IF NOT EXISTS (SELECT * FROM sys.views WHERE object_id = OBJECT_ID(N'[dbo].[v]'))\nEXEC dbo.sp_executesql @statement = N'CREATE VIEW [dbo].[v] AS SELECT o.[a] FROM [dbo].[s] AS o WHERE o.[b] = ''x'''\nGO\n"
+  },
+  "args": [
+   "outline",
+   "--dialect",
+   "tsql",
+   "--json",
+   "a.sql:2:1",
+   "a.sql"
+  ],
+  "has": [
+   "\"statement\":\"CREATE VIEW\""
+  ]
+ },
+ {
+  "name": "graph and its count of skipped statements stay",
+  "files": {
+   "a.sql": "create table s (a int);\ncreate unique index i on s (a);\ndrop table old;\ncreate or replace view v as select a from s;\n(select a from s);\n"
+  },
+  "args": [
+   "graph",
+   "--dialect",
+   "duckdb",
+   "a.sql"
+  ],
+  "is": "a.sql:4:1 v <- s\nskipped: 3 (CREATE INDEX 1, DROP TABLE 1, SELECT 1)\nqueries without a target: 1; create view <target> as <query> makes each a write\n"
+ },
+ {
+  "name": "the answer to a request stays",
+  "files": {},
+  "args": [
+   "-"
+  ],
+  "stdin": "{\"protocol\": 1, \"dialect\": \"duckdb\", \"catalog\": [{\"relation\": \"s\", \"columns\": [\"a\"]}], \"writes\": [{\"id\": \"w\", \"target\": \"v\", \"sql\": \"create or replace view v as select a from s\"}]}",
+  "is": "{\"protocol\":1,\"answers\":[{\"write\":\"w\",\"columns\":[\"a\"],\"expressions\":[[\"1:36\",\"1:36\"]],\"steps\":[],\"edges\":[{\"parent\":{\"relation\":\"s\",\"column\":\"a\"},\"child\":{\"relation\":\"v\",\"column\":\"a\"},\"kind\":\"copy\",\"paths\":[]}],\"clauses\":[],\"gaps\":[],\"refusal\":null}]}\n"
+ }
+]

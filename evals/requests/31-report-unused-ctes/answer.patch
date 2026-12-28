@@ -1,0 +1,545 @@
+diff --git a/README.md b/README.md
+index 6c92799..8212e51 100644
+--- a/README.md
++++ b/README.md
+@@ -381,8 +381,8 @@ clause: GROUP BY 11:1 to 11:15 reads nation_revenue.region
+ `mode: replace` says that it replaces its target, as a `CREATE VIEW` does; an `INSERT`
+ would say `contribute`. Then come where each output column's expression lies, and where
+ each clause starts, with the columns that a clause choosing rows reads. Where the query
+-has steps, such as CTEs, a line `step:` gives each, and under an edge a line `via:` gives
+-the steps that it goes through.
++has steps, such as CTEs, a line `step:` gives each, then a line `unused:` each CTE that the
++statement never uses, and under an edge a line `via:` gives the steps that it goes through.
+ 
+ ### What does it miss?
+ 
+diff --git a/docs/protocol.md b/docs/protocol.md
+index 6105810..8678b4d 100644
+--- a/docs/protocol.md
++++ b/docs/protocol.md
+@@ -148,6 +148,7 @@ response to the request above:
+       "columns": ["order_id", "amount"],
+       "expressions": [["1:8", "1:9"], ["1:24", "1:41"]],
+       "steps": [],
++      "unused": [],
+       "edges": [
+         {"parent": {"relation": "DB.RAW.ORDERS", "column": "AMOUNT_CENTS"},
+          "child": {"relation": "STG_ORDERS", "column": "order_id"}, "kind": "rows",
+@@ -171,6 +172,7 @@ response to the request above:
+       "columns": ["order_id", "method"],
+       "expressions": [["1:8", "1:17"], ["1:20", "1:27"]],
+       "steps": [],
++      "unused": [],
+       "edges": [
+         {"parent": {"relation": "STG_ORDERS", "column": "order_id"},
+          "child": {"relation": "ORDERS", "column": "order_id"}, "kind": "copy",
+@@ -214,6 +216,12 @@ response to the request above:
+   with that, as DuckDB's may, or the `VALUES` that opens a derived table of `VALUES` with an
+   alias, or `null` where its own scope writes no name, as `(select 1)`. A refused answer has
+   none.
++- `unused`: the CTEs that the write never uses, in the order of their places, each a `name`
++  and a `place`, its step's. A CTE is used when the main query reads it, at any depth, or
++  when another used CTE does, or any part of a statement such as an `UPDATE` or a `MERGE`;
++  names are compared as the dialect does, and a name that a `WITH` inside a subquery or
++  another CTE defines again reads that one. Only the CTEs of the `WITH` of the statement or of
++  its main query are listed, those that `steps` gives. `[]` for a refused answer.
+ - `edges`: each a `parent` and a `child`, a `relation` and a `column` spelled as the
+   catalog or the write that made them known spells them, the child's relation as the
+   write's `target`; a `kind`, `copy`, `derive` or `rows`; and its `paths`, the routes
+@@ -637,7 +645,8 @@ declaration, that finding as `graph` prints it, `refused: <place> <detail>`; for
+ id that no write of the scripts has, `no script has the write <id>`.
+ 
+ The text, by default: one field per line, then the answer's steps, `step: <kind> <name>
+-<place>`, its edges, `edge: <parent> -> <child> <kind>`, each followed by one line per path,
++<place>`, the CTEs that it never uses, `unused: <name> <place>`, its edges, `edge: <parent> ->
++<child> <kind>`, each followed by one line per path,
+ `via: <hop>, ...`, a hop `<step>.<column> <kind>`, the step by its name, or, without one,
+ `<kind>@<place>`, or one line `via: unknown` where its paths are unknown, which is no hop,
+ so that the number of these lines is the number of edges whose paths are unknown, as
+@@ -674,6 +683,7 @@ in the file:
+  "answer": {"write": "views.sql:3:1", "columns": ["id", "Total"],
+             "expressions": [["3:33", "3:34"], ["3:37", "3:42"]],
+             "steps": [],
++            "unused": [],
+             "edges": [{"parent": {"relation": "[dbo].[Fact]", "column": "[Id]"},
+                        "child": {"relation": "dbo.vBase", "column": "id"}, "kind": "copy", "paths": []},
+                       {"parent": {"relation": "[dbo].[Fact]", "column": "[Amount]"},
+diff --git a/src/answer/reach.rs b/src/answer/reach.rs
+index b4d1e20..5ba5381 100644
+--- a/src/answer/reach.rs
++++ b/src/answer/reach.rs
+@@ -1,7 +1,7 @@
+ // SPDX-License-Identifier: EUPL-1.2
+ //! Where a write's clauses reach: [`Reach`], with the kinds and the paths of the write's edges.
+ 
+-use polyglot_sql::expressions::{Cte, Expression, JoinKind, TableRef};
++use polyglot_sql::expressions::{Cte, Expression, JoinKind};
+ use polyglot_sql::scope::{Scope, SourceKind};
+ use polyglot_sql::traversal::ExpressionWalk;
+ use polyglot_sql::validation::ValidationSchema;
+@@ -11,7 +11,7 @@ use crate::answer::{Gap, GapReason, Kind, Query};
+ use crate::engine::grammar::tail;
+ use crate::engine::known::Known;
+ use crate::engine::naming::{
+-    ctes_and_left, joined, merges_keys, parenthesized, query_of, tables_of_one_part, windows_named,
++    ctes_and_left, joined, merges_keys, parenthesized, query_of, tables_named_outside, under_with, windows_named,
+ };
+ use crate::engine::scoped::{ClauseUse, ScopeKind, ScopePath, Scoped, in_scope, same};
+ use crate::engine::sql::Sql;
+@@ -87,7 +87,7 @@ impl<'q> Reach<'q> {
+         let holders = Reach::holders(all, sql);
+         let keys = Reach::keys(all, &ctes, sql);
+         let filtering = tree.dfs().any(|node| matches!(node, Expression::Intersect(_) | Expression::Except(_)));
+-        let read = Reach::ctes_read(tree, &ctes, sql);
++        let read = Reach::ctes_read(tree, sql);
+         let ordered = Reach::by_order(all, tree);
+         let (order, engine_lineage, scoped) = (Vec::new(), Vec::new(), None);
+         Reach { query, ordered, filtering, read, order, holders, keys, engine_lineage, scoped }
+@@ -141,24 +141,22 @@ impl<'q> Reach<'q> {
+         Some(keys)
+     }
+ 
+-    /// Which of `ctes`, the CTEs of the outermost `WITH` of `query`, parsed from `sql`, that query
+-    /// reads, directly or through others of them.
+-    pub fn ctes_read(query: &Expression, ctes: &[&Cte], sql: &Sql) -> Vec<usize> {
+-        // What the outermost query reads outside its CTEs' bodies, then what each CTE
+-        // that it reads reads.
+-        let mut pending = tables_of_one_part(query);
+-        for name in ctes.iter().flat_map(|cte| tables_of_one_part(&cte.this)) {
+-            let read = |other: &&TableRef| sql.one_name(&other.name, &name.name);
+-            if let Some(at) = pending.iter().position(read) {
+-                pending.swap_remove(at);
+-            }
++    /// The CTEs of the outermost `WITH` of `query`, parsed from `sql`, that the query reads, directly
++    /// or through others of them, by their indices in it: a table reads the CTE that it names, under
++    /// the dialect, among those that it sees.
++    pub fn ctes_read(query: &Expression, sql: &Sql) -> Vec<usize> {
++        // What the body of each CTE reads, and what the query reads outside them.
++        let (mut within, mut pending) = (vec![Vec::new(); ctes_and_left(query).0.len()], Vec::new());
++        for (node, seen, body) in under_with(query) {
++            let named = |table| seen.iter().rposition(|cte| sql.names_cte(table, &cte.alias));
++            let read = tables_named_outside(node, sql).into_iter().filter_map(named);
++            body.map_or(&mut pending, |at| &mut within[at]).extend(read);
+         }
+         let mut read = Vec::new();
+-        while let Some(name) = pending.pop() {
+-            let cte = ctes.iter().position(|cte| sql.names_cte(name, &cte.alias));
+-            if let Some(at) = cte.filter(|at| !read.contains(at)) {
++        while let Some(at) = pending.pop() {
++            if !read.contains(&at) {
+                 read.push(at);
+-                pending.extend(tables_of_one_part(&ctes[at].this));
++                pending.append(&mut within[at]);
+             }
+         }
+         read
+diff --git a/src/engine/naming.rs b/src/engine/naming.rs
+index 81d3507..a17334b 100644
+--- a/src/engine/naming.rs
++++ b/src/engine/naming.rs
+@@ -3,7 +3,7 @@
+ 
+ use polyglot_sql::ProjectionFact;
+ use polyglot_sql::expressions::{
+-    Cte, Expression, Identifier, Join, JoinKind, NamedWindow, Over, Select, Star, TableRef,
++    Cte, Expression, Identifier, Join, JoinKind, NamedWindow, Over, Select, Star, TableRef, With,
+ };
+ use polyglot_sql::scope::{Scope, SourceKind};
+ use polyglot_sql::traversal::{ExpressionWalk, get_merge_target};
+@@ -102,8 +102,8 @@ impl Sql<'_> {
+     }
+ }
+ 
+-/// The CTEs of the `WITH` of `query`, its own, and its left branch, where it is a set operation.
+-pub fn ctes_and_left(query: &Expression) -> (&[Cte], Option<&Expression>) {
++/// The `WITH` of `query`, its own, if any, and its left branch, where it is a set operation.
++fn with_and_left(query: &Expression) -> (Option<&With>, Option<&Expression>) {
+     let (with, left) = match query {
+         Expression::Select(select) => (&select.with, None),
+         Expression::Union(set) => (&set.with, Some(&set.left)),
+@@ -111,7 +111,25 @@ pub fn ctes_and_left(query: &Expression) -> (&[Cte], Option<&Expression>) {
+         Expression::Except(set) => (&set.with, Some(&set.left)),
+         _ => (&None, None),
+     };
+-    (with.as_ref().map_or(&[], |with| &with.ctes), left)
++    (with.as_ref(), left)
++}
++
++/// The CTEs of the `WITH` of `query`, its own, and its left branch, where it is a set operation.
++pub fn ctes_and_left(query: &Expression) -> (&[Cte], Option<&Expression>) {
++    let (with, left) = with_and_left(query);
++    (with.map_or(&[], |with| &with.ctes), left)
++}
++
++/// The nodes right under `query`, each with the CTEs of the `WITH` of `query` that it sees, and
++/// with its index among them where it is the query of one: such a query sees those before it, or
++/// all of them under `RECURSIVE`, and any other node all of them.
++pub fn under_with(query: &Expression) -> impl Iterator<Item = (&Expression, &[Cte], Option<usize>)> {
++    let (with, _) = with_and_left(query);
++    let (ctes, recursive) = with.map_or((&[][..], false), |with| (&with.ctes[..], with.recursive));
++    query.children().into_iter().map(move |node| {
++        let at = ctes.iter().position(|cte| std::ptr::eq(&cte.this, node));
++        (node, &ctes[..at.filter(|_| !recursive).unwrap_or(ctes.len())], at)
++    })
+ }
+ 
+ /// The names of the columns that `query` gives, `None` for one that it leaves unnamed;
+@@ -279,6 +297,22 @@ pub fn tables_of_one_part(query: &Expression) -> Vec<&TableRef> {
+     tables.filter(|table| of_one_part(table)).collect()
+ }
+ 
++/// Those of the tables that [`tables_of_one_part`] finds in `node`, parsed from `sql`, that name no
++/// CTE of a `WITH` inside `node`: each may name one around it.
++pub fn tables_named_outside<'a>(node: &'a Expression, sql: &Sql) -> Vec<&'a TableRef> {
++    let (mut pending, mut found) = (vec![(node, Vec::<&Cte>::new())], Vec::new());
++    while let Some((node, inner)) = pending.pop() {
++        if let Expression::Table(table) = node
++            && of_one_part(table)
++            && !inner.iter().any(|cte| sql.names_cte(table, &cte.alias))
++        {
++            found.push(&**table);
++        }
++        pending.extend(under_with(node).map(|(node, seen, _)| (node, inner.iter().copied().chain(seen).collect())));
++    }
++    found
++}
++
+ /// The identifier by which `table` is known in its query: its alias, else its name.
+ pub fn known_by(table: &TableRef) -> &Identifier {
+     table.alias.as_ref().unwrap_or(&table.name)
+diff --git a/src/syncs/write_is_answered.rs b/src/syncs/write_is_answered.rs
+index 9f5912e..a34869d 100644
+--- a/src/syncs/write_is_answered.rs
++++ b/src/syncs/write_is_answered.rs
+@@ -7,11 +7,11 @@ use std::fmt;
+ use serde::ser::SerializeStruct;
+ use serde::{Serialize, Serializer};
+ 
+-use crate::answer::{Answer, Hop, Query, Refusal};
++use crate::answer::{Answer, Hop, Query, Reach, Refusal};
+ use crate::catalog::Catalog;
+ use crate::engine::grammar::Grammar;
+ use crate::engine::known::Known;
+-use crate::engine::scoped::Scoped;
++use crate::engine::scoped::{ScopeKind, ScopePath, Scoped};
+ use crate::engine::sql::Sql;
+ use crate::shared::end::End;
+ use crate::shared::name::{Name, RelationName};
+@@ -30,16 +30,25 @@ pub struct Given {
+ }
+ 
+ /// A write with its answer, as protocol 1 tells them: its id; the steps of its query, in the order
+-/// of their places; where each output column's expression starts and ends, in the order of the
+-/// columns, where the location part places each; its answer; and the clauses that this lists.
++/// of their places; the indices among them of the CTEs that it never uses; where each output
++/// column's expression starts and ends, in the order of the columns, where the location part places
++/// each; its answer; and the clauses that this lists.
+ pub struct Answered {
+     pub write: String,
+     pub steps: Vec<Step>,
++    pub unused: Vec<usize>,
+     pub expressions: Option<Vec<(Place, Place)>>,
+     pub answer: Answer,
+     pub clauses: Vec<Clause>,
+ }
+ 
++/// A CTE that a write never uses: its name and its place, as its step gives them.
++#[derive(Serialize)]
++pub struct Unused<'a> {
++    pub name: &'a Option<Name>,
++    pub place: &'a Option<Place>,
++}
++
+ /// A clause of a write, with the columns that its answer says that it reads.
+ #[derive(Serialize)]
+ pub struct Listed<'a> {
+@@ -100,10 +109,13 @@ impl Answered {
+     }
+ 
+     /// The answer to `write` against `catalog` as it stands just before it, `full` or not: only
+-    /// then with its steps, the paths of its edges, its clauses and its expressions.
++    /// then with its steps, those unused, the paths of its edges, its clauses and its expressions.
+     pub fn of(write: &Write, catalog: &Catalog, dialect: &dyn Grammar, full: bool) -> Answered {
+         let location = full.then(|| Location::of(&write.sql, dialect));
+-        let answered = Answered::whole(write, catalog, dialect, location.as_ref());
++        let answered = Answered::whole(write, catalog, dialect, location.as_ref()).and_then(|answered| {
++            let unused = Answered::unused(write, &answered.steps, dialect)?;
++            Ok(Answered { unused, ..answered })
++        });
+         let answered = answered.unwrap_or_else(|refusal| Answered::refused(write.id.clone(), refusal));
+         let listed = answered.answer.clauses.iter();
+         let clauses =
+@@ -111,6 +123,23 @@ impl Answered {
+         Answered { clauses: clauses.collect(), ..answered }
+     }
+ 
++    /// The indices among `steps`, those of `write`, of the CTEs of its outermost `WITH` that no query
++    /// of its statement reads, as [`Reach::ctes_read`] finds those that each reads: every query, since
++    /// a piece is left out of the answer where the target is unknown.
++    pub fn unused(write: &Write, steps: &[Step], dialect: &dyn Grammar) -> Result<Vec<usize>, Unread> {
++        let outermost = |step: &Step| step.kind == ScopeKind::Cte && step.scope.steps().count() == 1;
++        if !steps.iter().any(outermost) {
++            return Ok(Vec::new());
++        }
++        let (statement, text, _) = Write::parsed(&write.sql, dialect)?;
++        let sql = Sql::of(&text, dialect, &write.defaults, None);
++        let queries = Write::read(&statement, &sql, 0)?.queries(&statement);
++        let read = queries.iter().flat_map(|query| Reach::ctes_read(query, &sql));
++        let read: Vec<ScopePath> = read.map(|at| ScopePath::default().child(ScopeKind::Cte, at)).collect();
++        let unused = (0..steps.len()).filter(|&at| outermost(&steps[at]) && !read.contains(&steps[at].scope));
++        Ok(unused.collect())
++    }
++
+     /// The answer to `write` against `catalog`, from those to the pieces that its statement is read
+     /// into, its clauses not yet placed; or why it is refused.
+     pub fn whole(
+@@ -147,7 +176,8 @@ impl Answered {
+         let known = catalog.get(&write.target).map(|(_, columns)| columns);
+         let (columns, named) = (Piece::target_columns(pieces, known), Piece::target_columns(pieces, None));
+         let answer = Answer::merged(answers, (&write.target, found), columns, &named, catalog).told();
+-        Answered { write: write.id.clone(), steps, expressions: None, answer, clauses: Vec::new() }
++        let (unused, clauses) = (Vec::new(), Vec::new());
++        Answered { write: write.id.clone(), steps, unused, expressions: None, answer, clauses }
+     }
+ 
+     /// The answer to `piece`, one of `write`'s, whose target the statement names `found`, against
+@@ -184,7 +214,8 @@ impl Answered {
+         let count = answer.columns.as_deref().map_or(0, <[Name]>::len);
+         let expressions = location.filter(|_| answer.traced);
+         let expressions = expressions.and_then(|location| location.expressions(written.1, count));
+-        Ok(Answered { write: write.id.clone(), steps, expressions, answer, clauses: Vec::new() })
++        let (unused, clauses) = (Vec::new(), Vec::new());
++        Ok(Answered { write: write.id.clone(), steps, unused, expressions, answer, clauses })
+     }
+ 
+     /// This answer, to `piece`, the query of the replace write `write`, whose statement names its
+@@ -234,7 +265,13 @@ impl Answered {
+     /// The answer to the write `id`, refused, with nothing traced.
+     fn refused(id: String, refusal: Refusal) -> Answered {
+         let answer = Answer::refused(refusal);
+-        Answered { write: id, steps: Vec::new(), expressions: None, answer, clauses: Vec::new() }
++        let (steps, unused, clauses) = (Vec::new(), Vec::new(), Vec::new());
++        Answered { write: id, steps, unused, expressions: None, answer, clauses }
++    }
++
++    /// The CTEs that the write never uses, in the order of its steps.
++    pub fn never_used(&self) -> impl Iterator<Item = Unused<'_>> {
++        self.unused.iter().map(|&at| Unused { name: &self.steps[at].name, place: &self.steps[at].place })
+     }
+ 
+     /// The clauses that the answer lists, each with what it reads.
+@@ -246,11 +283,12 @@ impl Answered {
+ impl Serialize for Answered {
+     /// The answer in the order in which protocol 1 lists its fields.
+     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+-        let mut told = serializer.serialize_struct("Answered", 8)?;
++        let mut told = serializer.serialize_struct("Answered", 9)?;
+         told.serialize_field("write", &self.write)?;
+         told.serialize_field("columns", &self.answer.columns)?;
+         told.serialize_field("expressions", &self.expressions)?;
+         told.serialize_field("steps", &self.steps)?;
++        told.serialize_field("unused", &self.never_used().collect::<Vec<_>>())?;
+         told.serialize_field("edges", &self.answer.edges)?;
+         told.serialize_field("clauses", &self.listed().collect::<Vec<_>>())?;
+         told.serialize_field("gaps", &self.answer.gaps)?;
+@@ -262,9 +300,9 @@ impl Serialize for Answered {
+ impl fmt::Display for Answered {
+     /// The answer, a line for each of its parts: its columns, `-` when they are unknown, none
+     /// listed when they are known and none; each step, its kind, its name and its place; each
+-    /// edge, then each of its paths, a hop its step's name, or its kind and its place, its
+-    /// column and its kind, or `via: unknown` where they are unknown; each gap; and its
+-    /// refusal.
++    /// CTE never used, its name and its place; each edge, then each of its paths, a hop its
++    /// step's name, or its kind and its place, its column and its kind, or `via: unknown` where
++    /// they are unknown; each gap; and its refusal.
+     fn fmt(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
+         let Answer { columns, edges, gaps, refusal, .. } = &self.answer;
+         let columns = format!("columns: {}", columns.as_ref().map_or_else(|| "-".to_string(), listing));
+@@ -273,6 +311,8 @@ impl fmt::Display for Answered {
+             .steps
+             .iter()
+             .map(|step| format!("step: {} {} {}", spelled(&step.kind), spelled(&step.name), place(step)));
++        let unused =
++            self.never_used().map(|Unused { name, place }| format!("unused: {} {}", spelled(name), spelled(place)));
+         let hop = |hop: &Hop| {
+             let step = &self.steps[hop.step];
+             let named =
+@@ -286,7 +326,7 @@ impl fmt::Display for Answered {
+         });
+         let gaps = gaps.iter().map(|gap| format!("gap: {gap}"));
+         let refusal = refusal.iter().map(|refusal| format!("refused: {refusal}"));
+-        let lines = std::iter::once(columns).chain(steps).chain(edges).chain(gaps).chain(refusal);
++        let lines = std::iter::once(columns).chain(steps).chain(unused).chain(edges).chain(gaps).chain(refusal);
+         formatter.write_str(&lines.collect::<Vec<_>>().join("\n"))
+     }
+ }
+diff --git a/src/write/reading.rs b/src/write/reading.rs
+index 098f9a7..a960841 100644
+--- a/src/write/reading.rs
++++ b/src/write/reading.rs
+@@ -7,7 +7,8 @@ use polyglot_sql::expressions::{
+ };
+ use polyglot_sql::traversal::ExpressionWalk;
+ 
+-use crate::engine::naming::{known_by, merged_into};
++use crate::engine::grammar::held;
++use crate::engine::naming::{ctes_and_left, known_by, merged_into};
+ use crate::engine::sql::Sql;
+ use crate::engine::workaround;
+ use crate::shared::name::{Name, RelationName};
+@@ -154,10 +155,7 @@ impl<'a> Reading<'a> {
+     /// [`Reading::action`] reads it; none where a clause names a target that is not a column.
+     pub fn of_merge(statement: &'a Expression, merge: &Merge, width: usize) -> Option<Reading<'a>> {
+         let table = merged_into(statement)?;
+-        let with = match merge.with_.as_deref() {
+-            Some(Expression::With(with)) => Some((**with).clone()),
+-            _ => None,
+-        };
++        let with = with_of(merge);
+         let sources = vec![(*merge.this).clone(), (*merge.using).clone()];
+         let nulls = vec![Expression::Null(Null); width];
+         let condition = |on: &Option<Box<Expression>>| on.as_deref().map(|this| Where { this: this.clone() });
+@@ -235,6 +233,39 @@ impl<'a> Reading<'a> {
+         let pieces = vec![(None, Columns::Named(Ok(None)))];
+         queries.then_some(Reading { table, mode: Mode::Replace, own: false, pieces })
+     }
++
++    /// The queries that `statement`, which this reads, holds: each piece's, then the `SELECT` of what
++    /// no piece holds, as [`Reading::beside`] gives it.
++    pub fn queries(self, statement: &Expression) -> Vec<Expression> {
++        let pieces = self.pieces.into_iter().map(|(tree, _)| tree.unwrap_or_else(|| statement.clone()));
++        pieces.filter_map(held).chain(Reading::beside(statement)).collect()
++    }
++
++    /// The `SELECT`, under the `WITH` of `statement`, of what it computes beside its pieces: its
++    /// `RETURNING`, and an `INSERT`'s `ON CONFLICT`; none for an `INSERT` whose query has a `WITH` of
++    /// its own, which these do not see, nor for a statement of another kind.
++    pub fn beside(statement: &Expression) -> Option<Expression> {
++        let (values, with) = match statement {
++            Expression::Insert(insert) => {
++                insert.query.as_ref().filter(|query| ctes_and_left(query).0.is_empty())?;
++                let conflict = insert.on_conflict.as_deref().cloned();
++                (insert.returning.iter().cloned().chain(conflict).collect(), insert.with.clone())
++            }
++            Expression::Update(update) => (update.returning.clone(), update.with.clone()),
++            Expression::Delete(delete) => (delete.returning.clone(), delete.with.clone()),
++            Expression::Merge(merge) => (merge.returning.as_deref().cloned().into_iter().collect(), with_of(merge)),
++            _ => return None,
++        };
++        Some(synthetic(values, Vec::new(), Vec::new(), None, with))
++    }
++}
++
++/// The `WITH` of `merge`, if any.
++fn with_of(merge: &Merge) -> Option<With> {
++    match merge.with_.as_deref() {
++        Some(Expression::With(with)) => Some((**with).clone()),
++        _ => None,
++    }
+ }
+ 
+ /// The column that `expression`, the target of an assignment or an item of a column list,
+diff --git a/tests/protocol/always.rs b/tests/protocol/always.rs
+index 1b52121..c0be93b 100644
+--- a/tests/protocol/always.rs
++++ b/tests/protocol/always.rs
+@@ -267,7 +267,7 @@ fn a_refused_write_has_no_edge_and_no_gap() {
+         let answer = answer_in("snowflake", &[("s", &["a", "b"]), ("t", &["a"])], sql);
+         assert_eq!(outline(&answer), [format!("refused {reason}")], "{sql}");
+         assert_eq!(answer["write"], "t", "{sql}");
+-        for part in ["edges", "gaps", "steps", "clauses"] {
++        for part in ["edges", "gaps", "steps", "unused", "clauses"] {
+             assert_eq!(answer[part], json!([]), "{sql}: {part}");
+         }
+         assert_eq!((&answer["columns"], &answer["expressions"]), (&Value::Null, &Value::Null), "{sql}");
+diff --git a/tests/protocol/commands.rs b/tests/protocol/commands.rs
+index 7fae1bb..b01219e 100644
+--- a/tests/protocol/commands.rs
++++ b/tests/protocol/commands.rs
+@@ -1009,6 +1009,48 @@ fn outline_gives_steps_and_their_paths() {
+     );
+ }
+ 
++/// Writes with CTEs, some never used, in PostgreSQL.
++const UNUSED: &str = "tests/scripts/postgresql/03-unused.sql";
++
++#[test]
++fn outline_gives_the_ctes_never_used() {
++    let expected: [(usize, &[&str]); 9] = [
++        (3, &["unused: w2 3:52", "unused: w3 3:78"]),
++        (4, &["unused: w2 4:53"]),
++        // The subquery reads the CTE of its own `WITH`.
++        (5, &["unused: w1 5:27"]),
++        (6, &["unused: \"W2\" 6:52"]),
++        (7, &["unused: w1 7:38"]),
++        (8, &["unused: w3 8:56"]),
++        (9, &["unused: w4 9:81"]),
++        // A clause of a `MERGE` whose target is unknown reads its CTEs too.
++        (10, &["unused: w3 10:56"]),
++        (11, &[]),
++    ];
++    for (line, unused) in expected {
++        let mut found = walked("outline", "postgresql", &format!("{UNUSED}:{line}:1"), &[UNUSED]);
++        found.retain(|line| line.starts_with("unused: "));
++        assert_eq!(found, unused, "line {line}");
++    }
++}
++
++#[test]
++fn outline_places_the_ctes_never_used_after_the_steps() {
++    let found = walked("outline", "postgresql", &format!("{UNUSED}:3:1"), &[UNUSED]);
++    let kinds: Vec<_> = found.iter().filter_map(|line| line.split_once(": ")).map(|(kind, _)| kind).collect();
++    assert_eq!(kinds[4..11], ["columns", "step", "step", "step", "unused", "unused", "edge"]);
++}
++
++#[test]
++fn outline_gives_the_ctes_never_used_as_json() {
++    let unused = |line: usize| {
++        let id = format!("{UNUSED}:{line}:1");
++        printed_json(&["outline", "--dialect", "postgresql", "--json", &id, UNUSED])["answer"]["unused"].clone()
++    };
++    assert_eq!(unused(3), json!([{"name": "w2", "place": "3:52"}, {"name": "w3", "place": "3:78"}]));
++    assert_eq!(unused(11), json!([]));
++}
++
+ #[test]
+ fn outline_gives_a_write_in_brief() {
+     // A replace write and its answer; a contribute write, refused, its detail text for a person.
+@@ -1107,6 +1149,7 @@ fn commands_give_json_on_request() {
+         "columns": ["Id"],
+         "expressions": [["5:34", "5:35"]],
+         "steps": [],
++        "unused": [],
+         "edges": [],
+         "clauses": [],
+         "gaps": [{"reason": "unknown_relation", "relation": "dbo.Missing", "column": null, "detail": "unknown to the catalog"}],
+diff --git a/tests/protocol/requests.rs b/tests/protocol/requests.rs
+index c92cae9..10b2cf8 100644
+--- a/tests/protocol/requests.rs
++++ b/tests/protocol/requests.rs
+@@ -72,7 +72,7 @@ fn answers_a_request_on_standard_input() {
+     let fields = |answer: &Value| answer.as_object().map(|answer| answer.keys().cloned().collect::<Vec<_>>());
+     let answers = response["answers"].as_array().expect("answers");
+     assert_eq!(answers.iter().map(|answer| answer["write"].clone()).collect::<Vec<_>>(), [json!("t"), json!("u")]);
+-    assert!(answers.iter().all(|answer| fields(answer).is_some_and(|fields| fields.len() == 8)), "{answers:?}");
++    assert!(answers.iter().all(|answer| fields(answer).is_some_and(|fields| fields.len() == 9)), "{answers:?}");
+ }
+ 
+ #[test]
+diff --git a/tests/scripts/postgresql/03-unused.sql b/tests/scripts/postgresql/03-unused.sql
+new file mode 100644
+index 0000000..af6ccac
+--- /dev/null
++++ b/tests/scripts/postgresql/03-unused.sql
+@@ -0,0 +1,11 @@
++create table m (a int);
++create table t (a int, b int);
++create view chain as with w1 as (select a from m), w2 as (select a from w1), w3 as (select a from w2) select a from w1;
++create view nested as with w1 as (select a from m), w2 as (select a from m) select a from m where a in (select a from w1);
++create view again as with w1 as (select a from m) select a from (with w1 as (select a from t) select a from w1) x;
++create view cased as with w1 as (select a from m), "W2" as (select a from m) select a from W1 where a in (select a from w2);
++create view itself as with recursive w1 as (select a from m union all select a from w1) select a from m;
++with w1 as (select a from m), w2 as (select a from m), w3 as (select a from m) update t set b = (select max(a) from w1) returning (select max(a) from w2);
++with w1 as (select a from m), w2 as (select a from m), w3 as (select a from m), w4 as (select a from m) merge into t using w1 on t.a = w1.a when matched and exists (select 1 from w2) then update set b = (select max(a) from w3);
++with w1 as (select a from m), w2 as (select a from m), w3 as (select a from m) merge into nowhere using w1 on nowhere.a = w1.a when matched and exists (select 1 from w2) then delete when not matched then insert (a) values (w1.a);
++create view refused as with w1 as (select a from m) select a + 1 from m;
