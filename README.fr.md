@@ -1,5 +1,7 @@
 # `four-loops`
 
+[English](README.md) · **Français** · [繁體中文](README.zh-TW.md) · [简体中文](README.zh-CN.md)
+
 Traduit de l’anglais : les pages anglaises prévalent et peuvent être plus récentes. Un 📚 mène au [lexique](docs/fr/lexicon.md), qui donne le sens de chaque terme et le mot anglais.
 
 ![Nommer est ardu : faites-le une fois pour toutes, non cinq fois par jour. Un canard de bain, dont l’étiquette porte Canard, surfe sur une vague de papier où il reçoit quinze autres noms.](docs/fr/social-media-preview.png)
@@ -175,4 +177,4 @@ L’idée de concept est de Daniel Jackson. [La conception par concepts](docs/fr
 }
 ```
 
-<!-- translates 3a2225e26d9a3f0443b18d2e3e3e8e62bbe1eec6 -->
+<!-- translates 8785749e85b5a0bcf8be3969c9291d71051a7c6d -->

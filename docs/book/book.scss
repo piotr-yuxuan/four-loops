@@ -27,6 +27,11 @@ h2 { font-size: 1.42rem; margin: 2.7rem 0 0.9rem; }
 h3 { font-size: 1.12rem; margin: 2rem 0 0.6rem; }
 a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
+/* Chinese: the reader's own fonts after those of the book, and a dot under what is stressed, for it has no italics */
+body:lang(zh-CN) { font-family: Literata, "Songti SC", "Noto Serif CJK SC", "Noto Serif SC", "Microsoft YaHei", serif; }
+body:lang(zh-TW) { font-family: Literata, "Songti TC", "Noto Serif CJK TC", "Noto Serif TC", "Microsoft JhengHei", serif; }
+em:lang(zh) { font-style: normal; text-emphasis: filled dot; text-emphasis-position: under right; }
+
 /* A diagram is as wide as the text, and no wider */
 main img { max-width: 100%; height: auto; }
 main picture { display: block; margin: 1.6rem 0; }
@@ -67,6 +72,13 @@ td { font-variant-numeric: tabular-nums; vertical-align: top; }
 details { border: 1px solid var(--rule); border-radius: 6px; padding: 0.55rem 1rem; margin: 1.1rem 0 1.5rem; }
 details[open] { background: var(--card); }
 summary { cursor: pointer; font: 600 0.95rem/1.5 $interface; color: var(--accent); }
+
+/* What leads from a term to the lexicon */
+sup a { text-decoration: none; font-size: 0.85em; }
+
+/* A translation whose English page has changed since */
+.behind { border-left: 3px solid var(--accent); padding: 0.1rem 0 0.1rem 1rem; margin: 0 0 1.8rem; color: var(--muted); }
+.behind p { margin: 0; }
 
 /* Drawings, in the colors of the page; `!important`, since Mermaid gives each drawing rules of its own */
 :root { --mermaid-font-family: #{$interface}; --mermaid-bg-color: #{$paper}; --mermaid-edge-color: #{$muted};

@@ -1,5 +1,7 @@
 # `four-loops`
 
+[English](README.md) · [Français](README.fr.md) · [繁體中文](README.zh-TW.md) · **简体中文**
+
 译自英文；若有出入，以英文页面为准，英文页面也可能更新一些。见到 📚，便可去[用语小辞典](docs/zh-CN/lexicon.md)查看词义与英文原词。
 
 ![命名甚难：一次便好，何必日行五回。一只橡皮鸭，标签上写着“鸭”，踏着纸浪冲浪，浪里的纸上另写着它的十五个名字。](docs/zh-CN/social-media-preview.png)
@@ -175,4 +177,4 @@ x86-64 上的 Linux 和 Apple 芯片上的 macOS 都有现成的程序；Windows
 }
 ```
 
-<!-- translates 3a2225e26d9a3f0443b18d2e3e3e8e62bbe1eec6 -->
+<!-- translates 8785749e85b5a0bcf8be3969c9291d71051a7c6d -->
