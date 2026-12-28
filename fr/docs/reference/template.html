@@ -1,0 +1,1408 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="fr" xml:lang="fr"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.10.18">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="description" content="Donnez à chaque agent les mots de votre projet avant qu’il n’écrive, trouvez le code qui s’en écarte et demeurez maître de chaque sens.">
+
+<title>Le gabarit – four-loops</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../../">
+<link href="../../docs/reference/settings.html" rel="next">
+<link href="../../docs/reference/journal.html" rel="prev">
+<script src="../../site_libs/quarto-html/quarto.js" defer></script>
+<script src="../../site_libs/quarto-search/index.js" defer></script>
+<script src="../../site_libs/quarto-html/popper.min.js"></script>
+<script src="../../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-bd31a3ded19e6c2291ecc9e5a8e0e0b7.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-dark-3a2a72b2ac9c4a97f9239c6e152a2fab.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-bd31a3ded19e6c2291ecc9e5a8e0e0b7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../../site_libs/bootstrap/bootstrap-a86989765c43fb0890228f7744ffeb62.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../../site_libs/bootstrap/bootstrap-dark-bee9a0f7bbbefea760b74bfc8b52247a.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../../site_libs/bootstrap/bootstrap-a86989765c43fb0890228f7744ffeb62.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "language": {
+    "search-no-results-text": "Pas de résultats",
+    "search-matching-documents-text": "documents trouvés",
+    "search-copy-link-title": "Copier le lien vers la recherche",
+    "search-hide-matches-text": "Cacher les correspondances additionnelles",
+    "search-more-match-text": "correspondance de plus dans ce document",
+    "search-more-matches-text": "correspondances de plus dans ce document",
+    "search-clear-button-title": "Effacer",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Annuler",
+    "search-submit-button-title": "Envoyer",
+    "search-label": "Recherche"
+  }
+}</script>
+<style>
+@font-face { font-family: Literata; src: url("../../fonts/Literata.ttf"); font-weight: 200 900; }
+@font-face { font-family: Literata; src: url("../../fonts/Literata-Italic.ttf"); font-weight: 200 900; font-style: italic; }
+@font-face { font-family: "Source Sans 3"; src: url("../../fonts/SourceSans3.ttf"); font-weight: 200 900; }
+@font-face { font-family: "JetBrains Mono"; src: url("../../fonts/JetBrainsMono.ttf"); font-weight: 100 800; }
+</style>
+
+
+<meta property="og:title" content="Le gabarit – four-loops">
+<meta property="og:description" content="Donnez à chaque agent les mots de votre projet avant qu’il n’écrive, trouvez le code qui s’en écarte et demeurez maître de chaque sens.">
+<meta property="og:image" content="https://piotr-yuxuan.github.io/four-loops/fr/docs/reference/docs/social-media-preview.png">
+<meta property="og:site_name" content="four-loops">
+</head>
+
+<body class="nav-sidebar docked quarto-light"><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+      // Hack to workaround the fact that safari doesn't
+      // properly recolor the scrollbar when toggling (#1455)
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        window.scrollTo(0, 1);
+        setTimeout(() => {
+          window.scrollTo(0, 0);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return false;
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const queryPrefersDark = window.matchMedia('(prefers-color-scheme: dark)');
+    const darkModeDefault = queryPrefersDark.matches;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    queryPrefersDark.addEventListener("change", e => {
+      if(window.localStorage.getItem("quarto-color-scheme") !== null)
+        return;
+      const alternate = e.matches
+      toggleColorMode(alternate);
+      localAlternateSentinel = e.matches ? 'alternate' : 'default'; // this is used alongside local storage!
+      toggleGiscusIfUsed(alternate, darkModeDefault);
+    });
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Basculer la barre latérale" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../../docs/reference/commands.html">Consulter</a></li><li class="breadcrumb-item"><a href="../../docs/reference/template.html"><span class="chapter-title">Le gabarit</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Basculer la barre latérale" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Recherche" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../../">four-loops</a> 
+        <div class="sidebar-tools-main tools-wide">
+    <div class="dropdown">
+      <a href="" title="Langue" id="quarto-navigation-tool-dropdown-0" class="quarto-navigation-tool dropdown-toggle px-1" data-bs-toggle="dropdown" aria-expanded="false" role="link" aria-label="Langue"><i class="bi bi-translate"></i></a>
+      <ul class="dropdown-menu" aria-labelledby="quarto-navigation-tool-dropdown-0">
+          <li>
+            <a class="dropdown-item sidebar-tools-main-item" href="../../../docs/reference/template.html">
+            English
+            </a>
+          </li>
+          <li>
+            <a class="dropdown-item sidebar-tools-main-item" href="../../../fr/docs/reference/template.html">
+            Français
+            </a>
+          </li>
+          <li>
+            <a class="dropdown-item sidebar-tools-main-item" href="../../../zh-TW/docs/reference/template.html">
+            繁體中文
+            </a>
+          </li>
+          <li>
+            <a class="dropdown-item sidebar-tools-main-item" href="../../../zh-CN/docs/reference/template.html">
+            简体中文
+            </a>
+          </li>
+      </ul>
+    </div>
+    <a href="https://github.com/piotr-yuxuan/four-loops" title="Code source" class="quarto-navigation-tool px-1" aria-label="Code source"><i class="bi bi-github"></i></a>
+  <a href="" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="Basculer le mode sombre"><i class="bi"></i></a>
+    <div id="quarto-search" class="quarto-navigation-tool px-1" title="Recherche"></div>
+</div>
+    </div>
+      </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../index.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Commencer ici</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/lexicon.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Lexique</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Apprendre</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Basculer la section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/tutorials/your-first-word.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Votre premier mot</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/tutorials/a-new-project-in-python.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Un nouveau projet en Python</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/tutorials/an-existing-project-in-rust.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Un projet existant en Rust</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Accomplir une tâche</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Basculer la section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/how-to/install-four-loops.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Installer four-loops</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/how-to/take-only-a-part.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">N’en prendre qu’une partie et garder vos dossiers</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/how-to/take-the-words-alone.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Prendre les mots seuls</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/how-to/find-a-projects-concepts.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Trouver les concepts d’un projet</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/how-to/turn-a-glossary-into-entries.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Changer un glossaire en notices</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/how-to/add-a-concept.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Ajouter un concept à un projet qui en a déjà</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/how-to/bring-existing-code-under-its-concepts.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Ranger du code existant sous ses concepts, un à la fois</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/how-to/in-a-project-cut-into-layers.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Dans un projet découpé en strates</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/how-to/mend-an-import-that-crosses-a-wall.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Réparer une importation qui franchit une cloison</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/how-to/answer-a-question.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Répondre à une question</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/how-to/change-what-a-concept-means.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Changer le sens d’un concept</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/how-to/state-a-claim.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Énoncer une assertion</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/how-to/bring-somebody-in.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Faire entrer quelqu’un dans un projet</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/how-to/run-the-check-in-ci.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Lancer le contrôle en intégration continue et avant chaque commit</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/how-to/find-out-whether-it-helps.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Savoir si l’outil est utile</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/how-to/look-for-ideas-that-drifted.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Chercher les idées qui ont dérivé</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/how-to/speed-up-alloy.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Accélérer Alloy</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/how-to/update-what-init-gave.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Mettre à jour ce que donna <code>init</code> à un projet</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/how-to/release-a-version.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Publier une version</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Consulter</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Basculer la section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/reference/commands.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Commandes</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/reference/words.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Les mots de ces pages</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/reference/entry.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">La notice d’un concept</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/reference/page.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">La page des mots</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/reference/walls.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Les cloisons entre les concepts</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/reference/claims.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Les assertions d’un concept</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/reference/questions.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Questions</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/reference/acceptance.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Acceptation</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/reference/advice.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Conseils sur les noms</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/reference/hook.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Le guichet</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/reference/journal.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Le journal</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/reference/template.html" class="sidebar-item-text sidebar-link active"><span class="chapter-title">Le gabarit</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/reference/settings.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Réglages</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/reference/environment.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Environnement</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">Comprendre pourquoi</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Basculer la section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/why/four-loops.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Quatre boucles, et l’effort va dans les deux sens</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/why/one-idea-one-name.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Une idée, un nom</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/why/concept-design.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">La conception par concepts, l’idée sur laquelle repose four-loops</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/why/written-again-from-seven-ideas.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Récrit d’après sept idées</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/why/what-it-brings.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Ce qu’il apporte</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/why/measured-on-a-public-project.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Mesuré sur un projet public</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/why/how-the-parts-work-together.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Comment les parties œuvrent ensemble</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/why/why-only-you-accept.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Pourquoi vous seul acceptez un sens</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/why/what-a-claim-is-worth.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Ce que vaut une assertion</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/why/why-alloy-is-slow-or-fast.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Pourquoi Alloy est lent, ou rapide</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">Annexes</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Basculer la section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/decisions/0001-keep-decisions-about-the-tool-in-madr.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Garder les décisions sur l’outil dans des pages MADR</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/decisions/0002-behaviour-in-a-second-alloy-file.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Modéliser le comportement dans un second fichier d’Alloy et, seulement après lui, en TLA+</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/decisions/0003-claim-across-concepts-beside-the-code.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Énoncer, à côté du code qui les joint, ce que plusieurs concepts garantissent ensemble</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/decisions/0004-take-in-a-language-by-exhaustive-matches.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Accueillir un langage par un match exhaustif partout où les langages diffèrent</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/decisions/0005-follow-a-dotted-name-by-what-files-declare.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Suivre un nom à points d’après ce que déclarent les fichiers, jamais d’après leur chemin</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar zindex-bottom">
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../../docs/reference/commands.html">Consulter</a></li><li class="breadcrumb-item"><a href="../../docs/reference/template.html"><span class="chapter-title">Le gabarit</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span class="chapter-title">Le gabarit</span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+<nav id="TOC" role="doc-toc">
+    <h2 id="toc-title">Sur cette page</h2>
+   
+  <ul>
+  <li><a href="#un-projet-nouveau-ou-qui-a-du-code" id="toc-un-projet-nouveau-ou-qui-a-du-code">Un projet nouveau, ou qui a du code</a></li>
+  <li><a href="#les-fichiers" id="toc-les-fichiers">Les fichiers</a></li>
+  <li><a href="#lexemple" id="toc-lexemple">L’exemple</a></li>
+  <li><a href="#ce-quil-affiche" id="toc-ce-quil-affiche">Ce qu’il affiche</a></li>
+  <li><a href="#ce-quil-ne-fait-pas" id="toc-ce-quil-ne-fait-pas">Ce qu’il ne fait pas</a></li>
+  </ul>
+</nav>
+<p><code>four-loops init rust</code>, <code>four-loops init python</code> et <code>four-loops init clojure</code> donnent au dossier courant, qui devient la racine du projet, tout ce dont four-loops a besoin. Le projet peut être nouveau ou compter des années de code.</p>
+<p><code>init</code> ne remplace rien. Il crée les fichiers qui manquent, complète les quatre qu’il sait compléter et laisse tout autre fichier tel qu’il est. On peut le lancer de nouveau&nbsp;: la seconde fois, il ne change rien ; après une mise à jour de four-loops, il apporte ce qui manque (<a href="../../docs/how-to/update-what-init-gave.html">mettre à jour un projet</a>). Les textes qu’il écrit sont ceux de four-loops, sous l’EUPL v1.2.</p>
+<section id="un-projet-nouveau-ou-qui-a-du-code" class="level2">
+<h2 class="anchored" data-anchor-id="un-projet-nouveau-ou-qui-a-du-code">Un projet nouveau, ou qui a du code</h2>
+<p>Un projet est nouveau quand il n’a pas de <code>four-loops.toml</code> et que git n’y voit aucune source, en Rust, en Python ou en Clojure, ni aucun des manifestes <code>Cargo.toml</code>, <code>pyproject.toml</code>, <code>setup.py</code>, <code>deps.edn</code>, <code>bb.edn</code> et <code>shadow-cljs.edn</code>. Un dossier qui ne contient qu’un README, une licence ou un <code>.git</code> est nouveau.</p>
+<ul>
+<li>Un projet nouveau reçoit de quoi se construire et réussir ses tests, avec un concept<sup><a href="../../docs/lexicon.html#concept" title="concept">📚</a></sup> donné en exemple, <em>Order</em> (la commande). Sous un espace de travail de cargo, il se construit une fois que <a href="#ce-quil-affiche">l’espace de travail le mentionne</a>.</li>
+<li>Un projet qui a du code ne reçoit ni l’exemple ni les fichiers qui le construisent&nbsp;: <em>Order</em>, sur sa page des mots, égarerait tous les agents. C’est la compétence <code>concept-design</code> qui trouve les concepts propres à ce projet.</li>
+</ul>
+</section>
+<section id="les-fichiers" class="level2">
+<h2 class="anchored" data-anchor-id="les-fichiers">Les fichiers</h2>
+<p>Les chemins partent de la racine du projet. <code>&lt;concepts&gt;</code> est le dossier que <a href="../../docs/reference/settings.html">les réglages</a> désignent sous ce nom.</p>
+<div class="wide-table">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Fichier</th>
+<th>Donné à</th>
+<th>S’il existe</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>four-loops.toml</code></td>
+<td>tout projet</td>
+<td>laissé tel quel, mais lu&nbsp;: ce qui suit emploie ses <code>concepts</code></td>
+</tr>
+<tr class="even">
+<td><code>.claude/settings.json</code></td>
+<td>tout projet</td>
+<td><a href="#claudesettingsjson">complété</a></td>
+</tr>
+<tr class="odd">
+<td><code>.claude/skills/concept-design/</code>, <code>.claude/skills/cold-reader/</code>, <code>.claude/skills/open-questions/</code>, <code>.claude/skills/reader-of-meaning/</code></td>
+<td>tout projet</td>
+<td>chaque fichier est laissé tel quel</td>
+</tr>
+<tr class="even">
+<td><code>.claude/agents/careful-reader.md</code>, <code>.claude/agents/cold-reader.md</code>, <code>.claude/agents/question-reader.md</code></td>
+<td>tout projet</td>
+<td>chacun est laissé tel quel</td>
+</tr>
+<tr class="odd">
+<td><code>AGENTS.md</code></td>
+<td>tout projet, avec <a href="../../docs/reference/page.html">la page des mots</a> ; un projet nouveau, avec quelques lignes au-dessus d’elle</td>
+<td>complété&nbsp;: la page est écrite à sa place ou, quand il n’y en a pas, à la fin ; dans un projet nouveau, les lignes qui présentent <em>Order</em> comme un exemple et disent ce qu’il faut lancer avant chaque commit la précèdent</td>
+</tr>
+<tr class="even">
+<td><code>CLAUDE.md</code></td>
+<td>tout projet, hormis ceux dont les réglages nomment <a href="../../docs/reference/page.html#dans-un-autre-fichier">un autre fichier</a> pour la page, lequel est alors donné à la place d’<code>AGENTS.md</code>&nbsp;: la ligne <code>@AGENTS.md</code></td>
+<td>complété&nbsp;: cette ligne est ajoutée à la fin, sauf si elle s’y trouve</td>
+</tr>
+<tr class="odd">
+<td><code>&lt;concepts&gt;/&lt;concept&gt;/CLAUDE.md</code> et, en Python, <code>.four-loops/walls/</code></td>
+<td>tels que les écrit <a href="../../docs/reference/commands.html#page"><code>four-loops page</code></a></td>
+<td>comme le fait <code>four-loops page</code></td>
+</tr>
+<tr class="even">
+<td><code>docs/index.md</code>, ainsi qu’un <code>index.md</code> dans <code>docs/tutorials/</code>, <code>docs/how-to/</code>, <code>docs/reference/</code> et <code>docs/explanation/</code></td>
+<td>un projet sans dossier <code>docs/</code></td>
+<td>le dossier entier est laissé tel quel</td>
+</tr>
+<tr class="odd">
+<td><code>&lt;concepts&gt;/order/CONCEPT.md</code>, <code>&lt;concepts&gt;/order/CONCEPT.als</code></td>
+<td>un projet nouveau</td>
+<td>laissés tels quels</td>
+</tr>
+<tr class="even">
+<td><code>Makefile</code>, <code>.gitignore</code></td>
+<td>un projet nouveau</td>
+<td>laissés tels quels</td>
+</tr>
+<tr class="odd">
+<td><code>Cargo.toml</code>, <code>src/lib.rs</code>, <code>src/order/mod.rs</code>, <code>src/syncs/mod.rs</code>, <code>src/shared/mod.rs</code>, <code>tests/order.rs</code></td>
+<td>un projet nouveau en Rust</td>
+<td>laissés tels quels</td>
+</tr>
+<tr class="even">
+<td><code>pyproject.toml</code>, <code>src/&lt;package&gt;/__init__.py</code>, le <code>__init__.py</code> d’<code>order/</code>, de <code>syncs/</code> et de <code>shared/</code> dans ce dossier, <code>tests/test_order.py</code></td>
+<td>un projet nouveau en Python</td>
+<td>laissés tels quels</td>
+</tr>
+<tr class="odd">
+<td><code>deps.edn</code>, <code>src/&lt;package&gt;/order/core.clj</code>, <code>test/&lt;package&gt;/order_test.clj</code>, <code>test/&lt;package&gt;/tests.clj</code></td>
+<td>un projet nouveau en Clojure</td>
+<td>laissés tels quels</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Les compétences restent telles quelles, même quand une version ultérieure de four-loops en apporte d’autres&nbsp;: pour avoir le nouveau texte de l’une d’elles, supprimez-la, puis lancez de nouveau <code>init</code>.</p>
+<p>En Clojure, <code>make test</code> lance <code>clojure -M:test</code>&nbsp;: <code>tests.clj</code> charge chaque fichier de <code>test/</code> dont le nom s’achève par <code>_test</code>, <code>.clj</code> ou <code>.cljc</code>, puis lance tous les tests qu’il trouve. La commande <code>clojure</code> est celle de votre machine et <code>deps.edn</code> ne nomme aucune version de Clojure. <code>init</code> ne télécharge rien&nbsp;: c’est la commande <code>clojure</code> qui va chercher le langage, à son premier lancement, quand votre machine ne l’a pas encore.</p>
+<section id="les-noms" class="level3">
+<h3 class="anchored" data-anchor-id="les-noms">Les noms</h3>
+<p>Le nom d’un projet nouveau est celui de son dossier en minuscules, où chaque suite de caractères autres que des lettres et des chiffres ASCII devient un seul <code>-</code>, ou un seul <code>_</code> dans le nom du paquet. <code>project</code> se place en tête du nom qui commencerait par un chiffre&nbsp;: <code>2026 Groceries</code> donne <code>project-2026-groceries</code> et <code>project_2026_groceries</code>. Un nom qui n’a ni lettre ni chiffre de cette sorte donne <code>project</code>.</p>
+<p>En Clojure, les dossiers portent le nom avec <code>_</code> et les espaces de noms, avec <code>-</code>&nbsp;: <code>src/project_2026_groceries/order/core.clj</code> contient <code>project-2026-groceries.order.core</code>.</p>
+<p><code>project</code> précède aussi un nom que le langage se réserve, puisque le projet nouveau ne se construirait pas, ou cacherait à son propre code une partie du langage&nbsp;:</p>
+<ul>
+<li>En Rust, un mot-clé, ou l’un des noms <code>alloc</code>, <code>core</code>, <code>proc_macro</code>, <code>std</code> et <code>test</code>&nbsp;: un dossier <code>test</code> donne <code>project-test</code> ;</li>
+<li>En Python, un mot-clé, ou un module de la bibliothèque standard de Python 3.14&nbsp;: un dossier <code>calendar</code> donne <code>project-calendar</code> et le paquet <code>project_calendar</code> ;</li>
+<li>En Clojure, l’un des noms <code>clojure</code>, <code>cljs</code> et <code>java</code>&nbsp;: un dossier <code>java</code> donne <code>project-java</code>.</li>
+</ul>
+</section>
+<section id="four-loopstoml" class="level3">
+<h3 class="anchored" data-anchor-id="four-loopstoml">four-loops.toml</h3>
+<div class="wide-table">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Projet</th>
+<th><code>concepts</code></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>en Rust</td>
+<td><code>src</code> ; quand un projet qui a du code n’a pas de dossier de ce nom, <code>init</code> dit quels sont les trois chemins à régler</td>
+</tr>
+<tr class="even">
+<td>en Python, nouveau</td>
+<td><code>src/&lt;package&gt;</code></td>
+</tr>
+<tr class="odd">
+<td>en Python, avec un seul paquet dans <code>src/</code></td>
+<td>ce paquet, par exemple <code>src/groceries</code></td>
+</tr>
+<tr class="even">
+<td>en Python, sans aucun paquet à cet endroit, ou avec plusieurs</td>
+<td><code>src</code> ; <code>init</code> dit quels sont les trois chemins à régler</td>
+</tr>
+<tr class="odd">
+<td>en Clojure, nouveau</td>
+<td><code>src/&lt;package&gt;</code></td>
+</tr>
+<tr class="even">
+<td>en Clojure, quand un seul dossier de <code>src/</code> contient du code</td>
+<td>ce dossier ou, de proche en proche, celui qu’il contient, tant qu’un dossier n’en contient qu’un seul autre et aucune source, hormis celle qui porte le nom de ce dernier&nbsp;: <code>src/groceries</code>, ou <code>src/com/groceries</code></td>
+</tr>
+<tr class="odd">
+<td>en Clojure, sans aucun dossier de cette sorte, ou avec plusieurs</td>
+<td><code>src</code> ; <code>init</code> dit quels sont les trois chemins à régler</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><code>syncs</code> et <code>shared</code> sont les dossiers qui portent ces noms dans <code>concepts</code>.</p>
+</section>
+<section id="claudesettingsjson" class="level3">
+<h3 class="anchored" data-anchor-id="claudesettingsjson">.claude/settings.json</h3>
+<div class="wide-table">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Clé</th>
+<th>Contient</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>permissions.allow</code></td>
+<td>les commandes qu’un agent lance sans rien demander et qui ne décident de rien&nbsp;: <code>four-loops check</code>, <code>page</code>, <code>ask</code>, <code>keep</code>, ainsi que <code>question ask</code>, <code>show</code> et <code>answer</code></td>
+</tr>
+<tr class="even">
+<td><code>permissions.deny</code></td>
+<td>ce que le propriétaire est seul à faire&nbsp;: <code>Edit(**/&lt;concepts&gt;/*/CONCEPT.md)</code>, <code>Edit(**/&lt;concepts&gt;/*/CONCEPT.als)</code>, <code>Edit(**/.four-loops/**)</code>, <code>Bash(four-loops accept*)</code>, <code>Bash(four-loops decline*)</code>, <code>Bash(four-loops journal mark*)</code></td>
+</tr>
+<tr class="odd">
+<td><code>hooks.PreToolUse</code></td>
+<td><a href="../../docs/reference/hook.html">le guichet (<em>hook</em>)</a>, <code>four-loops hook claude</code>, pour <code>Edit</code>, <code>Write</code>, <code>Bash</code>, <code>StructuredOutput</code> et <code>SubagentHandback</code> ; et, dans une entrée à part, pour <code>AskUserQuestion</code></td>
+</tr>
+<tr class="even">
+<td><code>hooks.PostToolUse</code></td>
+<td>la même commande, pour <code>Edit</code> et <code>Write</code> ; et, dans une entrée à part, pour <code>AskUserQuestion</code></td>
+</tr>
+<tr class="odd">
+<td><code>hooks.SubagentStart</code></td>
+<td>la même commande, pour <code>Explore</code> et <code>Plan</code></td>
+</tr>
+<tr class="even">
+<td><code>hooks.Stop</code>, <code>hooks.SubagentStop</code></td>
+<td>la même commande, sans filtre (<em>matcher</em>)</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Ce que chaque règle coûte ou épargne&nbsp;:</p>
+<ul>
+<li><strong>Ce qui est permis</strong> vaut une fois que le propriétaire<sup><a href="../../docs/lexicon.html#propriétaire" title="owner">📚</a></sup> a dit à Claude Code qu’il se fiait au dossier.
+<ul>
+<li>Sans <code>question ask</code>, Claude Code montrerait cette commande au propriétaire et, avec elle, la recommandation qu’il ne doit voir qu’après avoir répondu.</li>
+<li>Sans <code>keep</code>, le propriétaire devrait autoriser chaque raison qu’un agent donne <a href="../../docs/reference/advice.html#à-la-fin-dun-tour">à la fin de son tour</a>.</li>
+</ul></li>
+<li><strong>Les règles d’interdiction commencent par <code>**/</code></strong>, afin de couvrir aussi les arbres de travail qui se trouvent dans le projet.</li>
+<li><strong>Celles qui portent sur une notice<sup><a href="../../docs/lexicon.html#notice" title="entry">📚</a></sup> et ses assertions<sup><a href="../../docs/lexicon.html#assertion" title="claim">📚</a></sup> nomment un seul dossier sous <code>concepts</code></strong>, non une profondeur quelconque. Une notice située plus bas n’est protégée que par <a href="../../docs/reference/hook.html#à-côté-des-règles-dinterdiction">le guichet</a>. Une règle qui vaudrait à toute profondeur refuserait <code>cp src/order/CONCEPT.md src/order/CONCEPT.proposed.md</code>, par quoi un agent commence une proposition<sup><a href="../../docs/lexicon.html#proposition" title="proposal">📚</a></sup>&nbsp;: Claude Code demande aussi s’il est permis d’écrire <code>src/order/CONCEPT.proposed.md/CONCEPT.md</code>, pour le cas où la cible serait un dossier.</li>
+<li><strong>Un projet qui a les anciennes règles</strong>, avec <code>/**/</code> devant le fichier, les conserve jusqu’à ce que quelqu’un les ôte.</li>
+</ul>
+<p>Voici comment un fichier qui existe est complété&nbsp;:</p>
+<ul>
+<li><strong>Il conserve tout ce qu’il contient</strong>, ses clés dans leur ordre, et reçoit à la suite ce qui lui manque.</li>
+<li><strong>Une règle est présente</strong> quand son texte l’est.</li>
+<li><strong>Une entrée du guichet<sup><a href="../../docs/lexicon.html#guichet" title="hook">📚</a></sup> est présente</strong> quand les entrées de son événement qui lancent <code>four-loops hook claude</code> nomment, tous filtres réunis, chacun des outils qui lui reviennent, ou quand l’une d’elles vaut pour tous, sans filtre, avec <code>*</code> ou avec <code>.*</code> ; sinon, une entrée s’ajoute et aucune ne change. <code>AskUserQuestion</code> a une entrée à part, afin qu’un projet équipé auparavant reçoive cette seule entrée et aucune qui empiète sur les siennes.</li>
+<li><strong>Le fichier est récrit</strong> avec un retrait de deux espaces ; celui à qui rien ne manque ne l’est pas du tout.</li>
+</ul>
+</section>
+</section>
+<section id="lexemple" class="level2">
+<h2 class="anchored" data-anchor-id="lexemple">L’exemple</h2>
+<p><em>Order</em> est un concept entier, à lire et à copier, puis à ôter une fois que le propriétaire a accepté<sup><a href="../../docs/lexicon.html#accepter" title="accept">📚</a></sup> l’un des siens&nbsp;: une notice, quatre assertions, son code et le test de ce code. Les assertions tiennent, mais le propriétaire n’a pas accepté ce concept, de sorte que le premier <code>four-loops check</code> affiche&nbsp;:</p>
+<pre class="console"><code>$ four-loops check
+awaiting the owner: acceptance: Order was never accepted
+claims: 14 of 14 checks passed in 209 ms
+walls: 4 files and 0 imports read, 1 file in no concept's folder: src/lib.rs
+passed; 1 awaits the owner: `cd '/home/me/groceries' &amp;&amp; four-loops accept`</code></pre>
+<p><code>make check</code> lance les tests du projet, <code>cargo test</code> ou l’<code>unittest</code> de Python, puis <code>four-loops check</code> quand four-loops est installé. Quand il ne l’est pas, par exemple en intégration continue, <code>make check</code> le dit et réussit. <code>AGENTS.md</code> demande aux agents de lancer cette commande avant chaque commit ; dans un projet qui avait déjà un <code>Makefile</code>, lequel peut ne contenir aucune cible de ce nom, il nomme à la place les tests et <code>four-loops check</code>.</p>
+</section>
+<section id="ce-quil-affiche" class="level2">
+<h2 class="anchored" data-anchor-id="ce-quil-affiche">Ce qu’il affiche</h2>
+<p>Une ligne pour chaque fichier, dans l’ordre des chemins&nbsp;:</p>
+<pre class="text"><code>created: four-loops.toml
+completed: AGENTS.md
+left as it is: .claude/skills/cold-reader/SKILL.md</code></pre>
+<p>Puis, quand il y a lieu, chacune des indications que voici&nbsp;:</p>
+<ul>
+<li><p>Les fichiers que git ignore, chacun avec la règle qui en est cause&nbsp;: aucun arbre de travail ni aucun clone ne les aura ;</p></li>
+<li><p>La ligne qui indexe chaque fichier de cette liste que git ne contient pas tel qu’il est, y compris celui qu’un <code>init</code> antérieur a créé, afin que le propriétaire les valide dans git&nbsp;: <code>git add -A</code> quand rien d’autre dans le dépôt n’attend d’être ajouté et que git n’ignore aucun de ces fichiers, sinon un <code>git add</code> qui nomme chacun d’eux hormis ceux qui sont ignorés ; elle commence par <code>git init &amp;&amp;</code> quand il n’y a pas de dépôt ;</p></li>
+<li><p>La première fois, dans un projet qui a du code, ou dont le <code>Makefile</code> a été laissé tel qu’il était, la ligne à ajouter au contrôle<sup><a href="../../docs/lexicon.html#contrôle" title="check">📚</a></sup> propre au projet&nbsp;:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="bu">command</span> <span class="at">-v</span> four-loops <span class="op">&gt;</span>/dev/null<span class="kw">;</span> <span class="cf">then</span> <span class="ex">four-loops</span> check<span class="kw">;</span> <span class="cf">else</span> <span class="bu">echo</span> <span class="st">"four-loops is not installed: entries and walls not checked"</span><span class="kw">;</span> <span class="cf">fi</span></span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div></li>
+<li><p>Dans un projet nouveau en Rust situé sous un espace de travail de cargo, le chemin à ajouter aux <code>members</code> de cet espace de travail, sauf si ses <code>members</code> ou son <code>exclude</code> le couvrent&nbsp;: cargo ne construit aucune crate située sous un espace de travail qui ne la connaît pas. <code>init</code> ne change aucun fichier hors de son dossier ;</p></li>
+<li><p>Dans un projet qui a du code, la première fois, les dossiers qu’<code>init</code> a choisis, puisque les règles propres au projet peuvent en demander d’autres, comme le fait <a href="../../docs/how-to/in-a-project-cut-into-layers.html">un projet découpé en strates</a>&nbsp;:</p>
+<pre class="text"><code>Concepts are to live in `src/groceries/`, reactions between them in `src/groceries/syncs/`, shared names in `src/groceries/shared/`, as `four-loops.toml` and the page in `AGENTS.md` now say. Where your project has rules of its own on where code goes, set the three paths by them, then run `four-loops init python` again.</code></pre></li>
+<li><p>À la place de ces dossiers, les trois chemins à régler dans <code>four-loops.toml</code>, quand on ne peut savoir quel dossier contient le code, pour un dossier tel que ce projet peut en avoir&nbsp;: <code>src/groceries</code> ou, quand il n’y a rien dans <code>src/</code>, <code>crates/groceries/src</code> en Rust et <code>groceries</code> en Python ; en Clojure, toujours <code>src/groceries</code> ;</p></li>
+<li><p>La première fois, l’étape suivante&nbsp;: une nouvelle session de Claude Code, puisque celle qui est déjà ouverte n’a pas de guichet, et la compétence <code>concept-design</code> ;</p></li>
+<li><p>Dans un dossier qui n’est pas la racine de son dépôt git, le dossier où ouvrir la session&nbsp;: <code>Claude Code reads .claude/settings.json only in a session that starts in &lt;folder&gt;</code> («&nbsp;Claude Code ne lit .claude/settings.json que dans une session ouverte dans ce dossier&nbsp;»). Dans une autre session, <a href="../../docs/reference/hook.html#à-côté-des-règles-dinterdiction">rien n’est refusé</a>.</p></li>
+</ul>
+</section>
+<section id="ce-quil-ne-fait-pas" class="level2">
+<h2 class="anchored" data-anchor-id="ce-quil-ne-fait-pas">Ce qu’il ne fait pas</h2>
+<p><code>init</code> fait tout ce qu’il peut, puis nomme sur l’erreur standard ce qu’il n’a pu faire et sort avec le code 1&nbsp;:</p>
+<ul>
+<li><strong>On n’écrit jamais à travers un lien</strong>, qu’on ne remplace pas non plus, puisque ce à quoi il mène peut servir à d’autres projets. Un fichier ou un dossier qui est un lien est laissé tel qu’il est ; il est nommé quand il lui manque quelque chose. Deux cas ne demandent rien&nbsp;: un <code>CLAUDE.md</code> qui mène à <code>AGENTS.md</code> et un <code>AGENTS.md</code> qui mène à un autre fichier du projet, dans lequel la page est écrite ;</li>
+<li>Un <code>.claude/settings.json</code> qui n’est pas du JSON, ou dont les listes n’en sont pas, est laissé tel qu’il est ;</li>
+<li>Un projet nouveau reçoit tout ou rien. Quand un fichier que seul reçoit un projet nouveau ne peut être créé, par exemple <code>tests/order.rs</code> là où un fichier se nomme <code>tests</code>, <code>init</code> supprime chaque fichier qu’il vient de créer et n’en complète aucun&nbsp;: s’il en laissait la moitié, l’exécution suivante prendrait le projet pour un projet qui a du code ;</li>
+<li>La page n’est pas écrite tant qu’une notice est illisible, tant que ses repères<sup><a href="../../docs/lexicon.html#repère" title="marker">📚</a></sup> ne forment pas une paire, ou quand <code>concepts</code> ne nomme aucun dossier.</li>
+</ul>
+<p>Quand <code>four-loops.toml</code> existe et qu’il est illisible, <code>init</code> n’écrit rien et <a href="../../docs/reference/commands.html#codes-de-sortie">sort avec le code 2</a>.</p>
+<!-- translates 764972bad09754ab066b09be76e6148732026a78 -->
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const a = window.document.createElement('a');
+      a.classList.add('top-right');
+      a.classList.add('quarto-color-scheme-toggle');
+      a.href = "";
+      a.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      a.appendChild(i);
+      window.document.body.appendChild(a);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copié");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copié");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/piotr-yuxuan\.github\.io\/four-loops\/fr\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+            // target, if specified
+            link.setAttribute("target", "_blank");
+            if (link.getAttribute("rel") === null) {
+              link.setAttribute("rel", "noopener");
+            }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../../docs/reference/journal.html" class="pagination-link" aria-label="Le journal">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-title">Le journal</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../../docs/reference/settings.html" class="pagination-link" aria-label="Réglages">
+        <span class="nav-page-text"><span class="chapter-title">Réglages</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

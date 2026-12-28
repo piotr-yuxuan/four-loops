@@ -1,0 +1,1408 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh-CN" xml:lang="zh-CN"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.10.18">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="description" content="让每个编程智能体动笔之前，先读到您项目的用词；找出偏离的代码；每个词的含义，始终由您做主。">
+
+<title>模板 – four-loops</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../../">
+<link href="../../docs/reference/settings.html" rel="next">
+<link href="../../docs/reference/journal.html" rel="prev">
+<script src="../../site_libs/quarto-html/quarto.js" defer></script>
+<script src="../../site_libs/quarto-search/index.js" defer></script>
+<script src="../../site_libs/quarto-html/popper.min.js"></script>
+<script src="../../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-bd31a3ded19e6c2291ecc9e5a8e0e0b7.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-dark-3a2a72b2ac9c4a97f9239c6e152a2fab.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-bd31a3ded19e6c2291ecc9e5a8e0e0b7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../../site_libs/bootstrap/bootstrap-a86989765c43fb0890228f7744ffeb62.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../../site_libs/bootstrap/bootstrap-dark-bee9a0f7bbbefea760b74bfc8b52247a.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../../site_libs/bootstrap/bootstrap-a86989765c43fb0890228f7744ffeb62.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "language": {
+    "search-no-results-text": "没有结果",
+    "search-matching-documents-text": "匹配的文档",
+    "search-copy-link-title": "复制搜索链接",
+    "search-hide-matches-text": "隐藏其它匹配结果",
+    "search-more-match-text": "更多匹配结果",
+    "search-more-matches-text": "更多匹配结果",
+    "search-clear-button-title": "清除",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "取消",
+    "search-submit-button-title": "提交",
+    "search-label": "搜索"
+  }
+}</script>
+<style>
+@font-face { font-family: Literata; src: url("../../fonts/Literata.ttf"); font-weight: 200 900; }
+@font-face { font-family: Literata; src: url("../../fonts/Literata-Italic.ttf"); font-weight: 200 900; font-style: italic; }
+@font-face { font-family: "Source Sans 3"; src: url("../../fonts/SourceSans3.ttf"); font-weight: 200 900; }
+@font-face { font-family: "JetBrains Mono"; src: url("../../fonts/JetBrainsMono.ttf"); font-weight: 100 800; }
+</style>
+
+
+<meta property="og:title" content="模板 – four-loops">
+<meta property="og:description" content="让每个编程智能体动笔之前，先读到您项目的用词；找出偏离的代码；每个词的含义，始终由您做主。">
+<meta property="og:image" content="https://piotr-yuxuan.github.io/four-loops/zh-CN/docs/reference/docs/social-media-preview.png">
+<meta property="og:site_name" content="four-loops">
+</head>
+
+<body class="nav-sidebar docked quarto-light"><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+      // Hack to workaround the fact that safari doesn't
+      // properly recolor the scrollbar when toggling (#1455)
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        window.scrollTo(0, 1);
+        setTimeout(() => {
+          window.scrollTo(0, 0);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return false;
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const queryPrefersDark = window.matchMedia('(prefers-color-scheme: dark)');
+    const darkModeDefault = queryPrefersDark.matches;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    queryPrefersDark.addEventListener("change", e => {
+      if(window.localStorage.getItem("quarto-color-scheme") !== null)
+        return;
+      const alternate = e.matches
+      toggleColorMode(alternate);
+      localAlternateSentinel = e.matches ? 'alternate' : 'default'; // this is used alongside local storage!
+      toggleGiscusIfUsed(alternate, darkModeDefault);
+    });
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="展开或折叠侧边栏导航" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../../docs/reference/commands.html">查阅</a></li><li class="breadcrumb-item"><a href="../../docs/reference/template.html"><span class="chapter-title">模板</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="展开或折叠侧边栏导航" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="搜索" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../../">four-loops</a> 
+        <div class="sidebar-tools-main tools-wide">
+    <div class="dropdown">
+      <a href="" title="语言" id="quarto-navigation-tool-dropdown-0" class="quarto-navigation-tool dropdown-toggle px-1" data-bs-toggle="dropdown" aria-expanded="false" role="link" aria-label="语言"><i class="bi bi-translate"></i></a>
+      <ul class="dropdown-menu" aria-labelledby="quarto-navigation-tool-dropdown-0">
+          <li>
+            <a class="dropdown-item sidebar-tools-main-item" href="../../../docs/reference/template.html">
+            English
+            </a>
+          </li>
+          <li>
+            <a class="dropdown-item sidebar-tools-main-item" href="../../../fr/docs/reference/template.html">
+            Français
+            </a>
+          </li>
+          <li>
+            <a class="dropdown-item sidebar-tools-main-item" href="../../../zh-TW/docs/reference/template.html">
+            繁體中文
+            </a>
+          </li>
+          <li>
+            <a class="dropdown-item sidebar-tools-main-item" href="../../../zh-CN/docs/reference/template.html">
+            简体中文
+            </a>
+          </li>
+      </ul>
+    </div>
+    <a href="https://github.com/piotr-yuxuan/four-loops" title="源代码" class="quarto-navigation-tool px-1" aria-label="源代码"><i class="bi bi-github"></i></a>
+  <a href="" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="切换深色模式"><i class="bi"></i></a>
+    <div id="quarto-search" class="quarto-navigation-tool px-1" title="搜索"></div>
+</div>
+    </div>
+      </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../index.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">从这里开始</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/lexicon.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">用语小辞典</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">学习</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="展开或折叠此栏">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/tutorials/your-first-word.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">您的第一个词</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/tutorials/a-new-project-in-python.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">一个新的 Python 项目</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/tutorials/an-existing-project-in-rust.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">一个已有的 Rust 项目</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">做成一件事</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="展开或折叠此栏">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/how-to/install-four-loops.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">安装 four-loops</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/how-to/take-only-a-part.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">只取一部分，文件夹照旧</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/how-to/take-the-words-alone.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">只用词语</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/how-to/find-a-projects-concepts.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">找出项目的概念</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/how-to/turn-a-glossary-into-entries.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">把术语表变成词条</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/how-to/add-a-concept.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">给已有概念的项目添加概念</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/how-to/bring-existing-code-under-its-concepts.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">把已有代码归到概念之下，一次一个</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/how-to/in-a-project-cut-into-layers.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">在分层的项目里</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/how-to/mend-an-import-that-crosses-a-wall.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">修复穿墙的导入</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/how-to/answer-a-question.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">回答提问</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/how-to/change-what-a-concept-means.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">改变概念的含义</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/how-to/state-a-claim.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">提出论断</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/how-to/bring-somebody-in.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">带人进入项目</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/how-to/run-the-check-in-ci.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">在 CI 中和每次提交之前运行检查</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/how-to/find-out-whether-it-helps.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">弄清它是否有用</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/how-to/look-for-ideas-that-drifted.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">寻找漂移的想法</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/how-to/speed-up-alloy.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">给 Alloy 提速</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/how-to/update-what-init-gave.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">更新 <code>init</code> 给项目的内容</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/how-to/release-a-version.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">发布版本</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">查阅</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="展开或折叠此栏">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/reference/commands.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">命令</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/reference/words.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">这些页面的用词</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/reference/entry.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">概念的词条</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/reference/page.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">词汇页</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/reference/walls.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">概念之间的墙</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/reference/claims.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">概念的论断</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/reference/questions.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">提问</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/reference/acceptance.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">认可</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/reference/advice.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">命名建议</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/reference/hook.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">钩子</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/reference/journal.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">纪事</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/reference/template.html" class="sidebar-item-text sidebar-link active"><span class="chapter-title">模板</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/reference/settings.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">设置</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/reference/environment.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">环境</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">明白缘由</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="展开或折叠此栏">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/why/four-loops.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">四条回路，功夫下在两头</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/why/one-idea-one-name.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">一个想法，一个名字</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/why/concept-design.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">概念设计，four-loops 背后的想法</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/why/written-again-from-seven-ideas.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">依七个想法重写</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/why/what-it-brings.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">它带来什么</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/why/measured-on-a-public-project.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">在公开项目上的测量</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/why/how-the-parts-work-together.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">各部分如何协作</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/why/why-only-you-accept.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">为什么只有您能认可含义</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/why/what-a-claim-is-worth.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">论断的价值</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/why/why-alloy-is-slow-or-fast.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Alloy 何以时快时慢</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">附录</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="展开或折叠此栏">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/decisions/0001-keep-decisions-about-the-tool-in-madr.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">有关本工具的决定，记在 MADR 页面里</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/decisions/0002-behaviour-in-a-second-alloy-file.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">用第二个 Alloy 文件为行为建模，TLA+ 留待其后</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/decisions/0003-claim-across-concepts-beside-the-code.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">几个概念共同守住的事，论断写在连接它们的代码旁边</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/decisions/0004-take-in-a-language-by-exhaustive-matches.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">接纳新语言：凡语言有别之处，都写穷尽的 match</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/decisions/0005-follow-a-dotted-name-by-what-files-declare.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">带点的名字通向哪个文件，看声明，从不看路径</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar zindex-bottom">
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../../docs/reference/commands.html">查阅</a></li><li class="breadcrumb-item"><a href="../../docs/reference/template.html"><span class="chapter-title">模板</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span class="chapter-title">模板</span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+<nav id="TOC" role="doc-toc">
+    <h2 id="toc-title">本页内容</h2>
+   
+  <ul>
+  <li><a href="#新项目或已有代码的项目" id="toc-新项目或已有代码的项目">新项目，或已有代码的项目</a></li>
+  <li><a href="#文件" id="toc-文件">文件</a></li>
+  <li><a href="#示例" id="toc-示例">示例</a></li>
+  <li><a href="#打印什么" id="toc-打印什么">打印什么</a></li>
+  <li><a href="#不做什么" id="toc-不做什么">不做什么</a></li>
+  </ul>
+</nav>
+<p><code>four-loops init rust</code>、<code>four-loops init python</code> 和 <code>four-loops init clojure</code> 为当前文件夹备齐 four-loops 所需的一切，这个文件夹从此便是项目的根。项目可以是新的，也可以已有多年的代码。</p>
+<p><code>init</code> 什么也不替换：缺少的文件，便创建；有四个文件，它知道怎样补全，便补全；其余文件一律保持原样。<code>init</code> 可以再次运行：第二次运行，什么也不改；four-loops 更新之后再运行，则补上所缺的（<a href="../../docs/how-to/update-what-init-gave.html">更新项目</a>）。所写的文本是 four-loops 自己的，适用 EUPL v1.2。</p>
+<section id="新项目或已有代码的项目" class="level2">
+<h2 class="anchored" data-anchor-id="新项目或已有代码的项目">新项目，或已有代码的项目</h2>
+<p>项目里若没有 <code>four-loops.toml</code>，git 在其中既看不见 Rust、Python 或 Clojure 的源文件，也看不见 <code>Cargo.toml</code>、<code>pyproject.toml</code>、<code>setup.py</code>、<code>deps.edn</code>、<code>bb.edn</code> 或 <code>shadow-cljs.edn</code> 这些清单文件，便是新项目。文件夹里只有 README、许可证或 <code>.git</code> 的，也算新项目。</p>
+<ul>
+<li>新项目得到一整套能构建、测试也通过的文件，内有一个示例概念<sup><a href="../../docs/lexicon.html#概念" title="concept">📚</a></sup> <span lang="en"><em>Order</em></span>（订单）。项目若在 cargo 的工作区之下，则要<a href="#打印什么">工作区把它列入</a>之后才能构建。</li>
+<li>已有代码的项目，不给示例，也不给构建示例的文件：词汇页<sup><a href="../../docs/lexicon.html#词汇页" title="page">📚</a></sup>上若有 <span lang="en"><em>Order</em></span>，会误导那里的每一个智能体。项目自己的概念，改由技能 <code>concept-design</code> 来找。</li>
+</ul>
+</section>
+<section id="文件" class="level2">
+<h2 class="anchored" data-anchor-id="文件">文件</h2>
+<p>路径从项目的根算起。<code>&lt;concepts&gt;</code> 是<a href="../../docs/reference/settings.html">设置</a>中同名的那个文件夹。</p>
+<div class="wide-table">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>文件</th>
+<th>给谁</th>
+<th>若已存在</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>four-loops.toml</code></td>
+<td>每个项目</td>
+<td>保留，并读取：以下各项使用其中的 <code>concepts</code></td>
+</tr>
+<tr class="even">
+<td><code>.claude/settings.json</code></td>
+<td>每个项目</td>
+<td><a href="#claudesettingsjson">补全</a></td>
+</tr>
+<tr class="odd">
+<td><code>.claude/skills/concept-design/</code>、<code>.claude/skills/cold-reader/</code>、<code>.claude/skills/open-questions/</code>、<code>.claude/skills/reader-of-meaning/</code></td>
+<td>每个项目</td>
+<td>其中每个文件都保留</td>
+</tr>
+<tr class="even">
+<td><code>.claude/agents/careful-reader.md</code>、<code>.claude/agents/cold-reader.md</code>、<code>.claude/agents/question-reader.md</code></td>
+<td>每个项目</td>
+<td>每个都保留</td>
+</tr>
+<tr class="odd">
+<td><code>AGENTS.md</code></td>
+<td>每个项目，内有<a href="../../docs/reference/page.html">词汇页</a>；新建的，词汇页上方还有几行</td>
+<td>补全：词汇页写在原处，原先没有的，写在末尾；在新项目里，词汇页之前还有几行，指明 <span lang="en"><em>Order</em></span> 是示例，并说明每次提交之前要运行什么</td>
+</tr>
+<tr class="even">
+<td><code>CLAUDE.md</code></td>
+<td>每个项目：<code>@AGENTS.md</code> 这一行；设置若为词汇页指定了<a href="../../docs/reference/page.html#在另一个文件里">另一个文件</a>，则不给，<code>AGENTS.md</code> 也由那个文件代替</td>
+<td>补全：还没有那一行的，加在末尾</td>
+</tr>
+<tr class="odd">
+<td><code>&lt;concepts&gt;/&lt;concept&gt;/CLAUDE.md</code>，以及 Python 项目的 <code>.four-loops/walls/</code></td>
+<td>与 <a href="../../docs/reference/commands.html#page"><code>four-loops page</code></a> 所写的一样</td>
+<td>与 <code>four-loops page</code> 的做法一样</td>
+</tr>
+<tr class="even">
+<td><code>docs/index.md</code>，以及 <code>docs/tutorials/</code>、<code>docs/how-to/</code>、<code>docs/reference/</code> 和 <code>docs/explanation/</code> 中各一个 <code>index.md</code></td>
+<td>没有 <code>docs/</code> 文件夹的项目</td>
+<td>整个文件夹保留</td>
+</tr>
+<tr class="odd">
+<td><code>&lt;concepts&gt;/order/CONCEPT.md</code>、<code>&lt;concepts&gt;/order/CONCEPT.als</code></td>
+<td>新项目</td>
+<td>保留</td>
+</tr>
+<tr class="even">
+<td><code>Makefile</code>、<code>.gitignore</code></td>
+<td>新项目</td>
+<td>保留</td>
+</tr>
+<tr class="odd">
+<td><code>Cargo.toml</code>、<code>src/lib.rs</code>、<code>src/order/mod.rs</code>、<code>src/syncs/mod.rs</code>、<code>src/shared/mod.rs</code>、<code>tests/order.rs</code></td>
+<td>新的 Rust 项目</td>
+<td>保留</td>
+</tr>
+<tr class="even">
+<td><code>pyproject.toml</code>、<code>src/&lt;package&gt;/__init__.py</code>，其下 <code>order/</code>、<code>syncs/</code> 和 <code>shared/</code> 的 <code>__init__.py</code>，<code>tests/test_order.py</code></td>
+<td>新的 Python 项目</td>
+<td>保留</td>
+</tr>
+<tr class="odd">
+<td><code>deps.edn</code>、<code>src/&lt;package&gt;/order/core.clj</code>、<code>test/&lt;package&gt;/order_test.clj</code>、<code>test/&lt;package&gt;/tests.clj</code></td>
+<td>新的 Clojure 项目</td>
+<td>保留</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>日后的 four-loops 即使带来别的技能，已有的也都保留：要换成新文本，请先删去那个技能，再运行一次 <code>init</code>。</p>
+<p>在 Clojure 中，<code>make test</code> 运行 <code>clojure -M:test</code>：<code>test/</code> 之下，凡名字以 <code>_test</code> 结尾的 <code>.clj</code> 或 <code>.cljc</code> 文件，<code>tests.clj</code> 逐一加载，再运行其中找到的全部测试。所用的是您机器上的 <code>clojure</code>，<code>deps.edn</code> 不写 Clojure 的版本。<code>init</code> 什么也不下载；您的机器若还没有 Clojure 本身，<code>clojure</code> 命令会在首次运行时下载。</p>
+<section id="名字" class="level3">
+<h3 class="anchored" data-anchor-id="名字">名字</h3>
+<p>新项目的名字取自文件夹的名字，改为小写；ASCII 字母和数字以外的字符，无论连着几个，都换成一个 <code>-</code>，在包的名字里则换成一个 <code>_</code>。如此得到的名字若以数字开头，前面便加上 <code>project</code>：<code>2026 Groceries</code> 得到 <code>project-2026-groceries</code> 和 <code>project_2026_groceries</code>。名字里若没有这样的字母或数字，便叫 <code>project</code>。</p>
+<p>在 Clojure 中，文件夹的名字用 <code>_</code>，命名空间的名字用 <code>-</code>：<code>src/project_2026_groceries/order/core.clj</code> 里是 <code>project-2026-groceries.order.core</code>。</p>
+<p>名字若是语言留给自己用的，前面也加上 <code>project</code>；不然，新项目便无法构建，或者会遮住语言的某一部分，使自己的代码看不见：</p>
+<ul>
+<li>Rust 留用的，是各个关键字，以及 <code>alloc</code>、<code>core</code>、<code>proc_macro</code>、<code>std</code> 和 <code>test</code>：文件夹 <code>test</code> 得到 <code>project-test</code>；</li>
+<li>Python 留用的，是各个关键字，以及 Python 3.14 标准库的各个模块：文件夹 <code>calendar</code> 得到 <code>project-calendar</code>，包则为 <code>project_calendar</code>；</li>
+<li>Clojure 留用的，是 <code>clojure</code>、<code>cljs</code> 和 <code>java</code>：文件夹 <code>java</code> 得到 <code>project-java</code>。</li>
+</ul>
+</section>
+<section id="four-loopstoml" class="level3">
+<h3 class="anchored" data-anchor-id="four-loopstoml">four-loops.toml</h3>
+<div class="wide-table">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>项目</th>
+<th><code>concepts</code></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Rust</td>
+<td><code>src</code>；已有代码的项目若没有这个文件夹，<code>init</code> 会说明要设置哪三个路径</td>
+</tr>
+<tr class="even">
+<td>Python，新项目</td>
+<td><code>src/&lt;package&gt;</code></td>
+</tr>
+<tr class="odd">
+<td>Python，<code>src/</code> 里只有一个包</td>
+<td>那个包，例如 <code>src/groceries</code></td>
+</tr>
+<tr class="even">
+<td>Python，那里没有包，或有好几个</td>
+<td><code>src</code>；<code>init</code> 会说明要设置哪三个路径</td>
+</tr>
+<tr class="odd">
+<td>Clojure，新项目</td>
+<td><code>src/&lt;package&gt;</code></td>
+</tr>
+<tr class="even">
+<td>Clojure，<code>src/</code> 里只有一个文件夹有代码</td>
+<td>那个文件夹；其中若只有一个下级文件夹，且除了与下级同名的源文件，别无源文件，便改取下级，依此类推：<code>src/groceries</code>，或 <code>src/com/groceries</code></td>
+</tr>
+<tr class="odd">
+<td>Clojure，那里没有这样的文件夹，或有好几个</td>
+<td><code>src</code>；<code>init</code> 会说明要设置哪三个路径</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><code>syncs</code> 和 <code>shared</code> 是 <code>concepts</code> 中同名的文件夹。</p>
+</section>
+<section id="claudesettingsjson" class="level3">
+<h3 class="anchored" data-anchor-id="claudesettingsjson">.claude/settings.json</h3>
+<div class="wide-table">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>键</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>permissions.allow</code></td>
+<td>智能体无须询问便可运行的命令，都不决定任何事：<code>four-loops check</code>、<code>page</code>、<code>ask</code>、<code>keep</code>，以及 <code>question ask</code>、<code>show</code> 和 <code>answer</code></td>
+</tr>
+<tr class="even">
+<td><code>permissions.deny</code></td>
+<td>只有负责人才做的事：<code>Edit(**/&lt;concepts&gt;/*/CONCEPT.md)</code>、<code>Edit(**/&lt;concepts&gt;/*/CONCEPT.als)</code>、<code>Edit(**/.four-loops/**)</code>、<code>Bash(four-loops accept*)</code>、<code>Bash(four-loops decline*)</code>、<code>Bash(four-loops journal mark*)</code></td>
+</tr>
+<tr class="odd">
+<td><code>hooks.PreToolUse</code></td>
+<td><a href="../../docs/reference/hook.html">钩子</a>，即 <code>four-loops hook claude</code>，用于 <code>Edit</code>、<code>Write</code>、<code>Bash</code>、<code>StructuredOutput</code> 和 <code>SubagentHandback</code>；另有单独一项，用于 <code>AskUserQuestion</code></td>
+</tr>
+<tr class="even">
+<td><code>hooks.PostToolUse</code></td>
+<td>同一条命令，用于 <code>Edit</code> 和 <code>Write</code>；另有单独一项，用于 <code>AskUserQuestion</code></td>
+</tr>
+<tr class="odd">
+<td><code>hooks.SubagentStart</code></td>
+<td>同一条命令，用于 <code>Explore</code> 和 <code>Plan</code></td>
+</tr>
+<tr class="even">
+<td><code>hooks.Stop</code>、<code>hooks.SubagentStop</code></td>
+<td>同一条命令，不设匹配器</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>每条规则有何代价，或省去什么：</p>
+<ul>
+<li><strong>允许的命令</strong>，要等负责人<sup><a href="../../docs/lexicon.html#负责人" title="owner">📚</a></sup>向 Claude Code 表明信任该文件夹之后，才生效。
+<ul>
+<li>若没有 <code>question ask</code>，Claude Code 会向负责人显示那条命令，其中就写着推荐，而推荐本该等负责人回答之后才看到。</li>
+<li>若没有 <code>keep</code>，智能体<a href="../../docs/reference/advice.html#一轮结束时">在一轮结束时</a>给出的每个理由，都得由负责人批准。</li>
+</ul></li>
+<li><strong>拒绝规则以 <code>**/</code> 开头</strong>，所以项目之内的工作树也管得到。</li>
+<li><strong>针对词条<sup><a href="../../docs/lexicon.html#词条" title="entry">📚</a></sup>及其论断<sup><a href="../../docs/lexicon.html#论断" title="claim">📚</a></sup>的规则，只写到 <code>concepts</code> 之下的一级文件夹</strong>，并非不论深浅。更深处的词条，只有<a href="../../docs/reference/hook.html#与拒绝规则并行">钩子</a>守护。规则若不论深浅，便会拒绝 <code>cp src/order/CONCEPT.md src/order/CONCEPT.proposed.md</code>，而智能体正是这样着手写提议<sup><a href="../../docs/lexicon.html#提议" title="proposal">📚</a></sup>的：目标或许是文件夹，所以 Claude Code 还会核对 <code>src/order/CONCEPT.proposed.md/CONCEPT.md</code> 是否可以写入。</li>
+<li><strong>项目里若还有旧规则</strong>，即文件之前写着 <code>/**/</code> 的，便一直保留，直到有人删去。</li>
+</ul>
+<p>已有的文件，这样补全：</p>
+<ul>
+<li><strong>原有的一切都保留</strong>，各键次序不变，所缺的加在其后。</li>
+<li><strong>规则的文本已有</strong>，这条规则就算已有。</li>
+<li><strong>钩子<sup><a href="../../docs/lexicon.html#钩子" title="hook">📚</a></sup>的某一项，满足下列条件之一便算已有</strong>：同一事件之下，运行 <code>four-loops hook claude</code> 的各项，匹配器合起来写出了这一项的每个工具；或者其中有一项适用于一切工具，即不设匹配器，或匹配器为 <code>*</code> 或 <code>.*</code>。否则便添上一项，已有的一概不改。<code>AskUserQuestion</code> 单独成一项，好让在它之前就已设置的项目只添这一项，不致与已有各项重叠。</li>
+<li><strong>文件重新写出</strong>时，缩进为两个空格；什么也不缺的文件，根本不写。</li>
+</ul>
+</section>
+</section>
+<section id="示例" class="level2">
+<h2 class="anchored" data-anchor-id="示例">示例</h2>
+<p><span lang="en"><em>Order</em></span> 是一个完整的概念，供人阅读和抄用，等负责人认可<sup><a href="../../docs/lexicon.html#认可" title="accept">📚</a></sup>了自己的一个概念，便该删去。其中有一份词条，四个论断，概念的代码，以及代码的测试。论断都通过，但负责人还没有认可，所以第一次运行 <code>four-loops check</code>，见到的是：</p>
+<pre class="console"><code>$ four-loops check
+awaiting the owner: acceptance: Order was never accepted
+claims: 14 of 14 checks passed in 209 ms
+walls: 4 files and 0 imports read, 1 file in no concept's folder: src/lib.rs
+passed; 1 awaits the owner: `cd '/home/me/groceries' &amp;&amp; four-loops accept`</code></pre>
+<p><code>make check</code> 先运行项目的测试，即 <code>cargo test</code> 或 Python 的 <code>unittest</code>；若装有 four-loops，再运行 <code>four-loops check</code>。若没有装，例如在 CI 里，便说明一声，照样通过。<code>AGENTS.md</code> 吩咐智能体每次提交之前运行 <code>make check</code>；项目若原本就有 <code>Makefile</code>，其中可能没有这个目标，<code>AGENTS.md</code> 便改为写出测试和 <code>four-loops check</code>。</p>
+</section>
+<section id="打印什么" class="level2">
+<h2 class="anchored" data-anchor-id="打印什么">打印什么</h2>
+<p>每个文件一行，按路径排序：</p>
+<pre class="text"><code>created: four-loops.toml
+completed: AGENTS.md
+left as it is: .claude/skills/cold-reader/SKILL.md</code></pre>
+<p>然后是以下各项，有话可说时才打印：</p>
+<ul>
+<li><p>git 忽略的文件，各附上忽略它的那条规则：别的工作树和克隆里都不会有；</p></li>
+<li><p>暂存文件用的一行，供负责人提交：上述清单中的文件，凡 git 还没有照现状保存的，都在其列，从前某次 <code>init</code> 所创建的也算；仓库里若没有别的东西等着加入，这些文件 git 又一个也不忽略，这一行便是 <code>git add -A</code>，否则便是逐一写出这些文件的 <code>git add</code>，git 忽略的除外；还没有仓库的，以 <code>git init &amp;&amp;</code> 开头；</p></li>
+<li><p>第一次运行时，若项目已有代码，或 <code>Makefile</code> 保持了原样，则有一行，该加进项目自己的检查<sup><a href="../../docs/lexicon.html#检查" title="check">📚</a></sup>里：</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="bu">command</span> <span class="at">-v</span> four-loops <span class="op">&gt;</span>/dev/null<span class="kw">;</span> <span class="cf">then</span> <span class="ex">four-loops</span> check<span class="kw">;</span> <span class="cf">else</span> <span class="bu">echo</span> <span class="st">"four-loops is not installed: entries and walls not checked"</span><span class="kw">;</span> <span class="cf">fi</span></span></code></pre></div><button title="复制到剪贴板" class="code-copy-button"><i class="bi"></i></button></div></li>
+<li><p>新的 Rust 项目若在 cargo 的工作区之下，工作区的 <code>members</code> 和 <code>exclude</code> 又都没有涵盖它，则有一条路径，该加进那个 <code>members</code>：工作区之下的 crate，工作区若一无所知，cargo 就不构建。<code>init</code> 不改动自己文件夹之外的任何文件；</p></li>
+<li><p>已有代码的项目，第一次运行时，列出 <code>init</code> 所选的文件夹，因为项目自己的规则可能另有要求，<a href="../../docs/how-to/in-a-project-cut-into-layers.html">分层的项目</a>便是如此：</p>
+<pre class="text"><code>Concepts are to live in `src/groceries/`, reactions between them in `src/groceries/syncs/`, shared names in `src/groceries/shared/`, as `four-loops.toml` and the page in `AGENTS.md` now say. Where your project has rules of its own on where code goes, set the three paths by them, then run `four-loops init python` again.</code></pre></li>
+<li><p>若看不出代码在哪个文件夹里，则改为列出 <code>four-loops.toml</code> 中要设置的三个路径，以这类项目可能有的文件夹为例：<code>src/groceries</code>；<code>src/</code> 里若什么也没有，Rust 用 <code>crates/groceries/src</code>，Python 用 <code>groceries</code>；Clojure 则总是用 <code>src/groceries</code>；</p></li>
+<li><p>第一次运行时，指出下一步：已在运行的会话还没有钩子，所以要开始一个新的 Claude Code 会话；再就是技能 <code>concept-design</code>；</p></li>
+<li><p>当前文件夹若不是 git 仓库的根，便说明该从哪里开始：<code>Claude Code reads .claude/settings.json only in a session that starts in &lt;folder&gt;</code>（只有在该文件夹里开始的会话，Claude Code 才读取这份设置）。在别的会话里，<a href="../../docs/reference/hook.html#与拒绝规则并行">什么也不会拒绝</a>。</p></li>
+</ul>
+</section>
+<section id="不做什么" class="level2">
+<h2 class="anchored" data-anchor-id="不做什么">不做什么</h2>
+<p><code>init</code> 先做完能做的一切，再把没能做到的写到标准错误，并以状态 1 退出：</p>
+<ul>
+<li><strong>绝不经由链接写入</strong>，也不替换链接：链接所指的内容，别的项目可能也在用。文件或文件夹本身若是链接，便保持原样；若缺了什么，便指出来。有两种情形什么也不缺：<code>CLAUDE.md</code> 指向 <code>AGENTS.md</code>；<code>AGENTS.md</code> 指向项目内的另一个文件，词汇页便写在那个文件里；</li>
+<li><code>.claude/settings.json</code> 若不是 JSON，或其中该是列表的不是列表，则保持原样；</li>
+<li>新项目要么整个给出，要么完全不给。只给新项目的文件，只要有一个无法创建，例如已有文件名叫 <code>tests</code>，便创建不了 <code>tests/order.rs</code>，<code>init</code> 就把刚刚创建的文件悉数删去，也不补全任何文件：若留下一半，下次运行便会把这个项目当作已有代码的；</li>
+<li>有词条无法解读，或词汇页的标记<sup><a href="../../docs/lexicon.html#标记" title="marker">📚</a></sup>不成一对，或 <code>concepts</code> 所写的不是文件夹时，不写词汇页。</li>
+</ul>
+<p><code>four-loops.toml</code> 若存在而无法解读，<code>init</code> 什么也不写，并<a href="../../docs/reference/commands.html#退出状态">以状态 2 退出</a>。</p>
+<!-- translates 764972bad09754ab066b09be76e6148732026a78 -->
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const a = window.document.createElement('a');
+      a.classList.add('top-right');
+      a.classList.add('quarto-color-scheme-toggle');
+      a.href = "";
+      a.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      a.appendChild(i);
+      window.document.body.appendChild(a);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "已复制");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "已复制");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/piotr-yuxuan\.github\.io\/four-loops\/zh-CN\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+            // target, if specified
+            link.setAttribute("target", "_blank");
+            if (link.getAttribute("rel") === null) {
+              link.setAttribute("rel", "noopener");
+            }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../../docs/reference/journal.html" class="pagination-link" aria-label="纪事">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-title">纪事</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../../docs/reference/settings.html" class="pagination-link" aria-label="设置">
+        <span class="nav-page-text"><span class="chapter-title">设置</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

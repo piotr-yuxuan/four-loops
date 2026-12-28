@@ -1,0 +1,1449 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="fr" xml:lang="fr"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.10.18">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="description" content="Donnez à chaque agent les mots de votre projet avant qu’il n’écrive, trouvez le code qui s’en écarte et demeurez maître de chaque sens.">
+
+<title>Conseils sur les noms – four-loops</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="../../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../../">
+<link href="../../docs/reference/hook.html" rel="next">
+<link href="../../docs/reference/acceptance.html" rel="prev">
+<script src="../../site_libs/quarto-html/quarto.js" defer></script>
+<script src="../../site_libs/quarto-search/index.js" defer></script>
+<script src="../../site_libs/quarto-html/popper.min.js"></script>
+<script src="../../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-bd31a3ded19e6c2291ecc9e5a8e0e0b7.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-dark-3a2a72b2ac9c4a97f9239c6e152a2fab.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-bd31a3ded19e6c2291ecc9e5a8e0e0b7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../../site_libs/bootstrap/bootstrap-a86989765c43fb0890228f7744ffeb62.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../../site_libs/bootstrap/bootstrap-dark-bee9a0f7bbbefea760b74bfc8b52247a.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../../site_libs/bootstrap/bootstrap-a86989765c43fb0890228f7744ffeb62.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "language": {
+    "search-no-results-text": "Pas de résultats",
+    "search-matching-documents-text": "documents trouvés",
+    "search-copy-link-title": "Copier le lien vers la recherche",
+    "search-hide-matches-text": "Cacher les correspondances additionnelles",
+    "search-more-match-text": "correspondance de plus dans ce document",
+    "search-more-matches-text": "correspondances de plus dans ce document",
+    "search-clear-button-title": "Effacer",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Annuler",
+    "search-submit-button-title": "Envoyer",
+    "search-label": "Recherche"
+  }
+}</script>
+<style>
+@font-face { font-family: Literata; src: url("../../fonts/Literata.ttf"); font-weight: 200 900; }
+@font-face { font-family: Literata; src: url("../../fonts/Literata-Italic.ttf"); font-weight: 200 900; font-style: italic; }
+@font-face { font-family: "Source Sans 3"; src: url("../../fonts/SourceSans3.ttf"); font-weight: 200 900; }
+@font-face { font-family: "JetBrains Mono"; src: url("../../fonts/JetBrainsMono.ttf"); font-weight: 100 800; }
+</style>
+<script src="../../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+
+
+<meta property="og:title" content="Conseils sur les noms – four-loops">
+<meta property="og:description" content="Donnez à chaque agent les mots de votre projet avant qu’il n’écrive, trouvez le code qui s’en écarte et demeurez maître de chaque sens.">
+<meta property="og:image" content="https://piotr-yuxuan.github.io/four-loops/fr/docs/reference/docs/social-media-preview.png">
+<meta property="og:site_name" content="four-loops">
+</head>
+
+<body class="nav-sidebar docked quarto-light"><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+      // Hack to workaround the fact that safari doesn't
+      // properly recolor the scrollbar when toggling (#1455)
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        window.scrollTo(0, 1);
+        setTimeout(() => {
+          window.scrollTo(0, 0);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return false;
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const queryPrefersDark = window.matchMedia('(prefers-color-scheme: dark)');
+    const darkModeDefault = queryPrefersDark.matches;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    queryPrefersDark.addEventListener("change", e => {
+      if(window.localStorage.getItem("quarto-color-scheme") !== null)
+        return;
+      const alternate = e.matches
+      toggleColorMode(alternate);
+      localAlternateSentinel = e.matches ? 'alternate' : 'default'; // this is used alongside local storage!
+      toggleGiscusIfUsed(alternate, darkModeDefault);
+    });
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Basculer la barre latérale" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../../docs/reference/commands.html">Consulter</a></li><li class="breadcrumb-item"><a href="../../docs/reference/advice.html"><span class="chapter-title">Conseils sur les noms</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Basculer la barre latérale" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Recherche" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../../">four-loops</a> 
+        <div class="sidebar-tools-main tools-wide">
+    <div class="dropdown">
+      <a href="" title="Langue" id="quarto-navigation-tool-dropdown-0" class="quarto-navigation-tool dropdown-toggle px-1" data-bs-toggle="dropdown" aria-expanded="false" role="link" aria-label="Langue"><i class="bi bi-translate"></i></a>
+      <ul class="dropdown-menu" aria-labelledby="quarto-navigation-tool-dropdown-0">
+          <li>
+            <a class="dropdown-item sidebar-tools-main-item" href="../../../docs/reference/advice.html">
+            English
+            </a>
+          </li>
+          <li>
+            <a class="dropdown-item sidebar-tools-main-item" href="../../../fr/docs/reference/advice.html">
+            Français
+            </a>
+          </li>
+          <li>
+            <a class="dropdown-item sidebar-tools-main-item" href="../../../zh-TW/docs/reference/advice.html">
+            繁體中文
+            </a>
+          </li>
+          <li>
+            <a class="dropdown-item sidebar-tools-main-item" href="../../../zh-CN/docs/reference/advice.html">
+            简体中文
+            </a>
+          </li>
+      </ul>
+    </div>
+    <a href="https://github.com/piotr-yuxuan/four-loops" title="Code source" class="quarto-navigation-tool px-1" aria-label="Code source"><i class="bi bi-github"></i></a>
+  <a href="" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="Basculer le mode sombre"><i class="bi"></i></a>
+    <div id="quarto-search" class="quarto-navigation-tool px-1" title="Recherche"></div>
+</div>
+    </div>
+      </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../index.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Commencer ici</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/lexicon.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Lexique</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Apprendre</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Basculer la section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/tutorials/your-first-word.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Votre premier mot</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/tutorials/a-new-project-in-python.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Un nouveau projet en Python</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/tutorials/an-existing-project-in-rust.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Un projet existant en Rust</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Accomplir une tâche</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Basculer la section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/how-to/install-four-loops.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Installer four-loops</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/how-to/take-only-a-part.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">N’en prendre qu’une partie et garder vos dossiers</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/how-to/take-the-words-alone.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Prendre les mots seuls</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/how-to/find-a-projects-concepts.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Trouver les concepts d’un projet</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/how-to/turn-a-glossary-into-entries.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Changer un glossaire en notices</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/how-to/add-a-concept.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Ajouter un concept à un projet qui en a déjà</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/how-to/bring-existing-code-under-its-concepts.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Ranger du code existant sous ses concepts, un à la fois</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/how-to/in-a-project-cut-into-layers.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Dans un projet découpé en strates</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/how-to/mend-an-import-that-crosses-a-wall.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Réparer une importation qui franchit une cloison</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/how-to/answer-a-question.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Répondre à une question</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/how-to/change-what-a-concept-means.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Changer le sens d’un concept</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/how-to/state-a-claim.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Énoncer une assertion</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/how-to/bring-somebody-in.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Faire entrer quelqu’un dans un projet</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/how-to/run-the-check-in-ci.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Lancer le contrôle en intégration continue et avant chaque commit</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/how-to/find-out-whether-it-helps.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Savoir si l’outil est utile</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/how-to/look-for-ideas-that-drifted.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Chercher les idées qui ont dérivé</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/how-to/speed-up-alloy.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Accélérer Alloy</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/how-to/update-what-init-gave.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Mettre à jour ce que donna <code>init</code> à un projet</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/how-to/release-a-version.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Publier une version</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Consulter</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Basculer la section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/reference/commands.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Commandes</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/reference/words.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Les mots de ces pages</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/reference/entry.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">La notice d’un concept</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/reference/page.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">La page des mots</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/reference/walls.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Les cloisons entre les concepts</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/reference/claims.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Les assertions d’un concept</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/reference/questions.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Questions</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/reference/acceptance.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Acceptation</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/reference/advice.html" class="sidebar-item-text sidebar-link active"><span class="chapter-title">Conseils sur les noms</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/reference/hook.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Le guichet</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/reference/journal.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Le journal</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/reference/template.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Le gabarit</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/reference/settings.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Réglages</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/reference/environment.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Environnement</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">Comprendre pourquoi</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Basculer la section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/why/four-loops.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Quatre boucles, et l’effort va dans les deux sens</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/why/one-idea-one-name.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Une idée, un nom</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/why/concept-design.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">La conception par concepts, l’idée sur laquelle repose four-loops</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/why/written-again-from-seven-ideas.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Récrit d’après sept idées</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/why/what-it-brings.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Ce qu’il apporte</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/why/measured-on-a-public-project.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Mesuré sur un projet public</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/why/how-the-parts-work-together.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Comment les parties œuvrent ensemble</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/why/why-only-you-accept.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Pourquoi vous seul acceptez un sens</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/why/what-a-claim-is-worth.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Ce que vaut une assertion</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/why/why-alloy-is-slow-or-fast.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Pourquoi Alloy est lent, ou rapide</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true">
+ <span class="menu-text">Annexes</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="true" aria-label="Basculer la section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/decisions/0001-keep-decisions-about-the-tool-in-madr.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Garder les décisions sur l’outil dans des pages MADR</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/decisions/0002-behaviour-in-a-second-alloy-file.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Modéliser le comportement dans un second fichier d’Alloy et, seulement après lui, en TLA+</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/decisions/0003-claim-across-concepts-beside-the-code.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Énoncer, à côté du code qui les joint, ce que plusieurs concepts garantissent ensemble</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/decisions/0004-take-in-a-language-by-exhaustive-matches.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Accueillir un langage par un match exhaustif partout où les langages diffèrent</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/decisions/0005-follow-a-dotted-name-by-what-files-declare.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Suivre un nom à points d’après ce que déclarent les fichiers, jamais d’après leur chemin</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar zindex-bottom">
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../../docs/reference/commands.html">Consulter</a></li><li class="breadcrumb-item"><a href="../../docs/reference/advice.html"><span class="chapter-title">Conseils sur les noms</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span class="chapter-title">Conseils sur les noms</span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+<nav id="TOC" role="doc-toc">
+    <h2 id="toc-title">Sur cette page</h2>
+   
+  <ul>
+  <li><a href="#quels-noms-sont-lus" id="toc-quels-noms-sont-lus">Quels noms sont lus</a></li>
+  <li><a href="#quand-un-nom-contient-un-mot" id="toc-quand-un-nom-contient-un-mot">Quand un nom contient un mot</a></li>
+  <li><a href="#demander" id="toc-demander">Demander</a></li>
+  <li><a href="#le-sens-donné" id="toc-le-sens-donné">Le sens donné</a></li>
+  <li><a href="#une-remarque-sur-un-nom" id="toc-une-remarque-sur-un-nom">Une remarque sur un nom</a></li>
+  <li><a href="#les-notices-les-plus-proches-dun-nouveau-type" id="toc-les-notices-les-plus-proches-dun-nouveau-type">Les notices les plus proches d’un nouveau type</a></li>
+  </ul>
+</nav>
+<p>Un conseil<sup><a href="../../docs/lexicon.html#conseil" title="advice">📚</a></sup> est ce que l’on dit d’un mot à un agent au moment où il nomme quelque chose. Tiré des <a href="../../docs/reference/entry.html">notices</a> des concepts<sup><a href="../../docs/lexicon.html#concept" title="concept">📚</a></sup>, il donne le sens et jamais un nom à écrire ; il ne refuse rien.</p>
+<div class="wide-table">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Quand</th>
+<th>Ce que l’on dit à l’agent</th>
+<th>Par</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>il demande</td>
+<td>ce que le mot veut dire et quels noms le contiennent déjà</td>
+<td><a href="#demander"><code>four-loops ask</code></a></td>
+</tr>
+<tr class="even">
+<td>sa modification a ajouté le nom d’un type, d’un module ou d’un fichier</td>
+<td><a href="#une-remarque-sur-un-nom">une remarque</a>, quand le nom contient un mot d’un concept</td>
+<td><a href="../../docs/reference/hook.html#ce-que-le-guichet-dit-à-un-outil-de-modification">le guichet (<em>hook</em>)</a></td>
+</tr>
+<tr class="odd">
+<td>sa modification a ajouté un type</td>
+<td><a href="#les-notices-les-plus-proches-dun-nouveau-type">les notices qui en sont le plus proches</a></td>
+<td>le guichet</td>
+</tr>
+<tr class="even">
+<td>il termine son tour</td>
+<td><a href="#à-la-fin-dun-tour">les remarques qui demeurent</a>, pour qu’il corrige chaque nom ou dise pourquoi ce nom reste</td>
+<td>le guichet</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Les exemples ci-dessous viennent d’un projet où le concept <em>Order</em>, la commande, a pour notice<sup><a href="../../docs/lexicon.html#notice" title="entry">📚</a></sup> <a href="../../docs/reference/entry.html">l’exemple de la page sur la notice</a>, dans <code>src/order/</code>.</p>
+<section id="quels-noms-sont-lus" class="level2">
+<h2 class="anchored" data-anchor-id="quels-noms-sont-lus">Quels noms sont lus</h2>
+<p>Les noms lus sont ceux du premier niveau des sources du projet en Rust (<code>.rs</code>), en Python (<code>.py</code>) et en Clojure (<code>.clj</code>, <code>.cljc</code>, <code>.cljs</code> et <code>.bb</code>)&nbsp;: à la racine d’un fichier ou, en Rust, d’un module écrit dans ce fichier avec son corps.</p>
+<p>Les sources lues varient selon qui les lit&nbsp;:</p>
+<ul>
+<li><a href="#demander"><code>four-loops ask</code></a> lit toutes celles que git voit dans le projet, où qu’elles se trouvent&nbsp;: un projet peut loger ses concepts dans l’une de ses strates et avoir des noms qui en relèvent dans les autres, ou dans un script.</li>
+<li><a href="../../docs/reference/hook.html">Le guichet</a> se prononce sur les modifications faites dans les dossiers des réglages, <code>concepts</code>, <code>syncs</code> et <code>shared</code>, ou à côté de l’un d’eux, c’est-à-dire dans les fichiers lus pour <a href="../../docs/reference/walls.html#les-comptes">les cloisons</a>. Il n’interroge pas git&nbsp;: quand on y modifie un fichier que git ignore, tel du code engendré, il se prononce tout de même sur ses noms. Dans un projet <a href="../../docs/reference/settings.html#des-mots-sans-cloisons">sans cloisons</a>, il ne dit rien des noms.</li>
+</ul>
+<div class="wide-table">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Langage</th>
+<th>Types</th>
+<th>Autres</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Rust</td>
+<td><code>struct</code>, <code>enum</code>, <code>union</code>, <code>trait</code>, <code>type</code></td>
+<td><code>fn</code>, <code>mod</code> avec un corps</td>
+</tr>
+<tr class="even">
+<td>Python</td>
+<td><code>class</code>, <code>type X = ...</code>, <code>X: TypeAlias = ...</code>, et <code>X = ...</code> depuis <code>NewType</code>, <code>TypedDict</code>, <code>NamedTuple</code>, <code>namedtuple</code> ou <code>Enum</code></td>
+<td><code>def</code></td>
+</tr>
+<tr class="odd">
+<td>Clojure</td>
+<td><code>defrecord</code>, <code>deftype</code>, <code>defprotocol</code>, <code>defschema</code>, et un <code>def</code> dont le nom commence par une majuscule, contient une minuscule et n’a que des lettres et des chiffres, <code>OrderLine</code></td>
+<td><code>defn</code>, <code>defn-</code>, <code>defmacro</code>, <code>defmulti</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li>En Python, un nom sous un décorateur, un <code>if</code> ou un <code>try</code> à la racine du fichier compte aussi.</li>
+<li>En Clojure, un nom sous une conditionnelle de lecture, ou dans un <code>do</code>, un <code>let</code>, un <code>when</code> ou un <code>with-test</code> à la racine du fichier, compte aussi. Une forme compte quel que soit l’espace de noms avec lequel elle est écrite&nbsp;: <code>s/defn</code> vaut <code>defn</code>.</li>
+<li>Un fichier a un nom, lui aussi&nbsp;: le sien, sans l’extension ; pour <code>mod.rs</code> et <code>__init__.py</code>, celui de leur dossier ; pour <code>main.rs</code> et <code>lib.rs</code>, aucun. Un <code>mod</code> sans corps relève du fichier qu’il nomme.</li>
+<li>Les noms intérieurs ne sont pas lus&nbsp;: les membres d’un <code>impl</code>, d’un trait ou d’une classe et ce que déclare une fonction. Ne le sont pas davantage les constantes, les variables statiques, les macros de Rust, les autres affectations de Python ni, en Clojure, les autres <code>def</code>, <code>defonce</code>, <code>defmethod</code>, les méthodes d’un protocole, <code>(s/def ::order ...)</code> et ce que définit la macro d’une bibliothèque, telle <code>defroutes</code>.</li>
+<li>Les tests sont laissés de côté&nbsp;: en Rust, un élément sous <code>#[cfg(test)]</code>, <code>#[test]</code> ou un attribut de la même sorte ; un fichier nommé <code>tests.rs</code>, <code>test_*.py</code>, <code>*_test.py</code> ou <code>conftest.py</code> ; en Clojure, un <code>deftest</code>, un fichier dont le nom s’achève par <code>_test</code> avant son extension et tout fichier d’un dossier <code>test/</code> ; dans tous les langages, tout fichier d’un dossier <code>tests/</code>.</li>
+</ul>
+</section>
+<section id="quand-un-nom-contient-un-mot" class="level2">
+<h2 class="anchored" data-anchor-id="quand-un-nom-contient-un-mot">Quand un nom contient un mot</h2>
+<p>On découpe un nom en mots là où change la casse, aux tirets bas, aux traits d’union et de part et d’autre des chiffres&nbsp;: <code>TransactionManager</code>, <code>transaction_manager</code> et <code>TRANSACTION_MANAGER</code> contiennent <em>transaction</em> et <em>manager</em>.</p>
+<ul>
+<li><strong>Il contient un mot</strong> quand ce mot est l’un des siens, quelle que soit la casse et que l’un ou l’autre soit au singulier ou au pluriel.</li>
+<li><strong>Il contient une locution</strong> quand les mots de la locution s’y suivent, le dernier au singulier ou au pluriel.</li>
+<li><strong>Un pluriel</strong> se termine par <code>s</code> ; par <code>es</code> après <code>s</code>, <code>x</code>, <code>z</code>, <code>ch</code>, <code>sh</code> ou <code>o</code> ; ou par <code>ies</code> pour un <code>y</code>.</li>
+<li><strong>Un sigle</strong> est un seul mot, même au pluriel. Placé juste avant <code>As</code> ou <code>Is</code>, il se lit donc comme un pluriel.</li>
+</ul>
+<div class="wide-table">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Nom</th>
+<th>Contient</th>
+<th>Ne contient pas</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>order_transactions</code></td>
+<td><em>transaction</em></td>
+<td></td>
+</tr>
+<tr class="even">
+<td><code>TransactionManager</code></td>
+<td><em>transactions</em></td>
+<td></td>
+</tr>
+<tr class="odd">
+<td><code>transactional</code></td>
+<td></td>
+<td><em>transaction</em>, <em>transactions</em></td>
+</tr>
+<tr class="even">
+<td><code>NotFound</code></td>
+<td></td>
+<td><em>notes</em></td>
+</tr>
+<tr class="odd">
+<td><code>PurchaseIDs</code></td>
+<td><em>ID</em></td>
+<td></td>
+</tr>
+<tr class="even">
+<td><code>PurchaseAsText</code></td>
+<td><em>purchase</em></td>
+<td></td>
+</tr>
+<tr class="odd">
+<td><code>PURCHASEAsText</code></td>
+<td><em>text</em></td>
+<td><em>PURCHASE</em></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Un concept <strong>évite</strong> les mots que sa notice énumère sous <em>Words to avoid</em> (mots à éviter). Il <strong>possède</strong> son propre nom et les mots que sa notice énumère sous <em>Words to use</em> (mots à employer).</p>
+</section>
+<section id="demander" class="level2">
+<h2 class="anchored" data-anchor-id="demander">Demander</h2>
+<p><code>four-loops ask &lt;word or phrase&gt;</code> dit ce que veut dire le mot et quels noms le contiennent déjà. Demandez avant de nommer un nouveau type ou une nouvelle fonction.</p>
+<p><strong>D’abord vient une ligne pour chaque concept qui évite ou possède le mot&nbsp;:</strong></p>
+<pre class="text"><code>*Order* (src/order/) avoids *transaction*, says *payment*: settle once what somebody buys and what they paid for it, so that nobody pays twice
+*Order* (src/order/) owns *payment*: settle once what somebody buys and what they paid for it, so that nobody pays twice</code></pre>
+<p><strong>Puis viennent les noms du code qui le contiennent</strong>, chacun avec son fichier, sa ligne, sa nature et, s’il y en a un, le concept dans le dossier ou <a href="../../docs/reference/walls.html#du-code-à-côté-de-son-dossier">à côté du dossier</a> duquel il se trouve. La commande en montre vingt au plus, puis dit combien il en reste&nbsp;:</p>
+<pre class="text"><code>names that hold it (methods and constants are not read):
+src/order/mod.rs:12: Payment (struct, in Order)
+src/report.py:3: payment_of (function)
+and 14 more</code></pre>
+<p><strong>Quand aucun concept ni aucun nom ne contient le mot</strong>, suivent les notices qui en sont le plus proches, trois au plus&nbsp;:</p>
+<pre class="text"><code>no concept and no name holds *missing items* (methods and constants are not read), so the words are free, unless your idea is one of the concepts nearest to it:
+*Order* (src/order/): settle once what somebody buys and what they paid for it, so that nobody pays twice</code></pre>
+<p>Quand aucune n’est proche, la ligne s’arrête après la parenthèse.</p>
+<p><strong>Une notice illisible</strong>, d’où l’on ne peut tirer aucune réponse, est nommée à la fin&nbsp;:</p>
+<pre class="text"><code>src/pantry/CONCEPT.proposed.md does not read, and nothing of it is said here</code></pre>
+<p><strong>Pour un concept <a href="../../docs/reference/entry.html#un-concept-proposé-pour-la-première-fois">seulement proposé</a></strong>, la réponse est de même forme, mais signale cet état&nbsp;: son texte n’a pas encore l’assentiment du propriétaire<sup><a href="../../docs/lexicon.html#propriétaire" title="owner">📚</a></sup>, mais un nom choisi sans en tenir compte devra peut-être changer une fois que celui-ci l’aura accepté<sup><a href="../../docs/lexicon.html#accepter" title="accept">📚</a></sup>. La ligne commence par <code>only proposed:</code> et se termine par le fichier qui attend, que le concept contienne le mot ou qu’il en soit proche&nbsp;:</p>
+<pre class="text"><code>only proposed: *Pantry* (src/pantry/) avoids *stock*, says *pantry*: know what is at home, so that nothing is bought twice; its text waits for the owner in src/pantry/CONCEPT.proposed.md
+only proposed: *Pantry* (src/pantry/): know what is at home, so that nothing is bought twice; its text waits for the owner in src/pantry/CONCEPT.proposed.md</code></pre>
+<p>Une proposition<sup><a href="../../docs/lexicon.html#proposition" title="proposal">📚</a></sup> qui porte sur une notice en place n’ajoute rien&nbsp;: la notice répond seule jusqu’à ce que le propriétaire accepte le nouveau texte. <a href="#une-remarque-sur-un-nom">Le guichet</a> ne fait pas non plus état d’une proposition.</p>
+<p>On peut donner les mots d’une locution avec ou sans guillemets. Le code de sortie est 0 quoi que la commande trouve, fût-ce rien, et 2 dans un dossier qui n’appartient à aucun projet ou dont les réglages sont illisibles. Les noms des <a href="#quels-noms-sont-lus">tests</a> n’apparaissent pas.</p>
+<section id="sans-mot" class="level3">
+<h3 class="anchored" data-anchor-id="sans-mot">Sans mot</h3>
+<p>Sans argument, <code>four-loops ask</code> affiche chaque <a href="#quels-noms-sont-lus">nom</a> du code, pour qui cherche une même idée sous deux noms ou deux idées sous un seul (<a href="../../docs/how-to/look-for-ideas-that-drifted.html">chercher les idées qui ont dérivé</a>)&nbsp;:</p>
+<pre class="text"><code>scripts/nightly.py:1 file nightly -
+scripts/nightly.py:1 function order_all -
+src/basket/checkout.py:1 file checkout Basket
+src/basket/checkout.py:1 function check_out Basket
+src/report.py:1 file report -
+src/report.py:3 function payment_of -</code></pre>
+<p>Chaque ligne donne le fichier et la ligne du nom, sa nature, le nom, puis le concept dans le dossier ou à côté du dossier duquel il se trouve, ou <code>-</code> quand il n’y en a pas. Les fichiers viennent dans l’ordre de leurs chemins et les noms d’un fichier dans celui de ses lignes, le nom du fichier lui-même en premier. Tous y sont, si nombreux qu’ils soient. Pour un projet sans sources, la commande n’affiche rien.</p>
+</section>
+</section>
+<section id="le-sens-donné" class="level2">
+<h2 class="anchored" data-anchor-id="le-sens-donné">Le sens donné</h2>
+<p>Ce qui suit le deux-points est, dans cet ordre&nbsp;:</p>
+<ol type="1">
+<li>Ce que la puce de la notice dit du mot, pour un mot que le concept possède ; pour un mot qu’il évite, ce que dit la puce de son remplaçant, quand ce remplaçant est un mot à employer qui a son propre sens ;</li>
+<li>Sinon, la première phrase du but.</li>
+</ol>
+<p>Ce que la notice dit d’un mot à éviter l’accompagne&nbsp;:</p>
+<div class="wide-table">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Puce</th>
+<th>Dans une remarque</th>
+<th>Dans une réponse</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>- transaction: say payment</code></td>
+<td><em>Order</em> avoids <em>transaction</em> and says <em>payment</em>:</td>
+<td>avoids <em>transaction</em>, says <em>payment</em>:</td>
+</tr>
+<tr class="even">
+<td><code>- status: say payment, once the order is paid</code></td>
+<td><em>Order</em> avoids <em>status</em> and says <em>payment</em>, once the order is paid:</td>
+<td>avoids <em>status</em>, says <em>payment</em>, once the order is paid:</td>
+</tr>
+<tr class="odd">
+<td><code>- rule: a claim is to be broken, not obeyed</code></td>
+<td><em>Claim</em> avoids <em>rule</em>: a claim is to be broken, not obeyed; <em>Claim</em>:</td>
+<td>avoids <em>rule</em>: a claim is to be broken, not obeyed; <em>Claim</em>:</td>
+</tr>
+<tr class="even">
+<td><code>- layer</code></td>
+<td><em>Wall</em> avoids <em>layer</em>; <em>Wall</em>:</td>
+<td>avoids <em>layer</em>; <em>Wall</em>:</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="une-remarque-sur-un-nom" class="level2">
+<h2 class="anchored" data-anchor-id="une-remarque-sur-un-nom">Une remarque sur un nom</h2>
+<p>Une modification ajoute un nom quand le fichier le contient après elle et ne le contenait pas avant. Un nom que la modification déplace dans le fichier, ou qu’elle laisse en place, n’est pas ajouté. Le nom du fichier lui-même est tenu pour ajouté quand le fichier est nouveau ou ne contenait rien auparavant. Une remarque<sup><a href="../../docs/lexicon.html#remarque" title="remark">📚</a></sup> porte sur le nom d’un type, d’un module ou d’un fichier.</p>
+<p><a href="../../docs/reference/hook.html#ce-que-le-guichet-dit-à-un-outil-de-modification">Le guichet</a> donne les remarques une fois la modification faite et l’agent les lit avec le résultat de celle-ci. Une modification qui n’a pas été faite n’en suscite aucune.</p>
+<p>Un nom qui contient un mot qu’un concept évite donne lieu à une remarque, en quelque dossier que se trouve son fichier&nbsp;:</p>
+<pre class="text"><code>`TransactionManager` (src/basket/checkout.py): *Order* avoids *transaction* and says *payment*: settle once what somebody buys and what they paid for it, so that nobody pays twice (src/order/). Keep the name only if it means something else here.</code></pre>
+<p>Un nom qui contient un mot qu’un concept possède donne lieu à une remarque quand son fichier se trouve dans le dossier d’un autre concept, ou hors de tous les dossiers déclarés, qui sont ceux des concepts, des synchronisations<sup><a href="../../docs/lexicon.html#synchronisation" title="synchronization">📚</a></sup> et des valeurs partagées&nbsp;:</p>
+<pre class="text"><code>`CheckoutPayment` (src/basket/checkout.py): *payment* is a word of *Order*: settle once what somebody buys and what they paid for it, so that nobody pays twice (src/order/). If it means that, it belongs in src/order/ or, for a reaction, in src/syncs/; if it means something else, choose another word.</code></pre>
+<p>Quand le mot est le nom même du concept, la remarque commence autrement et se poursuit de la même manière&nbsp;:</p>
+<pre class="text"><code>`OrderReport` (src/basket/checkout.py) holds the name of the concept *Order*: ...</code></pre>
+<p>Il n’y a pas de remarque sur&nbsp;:</p>
+<ul>
+<li>Le nom d’une fonction, que l’on trouve tout de même en <a href="#demander">demandant</a> ;</li>
+<li>Un mot que ne contient aucune notice ;</li>
+<li>Un mot qu’un concept possède, dans le dossier de ce concept même, dans le fichier voisin (<code>src/order.rs</code> pour <code>src/order/</code>), dans les synchronisations, dont les noms sont faits des mots des concepts, ou dans le dossier des valeurs partagées, où un identifiant tel qu’<code>OrderId</code> a sa place ;</li>
+<li>Le nom d’un fichier qui tient lieu d’un dossier déclaré&nbsp;: celui d’un concept, des synchronisations ou des valeurs partagées.</li>
+</ul>
+<p>Un nom donne lieu à une remarque au plus par concept, sur le mot à éviter s’il en contient un. Des noms faits des mêmes mots, tels <code>session.rs</code> et la <code>Session</code> qu’il déclare, ne font qu’un nom ; de même <code>sessions.rs</code> et <code>Session</code>. Une modification donne lieu à trois remarques au plus, à commencer par celles qui portent sur des mots à éviter.</p>
+<section id="à-la-fin-dun-tour" class="level3">
+<h3 class="anchored" data-anchor-id="à-la-fin-dun-tour">À la fin d’un tour</h3>
+<p>Une remarque demeure jusqu’à ce que le nom soit corrigé ou que l’agent dise pourquoi il reste. Quand l’agent termine son tour alors qu’une remarque demeure, ou s’apprête à donner sa réponse par un appel, <a href="../../docs/reference/hook.html#la-fin-dun-tour">le guichet</a> l’empêche de s’arrêter, une fois par remarque, et lui demande&nbsp;:</p>
+<pre class="text"><code>1 remark still stands. Rename it, or say why it stays:
+`TransactionManager` (src/basket/checkout.py): *Order* avoids *transaction* and says *payment*: settle once what somebody buys and what they paid for it, so that nobody pays twice (src/order/). Keep the name only if it means something else here.
+four-loops keep TransactionManager '&lt;why it stays&gt;'</code></pre>
+<p>Quand il y en a plusieurs, il dit <code>&lt;number&gt; remarks still stand. For each, rename it, or say why it stays:</code>, en donne dix au plus, puis <code>and &lt;number&gt; more</code>, sur lesquelles il interroge quand le tour se termine de nouveau. La commande commence par un <code>cd</code> vers le projet quand la session n’est dans aucun dossier de ce projet.</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+<pre class="mermaid mermaid-js">stateDiagram-v2
+  direction LR
+  [*] --&gt; open: une remarque est donnée
+  open --&gt; mended: le nom n’y est plus
+  open --&gt; kept: quelqu’un a dit pourquoi
+  open --&gt; asked: le tour se termine,&lt;br/&gt;et le nom y est
+  asked --&gt; mended: le nom n’y est plus
+  asked --&gt; kept: quelqu’un a dit pourquoi
+  asked --&gt; unanswered: le tour se&lt;br/&gt;termine de nouveau
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<p>Ce qu’une remarque est devenue se lit dans son fichier, tel qu’il est à la fin du tour, en quelque arbre de travail qu’il se trouve, validé ou non. <a href="../../docs/reference/journal.html#ce-qui-est-consigné">Le journal</a> en conserve la trace&nbsp;:</p>
+<div class="wide-table">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Dans le fichier</th>
+<th>La remarque est</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>le nom n’y est plus, ou le fichier a disparu</td>
+<td><em>mended</em> (corrigée)</td>
+</tr>
+<tr class="even">
+<td>le nom y est et l’agent, ou un autre avant lui, a dit pourquoi</td>
+<td><em>kept</em> (gardée)</td>
+</tr>
+<tr class="odd">
+<td>le nom y est et l’agent n’a pas encore été interrogé</td>
+<td><em>asked</em> (rappelée) et le tour continue</td>
+</tr>
+<tr class="even">
+<td>le nom y est et l’agent a déjà été interrogé</td>
+<td><em>unanswered</em> (sans réponse) et le tour se termine</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Seule peut demeurer une remarque qui a été donnée. Le guichet<sup><a href="../../docs/lexicon.html#guichet" title="hook">📚</a></sup> ne dit rien d’un nom qu’a écrit une commande de shell ; la fin du tour non plus. Une remarque ne concerne que l’agent qui l’a reçue&nbsp;: à la fin du tour de la session, on n’interroge pas sur ce qui a été dit à un sous-agent, lequel est interrogé quand il termine lui-même. On ne demande rien dans un projet qui a disparu ou dont les réglages sont illisibles, ni sur un fichier que l’on ne peut lire ou qui se trouve dans un autre dépôt que le dossier de la session&nbsp;: la remarque reste alors ouverte.</p>
+<p>Deux méprises restent possibles, puisque le fichier dit ce qu’un nom est devenu et non du fait de qui&nbsp;:</p>
+<ul>
+<li>Un fichier que l’on déplace emporte ses noms hors du lieu qu’indique la remarque, ce qui passe aussi pour une correction.</li>
+<li>Quand un arbre de travail est fusionné et retiré avant que le tour ne se termine, la remarque reste ouverte et nul n’est interrogé sur le nom qui figure désormais dans l’autre arbre.</li>
+</ul>
+</section>
+<section id="dire-pourquoi-un-nom-reste" class="level3">
+<h3 class="anchored" data-anchor-id="dire-pourquoi-un-nom-reste">Dire pourquoi un nom reste</h3>
+<p><code>four-loops keep &lt;name&gt; '&lt;why&gt;'</code> clôt toute remarque sur ce nom qui n’a pas encore pris fin, dans le projet du dossier courant et dans tous ses arbres de travail. Elle affiche une ligne pour chacune&nbsp;:</p>
+<pre class="console"><code>$ four-loops keep TransactionManager 'The bank calls it so.'
+kept: `TransactionManager` (src/basket/checkout.py)</code></pre>
+<p>Le nom est celui que donne la remarque ; pour le nom d’un fichier, c’est celui du fichier sans son extension. Écrivez la raison entre guillemets simples&nbsp;: entre guillemets doubles, le shell exécuterait ce qui se trouve entre accents graves.</p>
+<p>Une raison vaut une fois pour toutes. Quand le nom est de nouveau ajouté au même fichier, avec le même mot du même concept, la modification suscite de nouveau la remarque, mais on ne demande rien à la fin du tour et le journal<sup><a href="../../docs/lexicon.html#journal" title="journal">📚</a></sup> note une fois de plus que la remarque a été gardée, avec la même raison.</p>
+<p>La commande ne consulte pas le fichier&nbsp;: une remarque qui n’a pas encore pris fin est gardée, même si le nom a été retiré entre-temps. Un agent qui n’a pas de shell ne peut la lancer&nbsp;: il peut changer le nom ou terminer de nouveau son tour en laissant la remarque sans réponse.</p>
+<p>Elle se termine avec le code 1 et dit pourquoi sur l’erreur standard quand aucune remarque ne demeure sur le nom (<code>no remark stands on `TransactionManager`</code>), comme après un tour qui s’est terminé en laissant la remarque sans réponse ; quand la raison est vide ; et quand le journal ne peut être lu ou écrit.</p>
+</section>
+<section id="la-justesse-des-remarques" class="level3">
+<h3 class="anchored" data-anchor-id="la-justesse-des-remarques">La justesse des remarques</h3>
+<p>Une remarque donne un sens à peser, non un ordre. Un programme voit le mot et non ce que l’on a voulu dire, de sorte que nombre de remarques sont sans objet&nbsp;: l’agent garde le nom et dit pourquoi.</p>
+</section>
+</section>
+<section id="les-notices-les-plus-proches-dun-nouveau-type" class="level2">
+<h2 class="anchored" data-anchor-id="les-notices-les-plus-proches-dun-nouveau-type">Les notices les plus proches d’un nouveau type</h2>
+<p>Pour un nouveau type, l’agent reçoit aussi les notices qui ont avec ce type le plus de mots en commun, chacune avec la première phrase de son but, qu’il y ait eu remarque ou non&nbsp;:</p>
+<pre class="text"><code>`Voucher` is a new type; the concepts nearest to it: *Order* (src/order/): settle once what somebody buys and what they paid for it, so that nobody pays twice. Say in your answer, in one line, whether it is one of them, a kind of one, a part of one, or none.</code></pre>
+<p>Cette ligne ne répète pas un but que les remarques de la même modification, ou une ligne précédente, ont déjà donné. Après la remarque sur <code>TransactionManager</code> ci-dessus, qui le cite, elle ne fait que nommer le concept&nbsp;:</p>
+<pre class="text"><code>`TransactionManager` is a new type; the concepts nearest to it: *Order* (src/order/). Say in your answer, in one line, whether it is one of them, a kind of one, a part of one, or none.</code></pre>
+<p>Les mots du type sont ceux de son nom et de ses champs, ou de ses variantes ; pour un <code>def</code> de Clojure, les clés du premier <code>[:map ...]</code> qu’il contient. Ceux d’une notice se trouvent dans son nom, ses mots à employer et à éviter, son état et ses actions. Un mot que contiennent trois notices ou plus ne compte pas. La ligne donne trois notices au plus, la plus proche en premier, parmi celles qui ont au moins deux mots en commun avec le type. Le concept dont le dossier contient le fichier n’y figure pas. Quand une modification ajoute beaucoup de types, cette ligne n’est donnée que pour les trois premiers qui en ont une.</p>
+<p>Deux remarques peuvent donner chacune le même but&nbsp;: seule une ligne sur les notices les plus proches l’omet.</p>
+<!-- translates d678464b0eba9260be2c1a8aa1e71646f6b75e44 -->
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const a = window.document.createElement('a');
+      a.classList.add('top-right');
+      a.classList.add('quarto-color-scheme-toggle');
+      a.href = "";
+      a.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      a.appendChild(i);
+      window.document.body.appendChild(a);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copié");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copié");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/piotr-yuxuan\.github\.io\/four-loops\/fr\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+            // target, if specified
+            link.setAttribute("target", "_blank");
+            if (link.getAttribute("rel") === null) {
+              link.setAttribute("rel", "noopener");
+            }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../../docs/reference/acceptance.html" class="pagination-link" aria-label="Acceptation">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-title">Acceptation</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../../docs/reference/hook.html" class="pagination-link" aria-label="Le guichet">
+        <span class="nav-page-text"><span class="chapter-title">Le guichet</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>
