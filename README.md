@@ -93,8 +93,7 @@ Then take the one word that your agents get wrong today, and follow [Your first 
 - **Faults come to light.** Writing down what the ideas of one running program promise together brought out three, past more than five hundred tests that passed.
 - **You can still explain your own program**, and [so can whoever joins it](docs/how-to/bring-somebody-in.md).
 
-**On a public project, a trial that anybody can repeat showed nothing either way.** Its requests were too easy. At those made to trap an agent, Claude Opus 5.6 gave an idea a second place in 12 of 48 changes on its own, in 9 with the page of
-four-loops, and in 10 with all of four-loops but the hook's word after an edit, which never came. Sessions with all of it cost 7% more. [Measured on a public project](docs/why/measured-on-a-public-project.md) has every count, and what the project gained and what it cost.
+<!-- public-trial -->
 
 [What it brings](docs/why/what-it-brings.md) says how this was measured.
 
@@ -121,7 +120,7 @@ If you keep guessing what a project calls things, show them this page, and offer
 | work with others | [Bring somebody into a project](docs/how-to/bring-somebody-in.md) · [Run the check in CI](docs/how-to/run-the-check-in-ci.md) |
 | keep it going | [Find out whether it helps](docs/how-to/find-out-whether-it-helps.md) · [Look for ideas that drifted](docs/how-to/look-for-ideas-that-drifted.md) · [Speed up Alloy](docs/how-to/speed-up-alloy.md) · [Update what `init` gave](docs/how-to/update-what-init-gave.md) |
 | look something up | [Commands](docs/reference/commands.md) · [Words](docs/reference/words.md) · [Entry](docs/reference/entry.md) · [Page](docs/reference/page.md) · [Walls](docs/reference/walls.md) · [Claims](docs/reference/claims.md) · [Questions](docs/reference/questions.md) · [Acceptance](docs/reference/acceptance.md) · [Advice on names](docs/reference/advice.md) · [Hook](docs/reference/hook.md) · [Journal](docs/reference/journal.md) · [Template](docs/reference/template.md) · [Settings](docs/reference/settings.md) · [Environment](docs/reference/environment.md) |
-| understand why | [One idea, one name](docs/why/one-idea-one-name.md) · [What it brings](docs/why/what-it-brings.md) · [Measured on a public project](docs/why/measured-on-a-public-project.md) · [How the parts work together](docs/why/how-the-parts-work-together.md) · [Why only you accept a meaning](docs/why/why-only-you-accept.md) · [What a claim is worth](docs/why/what-a-claim-is-worth.md) · [Why Alloy is slow, or fast](docs/why/why-alloy-is-slow-or-fast.md) |
+| understand why | [One idea, one name](docs/why/one-idea-one-name.md) · [What it brings](docs/why/what-it-brings.md) · [How the parts work together](docs/why/how-the-parts-work-together.md) · [Why only you accept a meaning](docs/why/why-only-you-accept.md) · [What a claim is worth](docs/why/what-a-claim-is-worth.md) · [Why Alloy is slow, or fast](docs/why/why-alloy-is-slow-or-fast.md) |
 | work on four-loops itself | [`AGENTS.md`](AGENTS.md) · [Decisions about the tool](docs/decisions/0001-keep-decisions-about-the-tool-in-madr.md) · [Release a version](docs/how-to/release-a-version.md) |
 
 </details>

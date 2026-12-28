@@ -1,12 +1,13 @@
 # Measured in public
 
 What four-loops changes for a coding agent at work, and what a rework with it changed in a project, both on
-[static-sql-lineage](https://github.com/piotr-yuxuan/static-sql-lineage), which anybody can clone. The results are told in
-`docs/why/measured-on-a-public-project.md`. Here is how they are got, and how you get them again.
+[static-sql-lineage](https://github.com/piotr-yuxuan/static-sql-lineage), which anybody can clone. [What came of it](RESULTS.md) tells every result,
+and `docs/why/measured-on-a-public-project.md` the same in short. Here is how the results are got, and how you get them again.
 
 | File | What it is |
 |---|---|
 | `before-after/` | the project counted at three commits, without any paid session; it has a README of its own |
+| `RESULTS.md` | what came of both, whole: each table, and what the trial does not show |
 | `RULE.md` | what is asked, of whom, how it is judged, what decides, and what each result changes: written before the first counted session |
 | `session.py`, `standin.py` | one session of Claude Code behind two walls, and what plays the model for nothing |
 | `ground.py` | what the programs share: the closed sessions and the hidden cases |
@@ -19,7 +20,8 @@ What four-loops changes for a coding agent at work, and what a rework with it ch
 | `results.tsv` | a line of counts for each session, whose own records are not kept here: `python3 evals/trial.py count` gives every number from it |
 | `readings.tsv` | what each reader said of each change, and why |
 
-`RULE.md` names `session.py` by the folder where it lay when the rule was written, `trials/`.
+`RULE.md` names `session.py` by the folder where it lay when the rule was written, `trials/`. It also holds the sentences that had been planned for the README of four-loops, one for each result. The owner of four-loops
+decided afterwards how that README tells it. The rule, and what it says of the counts, stand as they were written.
 
 ## To repeat it
 
