@@ -81,7 +81,7 @@ memory card stays full.
 **Out:** every agent reads [a line for each concept](../reference/page.md) before it writes.
 
 **Back:** where a request adds to a meaning, the agent [proposes the sentence](../reference/acceptance.md) and leaves it for your `yes`. Many do not
-see it: in [our trial](what-it-brings.md), 12 of 53 agents did.
+see it: in [our trial](../../evals/RESULTS.md), 12 of 53 agents did.
 
 ### 3. Check: the agents and the code
 
