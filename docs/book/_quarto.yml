@@ -69,6 +69,7 @@ book:
       chapters:
         - docs/why/one-idea-one-name.md
         - docs/why/what-it-brings.md
+        - docs/why/measured-on-a-public-project.md
         - docs/why/how-the-parts-work-together.md
         - docs/why/why-only-you-accept.md
         - docs/why/what-a-claim-is-worth.md
