@@ -24,15 +24,15 @@ git clone -q --shared . "$folder/ours"
 # The example of `four-loops init`, forty times under other names, each with ten sources.
 git init -q "$folder/made" && cd "$folder/made"
 "$folder/four-loops" init rust >"$folder/init.txt"
-mv src/run "$folder/example"
+mv src/order "$folder/example"
 for n in {01..40}; do
-  mkdir "src/run$n"
-  sed "s/^# Run$/# Run $n/" "$folder/example/CONCEPT.md" >"src/run$n/CONCEPT.md"
+  mkdir "src/order$n"
+  sed "s/^# Order$/# Order $n/" "$folder/example/CONCEPT.md" >"src/order$n/CONCEPT.md"
   # The cache knows claims by their text: the same text would be checked once for all.
-  { cat "$folder/example/CONCEPT.als"; echo "-- Of concept $n."; } >"src/run$n/CONCEPT.als"
-  cp "$folder/example/mod.rs" "src/run$n/mod.rs"
+  { cat "$folder/example/CONCEPT.als"; echo "-- Of concept $n."; } >"src/order$n/CONCEPT.als"
+  cp "$folder/example/mod.rs" "src/order$n/mod.rs"
   for part in {1..9}; do
-    { echo "use crate::run$n::Run as Whole;"; cat "$folder/example/mod.rs"; } >"src/run$n/part$part.rs"
+    { echo "use crate::order$n::Order as Whole;"; cat "$folder/example/mod.rs"; } >"src/order$n/part$part.rs"
   done
 done
 "$folder/four-loops" page >"$folder/page.txt"
@@ -72,7 +72,7 @@ fill() {
   python3 -I -c 'import json, sys
 with open(sys.argv[1], "r+", encoding="utf-8") as journal:
     first = json.loads(journal.read().split("\n")[1])
-    for name in (f"TicketResult{n}" for n in range(2500)):
+    for name in (f"TicketStatus{n}" for n in range(2500)):
         given = first | {"name": name}
         mended = {key: value for key, value in given.items() if key != "said"} | {"what": "remark mended"}
         for event in (given, mended):
@@ -82,17 +82,17 @@ with open(sys.argv[1], "r+", encoding="utf-8") as journal:
 for project in ours made; do
   cd "$folder/$project"
   # The budgets are for this repository.
-  if [[ $project == ours ]]; then budgets=(10 20 100 50 5000) concept=page; else budgets=(- - - - -) concept=run07; fi
+  if [[ $project == ours ]]; then budgets=(10 20 100 50 5000) concept=page; else budgets=(- - - - -) concept=order07; fi
   call Edit "{\"file_path\": \"$PWD/src/$concept/CONCEPT.md\", \"old_string\": \"a\", \"new_string\": \"b\"}" >"$folder/refused.json"
-  # `ticket` is a word to avoid of this repository, and `result` one of the made project.
-  printf '%s\n' "// Nothing is named here." "pub struct TicketResult;" >>"src/$concept/mod.rs"
+  # `ticket` is a word to avoid of this repository, and `status` one of the made project.
+  printf '%s\n' "// Nothing is named here." "pub struct TicketStatus;" >>"src/$concept/mod.rs"
   written "$PWD/src/$concept/mod.rs" "// Nothing is named here." >"$folder/unnamed.json"
-  written "$PWD/src/$concept/mod.rs" "pub struct TicketResult;" >"$folder/named.json"
+  written "$PWD/src/$concept/mod.rs" "pub struct TicketStatus;" >"$folder/named.json"
   call Bash "{\"command\": \"cargo test --locked 2>&1 | tail -20 && git status --short\"}" >"$folder/shell.json"
   "$folder/four-loops" check >"$folder/$project.check.txt"
   "$folder/four-loops" hook claude <"$folder/refused.json" | grep -q '"deny"'
   [[ -z $("$folder/four-loops" hook claude <"$folder/unnamed.json") ]]
-  "$folder/four-loops" hook claude <"$folder/named.json" | grep -q '`TicketResult` (src/'
+  "$folder/four-loops" hook claude <"$folder/named.json" | grep -q '`TicketStatus` (src/'
   measure $project "hook, an edit refused" $hook "${budgets[@]:0:2}" "$folder/refused.json" hook claude
   measure $project "hook, an edit that names nothing" $hook "${budgets[@]:0:2}" "$folder/unnamed.json" hook claude
   measure $project "hook, an edit that adds a name" $hook "${budgets[@]:0:2}" "$folder/named.json" hook claude
