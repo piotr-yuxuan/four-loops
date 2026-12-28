@@ -1,0 +1,144 @@
+# Les cloisons entre les concepts
+
+Chaque concept<sup>[📚](../lexicon.md#concept "concept")</sup> a un seul dossier et aucun de ces dossiers n’importe celui d’un autre concept. Les cloisons<sup>[📚](../lexicon.md#cloison "wall")</sup> sont cette règle, que `four-loops check` applique aux importations des sources du projet en Rust (`.rs`) et en Python (`.py`).
+
+```mermaid
+flowchart TB
+  syncs["synchronisations<br/>src/syncs/"]
+  subgraph concepts["les concepts"]
+    direction LR
+    order["src/order/"] x--x|"jamais"| basket["src/basket/"]
+  end
+  shared["dossier partagé<br/>src/shared/"]
+  syncs -->|"peuvent importer"| concepts
+  syncs -->|"peuvent importer"| shared
+  concepts -->|"peuvent importer"| shared
+```
+
+Ce qui se trouve ailleurs peut importer tout cela et tout cela peut l’importer, hormis ce que contient [la racine](#ce-qui-peut-importer-quoi) d’une crate ou d’un paquet, que, des trois places ci-dessus, les synchronisations<sup>[📚](../lexicon.md#synchronisation "synchronization")</sup> seules peuvent importer.
+
+| Pour savoir | Lire |
+|---|---|
+| dans laquelle de ces places se trouve un fichier | [Où se trouve un fichier](#où-se-trouve-un-fichier) |
+| si une importation est permise, en détail | [Ce qui peut importer quoi](#ce-qui-peut-importer-quoi) |
+| quelles importations sont trouvées et lesquelles ne le sont pas | [Ce qui est lu](#ce-qui-est-lu) |
+| ce que dit une erreur ou une note de `check` | [Ce que dit un franchissement](#ce-que-dit-un-franchissement), [ce qui franchira une cloison](#ce-qui-franchira-une-cloison), [le code à côté de son dossier](#du-code-à-côté-de-son-dossier), [les comptes](#les-comptes) |
+| comment un serveur applique les cloisons | [Les cloisons sur un serveur sans four-loops](#les-cloisons-sur-un-serveur-sans-four-loops), [ce qui n’est plus à jour](#ce-qui-nest-plus-à-jour) |
+
+## Où se trouve un fichier
+
+[Les réglages](settings.md) nomment le dossier des synchronisations et celui des valeurs partagées. Quand ils [n’en nomment aucun](settings.md#des-mots-sans-cloisons), le projet n’a pas de cloisons et rien de ce qui suit ne s’y applique. Le dossier d’un concept est un dossier qui contient un `CONCEPT.md`. Un fichier se trouve en une seule place, la première de celles-ci qui convienne :
+
+1. Le plus proche des dossiers de concepts situés au-dessus de lui ;
+2. Le dossier des synchronisations ;
+3. Le dossier partagé ;
+4. Ailleurs.
+
+Ainsi, quand `src/groceries/` et `src/groceries/basket/` sont tous deux des dossiers de concepts, `src/groceries/basket/page.rs` se trouve dans *basket* (le panier) et une importation de l’un à l’autre franchit une cloison, dans quelque sens que ce soit. Autour d’un concept qui n’est que proposé, nulle cloison ne se dresse encore ; le contrôle<sup>[📚](../lexicon.md#contrôle "check")</sup> [annonce celles qui viendront](#ce-qui-franchira-une-cloison).
+
+## Ce qui peut importer quoi
+
+| Un fichier situé dans | un autre concept | les synchronisations | le dossier partagé | ailleurs | ce que contient la racine |
+|---|---|---|---|---|---|
+| le dossier d’un concept | franchit une cloison | franchit une cloison | permis | permis | franchit une cloison |
+| le dossier partagé | franchit une cloison | franchit une cloison | permis | permis | franchit une cloison |
+| les synchronisations | permis | permis | permis | permis | permis |
+| ailleurs, par exemple `main.rs` | permis | permis | permis | permis | permis |
+
+**La racine** est le `lib.rs` ou le `main.rs` d’une crate, ou le `__init__.py` du paquet le plus haut. Ce qu’elle contient elle-même, qui lui est propre ou qu’elle réexporte, s’atteint par `crate::Payment` ou `from groceries import Payment`. La racine tout entière compte aussi, puisque tout le reste entre par elle : `use crate::*`, `use crate as root`, `extern crate self as root`, `import groceries`, `from groceries import *`.
+
+Le code des tests compte comme tout autre.
+
+## Ce qui est lu
+
+**En Rust** : les chemins qui commencent par `crate`, `self` ou `super`, dans les arbres de `use`, dans les types et les expressions et parmi les lexèmes d’une macro, `$crate` compris ; et `extern crate self as <name>`.
+
+- La racine de la crate est dans le plus proche des dossiers situés au-dessus du fichier qui contienne un `lib.rs` ou un `main.rs`. Un fichier qui n’en a aucun au-dessus de lui n’est dans aucune crate et n’a pas d’importation.
+- Un chemin est suivi à travers les fichiers, `name.rs` ou `name/mod.rs`, aussi loin que vont ses noms. Il mène au dernier fichier trouvé : `crate::order::session::Session` à `src/order/session.rs`. Un chemin qui ne mène à aucun fichier nomme ce que contient la racine.
+- Un module écrit dans le fichier avec son corps, par exemple `mod tests { ... }`, est un échelon de plus pour `super`, y compris parmi les lexèmes d’une macro.
+- Chaque nom qu’apporte un arbre de `use` est une importation, à la ligne où ce nom commence.
+
+**En Python** : `import` et `from ... import`, où qu’ils se trouvent, y compris les importations relatives et celles qui sont sous `TYPE_CHECKING`.
+
+- Les importations absolues sont cherchées à partir du plus proche `src/` situé au-dessus du fichier et dépourvu d’`__init__.py` ; quand il n’y en a pas, à partir du dossier situé au-dessus du paquet le plus haut où se trouve le fichier. Celle dont le premier nom ne s’y trouve pas est cherchée à partir de la racine du projet, comme dans `from src.groceries.order import Payment` ; celle dont le premier nom n’est pas là non plus appartient à une autre bibliothèque et est laissée de côté.
+- Un module mène à son `__init__.py`, à défaut à son fichier, à défaut à son dossier, qui peut se passer d’un `__init__.py`.
+- Ce qui vient après `import`, ou entre `from` et `import`, est un module. Celui que git ne voit pas, par exemple un `_version.py` engendré ou un `.so` compilé, se trouve là où le dit son chemin. Un nom placé après `from groceries import` et qui n’est pas un module vu de git est un nom que contient `groceries`.
+
+**Ne sont pas lus**, dans l’un et l’autre langage :
+
+- Un nom qu’un autre fichier réexporte : une importation est jugée d’après l’endroit où elle mène d’abord ;
+- Les importations faites pendant que le programme tourne (`importlib`), ou par du texte (`include!`, `#[path = "..."]`) ;
+- Un chemin qui commence par un nom déjà à portée, par exemple celui d’un module enfant, `basket::Basket` ;
+- En Python, un attribut atteint à travers un module qui a été importé, `groceries.order.Payment` après `import groceries.basket` ;
+- Les crates et les paquets distincts : les cloisons ne savent rien d’un projet où chaque concept a sa propre crate.
+
+D’un fichier dont la syntaxe est fautive, ce qui peut être lu l’est. Un chemin placé dans un commentaire ou dans une chaîne n’est pas une importation ; `pub(in crate::order)`, qui n’importe rien, n’en est pas une non plus.
+
+## Ce que dit un franchissement
+
+Une ligne pour toutes les importations qui mènent d’une place à une autre à travers une cloison, avec la place où pareille chose devrait être :
+
+```text
+src/basket/checkout.rs:3: `crate::order::Payment` crosses the wall between basket and order. A reaction of one to the other belongs in src/syncs/; a name or a value without meaning, in src/shared/. A value with a meaning stays where it is, and a synchronization hands it over. Do not copy the type.
+```
+
+Quand plusieurs importations ont la même place de départ et la même place d’arrivée, la ligne donne leur nombre, puis chacune d’elles ; celle qui se trouve deux fois sur une ligne d’un fichier n’est nommée qu’une fois. Le fichier et la ligne précèdent une importation quand ils ne sont pas ceux de la précédente ; la ligne seule, `:7`, quand le fichier est le même :
+
+```text
+src/basket/checkout.rs:3: 3 imports cross the wall between basket and order: `crate::order::Payment`, :7 `crate::order::Order`, src/basket/told.rs:2 `crate::order::Payment`.
+```
+
+Les lignes qui partagent un même conseil<sup>[📚](../lexicon.md#conseil "advice")</sup> sur la place d’une telle chose se suivent et la première d’entre elles le porte : une ligne qui n’en a pas, comme celle-ci, prend celui de la ligne la plus proche au-dessus d’elle qui en ait un. Pour le reste, les lignes viennent dans l’ordre de leur première importation. Le conseil dépend de l’endroit où mène l’importation :
+
+| L’importation mène | Où la chose a sa place |
+|---|---|
+| d’un concept à un autre | une réaction, dans les synchronisations ; un nom ou une valeur dépourvue de sens, dans le dossier partagé ; une valeur qui a un sens, là où elle est, d’où une synchronisation la remet |
+| aux synchronisations | ce qui prend part à une réaction, dans les synchronisations, qui remettent au concept ce dont il a besoin |
+| du dossier partagé à un concept | ce qui a besoin du sens du concept, dans le dossier du concept, ou dans les synchronisations si c’est une réaction |
+| à ce que contient la racine | là où elle se trouve, quand la racine ne fait que la réexporter (les cloisons y valent aussi) ; sinon dans le concept dont elle a le sens, dans le dossier partagé si elle n’en a aucun, dans les synchronisations si c’est une réaction |
+
+## Ce qui franchira une cloison
+
+Un dossier qui contient un `CONCEPT.proposed.md` et point de `CONCEPT.md` devient celui d’un concept une fois que le propriétaire<sup>[📚](../lexicon.md#propriétaire "owner")</sup> accepte<sup>[📚](../lexicon.md#accepter "accept")</sup> ce concept. Une importation qui ne franchit rien aujourd’hui, mais franchira alors une cloison, donne une note et ne fait rien échouer. La note nomme le concept à accepter, ou dit `both` (les deux) quand aucun des deux ne l’est encore :
+
+```text
+src/refund/mod.rs:3: `crate::delivery::Deliveries` will cross the wall between refund and delivery once the owner accepts both. A reaction of one to the other belongs in src/syncs/; a name or a value without meaning, in src/shared/. A value with a meaning stays where it is, and a synchronization hands it over. Do not copy the type.
+```
+
+Le reste de la note est celui d’un franchissement, avec une seule ligne pour plusieurs importations là aussi ; le conseil est donné une fois pour les notes, comme il l’est pour les erreurs. Il est temps de déplacer le code avant l’acceptation, qui ferait autrement échouer le contrôle.
+
+## Du code à côté de son dossier
+
+Dans un projet existant, le code d’un concept se trouve souvent d’abord à côté de son dossier : `src/order.rs` à côté de `src/order/`, qui contient le `CONCEPT.md`. Un tel fichier se trouve « ailleurs » jusqu’à ce que son propriétaire le déplace. Rien de ce qu’il importe ne franchit de cloison, non plus qu’une importation qui mène à lui, et il donne une seule note :
+
+```text
+src/order.rs: the code of order is not in its folder yet: 3 of its imports will cross a wall once it is src/order/mod.rs
+```
+
+Le nombre est compté comme si le code de chaque concept se trouvait déjà dans son dossier. En Python, `order.py` à côté de `order/` est le même cas aussi longtemps qu’`order/` ne contient pas d’`__init__.py` : Python lui-même charge alors `order.py`. Un `syncs.rs` ou un `shared.rs` à côté de son dossier donne la même note.
+
+Du code à côté du dossier d’un concept qui n’est que proposé ne donne encore aucune note. L’acceptation du propriétaire amène la note et ne fait rien échouer, puisque ce code se trouve toujours ailleurs.
+
+Un projet plat reçoit ainsi ses cloisons un concept à la fois.
+
+## Les comptes
+
+```text
+14 files and 31 imports read, 2 files in no concept's folder: src/cli.rs, src/main.rs
+```
+
+Les fichiers sont les sources en Rust et en Python que git voit sous les dossiers des réglages, `concepts`, `syncs` et `shared`, ou [à côté de l’un d’eux](#du-code-à-côté-de-son-dossier), comme l’est `src/syncs.rs`. Les importations sont celles qui mènent à l’intérieur du projet. Le dernier nombre est celui des fichiers qui se trouvent ailleurs : ni dans le dossier d’un concept, ni dans celui des synchronisations, ni dans le dossier partagé. Trois d’entre eux tout au plus sont nommés ; s’il y en a davantage, dont le code attend d’être déplacé, seul le nombre est donné.
+
+## Les cloisons sur un serveur sans four-loops
+
+`check` applique les cloisons par lui-même. Pour un serveur qui n’a pas four-loops, `four-loops page` les écrit aussi sous forme de contrats d’import-linter, pour un projet en Python, dans `.four-loops/walls/import-linter.ini`. La première ligne de ce fichier donne la commande, à lancer de la racine du projet : `lint-imports .four-loops/walls/import-linter.ini`, précédée de `PYTHONPATH=src` quand les paquets se trouvent dans `src/`.
+
+Le fichier est écrit dès qu’il y a un concept, quand il contiendrait un contrat, c’est-à-dire quand le dossier d’un concept, ou le dossier partagé, contient un `__init__.py`. Dans les autres cas, rien n’est écrit et le fichier, s’il existe déjà, demeure.
+
+import-linter en voit moins que `check`, qui est le juge. Il ne voit pas un dossier sans `__init__.py`, ni une importation qui n’est trouvée qu’à partir de la racine du projet, `src.groceries.order`, et il refuse un contrat entre un concept et celui dont le dossier se trouve dans le sien. Un concept dont le code se trouve encore à côté de son dossier n’y est interdit à personne non plus.
+
+## Ce qui n’est plus à jour
+
+`four-loops check` compare ce fichier à ce que `four-loops page` écrirait ; une différence est une note, qui ne fait rien échouer. `four-loops page` récrit le fichier, de même que chaque acceptation, mais jamais à travers un lien, que la note nomme alors. Jusque-là, le serveur juge d’après les anciennes cloisons ou, dès qu’un paquet a changé de nom, échoue sans un mot de four-loops.
+
+<!-- translates 82bf4146dcf10a636a2e28c227ee39dbac0fd015 -->
