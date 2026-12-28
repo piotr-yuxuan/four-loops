@@ -30,7 +30,7 @@ check failed for instance, is released by the next push that passes, whatever th
 Do it once the release is on GitHub, since `cargo binstall` takes the program from there.
 
 1. Take a clean clone of the public repository, at the release, since the crate keeps the hash of the commit that it was made from.
-   The shell brings the Rust and the C compiler that build it:
+   The shell brings Rust, and the build also needs the C compiler of your machine:
 
    ```console
    $ git clone --branch 0.3.0 https://github.com/piotr-yuxuan/four-loops four-loops-0.3.0

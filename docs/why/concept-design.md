@@ -54,7 +54,7 @@ The program is then its concepts and these rules, and each rule can be read, add
 
 ## Why it matters more with agents
 
-An agent works from what it has in view. Where no concept depends on another, it can write one with the text of that one alone. And where
+An agent works from what it has in view. Where no concept depends on another, it can write one without having the others in view. And where
 agents write most of the code, what the program means is what is left for you to hold.
 
 Jackson's book, [*The Essence of Software*](https://essenceofsoftware.com), dates from 2021. Four papers of 2025 and 2026 carry the idea further:
@@ -73,12 +73,12 @@ Jackson's book, [*The Essence of Software*](https://essenceofsoftware.com), date
 - **The things in a program are the wrong parts to cut it into.**
   When somebody marks an article as a favourite, does that belong to the user or to the article? In [*Beyond
   Objects*](https://arxiv.org/abs/2606.27258) (June 2026), Jackson argues that to share out what a program does among its objects scatters one act over
-  several of them, and mixes several purposes in one. *Favouriting* is a concept of its own.
+  several of them, and mixes several purposes in one. His answer is a concept of its own, *Favouriting*.
 
 - **Rules between concepts can be checked.**
   In [*Verified LLM-Driven Synthesis for Concept Design*](https://arxiv.org/abs/2607.15718) (July 2026), Cunha has a model propose the
-  synchronizations, and a solver look for a case in which the program would then break a sentence that must always hold. A few scenarios, to allow or to forbid, led one model to
-  the intended design in 10 variants of 12, and a description in prose in 8.
+  synchronizations, and a solver look for a case in which the program would then break a sentence that must always hold. On twelve variants of three applications, a few scenarios, to allow or to forbid, led one model to
+  the intended design in 10, and a description in prose in 8.
 
 These are arguments, a course and small studies, and none of them tried four-loops. What was measured of four-loops itself is in [What it brings](what-it-brings.md).
 
@@ -112,7 +112,7 @@ Take one idea, and a sheet of paper rather than the code, which has its own opin
 
 Then try your text on a case. Somebody asks for an album that fills itself with the pictures of one summer. Your text says that a picture may be
 taken out, and this album would put it back. Either an album must also remember what was taken out, or this is another concept, a search that
-one keeps. You have just decided what *album* means, and no code had to be written first.
+one keeps. Whichever you choose, you will have decided what *album* means before any code is written.
 
 From there, [Your first word](../tutorials/your-first-word.md) gives one idea to your agents in ten minutes, and [Find a project's
 concepts](../how-to/find-a-projects-concepts.md) has an agent lead you to all of them, one small case at a time.
@@ -127,8 +127,8 @@ concepts](../how-to/find-a-projects-concepts.md) has an agent lead you to all of
 | **Adds** | | what the concept is not, and what is done there and nowhere else: two more sections, which every entry has |
 | | | words to avoid, which every agent is told before it writes |
 | | | [your yes](why-only-you-accept.md), without which no meaning is accepted |
-| | | [a question](../reference/questions.md) in the form of a small case, where a meaning is undecided |
-| | | [claims](what-a-claim-is-worth.md): sentences of an entry, stated also in [Alloy](https://alloytools.org), an earlier language of Jackson's, so that a solver looks for a case that breaks one |
+| | | [a question](../reference/questions.md) in the form of a small case, where a meaning is undecided. Cunha's tool has a person judge cases too; here the answer becomes a sentence of the entry |
+| | | [claims](what-a-claim-is-worth.md): sentences of an entry, stated also in [Alloy](https://alloytools.org), an earlier language of Jackson's, so that a solver looks for a case that breaks one, as Cunha's does for the rules between concepts |
 | **Leaves** | an engine that runs the synchronizations | they are ordinary code of yours |
 | | a log of every action of the program | your program keeps the logs that it has |
 | | code generated from the text of a concept | your agents write it as they do now |
