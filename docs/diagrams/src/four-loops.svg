@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 640" width="880" height="640" role="img" aria-labelledby="four-loops-title four-loops-desc">
 <title id="four-loops-title">Four loops, and the effort goes both ways</title>
-<desc id="four-loops-desc">A ring of four: you, your words, the agents, the code. Between each two runs a loop, one way from you and one way back. Decide: you say what an idea means, and a small case tests it. Tell: agents read it first, and propose where they would have guessed. Check: they write in your words, and the check names what strays. Understand: you look for an idea in the code, and find it in your own words.</desc>
+<desc id="four-loops-desc">A ring of four: you, your words, the agents, the code. Between each two runs a loop, one way from you and one way back. Decide: you say what an idea means, and a small case tests it. Tell: agents read it first, and a proposal comes back where a request adds to it. Check: they write in your words, and what strays is named. Understand: you look for an idea in the code, and find your own words.</desc>
 <!-- style -->
 <rect class="mask" width="880" height="640" rx="14"/>
 <path class="line" d="M530 56H660Q676 56 676 72V262"/>
@@ -24,7 +24,7 @@
 <text x="240" y="318" class="sub middle">what the program does</text>
 <rect x="355" y="258" width="170" height="84" rx="10" class="hub"/>
 <text x="440" y="298" class="big middle on-hub">One meaning</text>
-<text x="440" y="322" class="sub middle on-hub">held at both ends</text>
+<text x="440" y="322" class="sub middle on-hub">yours and theirs</text>
 <text x="700" y="112" class="name">Decide</text>
 <text x="700" y="133" class="label">when in doubt</text>
 <text x="700" y="160" class="sub">you say what it means</text>
@@ -32,9 +32,9 @@
 <text x="700" y="438" class="name">Tell</text>
 <text x="700" y="459" class="label">at every session</text>
 <text x="700" y="486" class="sub">agents read it first</text>
-<text x="700" y="507" class="sub hot">they propose, not guess</text>
+<text x="700" y="507" class="sub hot">a proposal comes back</text>
 <text x="180" y="438" class="name end">Check</text>
-<text x="180" y="459" class="label end">at every edit</text>
+<text x="180" y="459" class="label end">at edits and commits</text>
 <text x="180" y="486" class="sub end">they write in your words</text>
 <text x="180" y="507" class="sub hot end">what strays is named</text>
 <text x="180" y="112" class="name end">Understand</text>
@@ -49,8 +49,8 @@
 <text x="236" y="436" class="name middle on-hub">3</text>
 <circle cx="236" cy="170" r="15" class="hub"/>
 <text x="236" y="176" class="name middle on-hub">4</text>
-<path class="line" d="M220 608H256"/>
-<text x="266" y="613" class="sub">what you mean, on its way out</text>
+<path class="line" d="M306 608H342"/>
+<text x="352" y="613" class="sub">away from you</text>
 <path class="line-hot" d="M476 608H512"/>
-<text x="522" y="613" class="sub hot">what came of it, on its way back</text>
+<text x="522" y="613" class="sub hot">back to you</text>
 </svg>

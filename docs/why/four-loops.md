@@ -6,7 +6,7 @@ four-loops puts a small loop at each of the four places, so that you and your ag
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../diagrams/four-loops-dark.svg">
-  <img alt="A ring of four: you, your words, the agents, the code. Between each two runs a loop, one way from you and one way back. Decide: you say what an idea means, and a small case tests it. Tell: agents read it first, and propose where they would have guessed. Check: they write in your words, and the check names what strays. Understand: you look for an idea in the code, and find it in your own words." src="../diagrams/four-loops-light.svg">
+  <img alt="A ring of four: you, your words, the agents, the code. Between each two runs a loop, one way from you and one way back. Decide: you say what an idea means, and a small case tests it. Tell: agents read it first, and a proposal comes back where a request adds to it. Check: they write in your words, and what strays is named. Understand: you look for an idea in the code, and find your own words." src="../diagrams/four-loops-light.svg">
 </picture>
 
 ## What is lost: dilution
@@ -33,7 +33,7 @@ contradictory, language models answered with code more than 60% of the time, rat
 
 ## So do you
 
-Here is a week in which nobody makes a mistake:
+Here is a week in which each step makes sense:
 
 | Day | What happens | What *done* means |
 |---|---|---|
@@ -42,14 +42,13 @@ Here is a week in which nobody makes a mistake:
 | Friday | The disk is full, and half the pictures are missing. The screen says done, which is what the agent understood on Wednesday. | nothing crashed |
 | Sunday | You empty the memory card, since the import was done. | every picture is in, as you remember it |
 
-You changed what a word means when you saw what it did to your program, as everybody does. You did not say so, not even to yourself, and
-two hundred pictures are gone.
+You changed what a word means when you saw what it did to your program, as everybody does, and did not notice. Two hundred pictures are gone.
 
-Research has met each part of this:
+Research bears on parts of this:
 
 - **You change what you ask for as you see what you get.**
-  People who judged the output of a language model needed criteria to judge by, and judging changed their criteria. The authors call it
-  *criteria drift*, and conclude that criteria cannot be settled entirely before one has seen the output
+  In a small study, people who judged the output of a language model needed criteria to judge by, and judging changed their criteria. The authors
+  call it *criteria drift*, and conclude that criteria cannot be settled entirely before one has seen the output
   ([Shankar and others](https://arxiv.org/abs/2404.12272)). So your entries have to be easy to change, and a change has to be seen.
 
 - **Your words are shared less than you think.**
@@ -57,10 +56,10 @@ Research has met each part of this:
   ([Martí and others](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10320827/)). To use the same word is not yet to mean the same thing.
 
 - **You do not hold what you did not think through.**
-  Peter Naur argued in 1985 that a program is above all [a theory in the heads of those who made it](https://pages.cs.wisc.edu/~remzi/Naur.pdf), and
-  that the text alone cannot bring it back. Fifty-two engineers learnt a new library, some of them with an assistant that could write the code; in
+  Peter Naur argued in 1985 that a program is above all [a theory in the heads of those who made it](https://pages.cs.wisc.edu/~remzi/Naur.pdf),
+  which no document holds in full. Fifty-two engineers learnt a new library, some of them with an assistant that could write the code; in
   the test that followed, those scored 50%, and the others 67% ([Shen and
-  Tamkin](https://www.anthropic.com/research/AI-assistance-coding-skills)). Margaret-Anne Storey calls the understanding that a team loses *[cognitive
+  Tamkin](https://www.anthropic.com/research/AI-assistance-coding-skills)). Margaret-Anne Storey calls a team's eroding understanding *[cognitive
   debt](https://arxiv.org/abs/2603.22106)*. No test reports it.
 
 Better instructions to agents mend the first half only. The other half needs something that comes back to you.
@@ -73,35 +72,35 @@ Better instructions to agents mend the first half only. The other half needs som
 
 **Back:** where a sentence is in doubt, you get [one small case with two endings](../reference/questions.md), and see whether you still mean it.
 
-On Wednesday, the entry of *Importing* says: *an import is done once every picture is in.* Your request contradicts it, and the contradiction is now
-in plain sight. You might settle that an import may also end *incomplete*, and name what it left out. On Friday the screen then says *incomplete*, and the
+On Wednesday, the entry of *Importing* says: *an import is done once every picture is in.* Your request contradicts that sentence, and an
+agent that has read it can say so. You might settle that an import may also end *incomplete*, and name what it left out. On Friday the screen then says *incomplete*, and the
 memory card stays full.
 
 ### 2. Tell: your words and the agents
 
 **Out:** every agent reads [a line for each concept](../reference/page.md) before it writes.
 
-**Back:** where a request adds to a meaning, the agent [proposes the sentence](../reference/acceptance.md) and leaves it for your `yes`. It does not
-always see it: in [our trial](measured-on-a-public-project.md), 12 of 53 agents that had the whole tool did.
+**Back:** where a request adds to a meaning, the agent [proposes the sentence](../reference/acceptance.md) and leaves it for your `yes`. Many do not
+see it: in [our trial](what-it-brings.md), 12 of 53 agents did.
 
 ### 3. Check: the agents and the code
 
 **Out:** the agent writes, in your words.
 
-**Back:** what strays is named. In Claude Code, a [remark](../reference/advice.md) meets a word that you avoid at the very edit that adds it. The
-[check](../reference/commands.md#check) finds the text that changed without you, the import that [crosses a wall](../reference/walls.md) and the
-sentence that [contradicts another](what-a-claim-is-worth.md).
+**Back:** what strays is named. The [check](../reference/commands.md#check), before each commit, finds the text that changed without you and, where you
+have them, [walls](../reference/walls.md) crossed and [claims](what-a-claim-is-worth.md) broken. In a project in Rust or Python, Claude Code also
+gets a [remark](../reference/advice.md) at the very edit that adds a word you avoid.
 
-This is the shortest loop. Like the one before, it turns without anybody having to think of it.
+This is the shortest loop, and the one that turns most often.
 
 ### 4. Understand: the code and you
 
 **Out:** you look for an idea, by its name.
 
-**Back:** you find your own words. `four-loops ask done` says what the word means here and which names hold it. Where the code is [laid out by its
+**Back:** you find your own words. `four-loops ask outcome` says what the word means here, and which types and functions hold it. Where the code is [laid out by its
 concepts](../how-to/bring-existing-code-under-its-concepts.md), one folder holds the idea, and its entry says what it is for. When you no
-longer recognise your ideas in the code, [two agents read it against your entries](../how-to/look-for-ideas-that-drifted.md), and bring you five
-questions at most.
+longer recognise your ideas in the code, [a skill of Claude Code](../how-to/look-for-ideas-that-drifted.md) reads it against your entries, mends what they
+already settle, and asks you the rest.
 
 ## Ask for explanations and diagrams too
 
@@ -117,7 +116,7 @@ them. When you cannot follow an explanation, do not blame yourself: either the p
 - **The studies above are about people and models, not about four-loops.** Several are small, and some are preprints or essays.
 - **What we measured is mostly the first half**, whether agents keep to your words: [What it brings](what-it-brings.md).
 - **Whether four-loops keeps you in hold of your own program has not been measured.** We know of no accepted way to measure it. The nearest that we have is
-  [the story of one program](written-again-from-seven-ideas.md), whose owner was asked what it was for, and wrote it again from seven ideas.
+  [the story of one program](written-again-from-seven-ideas.md), whose owner was asked what it was for, and had it written again from seven ideas.
 
 [Concept design](concept-design.md) says where the idea of a concept comes from, and [How the parts work together](how-the-parts-work-together.md) shows
 what turns each loop.
