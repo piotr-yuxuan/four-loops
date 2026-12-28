@@ -8,7 +8,7 @@ These pages are for people who meet four-loops for the first time, or need one t
   - `how-to/`: the steps to one goal, for a reader who knows the tool a little;
   - `reference/`: what each command, file and variable is, complete and dry;
   - `why/`: why it is so, and what was measured.
-- Link a new page in the README's *Find your page* and list it in `book/_quarto.yml`; take a removed one out of both.
+- Link a new page in the README's table of every page and list it in `book/_quarto.yml`; take a removed one out of both.
 - Put the answer first: the first lines say what the page gives, or what it concludes.
 - Draw what a newcomer has to picture. An idea that a page rests on gets a diagram of `diagrams/`: its source is
   `diagrams/src/<name>.svg`, without colors, and `python3 docs/diagrams/build.py` makes the light and the dark version, in the
