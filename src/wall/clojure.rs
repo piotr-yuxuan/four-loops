@@ -43,9 +43,10 @@ impl Namespaces {
 
 /// The imports of a file that lead inside the project.
 pub fn imports(namespaces: &Namespaces, file: &Path, text: &str) -> Vec<Import> {
-    let mut reader = Reader { namespaces, file, text, imports: Vec::new() };
     let tree = Language::Clojure.tree(text);
-    top(tree.root_node()).into_iter().for_each(|form| reader.read(form));
+    let top = top(tree.root_node());
+    let mut reader = Reader { namespaces, file, text, top: &top, imports: Vec::new() };
+    top.iter().for_each(|form| reader.read(*form));
     reader.imports
 }
 
@@ -63,6 +64,7 @@ struct Reader<'t> {
     namespaces: &'t Namespaces,
     file: &'t Path,
     text: &'t str,
+    top: &'t [Node<'t>],
     imports: Vec<Import>,
 }
 
@@ -87,7 +89,13 @@ impl Reader<'_> {
 
     fn list(&mut self, node: Node) {
         let forms = held(node);
+        // `(comment [this text] ...)` within another form is a method of that name. No parameter holds a dot, as the
+        // package of `(import [groceries.order Payment])` does.
+        let dotted = |form: &Node| name(*form, self.text).is_some_and(|name| name.contains('.'));
+        let parameters = |form: &Node| form.kind() == "vec_lit" && !held(*form).iter().any(dotted);
+        let is_method = || forms.get(1).is_some_and(parameters) && !self.top.contains(&node);
         match called(&forms, self.text) {
+            "comment" | "import" if is_method() => self.children(node),
             "comment" => {}
             "ns" => {
                 // Its own name is no import, but what stands in the metadata of that name may be.
@@ -117,15 +125,15 @@ impl Reader<'_> {
 
     /// What `require` takes: a namespace, a vector that begins with one, or a prefix and the names after it.
     fn library(&mut self, library: Node, prefix: &str) {
+        if let Some(name) = name(library, self.text) {
+            let path = format!("{prefix}{name}");
+            self.import(library, self.namespace(&path), path);
+            return self.children(library);
+        }
         let forms = held(library);
-        let first = forms.first().copied().filter(|first| first.kind() == "sym_lit");
+        let first = forms.first().copied().filter(|first| name(*first, self.text).is_some());
         let alone = library.kind() == "vec_lit" && forms.get(1).is_none_or(|second| second.kind() == "kwd_lit");
         match (library.kind(), first) {
-            ("sym_lit", _) => {
-                let path = format!("{prefix}{}", part(library, "name", self.text));
-                self.import(library, self.namespace(&path), path);
-                self.children(library);
-            }
             ("vec_lit" | "list_lit", Some(first)) if alone || !prefix.is_empty() => self.library(first, prefix),
             ("vec_lit" | "list_lit", Some(first)) => {
                 let prefix = format!("{}.", part(first, "name", self.text));
@@ -136,16 +144,22 @@ impl Reader<'_> {
         }
     }
 
-    /// What `import` takes: a class, or a package and the classes after it.
+    /// What `import` takes: a class, or a package and the classes after it. Anything else is given to a function or to a
+    /// method of that name, and is read as any code.
     fn class(&mut self, node: Node) {
-        let forms = held(node);
-        let Some(package) = forms.first().filter(|first| first.kind() == "sym_lit") else {
-            let path = part(node, "name", self.text);
+        if let Some(path) = name(node, self.text) {
             return self.import(node, self.declaring(path), path.to_owned());
-        };
-        for class in forms[1..].iter().filter(|class| class.kind() == "sym_lit") {
-            let path = format!("{}.{}", part(*package, "name", self.text), part(*class, "name", self.text));
-            self.import(*class, self.declaring(&path), path);
+        }
+        let forms = held(node);
+        let names: Option<Vec<&str>> = forms.iter().map(|form| name(*form, self.text)).collect();
+        match names.as_deref() {
+            Some([package, classes @ ..]) if classes.iter().all(|class| !class.contains('.')) => {
+                for (form, class) in forms[1..].iter().zip(classes) {
+                    let path = format!("{package}.{class}");
+                    self.import(*form, self.declaring(&path), path);
+                }
+            }
+            _ => self.read(node),
         }
     }
 
@@ -202,6 +216,12 @@ impl Reader<'_> {
         let line = node.start_position().row + 1;
         self.imports.extend(file.map(|file| Import { line, path, target: Target::Source(file) }));
     }
+}
+
+/// The name of a symbol written without a slash, as a namespace, a package or a class is.
+fn name<'t>(form: Node, text: &'t str) -> Option<&'t str> {
+    let alone = form.kind() == "sym_lit" && part(form, "namespace", text).is_empty();
+    alone.then(|| part(form, "name", text))
 }
 
 /// What a quote stands before, `[groceries.order :as order]` for `'[groceries.order :as order]`.

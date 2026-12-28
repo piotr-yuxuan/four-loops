@@ -81,15 +81,17 @@ fn check_fails_on_what_crosses_in_clojure() {
         ]
     };
     let crossing = "(ns gallery.importing.reader\n  (:require [gallery.run :as run])\n  (:import (gallery.run Clock\n    \
-                    Timer)))\n(= ending :gallery.run/failed)\n";
+                    Timer)))\n(= ending :gallery.run/failed)\n#:gallery.run{:ending 1}\n(let [{:keys [gallery.run/ending]} \
+                    run])\n(require '[gallery.run :as-alias later])\n";
     let project = project(["gallery/run", "gallery/importing"], &files(crossing));
     let lines = said(&project, 1);
     assert_eq!(lines.len(), 3, "{lines:?}");
     let begins = [
-        "error: wall: src/gallery/importing/reader.clj:2: 3 imports cross the wall between importing and run: \
-         `gallery.run`, :4 `gallery.run.Timer`, :5 `:gallery.run/failed`.",
+        "error: wall: src/gallery/importing/reader.clj:2: 6 imports cross the wall between importing and run: \
+         `gallery.run`, :4 `gallery.run.Timer`, :5 `:gallery.run/failed`, :6 `#:gallery.run`, :7 `gallery.run/ending`, \
+         :8 `gallery.run`.",
         "error: wall: src/gallery/run.clj:1: `gallery.importing.reader` crosses the wall between run and importing.",
-        "walls: 2 files and 5 imports read, 0 files in no concept's folder",
+        "walls: 2 files and 8 imports read, 0 files in no concept's folder",
     ];
     for (line, begin) in lines.iter().zip(begins) {
         assert!(line.starts_with(begin), "{line}");

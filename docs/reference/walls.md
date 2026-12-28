@@ -112,7 +112,9 @@ expressions, and among the tokens of a macro, `$crate` included; and `extern cra
   It leads to the source in Java whose path ends with its name, where git sees one, else to the namespace before its last part. What follows a `$` is left out.
 - Every branch of a reader conditional is read, as if it stood in the place of the conditional.
 
-What stands in `(comment ...)` or after `#_` is no import.
+What stands in `(comment ...)` or after `#_` is no import. A method of the project that is named `comment` or `import` is
+code, and is read: `(comment [this text] ...)` within another form is taken for one, as long as no name in the vector holds a dot. So is what a function
+named `import` is given.
 
 **Not read**, in any language:
 
@@ -126,6 +128,7 @@ What stands in `(comment ...)` or after `#_` is no import.
   from a text, `(symbol "groceries.order" "pay")`;
 - in Clojure, a keyword or a symbol whose namespace has one word, `:order/paid` or `order/pay`: nothing tells it from an alias or
   from a plain key;
+- in Clojure, what a function of the project that is named `comment` is given;
 - in Clojure, a namespace that git does not see, such as a generated one, and a class to which `gen-class` gives another
   name than that of its namespace;
 - the imports of a source in Java, a module of JavaScript required by a string, and files of EDN.

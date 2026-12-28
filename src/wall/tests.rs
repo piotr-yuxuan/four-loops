@@ -413,6 +413,36 @@ fn what_is_thrown_away_or_written_in_a_text_imports_nothing() {
     assert_eq!(clojure(text), [""; 0]);
 }
 
+/// Only Clojure's own `import` and `comment` are read as such.
+#[test]
+fn a_method_or_a_function_of_the_same_name_is_code() {
+    for text in [
+        "(reify Imports (import [_ rows] (gallery.run/start rows)))\n",
+        "(defrecord Remark [] Commenting (comment [this text] (gallery.run/start text)))\n",
+        "(import db gallery.run/schema)\n",
+        "(import (:body request) {:then gallery.run/start})\n",
+        "(import (known rows gallery.run/start))\n",
+        "(import (known gallery.run))\n",
+        "(require db 'gallery.run/start)\n",
+        "(use db '(gallery.run/start rows))\n",
+    ] {
+        assert_eq!(clojure(text).len(), 1, "{text}");
+    }
+    // At the top level it is no method, a branch standing in the place of its conditional; nor are parameters a class.
+    for text in [
+        "(comment [run] (gallery.run/start run))\n",
+        "#?(:clj (comment [run] (gallery.run/start run)))\n",
+        "#?@(:clj [(comment [run] (gallery.run/start run))])\n",
+    ] {
+        assert_eq!(clojure(text), [""; 0], "{text}");
+    }
+    for text in ["(import [gallery.run Outcome])\n", "(try (import [gallery.run Outcome]) (catch Exception _ nil))\n"] {
+        assert_eq!(clojure(text), ["1 gallery.run.Outcome"], "{text}");
+    }
+    let method = ("src/importing/reader.clj", "(reify Imports (import [run rows] rows))");
+    assert_eq!(verify("src", &[("src/run/core.clj", "(ns run)"), method]).crossings, []);
+}
+
 #[test]
 fn a_namespace_is_found_by_its_ns_the_nearest_first() {
     let importing = ("src/gallery/importing/reader.clj", "(ns a (:require [example.server]))");
