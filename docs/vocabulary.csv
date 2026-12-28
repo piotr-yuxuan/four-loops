@@ -1,0 +1,101 @@
+term,meaning,context,fr,fr note,zh-CN,zh-CN note,zh-TW,zh-TW note
+concept,"one idea of a project, with what it is for","after Daniel Jackson; the names of concepts, such as Basket, stay in English",concept,,概念,,概念,
+entry,"the file CONCEPT.md of a concept: what it means, in the owner's words",everywhere,notice,"as in an encyclopaedia; not ""entrée"", which is also an input",词条,as in a dictionary,詞條,
+claim,"a sentence of an entry stated in Alloy, so that a solver can try to break it","to be broken, not obeyed",assertion,"said of what is as of what is not; not ""affirmation""",论断,"may be overturned, 推翻; not 断言, which is said of tests",論斷,not 斷言
+assertion,the paragraph `assert` of a file in Alloy,the pages on claims alone,bloc `assert`,"""assertion"" is taken by claim",`assert` 段落,,`assert` 段落,
+counterexample,"the case that a solver found, in which a claim is false",,contre-exemple,,反例,,反例,
+scope,how many things of each kind Alloy may put in the worlds that it searches,the pages on claims; not the scope of a variable,étendue,"""portée"" is said of a variable",范围,,範圍,
+solver,the program that looks for a case in which a claim is false,,solveur,,求解器,,求解器,
+verdict,what the solver finds of a claim,,verdict,,判定,,判定,
+instance,"one world that Alloy finds, which satisfies the facts",the pages on claims,instance,,实例,,實例,
+consistent,said of claims that can all be true at once,"printed as `consistent`: the word of the output is shown, then the translation",cohérent,,一致,,一致,
+not vacuous,said of what some instance does have,printed as `not vacuous`,non vide,,非空,,非空,
+distinct,said of two declarations that are not one idea told twice,printed as `distinct`,distinct,,相异,,相異,
+independent,said of what can change while the rest stays,printed as `independent`,indépendant,,独立,,獨立,
+wall,what stands between two concepts' folders: neither may import the other,in the code; what parts two meanings is an edge,cloison,"what parts the rooms of one house, and may have a door; one crosses it: ""franchir""; not ""mur"", ""barrière"", which is made to be opened",墙,to cross it: 穿墙,牆,to cross it: 穿牆
+edge,the limit between the meanings of two ideas,what the owner decides; not in the code,frontière,,边界,,邊界,
+folder,"the one place of a concept in the code, where its entry lies",also any folder,dossier,"not ""répertoire""",文件夹,,資料夾,
+layer,"a slice of a program by kind of work, such as the database",what other projects call their folders; four-loops has none,strate,"cut into layers: ""découpé en strates""; not ""couche"", which is also a baby's",层,cut into layers: 分层,層,cut into layers: 分層
+synchronization,"a reaction between concepts: when this happens here, that happens there",after Daniel Jackson; not the copying of files,synchronisation,,同步,,同步,
+shared,"said of what has no meaning of its own, a name or a path, which any concept may use",the shared folder,partagé,,共享,,共用,
+page,the part of AGENTS.md that gives every agent the project's words,not a page of this documentation,page,"""page des mots"" at first use on a page",词汇页,a page of the documentation: 页面,詞彙頁,a page of the documentation: 頁面
+marker,one of the two lines between which four-loops writes the page,not the mark that the owner puts on the journal,repère,,标记,,標記,
+owner,"the person whose project it is, who alone says what its words mean","a person, never an agent",propriétaire,,负责人,"not 所有者, which is said of property",負責人,not 擁有者
+accept,"say, as the owner and at a terminal: yes, this is what we mean","the command `accept`; never ""approve""",accepter,"acceptance: ""acceptation""; not ""approuver"", ""valider""",认可,"not 批准, 接受",認可,"not 核准, 接受"
+decline,"say no, as the owner, to a proposal","the command `decline`; the hook does not decline, it refuses",décliner,"as one declines an offer; ""refuser"" is what the hook does",婉拒,拒绝 is for the hook,婉拒,拒絕 is for the hook
+refuse,stop an edit or a command of an agent,what the hook does; advice never refuses,refuser,,拒绝,,拒絕,
+proposal,"the whole new text of an entry or of its claims, until the owner accepts or declines it",the files CONCEPT.proposed.*,proposition,,提议,,提議,
+awaiting the owner,"not accepted or answered yet, which fails nothing",printed as `awaiting the owner`,en attente du propriétaire,,等候负责人,,等候負責人,
+settle,"decide what a word means, for good",what the owner does,trancher,,定夺,,定奪,
+question,"a decision put to the owner, as one case with two endings","not a problem, nor a ticket",question,,提问,问题 is also a problem,提問,問題 is also a problem
+case,"the small story of a question, told by what one sees or types",,cas,,案例,,案例,
+ending,one of the two ways in which the case of a question may end,,issue,the feminine noun of French; not a ticket of GitHub,结局,,結局,
+answer,"what the owner chose, with their words",,réponse,,回答,,回答,
+advice,what an agent is told of a word at the moment it uses it in a name,"helps, and judges nobody",conseil,,建议,,建議,
+remark,"one advice given, which stands until the name is mended or the agent says why it stays",,remarque,,提醒,,提醒,
+journal,the record of what the tool did and what came of it,"never ""log""",journal,,纪事,"not 日志, which is a log",紀事,not 日誌
+event,"one thing that happened, a line of the journal","also Claude Code's events, on the page of the hook",événement,"not ""évènement""",事件,,事件,
+mark,what the owner notes on a line of the journal,the command `journal mark`; also a sign in a text,marque,,标注,,標註,
+check,what the command `check` does to the whole project,the third of the four loops too,contrôle,"verb: ""contrôler""",检查,,檢查,
+"check, of claims","one of the examinations that Alloy makes, such as the derived checks",the pages on claims,vérification,,检验,,檢驗,
+hook,the program that Claude Code calls when an agent is about to act,,guichet,"the small opening through which one asks and is answered, and is let through or not; ""le guichet (*hook*)"" at first use on a page, `hooks` in the settings; not the door of a cloison, which is a synchronization; not ""crochet""",钩子,,掛鉤,
+agent,"a program with a language model that writes code, such as Claude Code","coding agent; a character in the examples, told as a person",agent,,智能体,coding agent: 编程智能体,代理人,coding agent: 程式代理人
+subagent,an agent that another agent starts,,sous-agent,,子智能体,,子代理人,
+skill,instructions that Claude Code loads for one kind of work,,compétence,,技能,,技能,
+session,"one conversation with an agent, from its start to its end",,session,,会话,,工作階段,
+slop,"what an agent writes more of, and worse, when it guesses",the README alone; always the same word,prose verbeuse,"not ""bouillie"", ""charabia""",注水代码,as one says of padded writing; pairs with 掺水,灌水程式碼,pairs with 摻水
+loop,"the way of a meaning from one to the next, and what comes back",the four of the README; not a loop of a program,boucle,,回路,not 循环,迴路,not 迴圈
+"Decide, Tell, Check, Understand",the names of the four loops,"the README, its diagram and why/four-loops.md","Décider, Dire, Contrôler, Comprendre",,决定、告知、检查、理解,,決定、告知、檢查、理解,
+"words; words and walls; words, walls and claims",the three ways to use four-loops,always in this order,"les mots ; les mots et les cloisons ; les mots, les cloisons et les assertions",,词语；词语和墙；词语、墙和论断,,詞語；詞語與牆；詞語、牆與論斷,
+idea,what a concept is before it is written,"one idea, one name, one place",idée,,想法,,想法,
+meaning,what a word is taken to say,,sens,,含义,,含義,
+name,what the code calls a thing,,nom,,名字,,名字,
+purpose,what a concept is for,the heading `Purpose` of an entry stays in English,but,,用途,,用途,
+sentence,one statement of an entry,,phrase,,句子,,句子,
+conceptual dilution,one idea comes to bear several names,,dilution conceptuelle,,概念稀释,,概念稀釋,
+semantic dilution,one name comes to bear several ideas,,dilution sémantique,,语义稀释,,語意稀釋,
+drift,move away from a meaning without anybody deciding it,,dériver,"noun: ""dérive""",漂移,,漂移,
+stray,use a word or a place otherwise than the entries say,what the check names,s'écarter,,偏离,,偏離,
+criteria drift,people change their criteria as they judge,the title of a study's finding,dérive des critères,,标准漂移,,標準漂移,
+cognitive debt,what a team loses when more is written than it can take in,the title of a study's finding,dette cognitive,,认知债务,,認知債,as 技術債
+concept design,Daniel Jackson's way to design programs,,conception par concepts,,概念设计,,概念設計,
+trial,agents given the same tasks with and without four-loops,what-it-brings.md; not a trial version,essai,,试验,,試驗,
+template,what `init` gives a project,,gabarit,"not ""template""",模板,,範本,
+settings,what four-loops.toml holds,,réglages,,设置,,設定,
+digest,the short value that changes when a text does,not a summary,empreinte,,指纹,,指紋,
+natives,"the solver built for the machine, which makes Alloy fast",the pages on Alloy's speed,bibliothèques natives,,原生库,,原生函式庫,
+deadline,the time after which a command of Alloy is given up,,délai,,时限,,時限,
+command,what is typed at a terminal,,commande,"also the French of order: name the command, such as ""la commande `check`""",命令,,命令,
+commit,a change recorded by git,,commit,"verb: ""valider""",提交,,提交,
+merge,join a branch into another,,fusionner,,合并,,合併,
+worktree,"a second folder of the same repository, on another branch",,arbre de travail,,工作树,,工作樹,
+repository,what git keeps,,dépôt,,仓库,,儲存庫,
+import,what a file of code takes from another,,importation,"verb: ""importer""",导入,,匯入,
+type,a type of a program,,type,,类型,,型別,
+file,a file on the disk,,fichier,,文件,documentation is 文档,檔案,documentation is 文件
+code,what a program is written in,,code,,代码,,程式碼,
+program,what the code makes,,programme,,程序,,程式,
+break,"said of a claim that is false in some case, or of the sentence that it states",a build or a program that fails is another thing,être mis en défaut,"noun: ""mise en défaut""",被推翻,,被推翻,
+hold,said of a claim against which no case was found,the reverse of to break,tenir,"""l'assertion tient""",成立,,成立,
+crossing,an import that goes through a wall,verb: to cross a wall,franchissement,"verb: ""franchir""",穿墙,,穿牆,
+out of step,"said of what no longer says what its source does, such as the page",in step: the reverse,n'est plus à jour,"in step: ""à jour""",脱节,"in step: 相符; not 同步, which is a synchronization",脫節,in step: 相符
+does not read,said of a file whose form the tool cannot take in,not of prose that reads badly,illisible,,无法解读,,無法解讀,
+note,a line of `check` that tells something and fails nothing,`check` prints `note`,note,,附注,,附註,
+record,the file that keeps what the owner accepted of a concept,`.four-loops/accepted/`,enregistrement,,记录,,記錄,
+recommendation,"the ending that an agent advises, shown only once the owner has answered",the questions,recommandation,,推荐,建议 is advice,推薦,建議 is advice
+open question,a question that the owner has not answered,,question ouverte,,待答的提问,,待答的提問,
+turn,the work of an agent between two messages of its human,the hook,tour,,一轮,,一輪,
+deny rules,the settings of Claude Code that refuse an agent some edits and commands,the hook,règles d'interdiction,,拒绝规则,,拒絕規則,
+exit status,the number that a command ends with,the check in CI,code de sortie,,退出状态,,結束狀態,
+use case,"what somebody wants of a program, as some layered projects name a folder",projects cut into layers,cas d'utilisation,"""cas"" alone is the case of a question",用例,,使用案例,案例 alone is the case of a question
+operational principle,the section of an entry that tells the story of a concept at work,"the heading itself stays in English, *Operational principle*",principe de fonctionnement,,运作原理,,運作原理,
+item,one of the things in a basket or an order,the examples,article,,商品,,商品,
+voucher,"what an order may be paid with, beside a card",the examples,bon d'achat,"in a diagram: ""bon""",代金券,in a diagram: 券,抵用券,"in a diagram: 券; not 代金券, which the mainland says"
+groceries,the example of every page: an application to buy groceries with,the project's name stays in English,commissions,"always ""les commissions"": in the singular it is also a fee, and a word of the nursery; not ""courses""",买菜,,買菜,
+basket,what somebody is about to buy,the concept Basket,panier,,购物篮,,購物籃,
+order,"what somebody has bought, and pays once",the concept Order; not an instruction,commande,"see command: write the concept's name, Order, where both stand on one page",订单,,訂單,
+pantry,what is at home already,the concept Pantry,garde-manger,,储藏柜,,儲藏櫃,
+delivery,the order brought to the door,the concept Delivery,livraison,,配送,,配送,
+later,"items set aside, to be bought another day",the concept Later,plus tard,"a list, ""pour plus tard""",稍后再买,,稍後再買,
+refund,money given back,the concept Refund,remboursement,,退款,,退款,
+you,"the reader, a person or an agent","everywhere, the diagrams included",vous,,您,left out wherever the sentence can do without; never 你,您,likewise

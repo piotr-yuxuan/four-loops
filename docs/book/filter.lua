@@ -1,5 +1,5 @@
--- What the book changes in the pages, whose Markdown is written for GitHub: where a link leads, and the widths of a
--- table.
+-- What the book changes in the pages, whose Markdown is written for GitHub: where a link leads, what is
+-- stressed in Chinese, and the widths of a table.
 
 local site = "https://github.com/piotr-yuxuan/four-loops/"
 
@@ -25,6 +25,14 @@ function Link(link)
     link.target = site .. (path:match("/$") and "tree" or "blob") .. "/main/" .. file .. anchor
   end
   return link
+end
+
+-- In Chinese, which has no italics, what is stressed in Latin letters is English, and keeps its own.
+function Emph(emph)
+  local language = pandoc.path.filename(quarto.project.directory)
+  if language:match("^zh") and pandoc.utils.stringify(emph):match("^[%g%s]+$") then
+    return pandoc.Span({ emph }, { lang = "en" })
+  end
 end
 
 -- Each column takes the room that its content needs, rather than that of its dashes, and a wide table scrolls.

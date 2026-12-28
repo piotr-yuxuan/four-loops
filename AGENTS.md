@@ -208,7 +208,9 @@ template/            what `four-loops init` gives a project, embedded in the bin
                      their agents are those of `.claude/`, embedded too
 docs/                tutorials, how-to guides, reference and `why/`, the explanation (Diátaxis), and the
                      decisions about the tool; `book/` makes a book of them, whose first page is README.md;
-                     `diagrams/` makes each diagram, light and dark, from one source and one palette
+                     `diagrams/` makes each diagram, light and dark, from one source and one palette. `fr/`,
+                     `zh-TW/` and `zh-CN/` hold the translations of all of it, and `README.<language>.md` those of the
+                     README; `vocabulary.csv` says what each term is called there
 tests/               integration tests, and as fixtures the claims of a real project and the names that
                      two histories added, each remark on them judged
 LICENSE              the EUPL 1.2

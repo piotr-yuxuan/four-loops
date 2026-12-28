@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 480" width="880" height="480" role="img" aria-labelledby="the-hook-title the-hook-desc">
+<title id="the-hook-title">What the hook is told, and answers</title>
+<desc id="the-hook-desc">Claude Code tells the hook of an edit or a shell command, which is refused if it is the owner's to do; of an edit that is made, and hears what the words of a new name mean here; of a dialog on a question, in which the hook shows the owner the case and its two endings; of what the owner picks, and the answer is kept; of the subagents Explore and Plan as they start, which get the page of concepts; and of the end of a turn, when the agent is asked once about each name that stands.</desc>
+<!-- style -->
+<rect class="mask" width="880" height="480" rx="14"/>
+<text x="32" y="40" class="eyebrow">CLAUDE CODE TELLS</text>
+<text x="576" y="40" class="eyebrow">THE HOOK ANSWERS</text>
+<rect x="412" y="60" width="112" height="392" rx="8" class="hub"/>
+<text x="468" y="262" class="name middle on-hub">The hook</text>
+<text x="32" y="90" class="code">PreToolUse</text>
+<text x="32" y="110" class="sub">an edit or a shell command</text>
+<path class="line" d="M348 96H406"/>
+<path class="line" d="M524 96H562"/>
+<text x="576" y="101" class="sub">refused if it is the owner's to do</text>
+<path class="rule" d="M32 128H396M540 128H848"/>
+<text x="32" y="154" class="code">PostToolUse</text>
+<text x="32" y="174" class="sub">the edit is made</text>
+<path class="line" d="M348 160H406"/>
+<path class="line" d="M524 160H562"/>
+<text x="576" y="156" class="sub">what the words of a new name</text>
+<text x="576" y="174" class="sub">mean here</text>
+<path class="rule" d="M32 192H396M540 192H848"/>
+<text x="32" y="218" class="code">PreToolUse</text>
+<text x="32" y="238" class="sub">a dialog on a question</text>
+<path class="line" d="M348 224H406"/>
+<path class="line-hot" d="M524 224H562"/>
+<text x="576" y="220" class="sub hot">to the owner: the case</text>
+<text x="576" y="238" class="sub hot">and its two endings</text>
+<path class="rule" d="M32 256H396M540 256H848"/>
+<text x="32" y="282" class="code">PostToolUse</text>
+<text x="32" y="302" class="sub hot">what the owner picks</text>
+<path class="line-hot" d="M348 288H406"/>
+<path class="line" d="M524 288H562"/>
+<text x="576" y="293" class="sub">the answer is kept</text>
+<path class="rule" d="M32 320H396M540 320H848"/>
+<text x="32" y="346" class="code">SubagentStart</text>
+<text x="32" y="366" class="sub">Explore or Plan starts</text>
+<path class="line" d="M348 352H406"/>
+<path class="line" d="M524 352H562"/>
+<text x="576" y="357" class="sub">the page of concepts</text>
+<path class="rule" d="M32 384H396M540 384H848"/>
+<text x="32" y="410" class="code">Stop, SubagentStop</text>
+<text x="32" y="430" class="sub">the turn ends</text>
+<path class="line" d="M348 416H406"/>
+<path class="line" d="M524 416H562"/>
+<text x="576" y="412" class="sub">asked once about each name</text>
+<text x="576" y="430" class="sub">that stands</text>
+</svg>
