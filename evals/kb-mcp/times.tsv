@@ -1,0 +1,11 @@
+work	version	runs	clock_s	processor_s	peak_mb	load
+a question typed	0.1.27	24	0.385 (0.379 to 0.393)	0.382 (0.376 to 0.389)	69	4
+a question typed	0.2.1	24	0.255 (0.248 to 0.260)	0.253 (0.246 to 0.258)	62	4
+a question to the server	0.1.27	24	0.009 (0.008 to 0.009)	0.008 (0.008 to 0.009)	111	4
+a question to the server	0.2.1	24	0.010 (0.008 to 0.011)	0.010 (0.008 to 0.011)	116	4
+a refresh with nothing new	0.1.27	24	0.588 (0.568 to 0.609)	0.574 (0.555 to 0.595)	82	4
+a refresh with nothing new	0.2.1	24	0.265 (0.258 to 0.283)	0.263 (0.256 to 0.281)	62	4
+a first refresh	0.1.27	24	1.966 (1.933 to 2.059)	1.933 (1.905 to 2.025)	136	4
+a first refresh	0.2.1	24	0.433 (0.410 to 0.460)	0.417 (0.395 to 0.443)	64	4
+--help	0.1.27	24	0.065 (0.064 to 0.068)	0.064 (0.063 to 0.067)	22	4
+--help	0.2.1	24	0.227 (0.224 to 0.230)	0.225 (0.223 to 0.228)	55	4
