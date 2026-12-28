@@ -33,8 +33,8 @@ sequenceDiagram
   T->>You: each entry, for your yes or no
 ```
 
-The example is a small program in Python, `photos`, which imports folders of pictures and keeps them
-in albums. Agents wrote most of it, and nobody has said yet what its ideas are.
+The example is a small program in Python, `groceries`, which does the shopping of a household. Agents wrote most of it, and nobody has said
+yet what its ideas are.
 
 <!-- The conversation below was written from the skill `concept-design`, not recorded from a session.
 The question was asked and checked with the commands shown, and their output is real; the dialog and the notice are laid out as
@@ -79,10 +79,10 @@ project states its ideas somewhere. If it does not, the agent reads no further, 
 Write what comes to mind, without opening the code. What you leave out, and what you hesitate over,
 is as useful to the agent as the rest:
 
-> - import: bring the pictures of a folder in
-> - album: pictures that go together, to find them again
-> - job: something that takes long, like an import, and that I want to follow
-> - collection: all the pictures
+> - basket: what I am about to buy
+> - pantry: what is at home, so that I do not buy it twice
+> - checkout: where I pay, and where things go wrong
+> - shopping: all of it
 
 It asks before it reads so that you hear your own words first, and not those that the code has
 drifted to.
@@ -94,18 +94,18 @@ code: would you miss this, if the program stopped doing it?
 
 | Concept | Purpose | Folder | What it gathers |
 |---|---|---|---|
-| Importing | bring the pictures of a folder into the collection, each of them once | `src/photos/importing/` | `scan` and `ImportResult` of `importer.py` |
-| Album | let somebody find again the pictures that belong together | `src/photos/album/` | `albums.py` |
-| Run | carry out a piece of work and say how it ended | `src/photos/run/` | `Job` of `jobs.py`, `status` of `importer.py` |
+| Basket | hold what somebody is about to buy, so that they pay for what they see | `src/groceries/basket/` | `Cart` and `CartManager` of `cart.py`, `TrolleyV2` of `offers.py`, `ShoppingBagDTO` of `api.py` |
+| Order | settle once what somebody buys and what they paid for it | `src/groceries/order/` | `Checkout` of `checkout.py`, `PurchaseStatus` of `api.py` |
+| Pantry | know what is at home, so that nothing is bought twice or forgotten | `src/groceries/pantry/` | `stock.py`, `InventoryService` of `api.py` |
 
 - **If you would not miss it, it is no concept.** Say so.
 - **If you cannot say what a line means in your own words, say that too**: the agent has to find better ones.
 
 Under the table, the agent says where it departed from you:
 
-> You said *job*. The code uses it for a thing that waits in a queue, so I propose *run* for a piece
-> of work that has begun. *Collection* has no entry of its own: nothing is done with it but importing
-> and making albums, so both entries speak of it.
+> You said *checkout*. The code uses it for a page on the screen, so I propose *order* for what is placed
+> and paid. *Shopping* has no entry of its own: nothing is done with it but filling a basket and paying
+> for it, and both entries speak of that.
 
 <details><summary>A test of yours lists or measures the sources</summary>
 
@@ -121,31 +121,31 @@ Pick the ending that you mean. The agent does not ask what you think of the entr
 one at a time, seven at most, in Claude's own dialog of choices:
 
 ```text
-Ada imports the folder Holidays. In August her brother gives her the same pictures on a memory stick, where each file has another name. She imports the stick, then looks for the beach. You choose what makes two files the same picture.
+Ada puts a carton of milk in her basket. Last week she bought two cartons of milk and a loaf. She presses the button that buys last week's shopping again, then looks at her basket. You choose what becomes of what was there.
 
 What then? If neither, type: neither, then what is.
 
   Not now
     Nothing changes.
-  The beach is there once: a file that holds the same picture is left out, whatever its name.
-    Nothing is kept twice, but the name that her brother gave the picture is lost.
-  The beach is there twice, once under each name.
-    No name is lost, but whoever tidies the collection has to find the copies.
+  Three cartons and the loaf: last week's items join those that are there.
+    Nothing that she chose is lost, but she may have to take a carton out.
+  Two cartons and the loaf: last week's items take the place of those that are there.
+    She has last week's shopping and no more, but the carton that she had chosen is gone.
 ```
 
-Here you mean that the beach is shown once. Your answer is kept, and only then do you read what the agent would have
+Here you mean that nothing which somebody chose may vanish. Your answer is kept, and only then do you read what the agent would have
 recommended:
 
 ```text
-four-loops: Your answer is kept: The beach is there once: a file that holds the same picture is left out, whatever its name.
-The recommendation was: The beach is there once: a file that holds the same picture is left out, whatever its name.
-Its reason: She has one picture of the beach, and the two files are copies of it.
+four-loops: Your answer is kept: Three cartons and the loaf: last week's items join those that are there.
+The recommendation was: Three cartons and the loaf: last week's items join those that are there.
+Its reason: One carton too many is seen and taken out; one that vanished is noticed at breakfast.
 To change your answer, say so.
 ```
 
 The agent then writes the sentence into the proposal and puts the next case. Other replies serve as well:
 
-- **In your own words**, as you would to a colleague: "Once, one beach is enough." The agent records it for you, with
+- **In your own words**, as you would to a colleague: "Add them, I can take one out." The agent records it for you, with
   your words ([answer a question](answer-a-question.md)).
 - **"Neither", with what should happen instead.** It often shows the idea that was missing.
 - **"I do not understand."** The agent goes back for a smaller case.
@@ -162,11 +162,11 @@ What only you can do is the command or commands of the last line of the check, i
 
 ```console
 $ four-loops check
-awaiting the owner: acceptance: Album has a proposal: src/photos/album/CONCEPT.proposed.md
-awaiting the owner: acceptance: Importing has a proposal: src/photos/importing/CONCEPT.proposed.als, src/photos/importing/CONCEPT.proposed.md
-awaiting the owner: acceptance: Run has a proposal: src/photos/run/CONCEPT.proposed.als, src/photos/run/CONCEPT.proposed.md
+awaiting the owner: acceptance: Basket has a proposal: src/groceries/basket/CONCEPT.proposed.als, src/groceries/basket/CONCEPT.proposed.md
+awaiting the owner: acceptance: Order has a proposal: src/groceries/order/CONCEPT.proposed.als, src/groceries/order/CONCEPT.proposed.md
+awaiting the owner: acceptance: Pantry has a proposal: src/groceries/pantry/CONCEPT.proposed.md
 ...
-passed; 3 await the owner: `cd '/home/me/photos' && four-loops accept`
+passed; 3 await the owner: `cd '/home/me/groceries' && four-loops accept`
 ```
 
 While a question about one of these entries is open, the line gives the command that answers it before this one: your

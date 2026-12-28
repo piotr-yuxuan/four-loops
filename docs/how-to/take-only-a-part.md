@@ -40,9 +40,9 @@ concepts = "docs/words"
 Your project keeps its ideas in one layer and its use cases in another. The ideas get their folders inside the first:
 
 ```toml
-concepts = "src/photos/domain"
-syncs = "src/photos/use_cases"
-shared = "src/photos/domain/shared"
+concepts = "src/groceries/domain"
+syncs = "src/groceries/use_cases"
+shared = "src/groceries/domain/shared"
 ```
 
 Your layers, and your own test of them, stay as they were: [In a project cut into layers](in-a-project-cut-into-layers.md).

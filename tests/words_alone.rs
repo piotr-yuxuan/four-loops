@@ -42,16 +42,17 @@ type State = (&'static str, &'static str, &'static str);
 /// The last has a folder whose name git would take for a pattern, and a rule without the end of its line.
 const STATES: [State; 3] = [
     ("", "", "# Ours.\nsecret.env\n"),
-    ("services/billing", "Speak French.\n", "CLAUDE.local.md\nsecret.env\n"),
+    ("services/groceries", "Speak French.\n", "CLAUDE.local.md\nsecret.env\n"),
     ("apps/[id]", "", "secret.env"),
 ];
 
 /// The project of a team, which has instructions of its own for agents. Each command runs in its folder.
-fn billing((folder, own, exclude): State) -> Project {
+fn groceries((folder, own, exclude): State) -> Project {
     let mut project = Project::new();
     project.within = folder.into();
-    write(&project, "AGENTS.md", "# Billing\n\nRun `make check`.\n");
-    write(&project, "src/billing/__init__.py", "\nclass Bill:\n    pass\n");
+    write(&project, "AGENTS.md", "# Groceries\n\nRun `make check`.\n");
+    write(&project, "src/groceries/__init__.py", "\nclass Cart:\n    pass\n\n\nclass CartManager:\n    pass\n");
+    write(&project, "src/groceries/api.py", "class CartItemDTO:\n    pass\n");
     write(&project, "secret.env", "KEY=1\n");
     project.write(".git/info/exclude", exclude);
     if !own.is_empty() {
@@ -76,7 +77,7 @@ fn set_up(project: &Project) -> String {
     write(project, "four-loops.toml", &blocks("## Set it up for yourself", "toml")[0]);
     write(project, "docs/words/README.md", &blocks("## Set it up for yourself", "markdown")[0]);
     assert_eq!(project.shell(&blocks("### Where the team has an `AGENTS.md`", "bash")[0]).code(), 0);
-    write(project, "docs/words/invoice/CONCEPT.md", &blocks("## Write the first word", "markdown")[0]);
+    write(project, "docs/words/basket/CONCEPT.md", &blocks("## Write the first word", "markdown")[0]);
     let run = project.at_terminal(&["accept"], "", &["yes"]);
     assert_eq!(run.code(), 0, "{}", run.stdout());
     run.stdout()
@@ -93,7 +94,7 @@ fn take_the_page_out(project: &Project, own: &str) {
 #[test]
 fn the_guide_gives_an_agent_the_words_and_shows_nobody_else() {
     for (folder, own, exclude) in STATES {
-        let project = billing((folder, own, exclude));
+        let project = groceries((folder, own, exclude));
         let before = state(&project);
         let shown = set_up(&project);
         let console = &blocks("## Write the first word", "console")[0];
@@ -104,7 +105,7 @@ fn the_guide_gives_an_agent_the_words_and_shows_nobody_else() {
         assert!(page.starts_with(&kept), "the owner's text and the team's instructions stand: {page}");
         assert!(page.contains(&blocks("## See what an agent is given", "markdown")[0]), "{page}");
         let asked = &blocks("## See what an agent is given", "console")[0];
-        assert_eq!(project.ok(&["ask", "bill"]), asked.split_once("$ four-loops ask bill\n").unwrap().1);
+        assert_eq!(project.ok(&["ask", "cart"]), asked.split_once("$ four-loops ask cart\n").unwrap().1);
         let checked = project.ok(&["check"]);
         assert!(checked.ends_with("passed; nothing awaits the owner\n") && !checked.contains("note: "), "{checked}");
         assert_eq!(state(&project)[0], before[0], "git shows nothing of it in {folder:?}");
@@ -114,10 +115,10 @@ fn the_guide_gives_an_agent_the_words_and_shows_nobody_else() {
 #[test]
 fn the_guide_takes_it_all_out_again() {
     for (folder, own, exclude) in STATES {
-        let project = billing((folder, own, exclude));
+        let project = groceries((folder, own, exclude));
         let before = state(&project);
         set_up(&project);
-        project.ok(&["ask", "bill"]);
+        project.ok(&["ask", "cart"]);
         assert!(project.root().join(".git/four-loops").exists(), "the journal");
         assert_eq!(project.shell(&blocks("## Take it out", "bash")[0]).code(), 0);
         take_the_page_out(&project, own);
@@ -130,14 +131,14 @@ fn the_guide_takes_it_all_out_again() {
 #[test]
 fn the_guide_gives_it_to_the_project() {
     for (folder, own, exclude) in STATES {
-        let project = billing((folder, own, exclude));
+        let project = groceries((folder, own, exclude));
         set_up(&project);
         take_the_page_out(&project, own);
         project.write(".git/info/exclude", exclude);
         write(&project, "four-loops.toml", "concepts = \"docs/words\"\n");
         assert!(project.ok(&["page"]).contains("written: AGENTS.md\nThis is made from the entries: commit it."));
         let agents = read(&project, "AGENTS.md");
-        assert!(agents.starts_with("# Billing\n\nRun `make check`.\n\n<!-- four-loops:page"), "{agents}");
+        assert!(agents.starts_with("# Groceries\n\nRun `make check`.\n\n<!-- four-loops:page"), "{agents}");
         project.git(&["add", "four-loops.toml", "AGENTS.md", "docs/words", ".four-loops"]);
         project.git(&["commit", "-q", "--no-gpg-sign", "-m", "Take the words"]);
         assert_eq!(state(&project)[0], "", "the guide names every file");

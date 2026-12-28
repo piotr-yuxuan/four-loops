@@ -15,6 +15,10 @@ These pages are for people who meet four-loops for the first time, or need one t
   colors of the social media preview. Put it in a `<picture>`, its `alt` being the source's `<desc>`. A small choice or an order
   within a guide is Mermaid: nine nodes at most, no colors of our own. Look at each, light and dark.
 - Write British English, linearly: each idea where it is first needed, with a worked example.
+- Tell every example on one project, `groceries`, an application to buy groceries with: its concepts are *Basket*, *Order*, *Pantry*,
+  *Delivery*, *Later* and *Refund*. The names that went wrong in it are those that agents do write: `CartManager`, `TrolleyV2`,
+  `CartItemDTO`, `ShoppingBagService`, `TransactionManager`, `PurchaseStatus`. The skills in `.claude/skills/` and what `init`
+  gives tell it too. The case studies are real projects, and stay so.
 - Speak of the three ways to use four-loops in the README's words and order: words; words and walls; words, walls and
   claims.
 - Call a thing by what it is, never by a number, such as a plan's or a decision's.

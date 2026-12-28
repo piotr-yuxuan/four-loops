@@ -32,7 +32,7 @@ If something awaits you, accept or decline it first. An entry can also have stop
 
 1. **The page**, in `AGENTS.md`: one line for each idea, which is the whole project in a minute.
 2. **Each entry**, `CONCEPT.md`, beginning with those that the others speak of. Eight of them are some 1,400 words.
-3. **The synchronizations**, by their file names alone, where the project has walls. In `src/photos/syncs/`, a file named `import_is_a_run.py` says that an import is carried out as a run.
+3. **The synchronizations**, by their file names alone, where the project has walls. In `src/groceries/syncs/`, a file named `paying_empties_it.py` says that the basket is emptied when its order is paid.
 
 Ask them to write down each word that they had to guess, and to open no other code yet.
 
@@ -43,21 +43,21 @@ For each idea, they say without looking what the program would no longer do for 
 | What you hear | What it says |
 |---|---|
 | the purpose, in other words | they have it |
-| what the program stores: "a run is a row with a date" | they read *State* and missed *Purpose*: tell them its story, the *Operational principle* |
+| what the program stores: "an order is a row with a date" | they read *State* and missed *Purpose*: tell them its story, the *Operational principle* |
 | something true that no entry says | the entry lacks it: note it for step 5 |
 
 ## 4. Put cases to them
 
-Reading feels like understanding, and a case shows the difference. Take two for each idea, one inside it and one just outside, from what the entry says under *What it is not*. For the program that imports pictures:
+Reading feels like understanding, and a case shows the difference. Take two for each idea, one inside it and one just outside, from what the entry says under *What it is not*. For the program that does the shopping:
 
-> The laptop goes to sleep half way through an import. In the evening Ada asks for the last import. What does she read, and which idea answers her?
+> The network fails while Ada pays, and she presses the button again. In the evening she asks what she paid. What does she read, and which idea answers her?
 
-> A memory stick holds the beach again, under another name. Ada imports it. How many beaches are there, and which idea decides?
+> Ada has a carton of milk in her basket, and buys last week's shopping again, milk included. How many cartons does she see, and which idea decides?
 
 <details><summary>What to expect</summary>
 
-- *Run* answers the first: *interrupted*, since it alone decides how a piece of work ended. "*Importing* does" is the common mistake, and the very one that writes a second type.
-- *Importing* answers the second: one beach, since a picture is its content and not its name.
+- *Order* answers the first: one payment, since an order is paid once. "*Basket* does" is the common mistake, and the very one that writes a `CartTransaction`.
+- *Basket* answers the second: two, since last week's items join those that are there.
 
 </details>
 

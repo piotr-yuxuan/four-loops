@@ -4,7 +4,7 @@ At the end of this guide you know, from what happened in your project, which par
 and what to change. You need it after some weeks of use, when an impression is all that you have. four-loops kept a journal
 meanwhile, and you judge a few lines of it. For what was found in other projects, read [what it brings](../why/what-it-brings.md).
 
-The example is `photos`, a project in Python that has had its concepts for three weeks.
+The example is `groceries`, a project in Python that has had its concepts for three weeks.
 
 ## Read the journal
 
@@ -20,8 +20,8 @@ questions: 4 asked, 3 answered, 0 withdrawn, 1 open; 2 of 3 took the recommendat
 entries: 2 accepted, 1 declined
 walls: 1 crossed, 1 mended
 ...
-72  2026-12-21T16:40:12Z  remark given  ImportResult (result, Run)  src/photos/importing/session.py
-74  2026-12-21T16:45:31Z  remark kept  ImportResult (result, Run)  src/photos/importing/session.py
+72  2026-12-21T16:40:12Z  remark given  CartItemDTO (cart, Basket)  src/groceries/order/shop_api.py
+74  2026-12-21T16:45:31Z  remark kept  CartItemDTO (cart, Basket)  src/groceries/order/shop_api.py
 ```
 
 - **Each of the first lines is a part of the tool**: how often that part spoke, then what came of it.
@@ -85,8 +85,8 @@ Take a few remarks from the list, look at the name in its file, and mark each by
 Only you know whether the remark was right, for an agent may well obey a wrong one:
 
 ```console
-$ four-loops journal mark 72 wrong "The server sends a result, and we name it as it does."
-72  2026-12-21T16:40:12Z  remark given  ImportResult (result, Run)  src/photos/importing/session.py  wrong: The server sends a result, and we name it as it does.
+$ four-loops journal mark 72 wrong "The shop sends a cart, and we name it as it does."
+72  2026-12-21T16:40:12Z  remark given  CartItemDTO (cart, Basket)  src/groceries/order/shop_api.py  wrong: The shop sends a cart, and we name it as it does.
 ```
 
 `right` or `wrong` is enough; the words are for you, in some weeks. Marked by mistake? Mark it again: the last mark
@@ -109,7 +109,7 @@ is an event, and `said`, at the end of the line, is the reason:
 ```console
 $ grep . "$(git rev-parse --git-common-dir)/four-loops/journal.jsonl" | grep -n '"remark kept"'
 ...
-74:{"at":"2026-12-21T16:45:31Z","what":"remark kept",...,"name":"ImportResult","word":"result","concept":"Run","said":"The server calls it so."}
+74:{"at":"2026-12-21T16:45:31Z","what":"remark kept",...,"name":"CartItemDTO","word":"cart","concept":"Basket","said":"The shop calls it so."}
 ```
 
 The number at the start is that of the event, by which you mark it. With `"remark given"` in place of `"remark kept"`,

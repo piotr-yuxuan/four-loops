@@ -148,7 +148,7 @@ Rust](../tutorials/an-existing-project-in-rust.md).
 For a project of your own, go to the folder that is, or will be, its root, and name its language, `rust` or `python`:
 
 ```console
-$ cd ~/photos
+$ cd ~/groceries
 $ four-loops init rust
 ```
 

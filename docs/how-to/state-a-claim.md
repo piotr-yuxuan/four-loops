@@ -6,15 +6,15 @@ an agent or you. You need [Java and Alloy](install-four-loops.md). If you have n
 supposes nothing of it](../tutorials/an-existing-project-in-rust.md). If a claim breaks already, go to [ask whose mistake it
 is](#ask-whose-mistake-it-is).
 
-The example is the concept *Album* of a small program, `photos`. Its entry gives three actions: a
-picture is put in an album, taken out of it, or chosen as its cover.
+The example is the concept *Basket* of a small program, `groceries`. Its entry gives three actions: an
+item is put in a basket, taken out of it, or chosen as its gift, which the shop wraps.
 
 ## Choose the sentence
 
 Look for one that could be false: what stays true whatever happens, or what two actions come to. A
-purpose cannot be false, and a word to use cannot either. The entry of *Album* says:
+purpose cannot be false, and a word to use cannot either. The entry of *Basket* says:
 
-> The cover of an album is one of its own pictures.
+> The gift in a basket is one of its own items.
 
 Is it so after every action? That is worth asking.
 
@@ -24,38 +24,38 @@ Write `CONCEPT.proposed.als`, beside the entry. First come the things that it sp
 known at one moment:
 
 ```alloy
--- Album: the sentences of its entry, each stated so that it can break.
-sig Picture {}
-sig Album {}
+-- Basket: the sentences of its entry, each stated so that it can break.
+sig Item {}
+sig Basket {}
 
--- What is known at one moment: the pictures that each album holds, and its cover.
-sig State { holds: Album -> Picture, cover: Album -> lone Picture }
+-- What is known at one moment: the items that each basket holds, and the one to be wrapped.
+sig State { holds: Basket -> Item, gift: Basket -> lone Item }
 ```
 
-`lone` means at most one: an album may be without a cover.
+`lone` means at most one: a basket may be without a gift.
 
 Then each action, as a relation between the moment before it, `pre`, and the moment after it, `post`.
 Say when it can happen, then what becomes of each field, those that stay the same included. Write what
 the entry says, and nothing that it does not:
 
 ```alloy
-pred put[pre, post: State, p: Picture, a: Album] {
-  post.holds = pre.holds + a -> p
-  post.cover = pre.cover
+pred put[pre, post: State, i: Item, b: Basket] {
+  post.holds = pre.holds + b -> i
+  post.gift = pre.gift
 }
-pred take_out[pre, post: State, p: Picture, a: Album] {
-  a -> p in pre.holds
-  post.holds = pre.holds - a -> p
-  post.cover = pre.cover
+pred take_out[pre, post: State, i: Item, b: Basket] {
+  b -> i in pre.holds
+  post.holds = pre.holds - b -> i
+  post.gift = pre.gift
 }
-pred choose[pre, post: State, p: Picture, a: Album] {
-  a -> p in pre.holds
+pred choose[pre, post: State, i: Item, b: Basket] {
+  b -> i in pre.holds
   post.holds = pre.holds
-  post.cover = pre.cover ++ a -> p
+  post.gift = pre.gift ++ b -> i
 }
 -- Any action of the concept.
 pred step[pre, post: State] {
-  some p: Picture, a: Album | put[pre, post, p, a] or take_out[pre, post, p, a] or choose[pre, post, p, a]
+  some i: Item, b: Basket | put[pre, post, i, b] or take_out[pre, post, i, b] or choose[pre, post, i, b]
 }
 ```
 
@@ -66,17 +66,17 @@ if it is true at one moment, no action makes it false at the next:
 
 ```alloy
 -- What is true at every moment.
-pred sound[s: State] { s.cover in s.holds }
+pred sound[s: State] { s.gift in s.holds }
 
--- "The cover of an album is one of its own pictures."
-assert CoverIsItsOwn {
+-- "The gift in a basket is one of its own items."
+assert GiftIsItsOwn {
   all pre, post: State | sound[pre] and step[pre, post] implies sound[post]
 }
-check CoverIsItsOwn for 3
+check GiftIsItsOwn for 3
 ```
 
 Do not forget the last line. It is the one that asks, here among all the worlds of at most three
-pictures, three albums and three moments.
+items, three baskets and three moments.
 
 ## Let Alloy try to break it
 
@@ -84,18 +84,18 @@ Run the check:
 
 ```console
 $ four-loops check
-awaiting the owner: acceptance: Album has a proposal: src/photos/album/CONCEPT.proposed.als
-error: claim: src/photos/album/CONCEPT.proposed.als:31: CoverIsItsOwn breaks: "The cover of an album is one of its own pictures."
+awaiting the owner: acceptance: Basket has a proposal: src/groceries/basket/CONCEPT.proposed.als
+error: claim: src/groceries/basket/CONCEPT.proposed.als:31: GiftIsItsOwn breaks: "The gift in a basket is one of its own items."
   pre = State$1, post = State$2
-  State$1: holds Album$0 -> Picture$2, Album$1 -> Picture$1, Album$2 -> Picture$0, Album$2 -> Picture$1, Album$2 -> Picture$2; cover Album$0 -> Picture$2, Album$1 -> Picture$1, Album$2 -> Picture$2
-  State$2: holds Album$0 -> Picture$2, Album$1 -> Picture$1, Album$2 -> Picture$0, Album$2 -> Picture$1; cover Album$0 -> Picture$2, Album$1 -> Picture$1, Album$2 -> Picture$2
+  State$1: holds Basket$0 -> Item$2, Basket$1 -> Item$1, Basket$2 -> Item$0, Basket$2 -> Item$1, Basket$2 -> Item$2; gift Basket$0 -> Item$2, Basket$1 -> Item$1, Basket$2 -> Item$2
+  State$2: holds Basket$0 -> Item$2, Basket$1 -> Item$1, Basket$2 -> Item$0, Basket$2 -> Item$1; gift Basket$0 -> Item$2, Basket$1 -> Item$1, Basket$2 -> Item$2
   ...
-  four-loops question ask <id> --claim album.CoverIsItsOwn
+  four-loops question ask <id> --claim basket.GiftIsItsOwn
 ```
 
-Compare the two moments, and leave out what does not change. In the first, `Album$2` holds three
-pictures, and `Picture$2` is its cover. In the second, `Picture$2` is no longer among them, and it is
-still the cover. Somebody took the cover out of the album.
+Compare the two moments, and leave out what does not change. In the first, `Basket$2` holds three
+items, and `Item$2` is its gift. In the second, `Item$2` is no longer among them, and it is
+still the gift. Somebody took the gift out of the basket, and will pay to have it wrapped.
 
 If yours holds at once, go to [try a claim that holds](#try-a-claim-that-holds).
 
@@ -113,27 +113,27 @@ flowchart TD
   W --> C
 ```
 
-Here the entry says that a picture may be taken out, and nothing of the cover. Do not make the error go
+Here the entry says that an item may be taken out, and nothing of the gift. Do not make the error go
 away by one more condition on `take_out`: that would be to decide in the owner's place. Ask them, with
 the command that the error ends with:
 
 ```sh
-four-loops question ask cover-taken-out --claim album.CoverIsItsOwn <<'EOF'
+four-loops question ask gift-taken-out --claim basket.GiftIsItsOwn <<'EOF'
 case = """
-Ada puts ten pictures in the album Holidays, and chooses the one of the beach as its cover. In May she takes the
-beach out of the album. She opens the list of albums."""
+Ada puts ten items in her basket, and chooses the chocolates as the gift to be wrapped. On Friday she takes the
+chocolates out of the basket. She goes to the checkout."""
 
 [[ending]]
-happens = "Holidays is there without a cover, until she chooses another."
-says = "An album whose cover is taken out has no cover, until another is chosen."
+happens = "Nothing is wrapped, until she chooses another gift."
+says = "A basket whose gift is taken out has no gift, until another is chosen."
 
 [[ending]]
-happens = "Holidays still shows the beach."
-says = "The cover of an album stays when its picture is taken out."
+happens = "The chocolates are still the gift, and she pays to have them wrapped."
+says = "The gift in a basket stays when its item is taken out."
 
 [recommendation]
 ending = 1
-because = "Somebody who takes a picture out of an album expects not to see it there any more."
+because = "Somebody who takes an item out of the basket expects not to pay for it in any way."
 EOF
 ```
 
@@ -144,45 +144,45 @@ the check:
 ```console
 $ four-loops check
 ...
-awaiting the owner: claim: src/photos/album/CONCEPT.proposed.als:31: CoverIsItsOwn breaks: "The cover of an album is one of its own pictures.", asked in cover-taken-out
-awaiting the owner: question: cover-taken-out, about Album, is open
+awaiting the owner: claim: src/groceries/basket/CONCEPT.proposed.als:31: GiftIsItsOwn breaks: "The gift in a basket is one of its own items.", asked in gift-taken-out
+awaiting the owner: question: gift-taken-out, about Basket, is open
 ...
-passed; 2 await the owner: `cd '/home/me/photos' && four-loops question answer cover-taken-out`, then `four-loops accept`
+passed; 2 await the owner: `cd '/home/me/groceries' && four-loops question answer gift-taken-out`, then `four-loops accept`
 ```
 
 ## Write the answer down
 
 Write the owner's sentence in `CONCEPT.proposed.md` once they have [answered](answer-a-question.md): from then on the claim is an
-error again, until you follow the answer. Here they said that the album has no cover. So mend the action that the sentence speaks of,
-which now takes the cover away too:
+error again, until you follow the answer. Here they said that the basket has no gift. So mend the action that the sentence speaks of,
+which now takes the gift away too:
 
 ```alloy
-pred take_out[pre, post: State, p: Picture, a: Album] {
-  a -> p in pre.holds
-  post.holds = pre.holds - a -> p
-  post.cover = pre.cover - a -> p
+pred take_out[pre, post: State, i: Item, b: Basket] {
+  b -> i in pre.holds
+  post.holds = pre.holds - b -> i
+  post.gift = pre.gift - b -> i
 }
 ```
 
 The new sentence is a claim as well:
 
 ```alloy
--- "An album whose cover is taken out has no cover, until another is chosen."
-assert NoCoverLeft {
-  all pre, post: State, p: Picture, a: Album |
-    take_out[pre, post, p, a] and pre.cover[a] = p implies no post.cover[a]
+-- "A basket whose gift is taken out has no gift, until another is chosen."
+assert NoGiftLeft {
+  all pre, post: State, i: Item, b: Basket |
+    take_out[pre, post, i, b] and pre.gift[b] = i implies no post.gift[b]
 }
-check NoCoverLeft for 3
+check NoGiftLeft for 3
 ```
 
 Both hold now, and what is left awaits the owner's yes:
 
 ```console
 $ four-loops check
-awaiting the owner: acceptance: Album has a proposal: src/photos/album/CONCEPT.proposed.als, src/photos/album/CONCEPT.proposed.md
-claims: 23 of 23 checks passed in ...
+awaiting the owner: acceptance: Basket has a proposal: src/groceries/basket/CONCEPT.proposed.als, src/groceries/basket/CONCEPT.proposed.md
+claims: 29 of 29 checks passed in ...
 ...
-passed; 1 awaits the owner: `cd '/home/me/photos' && four-loops accept`
+passed; 1 awaits the owner: `cd '/home/me/groceries' && four-loops accept`
 ```
 
 The count is larger than two, because it takes in the claims of the other concepts, and the checks that
@@ -196,20 +196,20 @@ each claim that breaks as something that it found, and a trial would count there
 
 ```console
 $ copy="$(mktemp -d)"
-$ tar -cf - four-loops.toml src/photos/album | tar -xf - -C "$copy"
+$ tar -cf - four-loops.toml src/groceries/basket | tar -xf - -C "$copy"
 $ cd "$copy"
 ```
 
-There, take `a -> p in pre.holds` out of `choose`, so that any picture may be chosen, and run the check. The page of
+There, take `b -> i in pre.holds` out of `choose`, so that any item may be chosen, and run the check. The page of
 concepts is not in the copy, so read what is said of the claims alone:
 
 ```console
 $ four-loops check
 ...
-error: claim: src/photos/album/CONCEPT.proposed.als:30: CoverIsItsOwn breaks: "The cover of an album is one of its own pictures."
+error: claim: src/groceries/basket/CONCEPT.proposed.als:30: GiftIsItsOwn breaks: "The gift in a basket is one of its own items."
   pre = State$1, post = State$2
-  State$1: holds Album$0 -> Picture$0; cover Album$0 -> Picture$0
-  State$2: holds Album$0 -> Picture$0; cover Album$0 -> Picture$1
+  State$1: holds Basket$0 -> Item$0; gift Basket$0 -> Item$0
+  State$2: holds Basket$0 -> Item$0; gift Basket$0 -> Item$1
 ...
 ```
 
@@ -223,86 +223,86 @@ has changed.
 
 ## Claim what several concepts keep
 
-`photos` has a second concept, *Trash*. Its entry says:
+`groceries` has another concept, *Later*, for the items that somebody sets aside to buy another day. Its entry says:
 
-> What is restored is as it was.
+> What is brought back is as it was.
 
-Is it so for a picture that stood in an album? *Trash* cannot say. It knows which pictures wait in it, and nothing of
-albums. Nor can *Album*, which knows nothing of what is deleted. The answer lies in the code that joins the two, in
-`src/photos/syncs/`, and that is where the sentence is claimed, in a file named `TIES.als`. An agent writes it, as it
+Is it so for an item that stood in a basket? *Later* cannot say. It knows which items wait in it, and nothing of
+baskets. Nor can *Basket*, which knows nothing of what is set aside. The answer lies in the code that joins the two, in
+`src/groceries/syncs/`, and that is where the sentence is claimed, in a file named `TIES.als`. An agent writes it, as it
 writes a test: it is no proposal, and waits for nobody's yes.
 
-*Trash* has claims of its own, with a `State` that holds what is `waiting`, and the actions `delete` and `restore`. The
-new file [opens them](../reference/claims.md#claims-across-concepts), and those of *Album*, each by its folder with a
+*Later* has claims of its own, with a `State` that holds what is `waiting`, and the actions `set_aside` and `bring_back`. The
+new file [opens them](../reference/claims.md#claims-across-concepts), and those of *Basket*, each by its folder with a
 capital.
 
 Begin with the code, and not with the entries. Read each function that passes something from one concept to the other,
 and write a predicate that says what it does, with its name above. Say what it leaves alone too:
 
 ```alloy
--- What Album and Trash keep together, through the code of this folder.
-open Album as A
-open Trash as T
+-- What Basket and Later keep together, through the code of this folder.
+open Basket as B
+open Later as L
 
--- One picture, as each of the two knows it.
-one sig Same { picture: T/Item one -> one A/Picture }
+-- One item, as each of the two knows it.
+one sig Same { item: L/Item one -> one B/Item }
 
--- `when_deleted`, in picture_deleted.py, takes the picture out of every album.
-pred leaves[pre, post: A/State, i: T/Item] {
-  post.holds = pre.holds - A/Album -> Same.picture[i]
-  post.cover = pre.cover - A/Album -> Same.picture[i]
+-- `when_set_aside`, in item_set_aside.py, takes the item out of every basket.
+pred leaves[pre, post: B/State, i: L/Item] {
+  post.holds = pre.holds - B/Basket -> Same.item[i]
+  post.gift = pre.gift - B/Basket -> Same.item[i]
 }
--- `when_restored`, in picture_restored.py, tells no album.
-pred returns[pre, post: A/State] {
+-- `when_brought_back`, in item_brought_back.py, tells no basket.
+pred returns[pre, post: B/State] {
   post.holds = pre.holds
-  post.cover = pre.cover
+  post.gift = pre.gift
 }
 
--- "What is restored is as it was."
--- Taken for granted of Album, whose own claims try it: the cover of an album is one of its own pictures.
+-- "What is brought back is as it was."
+-- Taken for granted of Basket, whose own claims try it: the gift in a basket is one of its own items.
 assert AsItWas {
-  all a, b, c: A/State, x, y, z: T/State, i: T/Item |
-    A/sound[a] and T/delete[x, y, i] and leaves[a, b, i] and T/restore[y, z, i] and returns[b, c]
-      implies c.holds = a.holds and c.cover = a.cover
+  all a, b, c: B/State, x, y, z: L/State, i: L/Item |
+    B/sound[a] and L/set_aside[x, y, i] and leaves[a, b, i] and L/bring_back[y, z, i] and returns[b, c]
+      implies c.holds = a.holds and c.gift = a.gift
 }
 check AsItWas for 3
 ```
 
-`Same` says that the picture of *Album* and the item of *Trash* are one thing. `A/sound[a]` begins from a moment
-that *Album* allows: it is the predicate of the claims above. Let Alloy try:
+`Same` says that the item of *Basket* and the item of *Later* are one thing. `B/sound[a]` begins from a moment
+that *Basket* allows: it is the predicate of the claims above. Let Alloy try:
 
 ```console
 $ four-loops check
 ...
-error: claim: src/photos/syncs/TIES.als:21: AsItWas breaks: "What is restored is as it was."
-  a = A/State$2, b = A/State$1, c = A/State$1, x = T/State$2, y = T/State$1, z = T/State$2, i = T/Item$2
-  A/State$2: holds A/Album$0 -> A/Picture$0, ...
-  A/State$1: holds A/Album$0 -> A/Picture$1, ...
+error: claim: src/groceries/syncs/TIES.als:21: AsItWas breaks: "What is brought back is as it was."
+  a = B/State$2, b = B/State$1, c = B/State$1, x = L/State$2, y = L/State$1, z = L/State$2, i = L/Item$2
+  B/State$2: holds B/Basket$0 -> B/Item$0, ...
+  B/State$1: holds B/Basket$0 -> B/Item$1, ...
   ...
-  Same$0: picture T/Item$0 -> A/Picture$2, T/Item$1 -> A/Picture$1, T/Item$2 -> A/Picture$0
+  Same$0: item L/Item$0 -> B/Item$2, L/Item$1 -> B/Item$1, L/Item$2 -> B/Item$0
   ...
   look first at the code that joins these concepts, then at what this file says of that code; where the doubt is what one of them means, ask the owner about that one
 ...
 ```
 
-As a story: Ada deletes the picture of the beach by mistake, and restores it a minute later. It is back, and Holidays no longer
-holds it.
+As a story: Ada sets the chocolates aside by mistake, and brings them back a minute later. They wait no more, and her basket no longer
+holds them.
 
 Three things can be wrong, and here you look at them in another order than above:
 
-1. **The file.** Does `when_deleted` do what `leaves` says? A slip here is the likeliest, and the cheapest to mend.
-2. **The code.** Here `when_deleted` does take the picture out, and `when_restored` puts it back nowhere. Each concept
+1. **The file.** Does `when_set_aside` do what `leaves` says? A slip here is the likeliest, and the cheapest to mend.
+2. **The code.** Here `when_set_aside` does take the item out, and `when_brought_back` puts it back nowhere. Each concept
    keeps its word, and the program does not. Write a test that shows it, then mend the code.
-3. **The sentence.** Should the entry have promised less? That is for the owner to say, as a question about *Trash*.
+3. **The sentence.** Should the entry have promised less? That is for the owner to say, as a question about *Later*.
 
-Say that the code is mended so that the albums keep a deleted picture, and pass over it while it waits. Then the
+Say that the code is mended so that the baskets keep an item that is set aside, and pass over it while it waits. Then the
 predicate says what the code does now:
 
 ```alloy
--- `when_deleted`, in picture_deleted.py, leaves the albums as they are: they pass over what waits.
-pred leaves[pre, post: A/State, i: T/Item] {
+-- `when_set_aside`, in item_set_aside.py, leaves the baskets as they are: they pass over what waits.
+pred leaves[pre, post: B/State, i: L/Item] {
   post.holds = pre.holds
-  post.cover = pre.cover
+  post.gift = pre.gift
 }
 ```
 
@@ -312,17 +312,17 @@ tell the same story without `leaves`, and have Alloy find the promise broken.
 ```alloy
 -- Without `leaves`, it breaks.
 run WithoutLeaves {
-  some a, b, c: A/State, x, y, z: T/State, i: T/Item |
-    A/sound[a] and T/delete[x, y, i] and T/restore[y, z, i] and returns[b, c] and c.holds != a.holds
+  some a, b, c: B/State, x, y, z: L/State, i: L/Item |
+    B/sound[a] and L/set_aside[x, y, i] and L/bring_back[y, z, i] and returns[b, c] and c.holds != a.holds
 } for 3
 ```
 
-`WithoutLeaves` leaves open what becomes of the albums from `a` to `b`, and it finds the promise broken: the claim does look at
-what `when_deleted` does. Write another for `returns`. Had it found nothing, the check would have failed, and told you that no
-promise needs this predicate. Whether the claim would notice one mistake of `when_deleted` in particular is asked as
-[above](#try-a-claim-that-holds), by spoiling `leaves` in a copy, which here holds `src/photos/trash` and `src/photos/syncs` too.
+`WithoutLeaves` leaves open what becomes of the baskets from `a` to `b`, and it finds the promise broken: the claim does look at
+what `when_set_aside` does. Write another for `returns`. Had it found nothing, the check would have failed, and told you that no
+promise needs this predicate. Whether the claim would notice one mistake of `when_set_aside` in particular is asked as
+[above](#try-a-claim-that-holds), by spoiling `leaves` in a copy, which here holds `src/groceries/later` and `src/groceries/syncs` too.
 
-Nothing compares the file with the code. Whoever changes `when_deleted` changes `leaves` in the same commit, and Alloy tries
+Nothing compares the file with the code. Whoever changes `when_set_aside` changes `leaves` in the same commit, and Alloy tries
 the claim again. Do not write such a file for a sentence that one concept keeps alone. And do not expect the most from
 running it: most of what it finds, you find while you read the code to write it down.
 

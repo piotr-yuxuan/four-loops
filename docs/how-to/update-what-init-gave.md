@@ -14,7 +14,7 @@ What `four-loops init` does to each when you run it again:
 | the skills and their agents, in `.claude/` | leaves those that are there | remove them first |
 | your entries, your claims, your code | does not touch them | have nothing to do |
 
-The example is `photos`, a project in Python that `four-loops init python` set up some months ago.
+The example is `groceries`, a project in Python that `four-loops init python` set up some months ago.
 
 ## Install the new four-loops
 
@@ -88,8 +88,8 @@ Read `git diff`:
 
 `init` only adds, so it also leaves what an earlier version wrote and the new one does without. Take these out by hand:
 
-- under `deny`, the two rules with `/**/` before the file, `Edit(**/src/photos/**/CONCEPT.md)` and
-  `Edit(**/src/photos/**/CONCEPT.als)` here. They refuse the copy, `cp CONCEPT.md CONCEPT.proposed.md`, by which an agent
+- under `deny`, the two rules with `/**/` before the file, `Edit(**/src/groceries/**/CONCEPT.md)` and
+  `Edit(**/src/groceries/**/CONCEPT.als)` here. They refuse the copy, `cp CONCEPT.md CONCEPT.proposed.md`, by which an agent
   begins a proposal. The two that `init` added, with `/*/`, stay;
 - under `PreToolUse`, the entry whose `matcher` is `Edit|Write|MultiEdit|NotebookEdit|Bash`. The one that `init` added names
   every tool that the hook answers, and this one serves no more.

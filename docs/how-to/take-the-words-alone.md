@@ -9,12 +9,12 @@ in ten minutes.
 
 ```mermaid
 flowchart LR
-  entry["<b>You write</b><br/>docs/words/invoice/CONCEPT.md"] -->|four-loops accept| page["<b>It writes the page</b><br/>CLAUDE.local.md or AGENTS.md"]
+  entry["<b>You write</b><br/>docs/words/basket/CONCEPT.md"] -->|four-loops accept| page["<b>It writes the page</b><br/>CLAUDE.local.md or AGENTS.md"]
   page --> agent["<b>Agents read it</b><br/>when a session starts"]
-  agent -->|four-loops ask bill| code["The code,<br/>where it lies today"]
+  agent -->|four-loops ask cart| code["The code,<br/>where it lies today"]
 ```
 
-The example is `billing`, a program in Python. Its agents call one thing *bill* in one file and *invoice* in the next.
+The example is `groceries`, a program in Python. Its agents call one thing *basket* in one file, *cart* in the next, and *trolley* where both were taken.
 
 ## Know what you need
 
@@ -67,7 +67,7 @@ It names no `syncs` and no `shared`, so the project has [words and no walls](../
 Last, write `docs/words/README.md`, which the page sends agents to:
 
 ```markdown
-# The words of billing
+# The words of groceries
 
 Each folder here holds the entry of one word. Ada answers for them: ask her before you change one.
 ```
@@ -89,44 +89,48 @@ When you have followed the rest of this guide, `git status` shows nothing new. L
 
 ## Write the first word
 
-Take one word that your agents get wrong, and no more. Copy this to `docs/words/invoice/CONCEPT.md`, and make it say what the
+Take one word that your agents get wrong, and no more. Copy this to `docs/words/basket/CONCEPT.md`, and make it say what the
 word means in your project. Every section but the two on words is [required](../reference/entry.md#the-name-and-the-sections):
 
 ```markdown
-# Invoice
+# Basket
 
 ## Purpose
 
-Ask a customer for what they owe, so that nobody pays twice.
+Hold what somebody is about to buy, so that they pay for what they see and for nothing else.
 
 ## Operational principle
 
-After an invoice is sent, the customer pays it once. A second payment of it is given back.
+After somebody puts items in the basket, it shows them all until it is emptied, and what it shows is what they
+pay for.
 
 ## State
 
-- For each invoice: its customer, its amount and, once it is paid, the day.
+- For each item in the basket: how many of it.
 
 ## Actions
 
-- send (invoice): the customer is asked for its amount.
-- pay (invoice): it is paid, once.
+- put (item): one more of this item is in the basket.
+- take out (item): one fewer is.
+- empty: nothing is left in it.
 
 ## Words to use
 
-- invoice
+- basket
 
 ## Words to avoid
 
-- bill: say invoice
+- cart: say basket
+- trolley: say basket
+- bag: say basket
 
 ## What it is not
 
-A receipt, which says that something was paid.
+A record of what was bought.
 
 ## Done here and nowhere else
 
-Deciding what a customer owes.
+Deciding what somebody is about to pay for.
 ```
 
 An agent may write it for you, as `CONCEPT.proposed.md` in the same folder. Either way, read it and accept it, which also
@@ -136,9 +140,9 @@ writes the page:
 $ four-loops accept
 ...
 > yes
-Accepted: Invoice.
+Accepted: Basket.
 
-Git ignores .four-loops/accepted/invoice.toml, CLAUDE.local.md, docs/words/invoice/CONCEPT.md: no other worktree and no clone will have it.
+Git ignores .four-loops/accepted/basket.toml, CLAUDE.local.md, docs/words/basket/CONCEPT.md: no other worktree and no clone will have it.
 ```
 
 ## See what an agent is given
@@ -147,16 +151,18 @@ Start a new session, since an agent reads the page when its session starts. `CLA
 [the page](../reference/page.md#the-page-of-a-project-without-walls), whose last line is that of your word:
 
 ```markdown
-- **Invoice** (`docs/words/invoice/`): ask a customer for what they owe, so that nobody pays twice. Avoid: bill (say invoice). Done by it alone: deciding what a customer owes.
+- **Basket** (`docs/words/basket/`): hold what somebody is about to buy, so that they pay for what they see and for nothing else. Avoid: cart (say basket), trolley (say basket), bag (say basket). Done by it alone: deciding what somebody is about to pay for.
 ```
 
 An agent, or you, may ask where the code holds the other word:
 
 ```console
-$ four-loops ask bill
-*Invoice* (docs/words/invoice/) avoids *bill*, says *invoice*: ask a customer for what they owe, so that nobody pays twice
+$ four-loops ask cart
+*Basket* (docs/words/basket/) avoids *cart*, says *basket*: hold what somebody is about to buy, so that they pay for what they see and for nothing else
 names that hold it (methods and constants are not read):
-src/billing/__init__.py:2: Bill (class)
+src/groceries/__init__.py:2: Cart (class)
+src/groceries/__init__.py:6: CartManager (class)
+src/groceries/api.py:1: CartItemDTO (class)
 ```
 
 After you change an entry by hand, run `four-loops check`: it says that the entry awaits you, and `accept` writes the page

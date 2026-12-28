@@ -31,7 +31,7 @@ On your machine, `make check` now ends with the verdict on the concepts:
 ```console
 $ make check
 claims: 11 of 11 checks passed in ...
-walls: 6 files and 4 imports read, 1 file in no concept's folder: src/photos/__init__.py
+walls: 6 files and 4 imports read, 1 file in no concept's folder: src/groceries/__init__.py
 passed; nothing awaits the owner
 ```
 
@@ -109,8 +109,8 @@ git now looks for every hook in that folder, and no longer in `.git/hooks/`: mov
 you have. An import that crosses a wall no longer gets into a commit:
 
 ```console
-$ git commit -am "Bring Run to Importing"
-error: wall: src/importing/mod.rs:5: `crate::run::Run` crosses the wall between importing and run. A reaction of one to the other belongs in src/syncs/; a name or a value without meaning, in src/shared/. A value with a meaning stays where it is, and a synchronization hands it over. Do not copy the type.
+$ git commit -am "Pay from the basket"
+error: wall: src/basket/mod.rs:3: `crate::order::Order` crosses the wall between basket and order. A reaction of one to the other belongs in src/syncs/; a name or a value without meaning, in src/shared/. A value with a meaning stays where it is, and a synchronization hands it over. Do not copy the type.
 ...
 failed: 1 error
 ```

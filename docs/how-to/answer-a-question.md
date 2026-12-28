@@ -4,9 +4,9 @@ At the end of this guide your answer is kept, and you know what an agent does wi
 readings of an entry: it does not choose between them, but puts one small case with two endings to you. When a text waits for your
 yes, and no question, go to [change what a concept means](change-what-a-concept-means.md).
 
-The example comes from a small program, `photos`, which keeps pictures in albums. Each album may have
-a cover. An agent has found that the entry of *Album* does not say what becomes of the cover when its
-picture is taken out.
+The example comes from a small program, `groceries`, which does your shopping. In each basket one item may be chosen as
+a gift, which the shop wraps. An agent has found that the entry of *Basket* does not say what becomes of the gift when its
+item is taken out.
 
 ## See what waits
 
@@ -14,9 +14,9 @@ Run the check. It names each open question, and passes all the same:
 
 ```console
 $ four-loops check
-awaiting the owner: question: cover-taken-out, about Album, is open
+awaiting the owner: question: gift-taken-out, about Basket, is open
 ...
-passed; 1 awaits the owner: `cd '/home/me/photos' && four-loops question answer cover-taken-out`
+passed; 1 awaits the owner: `cd '/home/me/groceries' && four-loops question answer gift-taken-out`
 ```
 
 Answer before you read the commit that holds the question: its file shows in clear which ending the agent prefers.
@@ -41,16 +41,16 @@ Or ask Claude what waits for you. It opens a dialog for each question, one after
 file, whatever Claude makes of them:
 
 ```text
-Ada puts ten pictures in the album Holidays, and chooses the one of the beach as its cover. In May she takes the beach out of the album. She opens the list of albums. You choose what becomes of a cover whose picture has been taken out.
+Ada puts ten items in her basket, and chooses the chocolates as the gift to be wrapped. On Friday she takes the chocolates out of the basket. She goes to the checkout. You choose what becomes of a gift whose item has been taken out.
 
 What then? If neither, type: neither, then what is.
 
   Not now
     Nothing changes.
-  Holidays is there without a cover, until she chooses another.
-    Nothing is shown that she took out, but she has one more thing to do.
-  Holidays still shows the beach.
-    The list looks as before and she has nothing to do, but a picture that she took out is still to be seen.
+  Nothing is wrapped, until she chooses another gift.
+    She pays for nothing that she took out, but she has one more thing to do.
+  The chocolates are still the gift, and she pays to have them wrapped.
+    She has nothing to do, but she pays to wrap what she will not get.
 ```
 
 **Pick the ending that you mean.** What would you want to see on the screen, if you were Ada? `Not now` comes first because the
@@ -58,9 +58,9 @@ desktop app opens the dialog with its first row selected: nothing is kept until 
 have, a notice says so, and only then tells you what the agent would have chosen:
 
 ```text
-four-loops: Your answer is kept: Holidays is there without a cover, until she chooses another.
-The recommendation was: Holidays is there without a cover, until she chooses another.
-Its reason: Somebody who takes a picture out of an album expects not to see it there any more.
+four-loops: Your answer is kept: Nothing is wrapped, until she chooses another gift.
+The recommendation was: Nothing is wrapped, until she chooses another gift.
+Its reason: Somebody who takes an item out of the basket expects not to pay for it in any way.
 To change your answer, say so.
 ```
 
@@ -69,9 +69,9 @@ changes your mind, tell Claude, which opens the dialog again.
 
 When you would rather not pick one of the two:
 
-- **Neither ending is right**: type `neither`, followed by what should happen, `neither, show the next picture of the album`. It is
+- **Neither ending is right**: type `neither`, followed by what should happen, `neither, ask her when she takes it out`. It is
   kept with your words.
-- **You want to add words to an ending, or to ask something**: type them, `the first, she took it out`. The dialog keeps none
+- **You want to add words to an ending, or to ask something**: type them, `the first, she took them out`. The dialog keeps none
   of it: Claude reads it and, if it settles the question, records it for you, as [in conversation](#answer-in-conversation). Where
   you had already answered it yourself, and not through an agent, it opens the dialog again instead, for you to pick.
 - **You do not understand the case**: say so. Claude asks again with a smaller one.
@@ -91,32 +91,32 @@ Run the command that the check gives, in a terminal of your own. `four-loops que
 each with its name and its command:
 
 ```console
-$ cd '/home/me/photos' && four-loops question answer cover-taken-out
+$ cd '/home/me/groceries' && four-loops question answer gift-taken-out
 
-About Album, from claim CoverIsItsOwn, asked on 2026-12-22.
+About Basket, from claim GiftIsItsOwn, asked on 2026-12-22.
 
-Ada puts ten pictures in the album Holidays, and chooses the one of the beach as its cover. In May she takes the
-beach out of the album. She opens the list of albums. You choose what becomes of a cover whose picture has been
+Ada puts ten items in her basket, and chooses the chocolates as the gift to be wrapped. On Friday she takes the
+chocolates out of the basket. She goes to the checkout. You choose what becomes of a gift whose item has been
 taken out.
 
-1. Holidays is there without a cover, until she chooses another. Nothing is shown that she took out, but she has
-one more thing to do.
-   The entry would then say: "An album whose cover is taken out has no cover, until another is chosen."
+1. Nothing is wrapped, until she chooses another gift. She pays for nothing that she took out, but she has one more
+thing to do.
+   The entry would then say: "A basket whose gift is taken out has no gift, until another is chosen."
 
-2. Holidays still shows the beach. The list looks as before and she has nothing to do, but a picture that she took
-out is still to be seen.
-   The entry would then say: "The cover of an album stays when its picture is taken out."
+2. The chocolates are still the gift, and she pays to have them wrapped. She has nothing to do, but she pays to wrap
+what she will not get.
+   The entry would then say: "The gift in a basket stays when its item is taken out."
 
 Answer `1`, `2` or `neither`, with words after it if you like, or `not yet`. Anything else changes nothing.
-> 1, she took it out
+> 1, she took them out
 
-Your answer is kept. The recommendation was 1: Somebody who takes a picture out of an album expects not to see it there any more.
+Your answer is kept. The recommendation was 1: Somebody who takes an item out of the basket expects not to pay for it in any way.
 
 Enter keeps your answer; another one replaces it, and `not yet` opens the question again.
 >
 ```
 
-Here the endings have numbers, and your words go after the number. The sentence under each is what the entry of *Album* would say from
+Here the endings have numbers, and your words go after the number. The sentence under each is what the entry of *Basket* would say from
 then on. If the reason changes your mind, type another answer.
 Otherwise press Enter. `not yet` leaves the question open, and Enter alone, at the first prompt, changes nothing.
 
@@ -129,16 +129,16 @@ change the text that you would accept. If you answer `not yet`, go on to the sec
 
 ## Answer in conversation
 
-Tell the agent: "One. She took it out." It records that for you, with your words, and tells you which ending it
+Tell the agent: "One. She took them out." It records that for you, with your words, and tells you which ending it
 took you to mean, what was recommended and why:
 
 ```console
-$ four-loops question answer cover-taken-out --choice 1 --words "She took it out."
+$ four-loops question answer gift-taken-out --choice 1 --words "She took them out."
 Tell the owner this in your last message:
 
-Your answer is kept: Holidays is there without a cover, until she chooses another. Your words: "She took it out."
-The recommendation was: Holidays is there without a cover, until she chooses another.
-Its reason: Somebody who takes a picture out of an album expects not to see it there any more.
+Your answer is kept: Nothing is wrapped, until she chooses another gift. Your words: "She took them out."
+The recommendation was: Nothing is wrapped, until she chooses another gift.
+Its reason: Somebody who takes an item out of the basket expects not to pay for it in any way.
 To change your answer, say so.
 ...
 ```
@@ -153,11 +153,11 @@ follows, as after `neither`, nothing else would show you an answer given in your
 asks you to confirm it:
 
 ```console
-awaiting the owner: question: cover-taken-out was answered through an agent
+awaiting the owner: question: gift-taken-out was answered through an agent
 ```
 
 `/open-questions` puts that question again, with the answer that was recorded: pick the same ending, or type `neither`, and your words are
-kept with it. Or run `four-loops question answer cover-taken-out` at a terminal, and give the answer again.
+kept with it. Or run `four-loops question answer gift-taken-out` at a terminal, and give the answer again.
 
 </details>
 
@@ -180,7 +180,7 @@ The command says which of these it is, and after a dialog Claude tells you:
 ```console
 What follows: an agent writes this sentence in the proposal of the entry, `CONCEPT.proposed.md`, and the claim that states it in `CONCEPT.proposed.als`, for the owner to accept:
 
-  An album whose cover is taken out has no cover, until another is chosen.
+  A basket whose gift is taken out has no gift, until another is chosen.
 
 `four-loops check` keeps a note until an entry holds it.
 ```

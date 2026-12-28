@@ -9,19 +9,19 @@ Two things come before it:
 - **The concepts' folders lie where your project's own rules allow them.** If it keeps its ideas in one folder, its use cases in
   another and its files or its database in a third, begin with [In a project cut into layers](in-a-project-cut-into-layers.md).
 
-The example is a small crate in Rust, `photos`, with three flat files. Two concepts were found in it:
-*Importing* brings in the pictures of a folder, and *Run* carries out a piece of work and says how it
-ended. The folders hold their entries, and the code still lies beside them:
+The example is a small crate in Rust, `groceries`, with three flat files. Two concepts were found in it:
+*Basket* holds what somebody is about to buy, and *Order* settles what they bought and what paid for
+it. The folders hold their entries, and the code still lies beside them:
 
 ```text
 src/main.rs
-src/importing.rs
-src/importing/CONCEPT.md
-src/run.rs
-src/run/CONCEPT.md
+src/basket.rs
+src/basket/CONCEPT.md
+src/order.rs
+src/order/CONCEPT.md
 ```
 
-This is a sound state to be in. Rust reads `src/run.rs` as it always did, and nothing crosses a wall
+This is a sound state to be in. Rust reads `src/order.rs` as it always did, and nothing crosses a wall
 yet, because no code lies behind one. In Python the order is the same, and [the last section](#in-python) says what differs.
 
 You take one file at a time, and stop when you like:
@@ -45,21 +45,21 @@ Run the check. It gives one note for each file that waits, with the number of im
 
 ```console
 $ four-loops check
-note: wall: src/importing.rs: the code of importing is not in its folder yet: 2 of its imports will cross a wall once it is src/importing/mod.rs
-note: wall: src/run.rs: the code of run is not in its folder yet: 0 of its imports will cross a wall once it is src/run/mod.rs
+note: wall: src/basket.rs: the code of basket is not in its folder yet: 2 of its imports will cross a wall once it is src/basket/mod.rs
+note: wall: src/order.rs: the code of order is not in its folder yet: 0 of its imports will cross a wall once it is src/order/mod.rs
 ...
 passed; nothing awaits the owner
 ```
 
-Begin with the smallest number: here, *Run*.
+Begin with the smallest number: here, *Order*.
 
 - **A file that holds several ideas has first to be split**, each idea in a file named after its concept's folder.
 - **Code that belongs to no concept stays where it is**, such as `main.rs`.
 
 <details><summary>The check fails before anything has moved</summary>
 
-A folder may already hold parts of its module, such as `src/run/parts.rs` beside `src/run.rs`. Those
-parts are behind the wall of *Run* as soon as the entry is there. An import that leads from them into another concept's
+A folder may already hold parts of its module, such as `src/order/parts.rs` beside `src/order.rs`. Those
+parts are behind the wall of *Order* as soon as the entry is there. An import that leads from them into another concept's
 folder, or to what `main.rs` holds, fails the check: mend it first.
 
 </details>
@@ -69,58 +69,58 @@ folder, or to what `main.rs` holds, fails the check: mend it first.
 Move the file with git, so that its history follows, and build the tests as well:
 
 ```console
-$ git mv src/run.rs src/run/mod.rs
+$ git mv src/order.rs src/order/mod.rs
 $ cargo check --all-targets
 ```
 
-No import of it has to change, since `crate::run` still leads there. A path that the file gives as text does, such as
+No import of it has to change, since `crate::order` still leads there. A path that the file gives as text does, such as
 `include_str!("../tests/a.sql")`, which leads from the file's folder. Another file may name this one so too, often in a test.
 
 Now check:
 
 ```console
 $ four-loops check
-note: wall: src/importing.rs: the code of importing is not in its folder yet: 2 of its imports will cross a wall once it is src/importing/mod.rs
+note: wall: src/basket.rs: the code of basket is not in its folder yet: 2 of its imports will cross a wall once it is src/basket/mod.rs
 ...
-walls: 3 files and 2 imports read, 2 files in no concept's folder: src/importing.rs, src/main.rs
+walls: 3 files and 2 imports read, 2 files in no concept's folder: src/basket.rs, src/main.rs
 passed; nothing awaits the owner
 ```
 
-`src/importing.rs` still imports *Run*, and that is no error yet: it lies in no concept's folder. Run
+`src/basket.rs` still imports *Order*, and that is no error yet: it lies in no concept's folder. Run
 your tests, and commit:
 
 ```console
 $ git add -A src
-$ git commit -m "Move the code of Run into its folder"
+$ git commit -m "Move the code of Order into its folder"
 ```
 
-You may stop here for today, or for a month. *Run* is behind its wall, and the rest works as before.
+You may stop here for today, or for a month. *Order* is behind its wall, and the rest works as before.
 
 ## Move the next one, and mend what crosses
 
 Move the file that has the next smallest number, and check:
 
 ```console
-$ git mv src/importing.rs src/importing/mod.rs
+$ git mv src/basket.rs src/basket/mod.rs
 $ four-loops check
-error: wall: src/importing/mod.rs:5: 2 imports cross the wall between importing and run: `crate::run::Outcome`, `crate::run::Run`. A reaction of one to the other belongs in src/syncs/; a name or a value without meaning, in src/shared/. A value with a meaning stays where it is, and a synchronization hands it over. Do not copy the type.
+error: wall: src/basket/mod.rs:3: 2 imports cross the wall between basket and order: `crate::order::Order`, `crate::order::Payment`. A reaction of one to the other belongs in src/syncs/; a name or a value without meaning, in src/shared/. A value with a meaning stays where it is, and a synchronization hands it over. Do not copy the type.
 ...
 failed: 1 error
 ```
 
-These are the two that the note had promised. *Importing* started a run by itself, and wrote out its
-outcome. Both are for the synchronizations: [Mend an import that crosses a
+These are the two that the note had promised. *Basket* paid for an order by itself, and wrote out its
+payment. Both are for the synchronizations: [Mend an import that crosses a
 wall](mend-an-import-that-crosses-a-wall.md) treats these very two. When they are mended, the tree is:
 
 ```text
 src/main.rs
-src/importing/CONCEPT.md
-src/importing/mod.rs
-src/run/CONCEPT.md
-src/run/mod.rs
-src/syncs/import_is_a_run.rs
-src/syncs/last_import.rs
+src/basket/CONCEPT.md
+src/basket/mod.rs
+src/order/CONCEPT.md
+src/order/mod.rs
 src/syncs/mod.rs
+src/syncs/paying_for_it.rs
+src/syncs/receipt.rs
 ```
 
 ```console
@@ -149,11 +149,11 @@ idea among them [that has no entry](add-a-concept.md).
 
 ## In Python
 
-Move the file in as the folder's `__init__.py`, then have the walls' configuration written again. `src/photos/run.py` waited beside
-`src/photos/run/`:
+Move the file in as the folder's `__init__.py`, then have the walls' configuration written again. `src/groceries/order.py` waited beside
+`src/groceries/order/`:
 
 ```console
-$ git mv src/photos/run.py src/photos/run/__init__.py
+$ git mv src/groceries/order.py src/groceries/order/__init__.py
 $ four-loops page
 written: .four-loops/walls/import-linter.ini
 ...
@@ -163,8 +163,8 @@ written: .four-loops/walls/import-linter.ini
   in [the file that a server may read](run-the-check-in-ci.md#check-the-walls-in-ci-without-four-loops).
 - **Add one dot to each relative import of the file**, since it now lies one folder deeper: `from .config import LIMIT`
   becomes `from ..config import LIMIT`, and `from . import config` becomes `from .. import config`. An absolute import, such
-  as `from photos.config import LIMIT`, stays as it is, and so does every import of `photos.run`.
-- **Until the move, put no `__init__.py` in `src/photos/run/`**: Python would load that folder in place of `run.py`.
+  as `from groceries.config import LIMIT`, stays as it is, and so does every import of `groceries.order`.
+- **Until the move, put no `__init__.py` in `src/groceries/order/`**: Python would load that folder in place of `order.py`.
 
 ## See also
 

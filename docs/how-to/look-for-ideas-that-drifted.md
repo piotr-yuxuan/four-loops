@@ -4,7 +4,7 @@ At the end of this guide you know where the code of your project has left the me
 one idea under two names, two ideas under one name, or an idea that no entry states. What an entry already decides is mended, and at
 most five questions wait for you. You need it on an occasion:
 
-- a second kind of thing has arrived beside the first, as films beside pictures;
+- a second kind of thing has arrived beside the first, as a basket that two people share beside your own;
 - a migration has ended, and old and new code have lived side by side;
 - you read the code or its messages, and no longer recognise the ideas of your entries.
 
@@ -12,8 +12,8 @@ Do not make a habit of it: as a routine, such a reading finds little but helpers
 one word, `four-loops ask <word>` answers at once. The code has to be in Rust or Python, whose names alone
 four-loops reads, and the project needs entries, since the code is compared with them. If it has none, [find its concepts](find-a-projects-concepts.md) first.
 
-The example is `photos`, a program that keeps pictures in albums. It has just learnt to keep films too. An agent wrote `Photo` where
-the project already said *picture*: no word is wrong and no wall is crossed, yet one idea now has two names.
+The example is `groceries`, a program with one basket. It has just learnt to let two people share one. An agent wrote `BasketV2` beside the `Basket`
+that was there, so as not to break it: no word is wrong and no wall is crossed, yet one idea now has two types.
 
 ## Start it
 
@@ -44,8 +44,8 @@ The first reads all your entries, then the list of every top-level name, which y
 ```console
 $ four-loops ask
 ...
-src/photos/album/__init__.py:12 class Album Album
-src/photos/importing/session.py:9 class Photo Importing
+src/groceries/basket/__init__.py:12 class Basket Basket
+src/groceries/order/shared_shopping.py:9 class BasketV2 Order
 ...
 ```
 

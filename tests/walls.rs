@@ -335,15 +335,15 @@ fn a_project_that_names_no_syncs_and_no_shared_has_no_walls() {
 fn each_tree_of_the_guide_on_taking_a_part_leaves_the_other_code_alone() {
     let guide = include_str!("../docs/how-to/take-only-a-part.md");
     let settings: Vec<&str> = guide.split("```toml\n").skip(1).filter_map(|rest| rest.split("```").next()).collect();
-    let words = ["docs/words", "src/photos/domain", "src"];
+    let words = ["docs/words", "src/groceries/domain", "src"];
     assert_eq!(settings.len(), words.len());
     for (settings, words) in settings.into_iter().zip(words) {
         let project = Project::new();
         project.write("four-loops.toml", settings);
         project.write("docs/words/README.md", "Ada answers for these words.\n");
-        project.write(&format!("{words}/run/CONCEPT.md"), &entry("Run"));
-        for file in ["__init__", "album", "run"] {
-            project.write(&format!("src/photos/{file}.py"), "from photos import album, run\n");
+        project.write(&format!("{words}/order/CONCEPT.md"), &entry("Order"));
+        for file in ["__init__", "basket", "order"] {
+            project.write(&format!("src/groceries/{file}.py"), "from groceries import basket, order\n");
         }
         project.ok(&["page"]);
         let said = said(&project, 0);

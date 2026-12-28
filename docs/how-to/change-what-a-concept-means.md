@@ -25,26 +25,26 @@ sequenceDiagram
 
 You may also [edit the entry yourself](#edit-the-entry-yourself-instead), without an agent.
 
-The example is the concept *Importing* of a small program, `photos`: it brings the pictures of a
-folder into a collection. Your camera copies slowly, and an import has just stumbled on a file that
-was only half written.
+The example is the concept *Basket* of a small program, `groceries`: it holds what you are about to
+buy. The shop had no coriander on Wednesday, and your basket has just lost it without a word on the next
+order.
 
 ## Have the change proposed
 
 Tell the agent what should be true, in your own words:
 
-> A file that is still being written is not an error. Leave it out, and let the next import take it.
+> An item that the shop has run out of is still something that I want. Leave it in the basket, and let the next order take it.
 
-It writes the whole new text beside the entry, in `src/photos/importing/CONCEPT.proposed.md`. If the concept has
+It writes the whole new text beside the entry, in `src/groceries/basket/CONCEPT.proposed.md`. If the concept has
 [claims](../reference/claims.md) and the change touches them, it writes `CONCEPT.proposed.als` too. The entry itself it may not
 edit: Claude Code refuses it, by the settings and [the hook](../reference/hook.md) that `four-loops init` gave the project. Then it
 runs the check:
 
 ```console
 $ four-loops check
-awaiting the owner: acceptance: Importing has a proposal: src/photos/importing/CONCEPT.proposed.md
+awaiting the owner: acceptance: Basket has a proposal: src/groceries/basket/CONCEPT.proposed.md
 ...
-passed; 1 awaits the owner: `cd '/home/me/photos' && four-loops accept`
+passed; 1 awaits the owner: `cd '/home/me/groceries' && four-loops accept`
 ```
 
 The check passes: a proposal counts for nothing yet, and every other agent goes on with the entry as
@@ -56,9 +56,9 @@ Run the command that the last line gives, in a terminal of your own. It shows th
 each under its section:
 
 ```console
-$ cd '/home/me/photos' && four-loops accept
+$ cd '/home/me/groceries' && four-loops accept
 
-Importing, in src/photos/importing/ (1 of 1)
+Basket, in src/groceries/basket/ (1 of 1)
 
 It has no claims.
 It stands as you last accepted it.
@@ -66,9 +66,9 @@ A proposal waits, CONCEPT.proposed.md: these are the lines that it changes.
 
 ---- CONCEPT.md
   ## Operational principle
-- nothing. A file that cannot be read is left out, and named with the reason.
-+ nothing. A file that cannot be read is left out, and named with the reason. A file that is still being written is left
-+ out too, and the next import brings it in.
+- pay for. An item that the shop has run out of is taken out, and named.
++ pay for. An item that the shop has run out of is not paid for. It stays in the basket, marked so, and the next order
++ takes it.
 
 `yes` accepts it, `no` declines the proposal, each with words after it if you like. Anything else changes nothing.
 >
@@ -82,8 +82,8 @@ claims, the command also says whether they hold.
 **To accept**, type `yes`, with your reason if you like. Your words are kept with the acceptance:
 
 ```console
-> yes, my camera is slow
-Accepted: Importing.
+> yes, I do want the coriander
+Accepted: Basket.
 ```
 
 The proposal takes the place of the entry, and the page in `AGENTS.md` is written again if the
@@ -93,11 +93,11 @@ concept's line has changed.
 journal](find-out-whether-it-helps.md) alone, which it does not read.
 
 ```console
-> no, say it without speaking of the camera
-Declined: the proposal of Importing is removed, and it stands as you last accepted it. Your reason: say it without speaking of the camera
+> no, say it without speaking of the shop
+Declined: the proposal of Basket is removed, and it stands as you last accepted it. Your reason: say it without speaking of the shop
 ```
 
-Without reading it again, `four-loops decline importing` does the same.
+Without reading it again, `four-loops decline basket` does the same.
 
 **If you do not know yet**, press Enter. Nothing changes, and the proposal waits.
 
@@ -109,7 +109,7 @@ what the command wrote, with the new concepts that the page names, and nothing e
 ```console
 This line keeps it in git, without which no other worktree has it:
 
-git -C '/home/me/photos' add -- '.four-loops/accepted/importing.toml' 'src/photos/importing/CONCEPT.md' && git -C '/home/me/photos' commit -m 'Accept Importing' -- '.four-loops/accepted/importing.toml' 'src/photos/importing/CONCEPT.md'
+git -C '/home/me/groceries' add -- '.four-loops/accepted/basket.toml' 'src/groceries/basket/CONCEPT.md' && git -C '/home/me/groceries' commit -m 'Accept Basket' -- '.four-loops/accepted/basket.toml' 'src/groceries/basket/CONCEPT.md'
 ```
 
 Then ask the agent to bring the code to the new meaning: nothing has changed there yet.
@@ -117,10 +117,10 @@ Then ask the agent to bring the code to the new meaning: nothing has changed the
 ## Edit the entry yourself, instead
 
 Write in `CONCEPT.md` directly, since it is yours. Suppose that you are tired of reading
-*task* in the code, and add one line to the words that *Run* avoids:
+`CheckoutManager` in the code, and add one line to the words that *Order* avoids:
 
 ```markdown
-- task: say run
+- checkout: say order
 ```
 
 The check sees that the text is no longer the one that you accepted. It cannot know who changed it, so
@@ -128,13 +128,13 @@ it asks:
 
 ```console
 $ four-loops check
-awaiting the owner: acceptance: Run changed since 2026-12-22: src/photos/run/CONCEPT.md
+awaiting the owner: acceptance: Order changed since 2026-12-22: src/groceries/order/CONCEPT.md
 note: page: AGENTS.md is out of step with an entry that awaits the owner, whose `accept` writes it again. For a new concept, run `four-loops page` now and commit what it writes, so that other agents find it
 ...
-passed; 1 awaits the owner: `cd '/home/me/photos' && four-loops accept`
+passed; 1 awaits the owner: `cd '/home/me/groceries' && four-loops accept`
 ```
 
-`four-loops accept run` now shows the whole text, because only the digest of the former one was kept;
+`four-loops accept order` now shows the whole text, because only the digest of the former one was kept;
 `git diff` shows what changed. Type `yes`, and commit with the line that it prints. If you did not make
 the edit, press Enter, and put the former text back with git.
 
