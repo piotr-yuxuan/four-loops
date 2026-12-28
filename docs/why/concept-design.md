@@ -125,7 +125,7 @@ concepts](../how-to/find-a-projects-concepts.md) has an agent lead you to all of
 | | no concept refers to another | [a wall](../reference/walls.md) between their folders, in Rust and in Python |
 | | synchronizations stand outside | a folder of their own, which may import every concept |
 | **Adds** | | what the concept is not, and what is done there and nowhere else: two more sections, which every entry has |
-| | | words to avoid, which every agent is told before it writes |
+| | | words to avoid, which agents read on [the page](../reference/page.md) before they write |
 | | | [your yes](why-only-you-accept.md), without which no meaning is accepted |
 | | | [a question](../reference/questions.md) in the form of a small case, where a meaning is undecided. Cunha's tool has a person judge cases too; here the answer becomes a sentence of the entry |
 | | | [claims](what-a-claim-is-worth.md): sentences of an entry, stated also in [Alloy](https://alloytools.org), an earlier language of Jackson's, so that a solver looks for a case that breaks one, as Cunha's does for the rules between concepts |

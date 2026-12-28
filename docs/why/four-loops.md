@@ -72,7 +72,7 @@ Better instructions to agents mend the first half only. The other half needs som
 
 **Back:** where a sentence is in doubt, an agent can put [one small case with two endings](../reference/questions.md) to you, and you choose.
 
-On Wednesday, the entry of *Run* says: *a run is done if nothing was left out.* Your request contradicts that sentence, and an
+Suppose that the entry of *Run* says: *a run is done only if nothing was left out.* On Wednesday your request contradicts that sentence, and an
 agent that has read it can say so. You might settle that a run may also end *incomplete*, and name what it left out. On Friday the screen then says *incomplete*, and the
 memory card stays full.
 
@@ -89,7 +89,7 @@ trial](../../evals/RESULTS.md), 12 of 53 agents did, at 5 of the 21 requests.
 
 **Back:** what strays is named. Run the [check](../reference/commands.md#check) before each commit: it finds text that changed without you and, where you
 have them, [walls](../reference/walls.md) crossed and [claims](what-a-claim-is-worth.md) broken. With walls, Claude Code also gets a
-[remark](../reference/advice.md) at the very edit that names a type with a word you avoid.
+[remark](../reference/advice.md) at the very edit that names a type with a word you avoid, where it edits with its own tools and not from the shell.
 
 This is the shortest loop, and the one that turns most often.
 
@@ -99,7 +99,7 @@ This is the shortest loop, and the one that turns most often.
 
 **Back:** you find your own words. `four-loops ask outcome` says what the word means here and, in Rust or Python, which types and functions hold it. Where the code is [laid out by its
 concepts](../how-to/bring-existing-code-under-its-concepts.md), one folder holds the idea, and its entry says what it is for. When you no
-longer recognise your ideas in the code, [our skill for Claude Code](../how-to/look-for-ideas-that-drifted.md) reads it against your entries, mends what they
+longer recognise your ideas in code in Rust or Python, [our skill for Claude Code](../how-to/look-for-ideas-that-drifted.md) reads it against your entries, mends what they
 already settle, and asks you the rest.
 
 ## Ask for explanations and diagrams too
