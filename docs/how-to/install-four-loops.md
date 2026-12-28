@@ -5,18 +5,37 @@ which Alloy checks, two more commands give it Alloy. You need neither Nix nor a 
 
 ```mermaid
 flowchart TD
-    machine{"Which machine?"}
-    machine -->|"Linux on x86-64, or macOS on Apple silicon"| binary["Fetch the program"]
-    machine -->|"another processor"| source["Build it with Rust"]
-    binary --> claims{"Will you state claims?"}
-    source --> claims
+    cargo{"Do you have cargo?"}
+    cargo -->|"yes"| crate["Install the crate"]
+    cargo -->|"no"| archive["Fetch the archive for your machine"]
+    crate --> claims{"Will you state claims?"}
+    archive --> claims
     claims -->|"no"| done["Nothing more to install"]
     claims -->|"yes"| alloy["Give it a JDK and Alloy"]
 ```
 
 ## Get the program
 
-On Linux, with an x86-64 processor:
+### With cargo
+
+four-loops is on [crates.io](https://crates.io/crates/four-loops). With [`cargo-binstall`](https://github.com/cargo-bins/cargo-binstall), fetch
+the program ready made:
+
+```sh
+cargo binstall four-loops
+```
+
+Or build it, on any processor, with Rust 1.99 or later and a C compiler:
+
+```sh
+cargo install --locked four-loops
+```
+
+Either puts one file in `~/.cargo/bin`, which is on your `PATH` if you installed Rust with rustup.
+
+### Without cargo
+
+Each [release](https://github.com/piotr-yuxuan/four-loops/releases/latest) has an archive with the program ready made. On Linux, with an x86-64 processor:
 
 ```sh
 mkdir -p ~/.local/bin
@@ -38,17 +57,12 @@ export PATH="$HOME/.local/bin:$PATH"
 ```
 
 On Linux the program is static, so that it does not depend on the C library of your distribution. On macOS, fetch it in a terminal,
-as above: the system blocks an unsigned program that a browser has downloaded. There is no program for Windows.
+as above: the system blocks an unsigned program that a browser has downloaded. There is no program for Windows, and the crate does not
+build there.
 
 ### Other ways to get it
 
-- **With [`cargo-binstall`](https://github.com/cargo-bins/cargo-binstall)**, which puts the same file in `~/.cargo/bin`:
-
-  ```sh
-  cargo-binstall --git https://github.com/piotr-yuxuan/four-loops four-loops
-  ```
-
-- **With Rust 1.99 or later, and a C compiler**, on any processor. It builds the last commit of `main`, also into `~/.cargo/bin`:
+- **The last commit of `main`**, before it is released, with Rust and a C compiler as above:
 
   ```sh
   cargo install --locked --git https://github.com/piotr-yuxuan/four-loops
@@ -157,3 +171,5 @@ To remove it, delete the program, and the two folders that hold Alloy and the ve
 rm "$(command -v four-loops)"
 rm -rf ~/.local/share/four-loops ~/.cache/four-loops
 ```
+
+If cargo installed it, run `cargo uninstall four-loops` in place of the first line.

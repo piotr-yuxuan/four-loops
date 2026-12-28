@@ -10,7 +10,9 @@ repository = "https://github.com/piotr-yuxuan/four-loops"
 documentation = "https://github.com/piotr-yuxuan/four-loops/blob/main/docs/index.md"
 keywords = ["agents", "claude-code", "concepts", "architecture", "alloy"]
 categories = ["command-line-utilities", "development-tools"]
-publish = false
+# What the crate holds: the sources, and what they embed. Whatever else lies here stays here, as a version on crates.io
+# is never deleted.
+include = ["/build.rs", "/src/**", "/template/**", "/.claude/agents/*.md", "/.claude/skills/**", "/README.md", "/LICENSE"]
 
 [dependencies]
 clap = { version = "4", features = ["derive"] }
